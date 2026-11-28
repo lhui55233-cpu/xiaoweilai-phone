@@ -11,8 +11,6 @@
 .gm-pet-zzz { position:absolute; top:-6px; right:-2px; font-size:13px; font-weight:800; color:#7a9cc6;}
 .gm-pet-bubble { position:absolute; right:0; bottom:82px; width:172px; background:#fff; border-radius:12px; padding:8px 10px; font-size:12px; line-height:1.5; color:#4a3226; box-shadow:0 6px 18px rgba(0,0,0,.2); pointer-events:auto; z-index:31;}
 .gm-pet-bubble::after { content:''; position:absolute; right:22px; bottom:-5px; border:5px solid transparent; border-top-color:#fff; border-bottom:0;}
-.gm-pet-bubble-btns { display:flex; gap:6px; margin-top:8px;}
-.gm-pet-bubble-btns button { flex:1; border:0; background:#f3e2d3; color:#7a4a28; font-size:11px; font-weight:700; border-radius:12px; padding:6px 4px; cursor:pointer;}
 .gm-photo-modal { position:fixed; inset:0; background:rgba(20,20,40,.55); display:flex; align-items:center; justify-content:center; z-index:9999;}
 .gm-photo-card { background:#fff; border-radius:18px; padding:16px; width:280px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.35);}
 .gm-photo-scene { height:220px; border-radius:12px; background:linear-gradient(180deg,#a8d0f0,#f7e8c8); display:flex; align-items:flex-end; justify-content:center; overflow:hidden;}

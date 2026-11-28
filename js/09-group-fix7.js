@@ -311,39 +311,9 @@ function petLookSig() {
 var l = petLook();
 return l.hair + '|' + l.eye + '|' + (l.img? ('img:' + l.img.length + ':' + l.img.slice(0, 24)): 'svg');
 }
-function petLines() {
-var h = new Date().getHours();
-var base;
-if (h < 6) base = ['嘘……我还在睡觉，轻一点。'];
-else if (h < 12) base = ['早上好呀，今天也要一起加油。', '早安！昨晚我梦见你了。'];
-else if (h < 18) base = ['今天的风很温柔。', '想去街角那家咖啡馆坐坐。'];
-else if (h < 22) base = ['晚上想和你一起散步。', '今天过得怎么样？'];
-else base = ['夜深了，早点睡，我守着你。'];
-try {
-var cache = lsGet('cike_cache_v1', {});
-var texts = [];
-['beside', 'trip'].forEach(function (k) {
-Object.keys(cache).forEach(function (ck) {
-if (ck.slice(-(k.length + 2)) === '::' + k && cache[ck]) {
-String(cache[ck]).replace(/\u3010/g, '').replace(/\u3011/g, '').split(/[。！？\n]/).map(function (s) { return s.trim();}).filter(function (s) { return s.length >= 4 && s.length <= 28;}).forEach(function (s) { if (texts.length < 3) texts.push(s);});
-}
-});
-});
-if (texts.length) base = base.concat(texts);
-} catch (e) {}
-return base;
-}
 function petPoke() {
 var el = document.getElementById('desk-pet');
 if (!el) return false;
-var bubble = el.querySelector('#gm-pet-bubble');
-var txt = el.querySelector('#gm-pet-bubble-text');
-if (!bubble ||!txt) return false;
-var lines = petLines();
-txt.textContent = lines[Math.floor(Math.random() * lines.length)];
-bubble.style.display = 'block';
-clearTimeout(petState._bubbleTimer);
-petState._bubbleTimer = setTimeout(function () { bubble.style.display = 'none';}, 5000);
 try { var d = drivesLoad(); d.mood = clamp(d.mood + 1); d.closeness = clamp(d.closeness + 1); drivesSave(d);} catch (e) {}
 return true;
 }
@@ -359,32 +329,12 @@ var look = petLook();
 el.classList.toggle('gm-sleeping', sleeping);
 el.setAttribute('data-phase', phaseForHour(h));
 el.innerHTML = '<div class="gm-pet-char" role="button" title="桌面宠物 · 点一点我">' + (look.img? '<img src="' + esc(look.img) + '" alt="char">': petSvg(look.hair, look.eye, sleeping)) + '</div>'
-+ '<div class="gm-pet-bubble" id="gm-pet-bubble" style="display:none;"><span id="gm-pet-bubble-text"></span><div class="gm-pet-bubble-btns"><button type="button" id="gm-pet-lottery-btn">抽唤醒券</button><button type="button" id="gm-pet-hide-btn">隐藏宠物</button></div></div>'
++ '<div class="gm-pet-bubble" id="gm-pet-bubble" style="display:none;"><span id="gm-pet-bubble-text"></span></div>'
 + (sleeping? '<div class="gm-pet-zzz">Z z</div>': '');
 petState.sig = phaseForHour(h) + '|' + (sleeping? 'sleep': 'awake') + '|' + petLookSig();
 if (!el._gmBound) {
 el._gmBound = true;
-el.addEventListener('click', function (e) {
-var t = e.target;
-if (t.closest && t.closest('#gm-pet-hide-btn')) {
-try { var s = lsGet('phone_settings_v3', {}) || {}; s.deskPet = false; lsSet('phone_settings_v3', s);} catch (err) {}
-el.style.display = 'none';
-gmAlert('桌面宠物已隐藏，去宠物市场 → 设置里再打开。');
-return;
-}
-if (t.closest && t.closest('#gm-pet-lottery-btn')) {
-var r = lotteryDraw();
-var bubble = el.querySelector('#gm-pet-bubble');
-var txt = el.querySelector('#gm-pet-bubble-text');
-if (bubble && txt) {
-txt.textContent = r.already? ('今天已经抽过「' + LOTTERY_TYPES[r.rec.type].label + '」了，一天一次哦。去此刻的记忆树里兑现它。'): ('抽到「' + LOTTERY_TYPES[r.rec.type].label + '」！' + LOTTERY_TYPES[r.rec.type].desc + '，去此刻的记忆树里点「兑现」。');
-bubble.style.display = 'block';
-clearTimeout(petState._bubbleTimer);
-petState._bubbleTimer = setTimeout(function () { bubble.style.display = 'none';}, 6000);
-}
-try { memtreeRender();} catch (err) {}
-return;
-}
+el.addEventListener('click', function () {
 petPoke();
 });
 }

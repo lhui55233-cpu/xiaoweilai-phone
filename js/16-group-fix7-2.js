@@ -522,32 +522,8 @@ function showBubble(text, target) {
   updatePet(function (s) { s.bubble = { text: text, target: target || '' }; });
   txt.textContent = text;
   bubble.style.display = 'block';
-  ensureBubbleExtras();
   clearTimeout(_bubbleTimer);
   _bubbleTimer = setTimeout(function () { try { bubble.style.display = 'none'; } catch (e) {} }, 6000);
-  return true;
-}
-function ensureBubbleExtras() {
-  var el = petEl();
-  if (!el) return false;
-  var btns = el.querySelector('.gm-pet-bubble-btns');
-  if (!btns) return false;
-  var st = loadPet();
-  if (!btns.querySelector('#gm-ab-jump')) {
-    var j = document.createElement('button');
-    j.type = 'button'; j.id = 'gm-ab-jump'; j.textContent = '去看看';
-    btns.appendChild(j);
-  }
-  if (!btns.querySelector('#gm-ab-mode')) {
-    var m = document.createElement('button');
-    m.type = 'button'; m.id = 'gm-ab-mode'; m.textContent = '模式：' + modeLabel(st.mode);
-    btns.appendChild(m);
-  }
-  var modeBtn = btns.querySelector('#gm-ab-mode');
-  if (modeBtn) {
-    var label = '模式：' + modeLabel(st.mode);
-    if (modeBtn.textContent !== label) modeBtn.textContent = label;
-  }
   return true;
 }
 
@@ -573,7 +549,6 @@ function refreshOverlay() {
        （MOOD_CN / MOOD_EMOJI 的其它用法不动）。 */
     applySkin();
     applyEyes();
-    ensureBubbleExtras();
     var ch = charEl();
     if (ch && ch.firstElementChild) {
       var flip = _eye.side === 'left' ? -1 : 1;
@@ -1026,12 +1001,6 @@ function abInit() {
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
-    var jump = t.closest('#gm-ab-jump');
-    if (jump) { var b0 = loadPet().bubble; if (b0.target) goTo(b0.target); return; }
-    var btxt = t.closest('#gm-pet-bubble-text');
-    if (btxt) { var b1 = loadPet().bubble; if (b1.target) goTo(b1.target); return; }
-    var modeBtn = t.closest('#gm-ab-mode');
-    if (modeBtn) { cycleMode(); return; }
     var skinBtn = t.closest('[data-ab-skin]');
     if (skinBtn) { var sr = setSkin(skinBtn.getAttribute('data-ab-skin')); if (!sr.ok) alertSafe(sr.hint || ('换皮肤失败：' + sr.reason)); syncSettingsUI(); return; }
     var patBtn = t.closest('[data-ab-pattern]');

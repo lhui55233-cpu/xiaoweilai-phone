@@ -18410,7 +18410,7 @@ const petStep = (st, dtMs, o) => {
 // ── 9. 桌宠 DOM 层（M 组已合入：在它的 #desk-pet 上扩展，不另起一只）──
 // M 组现状（打补丁时实测）：#desk-pet 已在桌面 HTML 里，window.GroupM.pet
 // 提供 build/tick/poke/enabled/setEnabled；petBuild 按时间/换装重绘 SVG 或
-// 抠图 img，点按冒气泡（petLines），22–6 点睡觉，开关在 phone_settings_v3.deskPet。
+// 抠图 img，点按只闪光+音效（不弹气泡），22–6 点睡觉，开关在 phone_settings_v3.deskPet。
 // 本组只做加法：书桌（显示器/时钟/绿植/咖啡）+ 拖拽物理 + 三种模式 +
 // 状态显示器 + 午饭 + 皮肤 overlay；M 组的渲染、点按、睡觉、开关一律不动。
 // 皮肤 overlay 说明：M 组重建 innerHTML 会清掉 overlay，本组在 tick 里补回；
@@ -19097,7 +19097,6 @@ const bindPetDrag = () => {
     if (_pet.moved < 12 && dur < 300) {
       _pet.mode = 'sit';
       renderPet();
-      petSay();
       try { if (window.PetSfx && PetSfx.poke) PetSfx.poke(); } catch (e) {}
       return;
     }

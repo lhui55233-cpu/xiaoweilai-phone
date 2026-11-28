@@ -310,11 +310,6 @@ function bindPet() {
   p.addEventListener('contextmenu', function (e) { try { e.preventDefault(); } catch (err) {} noteInteract(); try { openSettings('pet'); } catch (err2) {} });
   p.addEventListener('mouseenter', function () {
     noteInteract();
-    setTimeout(function () {
-      try {
-        if (p.matches(':hover')) { var r = reactTo('pet'); showPetBubble(r.text, 2500); Hooks.emit('pet-action', r); }
-      } catch (err) {}
-    }, 800);
   });
   /* 打字揉键盘 / 阅读滚动扑叶子：只用事件本身（类型 + 目标标签），从不读内容。 */
   var lastType = 0, lastScroll = 0;
