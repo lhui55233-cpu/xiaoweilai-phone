@@ -984,9 +984,6 @@ GD._gdApp = gdApp;
         var h = now.getHours();
         var p = PERIODS.find(function (x) { return h >= x.h0 && h < x.h1; }) || PERIODS[2];
         var isNight = h < 6 || h >= 18;
-        var sched = store.get('phone_schedule_v1', []);
-        var todayCount = sched.filter(function (x) { return x.date === todayStr() && !x.done; }).length;
-        var memoCount = (store.get('phone_memo_v1', []) || []).length;
         var parts = feelParts();
         var feel = parts.feel, tip = parts.tip, feelNote = parts.feelNote;
         var html = '<div class="gd-card" style="text-align:center;padding:22px 16px;">'
@@ -996,8 +993,6 @@ GD._gdApp = gdApp;
             + '<div id="gd-wx-feel" style="font-size:15px;font-weight:600;margin-top:12px;">' + feel + '</div>'
             + '<div id="gd-wx-tip" style="font-size:13px;color:#5f6b7a;margin-top:4px;line-height:1.7;">' + tip + '</div>'
             + '<div id="gd-wx-feelnote" style="font-size:11px;color:#5f6b7a;margin-top:6px;">' + feelNote + '</div></div>'
-            + '<div class="gd-card"><div style="font-size:14px;font-weight:600;">今天的手机</div>'
-            + '<div style="font-size:13px;color:#6d6862;line-height:2;margin-top:6px;">今日待办日程：' + todayCount + ' 项<br>备忘录：' + memoCount + ' 条<br>本机时间 ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds()) + '（每分钟自动更新）</div></div>'
             + '<div id="af-weather-live"></div>'
             + '<button class="gd-btn" data-act="refresh" style="width:100%;">刷新（重新读取实测温度）</button>';
         return html;
