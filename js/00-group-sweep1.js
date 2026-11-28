@@ -18433,6 +18433,19 @@ const GW_CSS = '.gw-hidden{display:none!important}' +
 '#desk-pet.gw-walking .gm-pet-char{animation:gw-bob .5s infinite alternate}' +
 '#desk-pet.gw-walking .gw-skin-overlay{animation:gw-bob .5s infinite alternate}' +
 '@keyframes gw-bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}' +
+/* 桌宠 5 状态（dp-*）：心情层，只挂 .gm-pet-char / .gw-skin-overlay，与 gw-reduced
+   现有规则同一对元素，减弱动效时即被覆盖；无新增 !important。run 用三类选择器
+   压过 gw-walking 的 bob；step 与图标晃都是一次性动画，播完即回原位。 */
+'#desk-pet.dp-happy .gm-pet-char,#desk-pet.dp-happy .gw-skin-overlay{animation:dp-bounce .45s ease-in-out infinite alternate}' +
+'@keyframes dp-bounce{from{transform:translateY(0)}to{transform:translateY(-6px)}}' +
+'#desk-pet.dp-miss .gm-pet-char,#desk-pet.dp-miss .gw-skin-overlay{animation:dp-look 1.6s ease-in-out infinite}' +
+'@keyframes dp-look{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}' +
+'#desk-pet.dp-run.gw-walking .gm-pet-char,#desk-pet.dp-run.gw-walking .gw-skin-overlay{animation:dp-runbob .22s ease-in-out infinite alternate}' +
+'@keyframes dp-runbob{from{transform:translateY(0) rotate(0deg)}to{transform:translateY(-4px) rotate(-2deg)}}' +
+'#desk-pet.dp-step .gm-pet-char,#desk-pet.dp-step .gw-skin-overlay{animation:dp-step .5s ease}' +
+'@keyframes dp-step{0%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-14px) scale(1,1)}70%{transform:translateY(0) scale(1.12,.86)}100%{transform:translateY(0) scale(1,1)}}' +
+'.sys-app-icon-wrapper.dp-wobble{animation:dp-wobble .55s ease}' +
+'@keyframes dp-wobble{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-4deg)}55%{transform:rotate(3deg)}80%{transform:rotate(-1.5deg)}}' +
 '#desk-pet.gw-reduced .gm-pet-char{transition:none!important;animation:none!important}' +
 '#desk-pet.gw-reduced .gw-skin-overlay{animation:none!important}' +
 '#desk-pet.gw-reduced .gm-pet-char svg{transform:none!important}' +
@@ -18575,6 +18588,30 @@ let _pomoTab = 'timer';
 let _pomoFs = false;
 let _lastPetMode = '';
 
+/* ── 桌宠 5 状态（dp-*）：发呆 idle / 高兴 happy / 想念 miss / 奔跑 run / 踩图标 step。
+   心情层，只驱动已有渲染与物理：happy/miss 是 CSS 类（原地弹/看）；run 是 petStep
+   的高速 walk（一次横穿）；step 是 walk 到图标 x + 跳 + 图标晃。全部挂在 50ms
+   tickPet 里（时间戳比较，不新开 interval、不用 setTimeout）。减弱动效时强制 idle。
+   run/step 只在 petMode==='full'；happy/miss 任意模式。 */
+let _dpState = 'idle';
+let _dpNextAt = 0;
+let _dpUntil = 0;
+let _dpRunDir = 1;
+let _dpStepTarget = null;
+let _dpStepPhase = 0;
+let _dpStepX = 0;
+const _DP_STATES = ['happy', 'miss', 'run', 'step'];
+const _DP_WEIGHTS = { happy: 30, miss: 25, run: 25, step: 20 };
+const _DP_DUR = { happy: 3000, miss: 4000, run: 25000, step: 30000 };
+/* run/step 的时长是安全网（主出口是“到边”/“到图标”），不是定长：tickPet 的
+   50ms 间隔在忙/弱机上会被拉长，petStep 按调用次数走（dt 固定 50），所以
+   时长要留足余量——真机 50ms 时 run 约 1.5s 横穿、step 约 2.5s 走到图标，
+   超时只在走不到时才触发。实测：无头环境 tick 约 550ms，run 需约 17s、step 需约 27s。 */
+/* 领养门：默认 QQ 小人（petSkin='default'）不算领养；市场 5 宠 + 抠图都算。
+   桌宠可见 = 总开关 && 桌宠开关 && 已领养（单一入口）。 */
+const petAdopted = () => { try { return (loadPrefs().petSkin || 'default') !== 'default'; } catch (e) { return false; } };
+const petVisible = () => { try { const p = loadPrefs(); return p.petEnabled !== false && deskPetSwitchOn() && petAdopted(); } catch (e) { return false; } };
+
 const injectCSS = () => {
   try {
     if (document.getElementById('gw-style')) return;
@@ -18673,8 +18710,9 @@ const maintainPetSkin = () => {
     return;
   }
   if (skin === 'pet-wumi') {
-    /* 内置图片皮肤：与 cutout 同路（遮罩里放静态图），图源是内置文件；不带 cutout 分支“char 里有 img 就跳过”的怪癖。 */
-    const img = 'assets/pets/wumi.png';
+    /* 内置图片皮肤：与 cutout 同路（遮罩里放静态图），图源是内置文件；不带 cutout 分支“char 里有 img 就跳过”的怪癖。
+       桌宠用像素猫（assets/pets/wumi-pixel.png，4844 像素猫抠图）：市场卡片与书里仍用 wumi.png，不动。 */
+    const img = 'assets/pets/wumi-pixel.png';
     if (charEl) charEl.style.display = 'none';
     if (!ov) { ov = document.createElement('div'); ov.id = 'gw-pet-skin'; ov.className = 'gw-skin-overlay'; el.appendChild(ov); }
     var _wumiKey = 'pet-wumi|' + img;
@@ -18740,7 +18778,7 @@ const renderPet = () => {
   const desk = document.getElementById('gw-desk');
   if (desk) {
     const prefs = loadPrefs();
-    const petOn = prefs.petEnabled !== false && deskPetSwitchOn();
+    const petOn = petVisible();
     desk.style.display = (!petOn || prefs.petMode === 'walk-only') ? 'none' : '';
   }
 };
@@ -18823,6 +18861,111 @@ const updatePetMonitor = () => {
   }
   checkMonScreenOverlap();
 };
+/* ── 桌宠 5 状态机（dp-*）── */
+const _dpClearClasses = (el) => { if (!el) return; el.classList.remove('dp-happy', 'dp-miss', 'dp-run', 'dp-step'); };
+const _dpUnwobble = () => { if (_dpStepTarget) { try { _dpStepTarget.classList.remove('dp-wobble'); } catch (e) {} _dpStepTarget = null; } };
+const _dpIdleHold = (now) => { _dpState = 'idle'; _dpNextAt = now + 18000 + Math.random() * 22000; _dpUntil = 0; _dpStepPhase = 0; };
+const _dpExit = (now) => {
+  const el = document.getElementById('desk-pet');
+  _dpClearClasses(el);
+  _dpUnwobble();
+  if (_pet && _pet.mode !== 'drag' && _pet.mode !== 'fall') _pet.mode = 'seat';
+  _dpIdleHold(now);
+};
+const _dpBottomRowIcons = () => {
+  try {
+    const layer = document.getElementById('sys-desktop-layer');
+    if (!layer) return [];
+    const lr = layer.getBoundingClientRect();
+    /* 桌面最底行 = dock（#sys-dock-apps，y≈749，宠物地面 y≈726 就在它上方 23px，
+       踩上去正好）；宫格在上方（y≈66/181），够不着。取层内全部图标、按 top 最大
+       的一组就是 dock 行；同时过滤横向屏外（第二页 #sys-grid-ext，x>390）。 */
+    const all = Array.prototype.slice.call(layer.querySelectorAll('.sys-app-icon-wrapper'));
+    const vis = all.filter((w) => { const r = w.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > lr.top && r.top < lr.bottom && r.left < lr.right && r.right > lr.left; });
+    if (!vis.length) return [];
+    let maxTop = -Infinity;
+    vis.forEach((w) => { const t = w.getBoundingClientRect().top; if (t > maxTop) maxTop = t; });
+    return vis.filter((w) => Math.abs(w.getBoundingClientRect().top - maxTop) < 4);
+  } catch (e) { return []; }
+};
+const _dpPick = () => {
+  let total = 0; _DP_STATES.forEach((s) => { total += _DP_WEIGHTS[s] || 0; });
+  let r = Math.random() * total;
+  for (let i = 0; i < _DP_STATES.length; i++) { r -= _DP_WEIGHTS[_DP_STATES[i]] || 0; if (r <= 0) return _DP_STATES[i]; }
+  return 'happy';
+};
+const _dpEnter = (state, now, g, prefs) => {
+  const el = document.getElementById('desk-pet');
+  if (!el || !_pet) return false;
+  if ((state === 'run' || state === 'step') && prefs.petMode !== 'full') return false;
+  _dpState = state;
+  _dpUntil = now + (_DP_DUR[state] || 3000);
+  if (state === 'happy') { el.classList.add('dp-happy'); return true; }
+  if (state === 'miss') { el.classList.add('dp-miss'); return true; }
+  if (state === 'run') {
+    _dpRunDir = (_pet.x > (g.minX + g.maxX) / 2) ? -1 : 1;
+    _pet.mode = 'walk';
+    _pet.dir = _dpRunDir;
+    _pet.y = g.groundY;
+    _walkUntil = now + (_DP_DUR[state] + 5000);
+    el.classList.add('dp-run');
+    return true;
+  }
+  if (state === 'step') {
+    const icons = _dpBottomRowIcons();
+    if (!icons.length) return false;
+    const pick = icons[Math.floor(Math.random() * icons.length)];
+    const layer = document.getElementById('sys-desktop-layer');
+    const lr = layer ? layer.getBoundingClientRect() : { left: 0 };
+    const r = pick.getBoundingClientRect();
+    _dpStepTarget = pick;
+    _dpStepPhase = 0;
+    _dpStepX = Math.max(g.minX, Math.min(g.maxX, (r.left - lr.left) + r.width / 2 - petSizePx() / 2));
+    _pet.mode = 'walk';
+    _pet.dir = (_dpStepX >= _pet.x) ? 1 : -1;
+    _pet.y = g.groundY;
+    _walkUntil = now + (_DP_DUR[state] + 5000);
+    return true;
+  }
+  return false;
+};
+const dpTick = (now, g, prefs, rm) => {
+  const el = document.getElementById('desk-pet');
+  if (!el || !_pet) return;
+  if (_pet.mode === 'drag' || _pet.mode === 'fall') return;
+  if (rm) {
+    if (_dpState !== 'idle') { _dpClearClasses(el); _dpUnwobble(); _dpState = 'idle'; _dpStepPhase = 0; }
+    _dpNextAt = now + 20000;
+    return;
+  }
+  if (_dpState === 'idle') {
+    if (now >= _dpNextAt && _pet.mode === 'sit') {
+      const st = _dpPick();
+      if (!_dpEnter(st, now, g, prefs)) _dpNextAt = now + 8000;
+    }
+    return;
+  }
+  if (_dpState === 'run') {
+    const atEdge = (_dpRunDir === 1 && _pet.x >= g.maxX - 2) || (_dpRunDir === -1 && _pet.x <= g.minX + 2);
+    if (atEdge || now >= _dpUntil || _pet.mode !== 'walk') { _dpExit(now); return; }
+    return;
+  }
+  if (_dpState === 'step') {
+    if (_dpStepPhase === 0) {
+      if (Math.abs(_pet.x - _dpStepX) < 10 || now >= _dpUntil) {
+        _pet.mode = 'sit';
+        _dpStepPhase = 1;
+        _dpUntil = now + 700;
+        el.classList.add('dp-step');
+        if (_dpStepTarget) { try { _dpStepTarget.classList.add('dp-wobble'); } catch (e) {} }
+      }
+      return;
+    }
+    if (now >= _dpUntil) { _dpExit(now); return; }
+    return;
+  }
+  if (now >= _dpUntil) { _dpExit(now); return; }
+};
 const tickPet = () => {
   const el = document.getElementById('desk-pet');
   if (!el || !_pet) return;
@@ -18834,10 +18977,11 @@ const tickPet = () => {
   //   写 window.SystemStore 守卫永远不触发（全文件 window.SystemStore = 0 处）。
   try { if (typeof SystemStore !== 'undefined' && SystemStore && SystemStore.get('activeApp')) return; } catch (e) {}
   const prefs = loadPrefs();
-  const petOn = prefs.petEnabled !== false && deskPetSwitchOn();
+  const petOn = petVisible();
   const desk = document.getElementById('gw-desk');
   if (desk) desk.style.display = (!petOn || prefs.petMode === 'walk-only') ? 'none' : '';
-  if (!petOn) { el.style.display = 'none'; return; }
+  if (!petOn) { el.style.display = 'none'; if (_dpState !== 'idle') { _dpClearClasses(el); _dpUnwobble(); _dpState = 'idle'; _dpStepPhase = 0; } return; }
+  el.style.display = '';
   const g = petGeom();
   /* GROUP-PET: 座位不再每 tick 重置回几何座位（否则拖动的位置会被拉回去）；
      只把座位夹进活动区（FIX2 的活动区：x∈[8,maxX]，y∈[min(h-252,groundY),groundY]，不贴 dock、不遮图标）。 */
@@ -18867,7 +19011,8 @@ const tickPet = () => {
     else _pet.mode = 'seat';
   }
   if (_pet.mode === 'walk' && prefs.petMode !== 'walk-only' && Math.abs(_pet.x - _pet.seatX) < 8 && now > _walkUntil - 3000) _pet.mode = 'seat';
-  const next = petStep(_pet, 50, { reduced: rm, minX: g.minX, maxX: g.maxX, speed: 0.6 });
+  dpTick(now, g, prefs, rm);
+  const next = petStep(_pet, 50, { reduced: rm, minX: g.minX, maxX: g.maxX, speed: (_dpState === 'run' ? 3.5 : (_dpState === 'step' && _dpStepPhase === 0 ? 2.0 : 0.6)) });
   _pet.x = next.x;
   _pet.y = next.y;
   _pet.vx = next.vx || 0;
@@ -19654,7 +19799,11 @@ return {
   openPomodoro: openPomodoro, closePomodoro: closePomodoro, renderPomo: renderPomo,
   chimeNotes: chimeNotes, chime: chime, ambientStart: ambientStart, ambientStop: ambientStop, _audioCtx: _audioCtx,
   tickSecond: tickSecond, tickPet: tickPet, initDesktop: initDesktop, buildPetLayer: buildPetLayer,
-  _pure: { petStep: petStep, catTick: catTick, streakFromDays: streakFromDays, last7Days: last7Days, xpNeeded: xpNeeded, pomoRemaining: pomoRemaining, nextPhaseAfter: nextPhaseAfter, bubbleLine: bubbleLine, charActivity: charActivity }
+  _pure: { petStep: petStep, catTick: catTick, streakFromDays: streakFromDays, last7Days: last7Days, xpNeeded: xpNeeded, pomoRemaining: pomoRemaining, nextPhaseAfter: nextPhaseAfter, bubbleLine: bubbleLine, charActivity: charActivity,
+    /* 桌宠 5 状态测试口（dpTest）：冒烟强制触发各态用；生产逻辑不读它。 */
+    dpTest: { state: () => _dpState, visible: () => petVisible(), adopted: () => petAdopted(), mode: () => _pet ? _pet.mode : null,
+      dbg: () => ({ until: _dpUntil, walkUntil: _walkUntil, nextAt: _dpNextAt, lastWanderAt: _lastWanderAt, x: _pet ? _pet.x : 0, seatX: _pet ? _pet.seatX : 0 }),
+      trigger: (s) => { try { const now = Date.now(); const g = petGeom(); const prefs = loadPrefs(); if (_dpState !== 'idle') _dpExit(now); if (_DP_STATES.indexOf(s) < 0) return false; if (_pet && _pet.mode !== 'drag' && _pet.mode !== 'fall') _pet.mode = 'sit'; return _dpEnter(s, now, g, prefs); } catch (e) { return false; } } } }
 };
 })();
 
