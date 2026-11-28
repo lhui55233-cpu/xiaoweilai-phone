@@ -1,5 +1,5 @@
 
-/* GROUP-PET: 桌宠（第 8 项行为 + 第 15 项桌宠市场 + 第 21 项 3D 桌宠与世界）。
+/* GROUP-PET: 桌宠（第 8 项行为 + 第 15 项宠物市场 + 第 21 项 3D 桌宠与世界）。
    ── 直接复用（原样用，没重写）──
    · desksprite（welltilln/desksprite，MIT）真实像素皮肤数据：FIX2 SKINS.boy（blue-boy.json，
      14x14）与 SKINS.cat（cat.json，13x13）帧点阵逐字照录——本组不画一格新像素。
@@ -27,7 +27,7 @@
    · Seed-san 与 .glb 房间只在联网时下载；Seed-san 下载一次存 XWLDB vrm_models，离线复用；
      模型文件绝不 base64 内嵌进 HTML；整机备份只导模型元数据（STEP0 口径），恢复后重下/重导。
    · 没联网 / CDN 加载失败 / 解析失败时，一律回落像素猫（或原有 CSS 3D），并在界面上写明原因，
-     不假装在播 3D。3D 桌宠默认不开，由用户在桌宠市场里打开。 */
+     不假装在播 3D。3D 桌宠默认不开，由用户在宠物市场里打开。 */
 (function () {
 'use strict';
 /* ── 0. 清单（唯一事实来源；桌宠设置页的皮肤注册表与这里合并，见 js/16 SKINS） ── */

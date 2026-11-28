@@ -369,7 +369,7 @@ var t = e.target;
 if (t.closest && t.closest('#gm-pet-hide-btn')) {
 try { var s = lsGet('phone_settings_v3', {}) || {}; s.deskPet = false; lsSet('phone_settings_v3', s);} catch (err) {}
 el.style.display = 'none';
-gmAlert('桌面宠物已隐藏，去桌宠市场 → 设置里再打开。');
+gmAlert('桌面宠物已隐藏，去宠物市场 → 设置里再打开。');
 return;
 }
 if (t.closest && t.closest('#gm-pet-lottery-btn')) {
