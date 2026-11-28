@@ -317,7 +317,7 @@ const ACWidgets = (() => {
         + '<div class="ac-si-state">' + (placed ? '已在桌面 · ' + placed.size + ' 尺寸，点尺寸可改大小' : '未放到桌面') + '</div></div>';
     });
     ov.innerHTML = '<div class="ac-store-card"><div class="ac-store-grab"></div>'
-      + '<div class="ac-store-head"><div class="ac-store-title">小组件商店</div><button type="button" class="ac-store-x" data-ac-close-store="1" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
+      + '<div class="ac-store-head"><div class="ac-store-title">组件商店</div><button type="button" class="ac-store-x" data-ac-close-store="1" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
       + '<div class="ac-store-sub">每个组件一张卡片，点尺寸放到桌面；桌面上长按组件可移动、改大小；点右上角 <svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> 就地编辑。</div>' + (window.GroupAM ? window.GroupAM.configTableHtml() : '')
       + '<div class="ac-store-grid">' + cards + '</div>'
       + '<div class="ac-store-sec">主题色 · HSL 色轮</div>'

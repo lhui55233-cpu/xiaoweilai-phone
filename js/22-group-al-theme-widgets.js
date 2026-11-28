@@ -283,7 +283,7 @@ function settingEntries() {
     { kind: 'setting', name: '主题与外观', sub: '设置 · 主题/色温/壁纸', act: 'theme' },
     { kind: 'setting', name: 'API 设置', sub: '设置 · 模型连接', act: 'model' },
     { kind: 'setting', name: '锁屏密码', sub: '设置 · 默认关闭，自行设置', act: 'lock' },
-    { kind: 'setting', name: '小组件商店', sub: '设置 · 挑选桌面小组件', act: 'store' }
+    { kind: 'setting', name: '组件商店', sub: '设置 · 挑选桌面小组件', act: 'store' }
   ];
 }
 function readRecent() { var r = lsGet(RECENT_KEY, null); return Array.isArray(r) ? r : []; }
@@ -331,7 +331,7 @@ function renderSearchResults(q) {
 function openSettingEntry(act) {
   if (act === 'store') {
     try { if (window.ACWidgets && typeof window.ACWidgets.openStore === 'function') { window.ACWidgets.openStore(); return; } } catch (e) {}
-    ALToast('info', '小组件商店未就绪');
+    ALToast('info', '组件商店未就绪');
     return;
   }
   if (act === 'model') { try { if (window.GlobalAPI) { window.GlobalAPI.open(); return; } } catch (e) {} ALToast('info', 'API 设置未就绪'); return; }

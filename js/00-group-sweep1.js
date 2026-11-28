@@ -4284,7 +4284,7 @@ ROW(ICON('#5856D6', I.summary), '备份与安全中心', {act:'safeCenter'}),
                 ROW(ICON('var(--st-ink,#171717)', I.wallpaper), '壁纸', {act:'b_wallpaper'}),
                 ROW(ICON('#5856D6', I.iconStyle), '应用图标', {act:'b_icons'}),
                 ROW(ICON('var(--st-ink,#171717)', I.widgets), '桌面组件', {act:'b_widgets'}),
-                ROW(ICON('var(--st-ink,#171717)', I.widgets), '小组件商店', {act:'ac_widgets'}),
+                ROW(ICON('var(--st-ink,#171717)', I.widgets), '组件商店', {act:'ac_widgets'}),
                 ROW(ICON('#34363b', I.bubble), '聊天气泡', {act:'b_bubbles'}),
                 ROW(ICON('#FF2D55', I.chatbg), '页面背景', {act:'b_chatbg'}),
                 ROW(ICON('var(--st-ink-60,rgba(23,23,23,.6))', I.layout), '布局与状态栏', {act:'b_layout'}),
@@ -19149,7 +19149,7 @@ const renderWidgetStoreHTML = () => {
     '<div class="gw-set-h" id="gw-sec-widgets">小组件 · 仓库和管理</div>' +
     '<div class="muted">点尺寸直接放到桌面；桌面上的小组件长按可移动、换尺寸、移除。</div>' +
     store +
-    '<div class="gw-set-row"><div class="lb">更多小组件<div class="sub">专注热力图、宠物状态、共读统计等由 AC 组小组件商店管理。</div></div><button data-gw-acstore="1" style="border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);border-radius:8px;padding:7px 10px;font-size:13px">打开商店</button></div>' +
+    '<div class="gw-set-row"><div class="lb">更多小组件<div class="sub">专注热力图、宠物状态、共读统计等由 AC 组组件商店管理。</div></div><button data-gw-acstore="1" style="border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);border-radius:8px;padding:7px 10px;font-size:13px">打开商店</button></div>' +
     '<div class="gw-set-h">已在桌面</div>' + placed +
     '<div class="gw-set-h">说明</div>' +
     '<div class="muted">小组件布局存在 phone_widgets_w_v1（AC 组的 phone_widgets_v1 不动）。</div>';
@@ -19236,7 +19236,7 @@ const openWidgetStore = (win) => {
         }
         if (e.target.closest('[data-gw-acstore]')) {
           e.stopPropagation();
-          try { if (window.ACWidgets && window.ACWidgets.openStore) window.ACWidgets.openStore(); else toast('小组件商店尚未加载。'); } catch (err) { toast('小组件商店尚未加载。'); }
+          try { if (window.ACWidgets && window.ACWidgets.openStore) window.ACWidgets.openStore(); else toast('组件商店尚未加载。'); } catch (err) { toast('组件商店尚未加载。'); }
           return;
         }
       });
