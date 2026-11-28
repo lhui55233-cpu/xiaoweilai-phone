@@ -18227,6 +18227,15 @@ const GW_CSS = '.gw-hidden{display:none!important}' +
 '@keyframes dp-step{0%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-14px) scale(1,1)}70%{transform:translateY(0) scale(1.12,.86)}100%{transform:translateY(0) scale(1,1)}}' +
 '.sys-app-icon-wrapper.dp-wobble{animation:dp-wobble .55s ease}' +
 '@keyframes dp-wobble{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-4deg)}55%{transform:rotate(3deg)}80%{transform:rotate(-1.5deg)}}' +
+/* 桌宠语音指令麦克风：贴在桌宠左边的圆钮（宠物贴左缘时翻到右边），跟着宠物走；
+   听着时红圈脉冲。转圈 dp-spin 是一次性动画（播完即摘，不进随机轮换）。 */
+'#gw-pet-mic{position:absolute;right:100%;margin-right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid rgba(15,20,25,.12);background:rgba(255,255,255,.92);color:#1d9bf0;cursor:pointer;z-index:5;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(15,20,25,.18);padding:0}' +
+'#gw-pet-mic svg{display:block}' +
+'#desk-pet.gw-mic-right #gw-pet-mic{right:auto;left:100%;margin-right:0;margin-left:8px}' +
+'#gw-pet-mic.gw-listening{color:#f4212e;border-color:#f4212e;animation:pv-mic-pulse 1.2s ease-in-out infinite}' +
+'@keyframes pv-mic-pulse{0%,100%{box-shadow:0 0 0 0 rgba(244,33,46,.35)}50%{box-shadow:0 0 0 8px rgba(244,33,46,0)}}' +
+'#desk-pet.dp-spin .gm-pet-char,#desk-pet.dp-spin .gw-skin-overlay{animation:dp-spin .9s ease}' +
+'@keyframes dp-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}' +
 '#desk-pet.gw-reduced .gm-pet-char{transition:none!important;animation:none!important}' +
 '#desk-pet.gw-reduced .gw-skin-overlay{animation:none!important}' +
 '#desk-pet.gw-reduced .gm-pet-char svg{transform:none!important}' +
@@ -18653,7 +18662,7 @@ const updatePetMonitor = () => {
   checkMonScreenOverlap();
 };
 /* ── 桌宠 5 状态机（dp-*）── */
-const _dpClearClasses = (el) => { if (!el) return; el.classList.remove('dp-happy', 'dp-miss', 'dp-run', 'dp-step'); };
+const _dpClearClasses = (el) => { if (!el) return; el.classList.remove('dp-happy', 'dp-miss', 'dp-run', 'dp-step', 'dp-spin'); };
 const _dpUnwobble = () => { if (_dpStepTarget) { try { _dpStepTarget.classList.remove('dp-wobble'); } catch (e) {} _dpStepTarget = null; } };
 const _dpIdleHold = (now) => { _dpState = 'idle'; _dpNextAt = now + 18000 + Math.random() * 22000; _dpUntil = 0; _dpStepPhase = 0; };
 const _dpExit = (now) => {
@@ -18811,9 +18820,161 @@ const tickPet = () => {
   _pet.mode = next.mode;
   _pet.dir = next.dir || _pet.dir;
   maintainPetSkin();
+  maintainPetMic();
   renderPet();
   _petTickCount++;
   if (_petTickCount % 20 === 0) updatePetMonitor();
+};
+/* ── 桌宠语音指令（Pet Voice Commands）──
+   麦克风按钮贴在桌宠旁边（#desk-pet 的子元素，跟着宠物走；M 组重建 innerHTML
+   清掉它时 maintainPetMic 每 tick 补回，与皮肤遮罩同一路数）；点它开始听，
+   Web Speech API（webkitSpeechRecognition，zh-CN）识别 → 按指令表让宠物动。
+   复用现成的 dp-* 状态机（_dpEnter/_dpExit，与 dpTest.trigger 同路），不另建
+   一套；转圈是单个 dp-spin 一次性动画（播完即摘，不进随机轮换）。
+   限制（已告诉未来）：识别要联网（服务端识别）、首次用要授麦克风权限、
+   只在页面开着时有效、识别不是 100% 准。 */
+const _SR = (typeof window !== 'undefined') ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null;
+let _pvListening = false;
+let _pvRec = null;
+let _pvMicBtn = null;
+let _pvSpinOff = null;
+const _pvNorm = (t) => String(t || '').replace(/[\s，。！？、~～·…,.!?]+/g, '').toLowerCase();
+const _pvPetNames = () => {
+  const names = [];
+  try {
+    const skin = (loadPrefs().petSkin || 'default');
+    if (window.GroupPET && GroupPET.petDisplayName) { const n = GroupPET.petDisplayName(skin); if (n) names.push(n); }
+  } catch (e) {}
+  try { const c = catLoad(); if (c && c.name) names.push(c.name); } catch (e) {}
+  names.push('阿橘');
+  const out = [];
+  names.forEach((n) => { const s = String(n || '').trim(); if (s && out.indexOf(s) === -1) out.push(s); });
+  return out;
+};
+/* 指令表：先判动作词，再判名字/过来（“五条猫猫坐下”要判成坐下，不是过来）。 */
+const _pvMatch = (text) => {
+  const t = _pvNorm(text);
+  if (!t) return null;
+  if (t.indexOf('转圈') !== -1 || t.indexOf('转个圈') !== -1 || t.indexOf('转一圈') !== -1) return 'spin';
+  if (t.indexOf('坐下') !== -1 || t.indexOf('蹲下') !== -1 || t === '坐') return 'sit';
+  if (t.indexOf('握手') !== -1 || t.indexOf('握个手') !== -1 || t.indexOf('握爪') !== -1) return 'shake';
+  if (t.indexOf('过来') !== -1 || t.indexOf('到我这') !== -1 || t.indexOf('来这') !== -1 || t === '来') return 'come';
+  const names = _pvPetNames();
+  for (let i = 0; i < names.length; i++) { if (t.indexOf(_pvNorm(names[i])) !== -1) return 'come'; }
+  return null;
+};
+/* 与 dpTest.trigger 同路：先退出现态，再进指定态；返回是否进去了。 */
+const _pvForce = (state) => {
+  try {
+    const now = Date.now(); const g = petGeom(); const prefs = loadPrefs();
+    if (_dpState !== 'idle') _dpExit(now);
+    if (_pet && _pet.mode !== 'drag' && _pet.mode !== 'fall') _pet.mode = 'sit';
+    return _dpEnter(state, now, g, prefs);
+  } catch (e) { return false; }
+};
+const _pvAct = (action) => {
+  if (!action) return false;
+  try {
+    const el = document.getElementById('desk-pet');
+    if (action === 'sit') { _dpExit(Date.now()); try { showBubble('坐好啦。'); } catch (e) {} return true; }
+    if (action === 'spin') {
+      _dpExit(Date.now());
+      if (el) {
+        el.classList.remove('dp-spin');
+        void el.offsetWidth;
+        el.classList.add('dp-spin');
+        if (_pvSpinOff) { try { el.removeEventListener('animationend', _pvSpinOff); } catch (e) {} }
+        _pvSpinOff = (ev) => {
+          if (ev && ev.animationName !== 'dp-spin') return;
+          try { el.classList.remove('dp-spin'); el.removeEventListener('animationend', _pvSpinOff); } catch (e) {}
+          _pvSpinOff = null;
+        };
+        el.addEventListener('animationend', _pvSpinOff);
+      }
+      try { showBubble('转圈圈~'); } catch (e) {}
+      return true;
+    }
+    if (action === 'shake') {
+      const ok = _pvForce('happy');
+      try { if (window.PetSfx && PetSfx.poke) PetSfx.poke(); } catch (e) {}
+      try { showBubble('握手！'); } catch (e) {}
+      return ok;
+    }
+    if (action === 'come') {
+      let ok = _pvForce('run');
+      if (!ok) ok = _pvForce('happy');
+      try { showBubble(ok ? '来啦！' : '在呢！'); } catch (e) {}
+      return ok;
+    }
+  } catch (e) { return false; }
+  return false;
+};
+const _pvSetListening = (on) => {
+  _pvListening = !!on;
+  try { if (_pvMicBtn) _pvMicBtn.classList.toggle('gw-listening', _pvListening); } catch (e) {}
+};
+const _pvOnResult = (transcript) => {
+  const action = _pvMatch(transcript);
+  if (!action) { try { showBubble('没听懂，再说一次？'); } catch (e) {} return; }
+  _pvAct(action);
+};
+const _pvStart = () => {
+  if (!_SR) return false;
+  if (_pvListening) { try { if (_pvRec) _pvRec.stop(); } catch (e) {} return true; }
+  try {
+    const rec = new _SR();
+    rec.lang = 'zh-CN';
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => {
+      try {
+        const r = e && e.results && e.results[0] && e.results[0][0];
+        const txt = r ? (r.transcript || '') : '';
+        if (txt) _pvOnResult(txt);
+      } catch (err) {}
+    };
+    rec.onerror = (e) => {
+      const code = (e && e.error) || '';
+      _pvSetListening(false);
+      try {
+        if (code === 'not-allowed' || code === 'service-not-allowed') showBubble('要先允许使用麦克风哦。');
+        else if (code === 'no-speech') showBubble('没听清，再说一次？');
+        else if (code === 'network') showBubble('没联网，语音识别要用网。');
+        else if (code === 'aborted') { /* 用户取消，不打扰 */ }
+        else showBubble('语音没听清，再试一次？');
+      } catch (err) {}
+    };
+    rec.onend = () => { _pvSetListening(false); _pvRec = null; };
+    _pvRec = rec;
+    _pvSetListening(true);
+    rec.start();
+    return true;
+  } catch (e) {
+    _pvSetListening(false); _pvRec = null;
+    return false;
+  }
+};
+const _pvMicSVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>';
+const maintainPetMic = () => {
+  try {
+    const el = document.getElementById('desk-pet');
+    if (!el) return;
+    const ok = petVisible() && !!_SR;
+    if (!_pvMicBtn) {
+      _pvMicBtn = document.createElement('button');
+      _pvMicBtn.id = 'gw-pet-mic';
+      _pvMicBtn.type = 'button';
+      _pvMicBtn.setAttribute('aria-label', '语音指令');
+      _pvMicBtn.innerHTML = _pvMicSVG;
+      _pvMicBtn.addEventListener('pointerdown', (e) => { try { e.stopPropagation(); } catch (err) {} });
+      _pvMicBtn.addEventListener('click', (e) => { try { e.stopPropagation(); e.preventDefault(); } catch (err) {} _pvStart(); });
+    }
+    if (!el.contains(_pvMicBtn)) el.appendChild(_pvMicBtn);
+    _pvMicBtn.style.display = ok ? '' : 'none';
+    /* 宠物贴左缘时麦克风翻到右边，免得出屏。 */
+    if (_pet) el.classList.toggle('gw-mic-right', _pet.x < 56);
+  } catch (e) {}
 };
 const bindPetDrag = () => {
   const el = document.getElementById('desk-pet');
@@ -19590,7 +19751,12 @@ return {
   chimeNotes: chimeNotes, chime: chime, ambientStart: ambientStart, ambientStop: ambientStop, _audioCtx: _audioCtx,
   tickSecond: tickSecond, tickPet: tickPet, initDesktop: initDesktop, buildPetLayer: buildPetLayer,
   _pure: { petStep: petStep, catTick: catTick, streakFromDays: streakFromDays, last7Days: last7Days, xpNeeded: xpNeeded, pomoRemaining: pomoRemaining, nextPhaseAfter: nextPhaseAfter, bubbleLine: bubbleLine, charActivity: charActivity,
-    /* 桌宠 5 状态测试口（dpTest）：冒烟强制触发各态用；生产逻辑不读它。 */
+    /* 桌宠语音指令测试口（petVoice）：冒烟测指令表 + 动作 + 麦克风用；生产逻辑不读它。
+       识别本身（webkitSpeechRecognition）无头测不了——只测接线与指令表。 */
+    petVoice: { supported: () => !!_SR, listening: () => _pvListening, match: (t) => _pvMatch(t),
+      act: (a) => _pvAct(a), names: () => _pvPetNames(),
+      micVisible: () => { const b = document.getElementById('gw-pet-mic'); return !!(b && b.style.display !== 'none'); },
+      start: () => _pvStart(), stop: () => { try { if (_pvRec) _pvRec.stop(); } catch (e) {} return true; } },
     dpTest: { state: () => _dpState, visible: () => petVisible(), adopted: () => petAdopted(), mode: () => _pet ? _pet.mode : null,
       dbg: () => ({ until: _dpUntil, walkUntil: _walkUntil, nextAt: _dpNextAt, lastWanderAt: _lastWanderAt, x: _pet ? _pet.x : 0, seatX: _pet ? _pet.seatX : 0 }),
       trigger: (s) => { try { const now = Date.now(); const g = petGeom(); const prefs = loadPrefs(); if (_dpState !== 'idle') _dpExit(now); if (_DP_STATES.indexOf(s) < 0) return false; if (_pet && _pet.mode !== 'drag' && _pet.mode !== 'fall') _pet.mode = 'sit'; return _dpEnter(s, now, g, prefs); } catch (e) { return false; } } } }
