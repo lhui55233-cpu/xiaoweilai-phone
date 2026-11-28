@@ -1891,13 +1891,13 @@ GD._gdApp = gdApp;
     };
     var SCENE_BG = {
         rain: 'linear-gradient(170deg,#5a6b7d 0%,#3c4a5c 55%,#2c3846 100%)',
-        cafe: 'linear-gradient(170deg,#8a6a4b 0%,#6b4c30 55%,#4a3421 100%)',
-        festival: 'linear-gradient(170deg,#c96a5a 0%,#a34a6e 55%,#5e3a5e 100%)',
+        cafe: 'linear-gradient(170deg,#4a3a2e 0%,#33261e 55%,#1c2534 100%)',
+        festival: 'linear-gradient(170deg,#6e3a4e 0%,#4e2a44 55%,#2a1e30 100%)',
         fireworks: 'linear-gradient(170deg,#2c2c54 0%,#4a2c6e 55%,#1e1e3a 100%)',
-        snow: 'linear-gradient(170deg,#8fa3b8 0%,#6b7f96 55%,#46586e 100%)',
+        snow: 'linear-gradient(170deg,#6b7f96 0%,#4e5e72 55%,#2e3a4e 100%)',
         station: 'linear-gradient(170deg,#5e6b7a 0%,#42506a 55%,#2e3a4e 100%)',
-        bookstore: 'linear-gradient(170deg,#7a6a4e 0%,#5e4e34 55%,#40342a 100%)',
-        dusk: 'linear-gradient(170deg,#d08a5a 0%,#a35e4a 55%,#6e3a44 100%)'
+        bookstore: 'linear-gradient(170deg,#463a2e 0%,#33261e 55%,#1c2534 100%)',
+        dusk: 'linear-gradient(170deg,#4a3a6e 0%,#33284e 55%,#1c2534 100%)'
     };
     var L = function (who, text) { return { who: who, text: text }; };
     var O = function (text, affection, reply) { return { text: text, affection: affection, reply: reply }; };
@@ -2190,32 +2190,32 @@ ensureRoundFields();
 var phase = session.roundPhase || 'dm';
 var h = '';
 if (phase === 'dm') {
-h += '<div class="sc-glass"><div class="sc-glass-tag">DM 开场 · 第' + (session.round || 1) + '轮 <span style="display:inline-block;margin-left:6px;padding:1px 7px;border:1px solid rgba(30,39,72,.35);border-radius:999px;font-size:10px;letter-spacing:1px;color:#1e2748;background:#fffdf8;">模板 DM</span></div><div style="font-size:13.5px;line-height:1.7;color:#2b2a28;margin-top:4px;">' + esc(aeRoundDm(sc, scene, session.round || 1, getCharName())) + '</div><div style="font-size:11px;color:#8a6d3b;margin-top:4px;">' + AE_TEMPLATE_NOTE + ' · 转轮进入 char 的行动</div></div>';
+h += '<div class="sc-glass"><div class="sc-glass-tag">DM 开场 · 第' + (session.round || 1) + '轮 <span style="display:inline-block;margin-left:6px;padding:1px 7px;border:1px solid rgba(207,224,242,.4);border-radius:999px;font-size:10px;letter-spacing:1px;color:#e8f3ff;background:rgba(28,37,52,.85);">模板 DM</span></div><div style="font-size:13.5px;line-height:1.7;color:#e8f3ff;margin-top:4px;">' + esc(aeRoundDm(sc, scene, session.round || 1, getCharName())) + '</div><div style="font-size:11px;color:#9fb4c8;margin-top:4px;">' + AE_TEMPLATE_NOTE + ' · 转轮进入 char 的行动</div></div>';
 } else if (phase === 'char') {
-h += '<div class="sc-glass"><div class="sc-glass-tag">char 的行动</div><div style="font-size:13.5px;line-height:1.7;color:#2b2a28;margin-top:4px;">' + esc(aeCharAction(scene)) + '</div><div style="font-size:11px;color:#8a6d3b;margin-top:4px;">' + AE_TEMPLATE_NOTE + ' · 转轮进入你的行动</div></div>';
+h += '<div class="sc-glass"><div class="sc-glass-tag">char 的行动</div><div style="font-size:13.5px;line-height:1.7;color:#e8f3ff;margin-top:4px;">' + esc(aeCharAction(scene)) + '</div><div style="font-size:11px;color:#9fb4c8;margin-top:4px;">' + AE_TEMPLATE_NOTE + ' · 转轮进入你的行动</div></div>';
 } else if (phase === 'summary') {
 var last = session.roundLog[session.roundLog.length - 1];
-if (last) h += '<div class="sc-glass"><div class="sc-glass-tag">回合汇总 · 第' + last.round + '轮</div><div style="font-size:13.5px;line-height:1.7;color:#2b2a28;margin-top:4px;">' + esc(last.summary) + '</div><div style="font-size:11px;color:#8a6d3b;margin-top:4px;">' + AE_TEMPLATE_NOTE + '</div></div>';
+if (last) h += '<div class="sc-glass"><div class="sc-glass-tag">回合汇总 · 第' + last.round + '轮</div><div style="font-size:13.5px;line-height:1.7;color:#e8f3ff;margin-top:4px;">' + esc(last.summary) + '</div><div style="font-size:11px;color:#9fb4c8;margin-top:4px;">' + AE_TEMPLATE_NOTE + '</div></div>';
 var re = (session.randomEvents || []).filter(function (x) { return x.round === (session.round || 1); });
-re.forEach(function (x) { h += '<div class="sc-glass" style="margin-top:10px;"><div class="sc-glass-tag">随机事件（本地预置）</div><div style="font-size:13px;line-height:1.65;color:#2b2a28;margin-top:4px;">' + esc(x.text) + '</div></div>'; });
+re.forEach(function (x) { h += '<div class="sc-glass" style="margin-top:10px;"><div class="sc-glass-tag">随机事件（本地预置）</div><div style="font-size:13px;line-height:1.65;color:#e8f3ff;margin-top:4px;">' + esc(x.text) + '</div></div>'; });
 }
 var ht = null;
 (session.hiddenThreads || []).forEach(function (x) { if (x.node === session.sceneIdx) ht = x; });
-if (ht) h += '<div class="sc-glass" style="margin-top:10px;"><div class="sc-glass-tag">暗线提示（只出现一次）</div><div style="font-size:13px;line-height:1.65;color:#2b2a28;margin-top:4px;">' + esc(ht.text) + '</div></div>';
+if (ht) h += '<div class="sc-glass" style="margin-top:10px;"><div class="sc-glass-tag">暗线提示（只出现一次）</div><div style="font-size:13px;line-height:1.65;color:#e8f3ff;margin-top:4px;">' + esc(ht.text) + '</div></div>';
 return h;
 };
 var aeEndingExtra = function (sc, ending) {
 if (!sc) return '<div class="sc-card"><p>剧本找不到了，复盘不可用。</p></div>';
 ensureRoundFields();
 var h = '';
-h += '<div class="sc-glass" style="margin-top:10px;"><div style="font-size:13px;font-weight:700;color:#3d2c17;margin-bottom:6px;">复盘（本场）</div>';
+h += '<div class="sc-glass" style="margin-top:10px;"><div style="font-size:13px;font-weight:700;color:#e8f3ff;margin-bottom:6px;">复盘（本场）</div>';
 var ht = session.hiddenThreads || [];
 var re = session.randomEvents || [];
-if (ht.length) { h += '<div style="font-size:12.5px;line-height:1.7;color:#2b2a28;">触发的暗线：</div>'; ht.forEach(function (x) { h += '<div style="font-size:12.5px;line-height:1.7;color:#2b2a28;">· 第' + (x.node + 1) + '幕：' + esc(x.text) + '</div>'; }); }
-else h += '<div style="font-size:12.5px;line-height:1.7;color:#6b6560;">本场没有触发暗线。</div>';
-if (re.length) { h += '<div style="font-size:12.5px;line-height:1.7;color:#2b2a28;margin-top:4px;">随机事件：</div>'; re.forEach(function (x) { h += '<div style="font-size:12.5px;line-height:1.7;color:#2b2a28;">· 第' + x.round + '轮：' + esc(x.text) + '</div>'; }); }
-else h += '<div style="font-size:12.5px;line-height:1.7;color:#6b6560;">本场没有随机事件。</div>';
-h += '<div style="font-size:11px;color:#8a6d3b;margin-top:4px;">暗线只在指定节点出现一次；随机事件为本地预置，按概率触发。</div></div>';
+if (ht.length) { h += '<div style="font-size:12.5px;line-height:1.7;color:#e8f3ff;">触发的暗线：</div>'; ht.forEach(function (x) { h += '<div style="font-size:12.5px;line-height:1.7;color:#e8f3ff;">· 第' + (x.node + 1) + '幕：' + esc(x.text) + '</div>'; }); }
+else h += '<div style="font-size:12.5px;line-height:1.7;color:#8fa5b8;">本场没有触发暗线。</div>';
+if (re.length) { h += '<div style="font-size:12.5px;line-height:1.7;color:#e8f3ff;margin-top:4px;">随机事件：</div>'; re.forEach(function (x) { h += '<div style="font-size:12.5px;line-height:1.7;color:#e8f3ff;">· 第' + x.round + '轮：' + esc(x.text) + '</div>'; }); }
+else h += '<div style="font-size:12.5px;line-height:1.7;color:#8fa5b8;">本场没有随机事件。</div>';
+h += '<div style="font-size:11px;color:#9fb4c8;margin-top:4px;">暗线只在指定节点出现一次；随机事件为本地预置，按概率触发。</div></div>';
 h += '<div class="sc-card" style="margin-top:10px;"><h3>选一个最喜欢的结局</h3><p>多个结局都在下面，选一个最喜欢的，计入成就（同步记进 Z 组 otome_vote_v1；AE 镜像按每部剧本首次投票计 1 分）。</p><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">';
 (sc.endings || []).forEach(function (e, i) { h += '<button class="sc-btn' + (session.vote === e.label ? ' warm' : ' ghost') + '" data-act="vote-ending" data-i="' + i + '">' + esc(e.label) + '</button>'; });
 h += '</div>' + (session.vote ? '<p style="margin-top:8px;">你最喜欢的结局：' + esc(session.vote) + '（已计入成就）</p>' : '') + '</div>';
@@ -2227,7 +2227,7 @@ h += '</div>';
 } else {
 h += '<div class="sc-card" style="margin-top:10px;"><h3>char 的小目标</h3><p>这本剧本没有给 char 设小目标（老剧本或自定义剧本可能没有这一项）。</p></div>';
 }
-h += '<div style="font-size:11px;color:#8a6d3b;margin-top:8px;">保存记忆时：关键事实（主角、地点、结局、好感）写进归巢，其余情节折叠成摘要存在档案架里，不全塞进归巢。' + AE_TEMPLATE_NOTE + '。</div>';
+h += '<div style="font-size:11px;color:#9fb4c8;margin-top:8px;">保存记忆时：关键事实（主角、地点、结局、好感）写进归巢，其余情节折叠成摘要存在档案架里，不全塞进归巢。' + AE_TEMPLATE_NOTE + '。</div>';
 return h;
 };
 
@@ -2332,114 +2332,142 @@ return '<svg viewBox="0 0 120 150" style="width:100%;height:100%;display:block;"
 
 /* ── 2D 阅读机样式：暖光吊灯 + 屏幕框 + 胶片条 + 转轮 + 旋钮 ── */
 var SC_CSS = '<style>'
-+ '.sc-wrap{background:radial-gradient(ellipse 200px 90px at 50% 0%,rgba(255,214,140,.5),transparent 70%),linear-gradient(180deg,#f7ead2 0%,#f3e2c6 100%);border-radius:18px;padding:14px 12px 16px;position:relative;}'
++ '.sc-wrap{background:radial-gradient(ellipse 200px 90px at 50% 0%,rgba(120,180,255,.16),transparent 70%),linear-gradient(180deg,#1c2534 0%,#0b0f16 100%);border-radius:18px;padding:14px 12px 16px;position:relative;}'
 + '.sc-lamprow{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin-bottom:6px;min-height:34px;}'
-+ '.sc-machine{background:linear-gradient(180deg,#4a3a28,#33261a);border-radius:20px;padding:12px;box-shadow:0 10px 26px rgba(60,40,20,.35),inset 0 1px 0 rgba(255,255,255,.18);position:relative;z-index:1;}'
-+ '.sc-screen{border:5px solid #1e1a16;border-radius:14px;overflow:hidden;background:#222;min-height:300px;position:relative;}'
++ '.sc-machine{background:linear-gradient(180deg,#232e40,#141c2a);border-radius:20px;padding:12px;box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(207,224,242,.12);position:relative;z-index:1;}'
++ '.sc-screen{border:5px solid #0a0e14;border-radius:14px;overflow:hidden;background:#0b0f16;min-height:300px;position:relative;}'
 + '.sc-stage{height:300px;position:relative;display:flex;flex-direction:column;}'
 + '.sc-scene{flex:1;position:relative;overflow:hidden;}'
 + '.sc-standee{position:absolute;right:8px;bottom:0;width:118px;height:148px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35));}'
 + '.sc-scene-tag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.45);color:#ffe9c4;font-size:11px;padding:3px 9px;border-radius:20px;letter-spacing:1px;}'
-+ '.sc-dialog{position:absolute;left:0;right:0;bottom:0;background:rgba(255,253,248,.96);border-top:1px solid #e8ddc8;padding:10px 12px 32px;min-height:86px;} /* GROUP-BM BM-2：底垫 10px→32px，避开 Home 条 */'
-+ '.sc-who{font-size:12px;font-weight:700;color:#8a6d3b;margin-bottom:3px;}'
-+ '.sc-line{font-size:14.5px;line-height:1.65;color:#2b2a28;margin:0;}'
++ '.sc-dialog{position:absolute;left:0;right:0;bottom:0;background:rgba(13,18,28,.94);border-top:1px solid #2e3a4a;padding:10px 12px 32px;min-height:86px;} /* GROUP-BM BM-2：底垫 10px→32px，避开 Home 条 */'
++ '.sc-who{font-size:12px;font-weight:700;color:#a8c8e8;margin-bottom:3px;}'
++ '.sc-line{font-size:14.5px;line-height:1.65;color:#e8f3ff;margin:0;}'
 + '.sc-aff{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.45);color:#ffd9a0;font-size:11px;padding:3px 9px;border-radius:20px;}'
-+ '.sc-film{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 4px;}'
-+ '.sc-frame{flex:0 0 auto;width:52px;border:2px solid #6b543a;border-radius:6px;background:#241a12;color:#e8cf9f;font-size:10px;text-align:center;padding:6px 2px;cursor:pointer;}'
-+ '.sc-frame.on{border-color:#ffb84d;background:#3d2c17;color:#ffe1a0;}'
-+ '.sc-frame.done{border-color:#8a6d3b;}'
-+ '.sc-frame.holes{display:block;letter-spacing:2px;color:#8a6d3b;font-size:8px;}'
++ '.sc-film{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 4px;scroll-behavior:smooth;}'
++ '.sc-frame{flex:0 0 auto;width:52px;border:2px solid #3a4a63;border-radius:6px;background:#141c2a;color:#a8c8e8;font-size:10px;text-align:center;padding:6px 2px;cursor:pointer;}'
++ '.sc-frame.on{border-color:#cfe0f2;background:#1c2534;color:#e8f3ff;box-shadow:0 0 10px rgba(120,180,255,.35);}'
++ '.sc-frame.done{border-color:#5a7a9a;}'
++ '.sc-frame.holes{display:block;letter-spacing:2px;color:#5a7a9a;font-size:8px;}'
 + '.sc-controls{display:flex;align-items:center;gap:10px;margin-top:10px;}'
-+ '.sc-wheel{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8a6d4a,#4a3a28 70%);border:3px solid #2c2115;color:#ffe1a0;font-size:22px;cursor:pointer;flex-shrink:0;box-shadow:0 4px 10px rgba(0,0,0,.4);}'
++ '.sc-wheel{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2e3a4a,#1c2534 70%);border:3px solid #cfe0f2;color:#e8f3ff;font-size:22px;cursor:pointer;flex-shrink:0;box-shadow:0 4px 10px rgba(0,0,0,.4),0 0 14px rgba(120,180,255,.35);transition:transform .5s ease;position:relative;}'
++ '.sc-wheel::before{content:"";position:absolute;left:50%;top:5px;width:8px;height:8px;margin-left:-4px;background:#fff;transform:rotate(45deg);box-shadow:0 0 8px 2px rgba(190,220,255,.55);}'
 + '.sc-wheel:disabled{opacity:.45;cursor:default;}'
-+ '.sc-knob{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9a86a,#7a5e34 70%);border:3px solid #2c2115;color:#fff3d6;font-size:17px;cursor:pointer;flex-shrink:0;}'
-+ '.sc-ctl-note{flex:1;font-size:11.5px;color:#e8d9b8;line-height:1.6;}'
-+ '.sc-opt{display:block;width:100%;text-align:left;background:#fffdf6;border:1px solid #e3d3ac;border-radius:12px;padding:11px 12px;margin-top:8px;font-size:14px;line-height:1.5;color:#2b2a28;cursor:pointer;}'
-+ '.sc-opt:hover{border-color:#c9a86a;background:#fff8e6;}'
-+ '.sc-opt.aff{float:right;color:#b07830;font-size:12px;}'
++ '.sc-knob{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2e3a4a,#1c2534 70%);border:3px solid #cfe0f2;color:#e8f3ff;font-size:17px;cursor:pointer;flex-shrink:0;box-shadow:0 0 10px rgba(120,180,255,.25);}'
++ '.sc-ctl-note{flex:1;font-size:11.5px;color:#a8c8e8;line-height:1.6;}'
++ '.sc-opt{display:block;width:100%;text-align:left;background:#232e40;border:0;border-radius:0;padding:13px 30px;margin-top:8px;font-size:14px;line-height:1.5;color:#fff;cursor:pointer;position:relative;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);filter:var(--jb-edge-sh);}'
++ '.sc-opt:hover{background:#2a3648;}'
++ '.sc-opt::before{content:"";position:absolute;left:12px;top:50%;width:6px;height:6px;margin-top:-3px;background:#fff;transform:rotate(45deg);}'
++ '.sc-opt::after{content:"";position:absolute;right:12px;top:50%;width:8px;height:14px;margin-top:-7px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.75));clip-path:polygon(0 0,0 100%,100% 50%);}'
++ '.sc-opt .aff{float:right;color:#a8c8e8;font-size:12px;}'
++ '.sc-opt.aff{float:right;color:#a8c8e8;font-size:12px;}'
 + '.sc-tabrow{display:flex;gap:8px;margin:12px 0;}'
-+ '.sc-tab{flex:1;text-align:center;padding:9px 4px;border-radius:12px;background:#fff;border:1px solid #eadfc6;font-size:13px;color:#6b5b3e;cursor:pointer;}'
-+ '.sc-tab.on{background:#3d2c17;color:#ffe1a0;border-color:#3d2c17;}'
-+ '.sc-card{background:#fff;border:1px solid #f0e6cf;border-radius:16px;padding:13px 14px;margin-bottom:10px;box-shadow:0 3px 12px rgba(90,75,60,.06);}'
++ '.sc-tab{flex:1;text-align:center;padding:9px 4px;border:0;border-radius:0;background:rgba(28,37,52,.5);font-size:13px;color:#9fb4c8;cursor:pointer;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);}'
++ '.sc-tab.on{background:#1c2534;color:#e8f3ff;filter:var(--jb-edge-sh);}'
++ '.sc-card{background:#1c2534;border:1px solid rgba(207,224,242,.16);border-radius:16px;padding:13px 14px;margin-bottom:10px;box-shadow:0 3px 12px rgba(0,0,0,.3);}'
 + '.sc-card h3{margin:0 0 4px;font-size:16px;}'
-+ '.sc-card p{margin:0;font-size:13px;line-height:1.65;color:#6b6560;}'
-+ '.sc-card.meta{font-size:11px;color:#a39a8d;margin-top:6px;}'
-+ '.sc-btn{display:inline-block;background:rgba(255,255,255,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#2b2a28;border:1px solid rgba(255,255,255,.7);border-radius:14px;padding:9px 14px;font-size:13.5px;cursor:pointer;box-shadow:0 4px 14px rgba(90,75,60,.10);}'
-+ '.sc-btn.ghost{background:rgba(255,255,255,.38);color:#2b2a28;border:1px solid rgba(255,255,255,.65);}'
-+ '.sc-btn.warm{background:rgba(138,109,59,.62);color:#fff;border:1px solid rgba(255,255,255,.5);}'
-+ '.sc-btn.danger{background:rgba(255,255,255,.45);color:#a33;border:1px solid rgba(224,176,176,.8);}'
- + '.sc-2dnote{font-size:11px;color:#a39a8d;text-align:center;margin-top:6px;}'
-+ '.sc-can{background:linear-gradient(180deg,#5e4a30,#46341f);border-radius:12px;padding:11px 13px;margin-bottom:9px;color:#ffe9c4;cursor:pointer;}'
++ '.sc-card p{margin:0;font-size:13px;line-height:1.65;color:#b8c8d8;}'
++ '.sc-card.meta{font-size:11px;color:#8fa5b8;margin-top:6px;}'
++ '.sc-btn{position:relative;display:inline-block;background:linear-gradient(180deg,#232e40,#141c2a);color:#e8f3ff;border:0;border-radius:0;padding:9px 14px;font-size:13.5px;font-weight:700;letter-spacing:.12em;cursor:pointer;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);filter:var(--jb-edge-sh);transition:filter .15s ease,transform .15s ease;}'
++ '.sc-btn.ghost{background:rgba(28,37,52,.4);color:#e8f3ff;}'
++ '.sc-btn.warm{background:linear-gradient(180deg,var(--jb-navy-1,#2e3a4a),var(--jb-navy-2,#1c2534));color:#e8f3ff;padding-left:30px;}'
++ '.sc-btn.warm::before{content:"";position:absolute;left:12px;top:50%;width:8px;height:8px;margin-top:-4px;background:#fff;transform:rotate(45deg);}'
++ '.sc-btn.danger{background:linear-gradient(180deg,#3a2530,#241821);color:#ffd9d2;filter:var(--jb-edge-red);}'
++ '.sc-btn:active{filter:brightness(.82) var(--jb-edge-sh);transform:translateY(1px);}'
++ '.sc-btn.danger:active{filter:brightness(.82) var(--jb-edge-red);transform:translateY(1px);}'
++ '.sc-btn:disabled{opacity:.45;filter:var(--jb-edge-sh);}'
++ '.sc-btn.danger:disabled{opacity:.45;filter:var(--jb-edge-red);}'
++ '.sc-btn.warm.on{filter:var(--jb-edge-sh) drop-shadow(0 0 26px rgba(120,180,255,.5));}'
++ '.sc-btn.warm.jb-cta{min-height:48px;box-sizing:border-box;font-size:15px;padding:12px 36px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22120%22%20height=%22120%22%3E%3Cfilter%20id=%22n%22%3E%3CfeTurbulence%20type=%22fractalNoise%22%20baseFrequency=%220.9%22%20numOctaves=%222%22/%3E%3CfeColorMatrix%20type=%22saturate%22%20values=%220%22/%3E%3C/filter%3E%3Crect%20width=%22120%22%20height=%22120%22%20filter=%22url(%23n)%22%20opacity=%220.05%22/%3E%3C/svg%3E"),radial-gradient(circle,var(--jb-dot,rgba(210,228,248,.16)) 1px,transparent 1.4px),linear-gradient(180deg,var(--jb-navy-1,#2e3a4a),var(--jb-navy-2,#1c2534));background-size:auto,7px 7px,auto;filter:var(--jb-edge-sh) drop-shadow(0 0 18px var(--jb-glow,rgba(120,180,255,.35)));}'
++ '.sc-btn.warm.jb-cta::before{width:10px;height:10px;margin-top:-5px;box-shadow:0 0 10px 3px rgba(190,220,255,.55),0 0 0 6px rgba(210,228,248,.18);}'
++ '.sc-btn.warm.jb-cta::after{content:"";position:absolute;right:14px;top:50%;width:12px;height:20px;margin-top:-10px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.75));clip-path:polygon(0 0,0 100%,100% 50%);}'
++ '.sc-btn.warm.jb-cta:active{filter:brightness(.82) var(--jb-edge-sh);transform:translateY(1px);}'
++ '.sc-btn.warm.jb-cta:disabled{opacity:.45;filter:var(--jb-edge-sh);background-image:linear-gradient(180deg,var(--jb-navy-1,#2e3a4a),var(--jb-navy-2,#1c2534));}'
++ '.jb-tx{display:inline-block;transform:skewX(-6deg);letter-spacing:.12em;color:#eaf4ff;}'
++ '@supports ((-webkit-background-clip:text) or (background-clip:text)){.jb-tx{background:linear-gradient(180deg,var(--jb-ice-1,#e8f3ff),var(--jb-ice-2,#a8c8e8));-webkit-background-clip:text;background-clip:text;color:transparent;}}'
++ '.jb-tx .jb-lead{font-size:120%;color:#bcd9f5;}'
+ + '.sc-2dnote{font-size:11px;color:#8fa5b8;text-align:center;margin-top:6px;}'
++ '.sc-can{background:linear-gradient(180deg,#1c2534,#141c2a);border-radius:12px;padding:11px 13px;margin-bottom:9px;color:#ffe9c4;cursor:pointer;}'
 + '.sc-can.t{font-size:14px;font-weight:600;}'
-+ '.sc-can.m{font-size:11.5px;color:#d8bf96;margin-top:3px;line-height:1.5;}'
++ '.sc-can.m{font-size:11.5px;color:#a8c8e8;margin-top:3px;line-height:1.5;}'
 + '.sc-field{display:grid;gap:5px;margin-bottom:11px;}'
-+ '.sc-field label{font-size:12px;color:#686a71;}'
-+ '.sc-field input,.sc-field textarea{border:1px solid #e2e3e6;border-radius:10px;padding:9px 11px;background:#fff;color:#292a2e;width:100%;box-sizing:border-box;}'
++ '.sc-field label{font-size:12px;color:#9fb4c8;}'
++ '.sc-field input,.sc-field textarea{border:1px solid #3a4a63;border-radius:10px;padding:9px 11px;background:#141c2a;color:#e8f3ff;width:100%;box-sizing:border-box;}'
 + '.sc-field textarea{min-height:74px;resize:vertical;line-height:1.6;}'
-+ '.sc-notice{margin:0 0 10px;padding:9px 12px;background:#fffdf8;border:1px solid rgba(30,39,72,.28);border-radius:12px;font-size:12.5px;line-height:1.6;color:#1e2748;}'
++ '.sc-notice{margin:0 0 10px;padding:9px 12px;background:rgba(28,37,52,.85);border:1px solid rgba(207,224,242,.3);border-radius:12px;font-size:12.5px;line-height:1.6;color:#e8f3ff;}'
 + '.sc-screen-title{color:#ffe9c4;text-align:center;padding:74px 18px 0;}'
 + '.sc-screen-title h2{margin:0 0 8px;font-size:22px;letter-spacing:2px;}'
-+ '.sc-screen-title p{margin:0;font-size:13px;line-height:1.7;color:#e8cf9f;}'
++ '.sc-screen-title p{margin:0;font-size:13px;line-height:1.7;color:#a8c8e8;}'
 + '.sc-cover-emoji{font-size:40px;margin-bottom:8px;}'
- + '.sc-glass{background:rgba(255,255,255,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.65);border-radius:16px;padding:13px 14px;box-shadow:0 4px 16px rgba(90,75,60,.08);}'
+ + '.sc-glass{background:rgba(28,37,52,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(207,224,242,.25);border-radius:16px;padding:13px 14px;box-shadow:0 4px 16px rgba(0,0,0,.3);}'
  + '.sc-3d{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:18px;}'
  + '.sc-3d canvas{width:100%;height:100%;display:block;}'
- + '.sc-reel{width:34px;height:34px;border-radius:50%;background:repeating-conic-gradient(#6b543a 0 18deg,#3d2c17 18deg 36deg);border:3px solid #2c2115;box-shadow:0 2px 6px rgba(0,0,0,.35);flex-shrink:0;position:relative;}'
- + '.sc-reel:after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#c9a86a;border:2px solid #2c2115;}'
- + '.sc-console{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.25);color:#e8d9b8;font-size:11px;letter-spacing:2px;}'
- + '.sc-console .sc-knobdot{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9a86a,#7a5e34 70%);border:2px solid #2c2115;flex-shrink:0;}'
+ + '.sc-reel{width:34px;height:34px;border-radius:50%;background:repeating-conic-gradient(#3a4a63 0 18deg,#1c2534 18deg 36deg);border:3px solid #0a0e14;box-shadow:0 2px 6px rgba(0,0,0,.35);flex-shrink:0;position:relative;}'
+ + '.sc-reel:after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#c9a86a;border:2px solid #0a0e14;}'
+ + '.sc-lamprow .sc-reel:first-child{animation:jb-spin 24s linear infinite;}'
+ + '.sc-lamprow .sc-reel:last-child{animation:jb-spin-rev 24s linear infinite;}'
+ + '.sc-console{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.35);color:#cfe0f2;font-size:11px;letter-spacing:2px;}'
+ + '.sc-console .sc-knobdot{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2e3a4a,#1c2534 70%);border:2px solid #0a0e14;flex-shrink:0;}'
  + '.sc-console .sc-3d-toggle{margin-left:auto;letter-spacing:0;}'
  + '.sc-cast{margin-top:12px;}'
  + '.sc-cast-head{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;}'
- + '.sc-cast-head b{font-size:14px;color:#2b2a28;}'
- + '.sc-cast-head span{font-size:12px;color:#8a6d3b;}'
+ + '.sc-cast-head b{font-size:14px;color:#e8f3ff;}'
+ + '.sc-cast-head span{font-size:12px;color:#a8c8e8;}'
  + '.sc-cast-strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin;}'
- + '.sc-cast-card{flex:0 0 108px;scroll-snap-align:center;background:rgba(255,255,255,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.7);border-radius:16px;padding:12px 8px;text-align:center;cursor:pointer;box-shadow:0 3px 10px rgba(90,75,60,.08);}'
- + '.sc-cast-card.on{border-color:#b08d3e;background:rgba(255,248,230,.85);box-shadow:0 4px 16px rgba(176,141,62,.25);}'
+ + '.sc-cast-card{flex:0 0 108px;scroll-snap-align:center;background:rgba(28,37,52,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(207,224,242,.25);border-radius:16px;padding:12px 8px;text-align:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3);}'
+ + '.sc-cast-card.on{border-color:#cfe0f2;background:rgba(28,37,52,.85);box-shadow:0 4px 16px rgba(120,180,255,.25);}'
  + '.sc-cast-av{width:52px;height:52px;margin:0 auto 6px;border-radius:50%;background:linear-gradient(155deg,#8a7bb8,#5e4e8a);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;}'
  + '.sc-cast-av img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;}'
- + '.sc-cast-name{font-size:13px;font-weight:700;color:#2b2a28;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
- + '.sc-cast-sub{font-size:11px;color:#8a6d3b;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
- + '.sc-cast-arrow{flex:0 0 auto;align-self:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.7);color:#6b5b3e;font-size:16px;cursor:pointer;}'
+ + '.sc-cast-name{font-size:13px;font-weight:700;color:#e8f3ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
+ + '.sc-cast-sub{font-size:11px;color:#a8c8e8;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
+ + '.sc-cast-arrow{flex:0 0 auto;align-self:center;width:34px;height:34px;border-radius:50%;background:rgba(28,37,52,.55);backdrop-filter:blur(10px);border:1px solid rgba(207,224,242,.25);color:#cfe0f2;font-size:16px;cursor:pointer;}'
  + '.sc-mode-row{display:flex;gap:8px;margin-top:10px;}'
  + '.sc-mode-row .sc-btn{flex:1;padding:12px 10px;font-size:14px;}'
- + '.sc-cast-empty{background:rgba(255,255,255,.55);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.65);border-radius:16px;padding:16px 14px;text-align:center;color:#6b5b3e;font-size:13px;line-height:1.8;}'
- + '.sc-vnrow{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #f0e6cf;border-radius:16px;padding:12px 14px;margin-bottom:10px;}'
- + '.sc-glass .sc-glass-tag{font-size:11px;color:#8a6d3b;letter-spacing:2px;}'
- + '.gd-root[data-gd="script"]{background:#f4f2ee;color:#292822;padding-bottom:calc(18px + env(safe-area-inset-bottom));}'
+ + '.sc-mode-row .sc-btn.warm{padding-left:28px;}'
+ + '.sc-cast-empty{background:rgba(28,37,52,.55);backdrop-filter:blur(12px);border:1px solid rgba(207,224,242,.25);border-radius:16px;padding:16px 14px;text-align:center;color:#9fb4c8;font-size:13px;line-height:1.8;}'
+ + '.sc-vnrow{display:flex;gap:8px;align-items:center;background:#1c2534;border:1px solid rgba(207,224,242,.16);border-radius:16px;padding:12px 14px;margin-bottom:10px;}'
+ + '.sc-glass .sc-glass-tag{font-size:11px;color:#9fb4c8;letter-spacing:2px;}'
+ + '.gd-root[data-gd="script"]{--jb-navy-1:#2e3a4a;--jb-navy-2:#1c2534;--jb-edge:#cfe0f2;--jb-ice-1:#e8f3ff;--jb-ice-2:#a8c8e8;--jb-glow:rgba(120,180,255,.35);--jb-dot:rgba(210,228,248,.16);--jb-gold:#c9a86a;--jb-edge-sh:drop-shadow(1px 0 0 #cfe0f2) drop-shadow(-1px 0 0 #cfe0f2) drop-shadow(0 1px 0 #cfe0f2) drop-shadow(0 -1px 0 #cfe0f2);--jb-edge-red:drop-shadow(1px 0 0 #ff9d8a) drop-shadow(-1px 0 0 #ff9d8a) drop-shadow(0 1px 0 #ff9d8a) drop-shadow(0 -1px 0 #ff9d8a);background:#0b0f16;color:#e8f3ff;padding-bottom:calc(18px + env(safe-area-inset-bottom));}'
  + '.gd-root[data-gd="script"] .gd-body{padding:6px 12px 24px;}'
- + '.gd-root[data-gd="script"] .gd-note{margin:7px 12px 0;padding:7px 9px;font-size:10px;line-height:1.45;}'
- + '.sys-app-window .gd-root[data-gd="script"] .sc-btn.ghost{color:#2b2a28;}'
+ + '.gd-root[data-gd="script"] .gd-note{margin:7px 12px 0;padding:7px 9px;font-size:10px;line-height:1.45;background:#1c2534;border-color:rgba(207,224,242,.16);color:#a8c8e8;}'
+ + '.sys-app-window .gd-root[data-gd="script"] .sc-btn.ghost{color:#e8f3ff;}'
+ + '.sys-app-window .gd-root[data-gd="script"] .sc-btn.danger{color:#ffd9d2;}'
+ + '.sys-app-window .sc-opt{color:#fff;}'
+ + '.sys-app-window .sc-wheel{color:#e8f3ff;}'
+ + '.sys-app-window .sc-knob{color:#e8f3ff;}'
+ + '.sys-app-window .sc-cast-arrow{color:#cfe0f2;}'
+ + '.gd-root[data-gd="script"] .pm-mode-line{color:#8fa5b8;}'
  + '.gd-root[data-gd="script"] .sc-tabrow{display:flex;gap:6px;overflow-x:auto;margin:10px 0;padding-bottom:2px;}'
- + '.gd-root[data-gd="script"] .sc-tab{flex:0 0 auto;padding:8px 12px;border-radius:999px;font-size:12px;}'
- + '.gd-root[data-gd="script"] .sc-wrap{padding:8px;border-radius:18px;background:#fff;box-shadow:0 5px 20px rgba(60,48,30,.08);}'
+ + '.gd-root[data-gd="script"] .sc-tab{flex:0 0 auto;padding:8px 12px;border-radius:0;font-size:12px;}'
+ + '.gd-root[data-gd="script"] .sc-wrap{padding:8px;border-radius:18px;background:#141c2a;box-shadow:0 5px 20px rgba(0,0,0,.3);}'
  + '.gd-root[data-gd="script"] .sc-lamprow{min-height:18px;margin-bottom:4px;}'
- + '.gd-root[data-gd="script"] .oa-home-machine{background:#fbf9f4;border:1px solid rgba(30,39,72,.28);box-shadow:0 5px 20px rgba(30,39,72,.10);}'
+ + '.gd-root[data-gd="script"] .oa-home-machine{background:#101725;border:1px solid rgba(207,224,242,.18);box-shadow:0 5px 20px rgba(0,0,0,.3);}'
  + '.gd-root[data-gd="script"] .oa-home-machine .sc-lamprow{justify-content:space-around;}'
- + '.gd-root[data-gd="script"] .oa-home-machine .sc-machine{background:#fffdf8;border:1px solid rgba(30,39,72,.20);box-shadow:0 6px 18px rgba(30,39,72,.10),inset 0 1px 0 rgba(255,255,255,.6);}'
+ + '.gd-root[data-gd="script"] .oa-home-machine .sc-machine{background:#1c2534;border:1px solid rgba(207,224,242,.18);box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(207,224,242,.12);}'
  + '.gd-root[data-gd="script"] .oa-home-machine .sc-screen{height:170px;min-height:0;border-width:4px;border-radius:13px;}'
  + '.gd-root[data-gd="script"] .oa-home-machine .sc-stage{height:170px;}'
  + '.gd-root[data-gd="script"] .sc-console,.gd-root[data-gd="script"] .sc-2dnote,.gd-root[data-gd="script"] .sc-3d-toggle{display:none!important;}'
- + '.oa-cast-hero{display:flex;align-items:center;gap:11px;padding:10px 12px;background:#fff;border:1px solid #ebe7e0;border-radius:17px;box-shadow:0 3px 12px rgba(60,48,30,.05);cursor:pointer;}'
- + '.oa-cast-portrait{width:48px;height:48px;border-radius:15px;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#e7d8c5,#b79b76);color:#fff;font-size:22px;font-weight:700;}'
+ + '.oa-cast-hero{display:flex;align-items:center;gap:11px;padding:10px 12px;background:#1c2534;border:1px solid rgba(207,224,242,.16);border-radius:17px;box-shadow:0 3px 12px rgba(0,0,0,.3);cursor:pointer;}'
+ + '.oa-cast-portrait{width:48px;height:48px;border-radius:15px;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#2e3a4a,#1c2534);color:#fff;font-size:22px;font-weight:700;}'
  + '.oa-cast-portrait img{width:100%;height:100%;object-fit:cover;}'
  + '.oa-cast-meta{flex:1;min-width:0;}'
- + '.oa-cast-meta small{display:block;color:#9b927f;font-size:10px;letter-spacing:1.5px;}'
- + '.oa-cast-meta b{display:block;margin-top:3px;color:#302a21;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
+ + '.oa-cast-meta small{display:block;color:#8fa5b8;font-size:10px;letter-spacing:1.5px;}'
+ + '.oa-cast-meta b{display:block;margin-top:3px;color:#e8f3ff;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
  + '.oa-cast-actions{display:flex;flex-direction:column;gap:5px;}'
- + '.oa-cast-actions button{border:1px solid #e8dfd0;background:#faf8f3;color:#68563b;border-radius:10px;padding:6px 8px;font-size:11px;white-space:nowrap;}'
+ + '.oa-cast-actions button{border:1px solid rgba(207,224,242,.25);background:#141c2a;color:#cfe0f2;border-radius:10px;padding:6px 8px;font-size:11px;white-space:nowrap;}'
  + '.oa-reel-shelf{display:flex;gap:9px;overflow-x:auto;padding:8px 1px 7px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;}'
- + '.oa-reel-card{flex:0 0 82px;scroll-snap-align:center;border:1px solid rgba(30,39,72,.25);border-radius:10px;padding:5px 5px 7px;background:#fffdf8;color:#1e2748;cursor:pointer;position:relative;box-shadow:0 3px 8px rgba(30,39,72,.10);}'
- + '.oa-reel-card:before,.oa-reel-card:after{content:"• • •";display:block;color:#bfc8e0;font-size:6px;letter-spacing:1px;white-space:nowrap;overflow:hidden;height:8px;line-height:8px;}'
- + '.oa-reel-card.on{outline:2px solid #1e2748;outline-offset:1px;background:#dce2f1;}'
- + '.oa-reel-art{height:57px;border-radius:5px;background:linear-gradient(145deg,#d9c7a6,#8c6d4c);display:flex;align-items:flex-end;justify-content:center;color:#fff;font-size:10px;font-weight:700;text-align:center;overflow:hidden;text-shadow:0 1px 4px #000;padding:4px;box-sizing:border-box;}'
- + '.oa-reel-label{font-size:10px;line-height:1.25;text-align:center;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
- + '.oa-home-caption{display:flex;justify-content:space-between;align-items:center;margin:8px 32px 4px;color:#7b6b52;font-size:11px;}'
+ + '.oa-reel-card{flex:0 0 82px;scroll-snap-align:center;border:1px solid rgba(207,224,242,.25);border-radius:10px;padding:5px 5px 7px;background:#1c2534;color:#e8f3ff;cursor:pointer;position:relative;box-shadow:0 3px 8px rgba(0,0,0,.3);}'
+ + '.oa-reel-card:before,.oa-reel-card:after{content:"• • •";display:block;color:#5a7a9a;font-size:6px;letter-spacing:1px;white-space:nowrap;overflow:hidden;height:8px;line-height:8px;}'
+ + '.oa-reel-card.on{outline:2px solid #cfe0f2;outline-offset:1px;background:#2a3648;box-shadow:0 0 12px rgba(120,180,255,.3);}'
+ + '.oa-reel-art{height:57px;border-radius:5px;background:linear-gradient(145deg,#2e3a4a,#1c2534);display:flex;align-items:flex-end;justify-content:center;color:#fff;font-size:10px;font-weight:700;text-align:center;overflow:hidden;text-shadow:0 1px 4px #000;padding:4px;box-sizing:border-box;}'
+ + '.oa-reel-label{font-size:10px;line-height:1.25;text-align:center;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c9a86a;}'
+ + '.oa-home-caption{display:flex;justify-content:space-between;align-items:center;margin:8px 32px 4px;color:#8fa5b8;font-size:11px;}'
  + '.oa-home-actions{display:flex;gap:7px;align-items:stretch;margin-top:8px;}'
  + '.oa-home-actions .sc-btn{flex:1;min-width:0;padding:10px 7px;font-size:12px;}'
  + '.oa-home-modes{display:flex;gap:8px;margin-top:8px;}'
  + '.oa-home-modes .sc-btn{flex:1;text-align:center;padding:9px 6px;font-size:12px;}'
- + '.oa-import-note{font-size:10.5px;color:#989080;line-height:1.55;margin:7px 2px 0;}'
+ + '.oa-home-modes .sc-btn.warm{padding-left:28px;}'
+ + '.oa-import-note{font-size:10.5px;color:#8fa5b8;line-height:1.55;margin:7px 2px 0;}'
  + '.oa-stage-cover{position:absolute;inset:0;background-position:center;background-size:cover;display:flex;align-items:center;justify-content:center;cursor:pointer;}'
  + '.oa-stage-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,17,13,.08),rgba(20,17,13,.64));}'
  + '.oa-stage-cover-info{position:relative;z-index:1;text-align:center;color:#fff;padding:16px 20px;width:100%;box-sizing:border-box;text-shadow:0 2px 8px rgba(0,0,0,.55);}'
@@ -2449,10 +2477,32 @@ var SC_CSS = '<style>'
  + '.oa-home-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#f7ead3;padding:18px;box-sizing:border-box;}'
  + '.oa-home-empty b{font-size:18px;margin-bottom:5px;}'
  + '.oa-home-empty span{font-size:11px;line-height:1.6;color:#e3d2b6;}'
- + '.oa-play-castline{display:flex;align-items:center;gap:8px;padding:7px 10px;margin-bottom:8px;background:#fff;border:1px solid #ebe7e0;border-radius:12px;color:#55472f;font-size:12px;}'
+ + '.oa-play-castline{display:flex;align-items:center;gap:8px;padding:7px 10px;margin-bottom:8px;background:#1c2534;border:1px solid rgba(207,224,242,.16);border-radius:12px;color:#e8f3ff;font-size:12px;}'
+ + '.oa-play-castline .sc-btn{padding:6px 10px;font-size:11px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);}'
  + '.oa-play-castline img{width:28px;height:28px;border-radius:9px;object-fit:cover;}'
  + '.sc-standee img.oa-character-sprite{width:100%;height:100%;object-fit:contain;object-position:center bottom;}'
  + '@media(max-width:360px){.gd-root[data-gd="script"] .gd-body{padding-left:8px;padding-right:8px;}.oa-home-actions .sc-btn{font-size:11px;padding-left:4px;padding-right:4px;}.oa-cast-actions button{font-size:10px;padding:6px;}}'
+ + '.jb-vortex{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;}'
+ + '.jb-vortex-spin{position:absolute;left:50%;top:50%;width:320px;height:320px;margin:-160px 0 0 -160px;animation:jb-spin 60s linear infinite;}'
+ + '.jb-ribbon{position:absolute;left:50%;top:50%;height:26px;background-image:radial-gradient(circle 2px at 8px 4px,rgba(11,15,22,.85) 2px,transparent 2.6px),radial-gradient(circle 2px at 8px 22px,rgba(11,15,22,.85) 2px,transparent 2.6px),repeating-linear-gradient(90deg,rgba(232,243,255,.6) 0 1px,transparent 1px 24px),linear-gradient(180deg,rgba(207,224,242,.42),rgba(207,224,242,.24));background-size:16px 26px,16px 26px,auto,auto;background-repeat:repeat-x,repeat-x,repeat,no-repeat;border-top:1px solid rgba(207,224,242,.75);border-bottom:1px solid rgba(207,224,242,.75);border-radius:3px;}'
+ + '.jb-ribbon.jb-r1{width:200px;margin:-13px 0 0 -100px;transform:rotate(-24deg) translateY(-38px);}'
+ + '.jb-ribbon.jb-r2{width:210px;margin:-13px 0 0 -105px;transform:rotate(16deg) translateY(34px);}'
+ + '.jb-ribbon.jb-r3{width:170px;margin:-13px 0 0 -85px;transform:rotate(66deg) translateY(-4px);}'
+ + '.jb-gear{position:absolute;left:56%;top:52%;width:120px;height:120px;margin:-60px 0 0 -60px;animation:jb-spin-rev 40s linear infinite;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 6px rgba(190,220,255,.4));}'
+ + '.jb-ripple{position:absolute;left:50%;bottom:6px;width:150px;height:26px;margin-left:-75px;border:1px solid rgba(207,224,242,.8);border-radius:50%;animation:jb-ripple 8s ease-out infinite;}'
+ + '.jb-ripple.jb-rp2{animation-delay:4s;}'
+ + '.jb-shard{position:absolute;width:18px;height:24px;background:rgba(168,200,232,.5);clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%);animation:jb-float 12s ease-in-out infinite alternate;}'
+ + '.jb-shard.jb-s1{left:12%;top:16%;animation-delay:-2s;}'
+ + '.jb-shard.jb-s2{left:82%;top:12%;width:13px;height:18px;animation-delay:-5s;}'
+ + '.jb-shard.jb-s3{left:70%;top:64%;width:16px;height:21px;animation-delay:-8s;}'
+ + '.jb-shard.jb-s4{left:22%;top:68%;width:12px;height:16px;animation-delay:-4s;}'
+ + '.jb-shard.jb-s5{left:48%;top:8%;width:11px;height:15px;animation-delay:-10s;}'
+ + '.jb-beam{position:absolute;top:28px;left:50%;width:170px;height:100%;margin-left:-85px;background:linear-gradient(180deg,rgba(232,243,255,.45),rgba(232,243,255,.12) 45%,transparent 75%);pointer-events:none;z-index:2;}'
+ + '@keyframes jb-spin{to{transform:rotate(360deg);}}'
+ + '@keyframes jb-spin-rev{to{transform:rotate(-360deg);}}'
+ + '@keyframes jb-ripple{0%{transform:scale(.6);opacity:.8;}100%{transform:scale(1.4);opacity:0;}}'
+ + '@keyframes jb-float{from{transform:translateY(-5px) rotate(-6deg);}to{transform:translateY(6px) rotate(8deg);}}'
+ + '@media (prefers-reduced-motion:reduce){.jb-vortex,.jb-vortex-spin,.jb-gear,.jb-ripple,.jb-shard,.sc-lamprow .sc-reel:first-child,.sc-lamprow .sc-reel:last-child{animation:none;}.sc-wheel{transition:none;}}'
  + '</style>';
 
 /* ── 界面状态 ── */
@@ -2469,6 +2519,7 @@ var notice = '';
 var charName = getCharName();
 var look = getLook();
 var homeWorkSel = '';
+var _jbWheelDeg = 0; /* [JB] 转轮累计转角：每推一回合 +60°，放映内保持 */
 
 var filmStrip = function (frames, current) {
 var h = '<div class="sc-film">';
@@ -2482,8 +2533,8 @@ var machineTop = function (inner, extraClass) {
 /* [GROUP-FIX9] 机器外壳：顶部是吊灯（SVG）+ 两侧转轮（CSS 辐条圆盘），底部是旋钮面板
    （三个装饰旋钮 + 机名 + 3D 开关）；[data-oa-3d] 是 3D 场景挂载点，大屏才有内容，
    画布盖在暖底上、机器面板之下，只露机器周围的环境（悬挂臂、转轮、灯晕、台面）。 */
-return '<div class="sc-wrap' + (extraClass ? ' ' + extraClass : '') + '"><div class="sc-3d" data-oa-3d></div>'
-+ '<div class="sc-lamprow"><span class="sc-reel" aria-hidden="true"></span><svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><path d="M17 0V6" stroke="#a07d4a" stroke-width="2"/><path d="M4 24 L17 6 L30 24 Z" fill="#c9a86a" stroke="#7a5e34" stroke-width="1"/><circle cx="17" cy="24" r="3" fill="#ffe1a0"/></svg><span class="sc-reel" aria-hidden="true"></span></div>'
+return '<div class="sc-wrap' + (extraClass ? ' ' + extraClass : '') + '"><div class="sc-3d" data-oa-3d></div><div class="jb-beam" aria-hidden="true"></div>'
++ '<div class="sc-lamprow"><span class="sc-reel" aria-hidden="true"></span><svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><path d="M17 0V6" stroke="#7fa8c8" stroke-width="2"/><path d="M4 24 L17 6 L30 24 Z" fill="#a8c8e8" stroke="#5a7a9a" stroke-width="1"/><circle cx="17" cy="24" r="3" fill="#e8f3ff"/></svg><span class="sc-reel" aria-hidden="true"></span></div>'
 + '<div class="sc-machine"><div class="sc-screen">' + inner + '</div>'
 + '<div class="sc-console"><span class="sc-knobdot"></span><span class="sc-knobdot"></span><span class="sc-knobdot"></span><span>胶片阅读机 · FILM READER</span><button type="button" class="sc-btn ghost sc-3d-toggle" data-act="3d-toggle">' + esc(oa3dLabel()) + '</button></div></div><div class="sc-2dnote">' + esc(oa3dNote()) + '</div></div>';
 };
@@ -2544,7 +2595,7 @@ var oaPlayCastLine = function () {
 };
 var oaScriptCoverKey = function (id) { return 'script:' + String(id || ''); };
 var oaWorkCoverKey = function (work) { return work && work.kind === 'vn' ? String(work.id) : oaScriptCoverKey(work && work.id); };
-var oaCoverBackground = function (bookId, title) { try { var B = window.BuCovers; if (B && B.frontBg) { var c = B.frontBg({ id: bookId, title: title || '' }, '#8b7655'); if (c && c.bg) return c.bg; } } catch (e) {} return 'linear-gradient(145deg,#9c7651,#433b36)'; };
+var oaCoverBackground = function (bookId, title) { try { var B = window.BuCovers; if (B && B.frontBg) { var c = B.frontBg({ id: bookId, title: title || '' }, '#3a4a63'); if (c && c.bg) return c.bg; } } catch (e) {} return 'linear-gradient(145deg,#2e3a4a,#1c2534)'; };
 var oaHomeWorks = function () {
   var out = allScripts().map(function (s) { return { key: 'script:' + s.id, kind: 'script', id: s.id, title: s.title, desc: s.desc || s.setting || '', count: (s.scenes || []).length, original: s }; });
   try { var AW = oaAW(), vns = AW && AW.listVNs ? AW.listVNs() || [] : []; vns.forEach(function (v) { out.push({ key: 'vn:' + v.id, kind: 'vn', id: v.id, title: v.title, desc: '视觉小说 · ' + ((v.scenes || []).length) + ' 个场景', count: (v.scenes || []).length, original: v }); }); } catch (e) {}
@@ -2576,7 +2627,7 @@ var oaCastHTML = function () {
   return '<div class="sc-cast"><div class="sc-cast-head"><b>切换出演角色</b><span>横向滑动选择</span></div>'
     + '<div style="display:flex;gap:6px;align-items:stretch;"><button type="button" class="sc-cast-arrow" data-act="cast-prev" aria-label="上一个人物">‹</button><div class="sc-cast-strip">' + cards
     + '<div class="sc-cast-card" data-act="cast-new" role="button" tabindex="0"><div class="sc-cast-av" style="background:linear-gradient(155deg,#c9a86a,#8a6d3b);">＋</div><div class="sc-cast-name">创建人物</div><div class="sc-cast-sub">去角色库新建</div></div></div><button type="button" class="sc-cast-arrow" data-act="cast-next" aria-label="下一个人">›</button></div>'
-    + '<div style="font-size:11px;color:#a39a8d;margin-top:3px;">点击顶部人物卡查看档案；PNG 立绘只保存在本机。</div></div>';
+    + '<div style="font-size:11px;color:#8fa5b8;margin-top:3px;">点击顶部人物卡查看档案；PNG 立绘只保存在本机。</div></div>';
 };
 var oaVNHTML = function () {
   var AW = oaAW();
@@ -2586,7 +2637,7 @@ var oaVNHTML = function () {
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;"><button type="button" class="sc-btn warm" data-act="import-vn-open" aria-label="导入视觉小说" title="导入">＋</button><input type="file" accept=".sks,.txt,.json,.epub" style="display:none" data-oa-vn-upload></div>';
   if (!vns.length) h += '<div class="sc-card"><p>还没有视觉小说，上传一份 .txt 或 .json 剧本试试。</p></div>';
   vns.forEach(function (v) {
-    h += '<div class="sc-vnrow"><div style="flex:1;min-width:0;"><b>《' + esc(v.title) + '》</b><small style="display:block;font-size:11.5px;color:#a39a8d;margin-top:2px;">' + (v.scenes || []).length + ' 个场景 · ' + (v.source === 'structured' ? '模型整理' : (v.source === 'template' ? '模板规则整理' : (v.source === 'sks' ? 'SKS 导入' : '上传'))) + ' · ' + esc(((v.characters || []).join('、')) || '无说话人') + '</small></div><button type="button" class="sc-btn warm" data-act="vn-play" data-id="' + esc(v.id) + '">' + icSvg('play',12) + ' 玩</button><button type="button" class="sc-btn ghost" data-act="vn-audio" data-id="' + esc(v.id) + '">音频</button><button type="button" class="sc-btn ghost" data-act="vn-del" data-id="' + esc(v.id) + '">删除</button></div>';
+    h += '<div class="sc-vnrow"><div style="flex:1;min-width:0;"><b>《' + esc(v.title) + '》</b><small style="display:block;font-size:11.5px;color:#9fb4c8;margin-top:2px;">' + (v.scenes || []).length + ' 个场景 · ' + (v.source === 'structured' ? '模型整理' : (v.source === 'template' ? '模板规则整理' : (v.source === 'sks' ? 'SKS 导入' : '上传'))) + ' · ' + esc(((v.characters || []).join('、')) || '无说话人') + '</small></div><button type="button" class="sc-btn warm jb-cta" data-act="vn-play" data-id="' + esc(v.id) + '"><span class="jb-tx"><span class="jb-lead">玩</span></span></button><button type="button" class="sc-btn ghost" data-act="vn-audio" data-id="' + esc(v.id) + '">音频</button><button type="button" class="sc-btn ghost" data-act="vn-del" data-id="' + esc(v.id) + '">删除</button></div>';
   });
   h += '<button type="button" class="sc-btn ghost" data-act="tab" data-v="reels">‹ 返回胶片架</button>';
   return h;
@@ -2804,7 +2855,7 @@ var stageInner = '<div class="sc-stage" style="background:' + (SCENE_BG[scene.bg
 + '<div class="sc-scene-tag">' + esc(scene.title) + ' · 第' + (session.round || 1) + '轮 · ' + (AE_PHASE_NAMES[phase] || '') + '</div>'
 + '<div class="sc-aff">好感 ' + session.affection + '</div>'
 + '<div class="sc-standee">' + (_oaSpriteSrc ? '<img class="oa-character-sprite" src="' + esc(_oaSpriteSrc) + '" alt="' + esc(charName) + '立绘">' : charSvg(look, session.affection)) + '</div>'
-+ '<div class="sc-dialog"><div class="sc-who">' + esc(whoLabel) + (phase === 'dm' ? ' <span style="display:inline-block;margin-left:6px;padding:1px 7px;border:1px solid rgba(30,39,72,.35);border-radius:999px;font-size:10px;letter-spacing:1px;color:#1e2748;background:#fffdf8;">模板 DM</span>' : '') + '</div>'
++ '<div class="sc-dialog"><div class="sc-who">' + esc(whoLabel) + (phase === 'dm' ? ' <span style="display:inline-block;margin-left:6px;padding:1px 7px;border:1px solid rgba(207,224,242,.4);border-radius:999px;font-size:10px;letter-spacing:1px;color:#e8f3ff;background:rgba(28,37,52,.85);">模板 DM</span>' : '') + '</div>'
 + '<p class="sc-line">' + (cur? esc(cur.text): (atEnd && scene.choice? esc(scene.choice.prompt): '（本幕结束，转动转轮到下一幕）')) + '</p></div></div>';
 h += oaPlayCastLine();
 h += machineTop(stageInner);
@@ -2820,16 +2871,16 @@ h += '<div class="sc-card"><h3>退出放映？</h3><p>这卷胶片还没放完�
 scene.choice.options.forEach(function (o, i) {
 h += '<button class="sc-opt" data-act="choose" data-i="' + i + '">' + esc(o.text) + '<span class="aff">好感 ' + (o.affection >= 0? '+': '') + o.affection + '</span></button>';
 });
-h += '<div class="sc-controls"><button class="sc-wheel" disabled>⟳</button><div class="sc-ctl-note">转轮暂停——先选一句回答（你的行动），再汇总成叙述。</div>'
+h += '<div class="sc-controls"><button class="sc-wheel" disabled style="transform:rotate(' + _jbWheelDeg + 'deg)">⟳</button><div class="sc-ctl-note">转轮暂停——先选一句回答（你的行动），再汇总成叙述。</div>'
  + '<button class="sc-btn ghost" data-act="exit-play">退出放映</button></div>';
 } else {
 var _phNote = phase === 'dm' ? 'DM开场：先看设定，再转轮进入 char 的行动' : (phase === 'char' ? 'char 的行动：转轮进入你的行动' : (phase === 'summary' ? '回合汇总已生成：转轮进入下一轮' : '转轮推进：没有选项时默认“静观其变”'));
-h += '<div class="sc-controls"><button class="sc-wheel" data-act="next" title="转动转轮，推进回合">⟳</button>'
+h += '<div class="sc-controls"><button class="sc-wheel" data-act="next" title="转动转轮，推进回合" style="transform:rotate(' + _jbWheelDeg + 'deg)">⟳</button>'
  + '<div class="sc-ctl-note">' + _phNote + '<br>好感实时显示在屏幕右上角</div>'
  + '<button class="sc-btn ghost" data-act="exit-play">退出放映</button></div>';
 }
 h += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="sc-btn ghost" data-act="deck-draw" data-kind="question">抽个怪问题</button><button class="sc-btn ghost" data-act="deck-draw" data-kind="scene">抽张场景卡</button></div>';
-if (session.deckDraw) h += '<div class="sc-glass" style="margin-top:10px;"><div style="font-size:13px;line-height:1.65;color:#2b2a28;">' + esc(session.deckDraw.text) + '</div><div style="font-size:11px;color:#8a6d3b;margin-top:4px;">预置题库，非 AI 生成 · 抽到什么就聊什么，不强制演进剧情</div></div>';
+if (session.deckDraw) h += '<div class="sc-glass" style="margin-top:10px;"><div style="font-size:13px;line-height:1.65;color:#e8f3ff;">' + esc(session.deckDraw.text) + '</div><div style="font-size:11px;color:#9fb4c8;margin-top:4px;">预置题库，非 AI 生成 · 抽到什么就聊什么，不强制演进剧情</div></div>';
 return h;
 }
 if (view === 'ending' && session) {
@@ -2858,7 +2909,7 @@ if (!customs.length) h += '<div class="sc-card"><p>还没有自定义剧本。�
 customs.forEach(function (c) {
 h += '<div class="sc-card"><h3>' + esc(c.title) + '</h3><p>' + esc(c.desc || c.setting || '') + '</p>'
 + '<div class="meta">' + c.scenes.length + ' 幕 · ' + (c.endings || []).length + ' 个结局</div>'
-+ '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="sc-btn warm" data-act="play-custom" data-id="' + esc(c.id) + '">' + icSvg('play',12) + ' 放映</button>'
++ '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="sc-btn warm jb-cta" data-act="play-custom" data-id="' + esc(c.id) + '"><span class="jb-tx"><span class="jb-lead">放</span>映</span></button>'
 + '<button class="sc-btn ghost" data-act="edit-custom" data-id="' + esc(c.id) + '">编辑</button>'
 + '<button class="sc-btn danger" data-act="del-custom" data-id="' + esc(c.id) + '">删除</button></div></div>';
 });
@@ -2910,9 +2961,9 @@ if (!_pl) { view = 'plays'; return renderBody(); }
 h += '<div class="sc-card"><h3>' + esc(_pl.scriptTitle) + ' · ' + esc(_pl.ending || '') + '</h3><p>' + esc(_pl.date || '') + ' · 好感 ' + (_pl.affection == null ? '—' : _pl.affection) + ' / 100 · ' + (_pl.rounds || 0) + ' 轮' + (_pl.finished ? ' · 已演完' : ' · 未演完') + '</p>';
 if (_pl.vote) h += '<p>最喜欢的结局：' + esc(_pl.vote) + '（已计入成就）</p>';
 if (_pl.goalJudged) h += '<p>小目标评判：' + (_pl.goalMet ? '达成' : '未达成') + '</p>';
-h += '<div style="margin-top:8px;"><div style="font-size:12px;font-weight:700;color:#8a6d3b;">你的选择</div>' + ((_pl.choices || []).length ? _pl.choices.map(function (c) { return '<p>· ' + esc(c) + '</p>'; }).join('') : '<p>没有留下选择记录。</p>') + '</div>';
-h += '<div style="margin-top:8px;"><div style="font-size:12px;font-weight:700;color:#8a6d3b;">暗线与随机事件（复盘）</div>' + ((_pl.hiddenThreads || []).map(function (x) { return '<p>第' + (x.node + 1) + '幕：' + esc(x.text) + '</p>'; }).join('') || '<p>本场没有触发暗线。</p>') + ((_pl.randomEvents || []).map(function (x) { return '<p>第' + x.round + '轮：' + esc(x.text) + '</p>'; }).join('') || '<p>本场没有随机事件。</p>') + '</div>';
-if ((_pl.roundLog || []).length) { h += '<div style="margin-top:8px;"><div style="font-size:12px;font-weight:700;color:#8a6d3b;">回合叙述</div>' + _pl.roundLog.map(function (r) { return '<p>第' + r.round + '轮 · ' + esc(r.sceneTitle || '') + '：' + esc(r.summary || '') + '</p>'; }).join('') + '</div>'; }
+h += '<div style="margin-top:8px;"><div style="font-size:12px;font-weight:700;color:#a8c8e8;">你的选择</div>' + ((_pl.choices || []).length ? _pl.choices.map(function (c) { return '<p>· ' + esc(c) + '</p>'; }).join('') : '<p>没有留下选择记录。</p>') + '</div>';
+h += '<div style="margin-top:8px;"><div style="font-size:12px;font-weight:700;color:#a8c8e8;">暗线与随机事件（复盘）</div>' + ((_pl.hiddenThreads || []).map(function (x) { return '<p>第' + (x.node + 1) + '幕：' + esc(x.text) + '</p>'; }).join('') || '<p>本场没有触发暗线。</p>') + ((_pl.randomEvents || []).map(function (x) { return '<p>第' + x.round + '轮：' + esc(x.text) + '</p>'; }).join('') || '<p>本场没有随机事件。</p>') + '</div>';
+if ((_pl.roundLog || []).length) { h += '<div style="margin-top:8px;"><div style="font-size:12px;font-weight:700;color:#a8c8e8;">回合叙述</div>' + _pl.roundLog.map(function (r) { return '<p>第' + r.round + '轮 · ' + esc(r.sceneTitle || '') + '：' + esc(r.summary || '') + '</p>'; }).join('') + '</div>'; }
 h += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="sc-btn ghost" data-act="tab" data-v="plays">返回游玩记录</button><button class="sc-btn danger" data-act="del-play" data-id="' + esc(_pl.id) + '">删除这场记录</button></div></div>';
 return h;
 }
@@ -2925,8 +2976,8 @@ if (!ref &&!mem) { view = 'archive'; return renderBody();}
 h += '<div class="sc-card"><h3>' + esc((mem && mem.title) || (ref && ('' + ref.scriptTitle + ' · ' + ref.ending)) || '已保存的记忆') + '</h3>'
 + '<p style="white-space:pre-wrap;">' + esc((mem && mem.content) || (ref && ref.summary) || '') + '</p>'
 + '<div class="meta">' + (ref? esc(ref.date) + ' · 好感 ' + ref.affection + ' / 100': '') + (mem? '': '（归巢里找不到这条全文，可能已在归巢里删掉）') + '</div>'
- + ((ref && ref.archiveSummary) ? '<div class="sc-glass" style="margin-top:10px;"><div style="font-size:12px;font-weight:700;color:#8a6d3b;margin-bottom:4px;">折叠摘要（只存在剧本档案里，不进归巢）</div><p style="white-space:pre-wrap;">' + esc(ref.archiveSummary) + '</p></div>' : '')
- + ((ref && ref.keyFacts && ref.keyFacts.length) ? '<div style="font-size:12px;color:#8a6d3b;margin-top:8px;">关键事实：' + esc(ref.keyFacts.join('；')) + '</div>' : '')
+ + ((ref && ref.archiveSummary) ? '<div class="sc-glass" style="margin-top:10px;"><div style="font-size:12px;font-weight:700;color:#a8c8e8;margin-bottom:4px;">折叠摘要（只存在剧本档案里，不进归巢）</div><p style="white-space:pre-wrap;">' + esc(ref.archiveSummary) + '</p></div>' : '')
+ + ((ref && ref.keyFacts && ref.keyFacts.length) ? '<div style="font-size:12px;color:#9fb4c8;margin-top:8px;">关键事实：' + esc(ref.keyFacts.join('；')) + '</div>' : '')
 + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="sc-btn ghost" data-act="tab" data-v="archive">返回档案架</button>'
 + '<button class="sc-btn danger" data-act="del-saved" data-id="' + esc(detailId) + '">删除这条记忆</button></div></div>';
 return h;
@@ -2953,20 +3004,20 @@ if (oaRealChars().length > 1) h += oaCastHTML();
 h += tabsHtml();
 var coverMeta = selected ? (selected.kind === 'vn' ? '视觉小说 · ' + selected.count + ' 个场景' : selected.count + ' 幕 · ' + ((selected.original.endings || []).length) + ' 个结局') : '';
 var coverInner = selected
-  ? '<div class="sc-stage"><div class="oa-stage-cover" data-act="cover-change-home" role="button" tabindex="0" aria-label="更换封面" style="background:' + esc(oaCoverBackground(oaWorkCoverKey(selected), selected.title)) + '"><div class="oa-stage-cover-info"><h2>' + esc(selected.title) + '</h2><p>' + esc(selected.desc || '把故事放进胶片，开始一场互动演绎。') + '</p><p style="margin-top:6px">' + esc(coverMeta) + ' · 出演 ' + esc(charName) + '</p></div></div></div>'
+  ? '<div class="sc-stage"><div class="oa-stage-cover" data-act="cover-change-home" role="button" tabindex="0" aria-label="更换封面" style="background:' + esc(oaCoverBackground(oaWorkCoverKey(selected), selected.title)) + '"><div class="oa-stage-cover-info"><h2>' + esc(selected.title) + '</h2><p>' + esc(selected.desc || '把故事放进胶片，开始一场互动演绎。') + '</p><p style="margin-top:6px">' + esc(coverMeta) + ' · 出演 ' + esc(charName) + '</p></div></div><div class="jb-vortex" aria-hidden="true"><div class="jb-vortex-spin"><i class="jb-ribbon jb-r1"></i><i class="jb-ribbon jb-r2"></i><i class="jb-ribbon jb-r3"></i></div><svg class="jb-gear" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="rgba(207,224,242,.9)" stroke-width="3"><circle cx="50" cy="50" r="34" stroke-width="9" stroke-dasharray="8 5.34"/><circle cx="50" cy="50" r="26"/><path d="M50 16 V84 M21 33 L79 67 M79 33 L21 67"/></g><circle cx="50" cy="50" r="8" fill="rgba(207,224,242,.9)"/></svg><i class="jb-ripple jb-rp1"></i><i class="jb-ripple jb-rp2"></i><i class="jb-shard jb-s1"></i><i class="jb-shard jb-s2"></i><i class="jb-shard jb-s3"></i><i class="jb-shard jb-s4"></i><i class="jb-shard jb-s5"></i></div></div>'
   : '<div class="sc-stage"><div class="oa-home-empty"><b>胶片架还空着</b><span>导入 TXT / EPUB，或新建一卷故事。没有可用模型时会用模板整理，并明确标注。</span></div></div>';
 h += machineTop(coverInner, 'oa-home-machine');
 h += '<div class="oa-home-caption"><span>胶片架</span><span>' + (selected ? (selected.kind === 'vn' ? '视觉小说' : '互动剧本') + ' · ' + (works.indexOf(selected) + 1) + ' / ' + works.length : '导入或新建你的第一卷') + '</span></div>';
 h += oaFilmShelfHTML(works, homeWorkSel);
-h += '<div class="oa-home-actions"><button class="sc-btn warm" data-act="play-home-sel"' + (selected ? '' : ' disabled') + '>' + icSvg('play',12) + ' 开始放映</button>'
+h += '<div class="oa-home-actions"><button class="sc-btn warm jb-cta" data-act="play-home-sel"' + (selected ? '' : ' disabled') + '><span class="jb-tx"><span class="jb-lead">开</span>始放映</span></button>'
 + '<button class="sc-btn ghost" data-act="import-vn-open" aria-label="导入" title="导入">＋</button></div>';
 h += '<input type="file" accept=".sks,.txt,.json,.epub" style="display:none" data-oa-vn-upload>';
 h += '<input type="file" accept="image/png" style="display:none" data-oa-portrait-input>';
-h += '<div class="oa-home-modes"><button class="sc-btn warm" data-act="mode-wenyou">文游</button><button class="sc-btn ghost" data-act="mode-vn">视觉小说</button></div>';
+h += '<div class="oa-home-modes"><button class="sc-btn warm" data-act="mode-wenyou"><span class="jb-tx"><span class="jb-lead">文</span>游</span></button><button class="sc-btn ghost" data-act="mode-vn"><span class="jb-tx"><span class="jb-lead">视</span>觉小说</span></button></div>';
 if (!works.length) h += '<button class="sc-btn ghost" data-act="new-custom" style="width:100%;margin-top:8px;">新建自定义互动剧本</button>';
 if (session &&!session.ended) {
 h += '<div class="sc-card"><h3>放映进行中</h3><p>《' + esc(session.title) + '》第 ' + (session.sceneIdx + 1) + ' 幕 · 好感 ' + session.affection + '</p>'
-+ '<div style="display:flex;gap:8px;margin-top:10px;"><button class="sc-btn warm" data-act="resume-play">继续放映</button>'
++ '<div style="display:flex;gap:8px;margin-top:10px;"><button class="sc-btn warm jb-cta" data-act="resume-play"><span class="jb-tx"><span class="jb-lead">继</span>续放映</span></button>'
 + '<button class="sc-btn danger" data-act="discard-memory">放弃这卷</button></div></div>';
 }
 return h;
@@ -3013,7 +3064,7 @@ else if (act === 'play-sel') { var s = findScript(selId); if (s) startPlay(s); a
 else if (act === 'play-sel-id') { var s2 = findScript(id); if (s2) startPlay(s2); app._refresh();}
 else if (act === 'play-custom') { var s3 = findScript(id); if (s3) startPlay(s3); app._refresh();}
 else if (act === 'resume-play') { view = 'play'; notice = ''; app._refresh();}
-else if (act === 'next') { advance(); app._refresh();}
+else if (act === 'next') { advance(); app._refresh(); try { if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) { _jbWheelDeg = (_jbWheelDeg + 60) % 360; var _jw = win.querySelector('.sc-wheel[data-act="next"]'); if (_jw) { var _jd = _jbWheelDeg; requestAnimationFrame(function () { requestAnimationFrame(function () { try { if (_jw.isConnected) _jw.style.transform = 'rotate(' + _jd + 'deg)'; } catch (e) {} }); }); } } } catch (e) {} }
 else if (act === 'choose') { choose(idx); app._refresh();}
 else if (act === 'exit-play') { if (session) session.exitConfirm = true; persistSession(session); app._refresh();}
 else if (act === 'exit-cancel') { if (session) { session.exitConfirm = false; persistSession(session);} app._refresh();}
@@ -3087,6 +3138,8 @@ try {
 } catch (e) {}
 try { var _oaStrip = win.querySelector('.sc-cast-strip'); if (_oaStrip) _oaStrip.addEventListener('scroll', function () { try { if (_oaStrip.scrollWidth <= _oaStrip.clientWidth + 4) return; if (_oaStrip._oaT) clearTimeout(_oaStrip._oaT); _oaStrip._oaT = setTimeout(function () { var cards = _oaStrip.querySelectorAll('.sc-cast-card[data-id]'); if (!cards.length) return; var mid = _oaStrip.scrollLeft + _oaStrip.clientWidth / 2; var best = null, bestD = 1e9; for (var i = 0; i < cards.length; i++) { var c = cards[i]; var cc = c.offsetLeft + c.offsetWidth / 2; var d = Math.abs(cc - mid); if (d < bestD) { bestD = d; best = c; } } if (!best) return; var bid = best.getAttribute('data-id'); var AW9h = oaAW(); var cur = ''; try { cur = AW9h.scriptCharId(); } catch (e) {} if (bid && bid !== cur) { try { AW9h.setScriptChar(bid); } catch (e) {} var all = _oaStrip.querySelectorAll('.sc-cast-card'); for (var j = 0; j < all.length; j++) all[j].classList.toggle('on', all[j] === best); var lab = win.querySelector('[data-oa-curcast]'); if (lab) lab.textContent = best.querySelector('.sc-cast-name').textContent; } }, 140); } catch (e) {} }, { passive: true }); } catch (e) {}
 try { oaEnsure3D(win); } catch (e) {}
+/* [JB] 放映胶片条：每次重绘后把当前帧滚到条中间（直接算 scrollLeft，不用 scrollIntoView，避免拖动整页）。 */
+try { var _ff = win.querySelector('.sc-film .sc-frame.on'); if (_ff) { var _fc = win.querySelector('.sc-film'); if (_fc) { var _fr = _ff.getBoundingClientRect(), _cr = _fc.getBoundingClientRect(); _fc.scrollLeft = Math.max(0, _fc.scrollLeft + (_fr.left + _fr.width / 2) - (_cr.left + _cr.width / 2)); } } } catch (e) {}
 };
 var app = gdApp('script', '剧本', '胶片阅读机 · 支线恋爱', '演完选「保存记忆」才会写进归巢。', renderBody, bindBody);
 GD.scriptApp = app;
