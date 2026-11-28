@@ -7427,7 +7427,7 @@ AppManager.register('wechat', (() => {
   ];
 
   const wxStore = {
-      currentChatId: 'chat_geto',
+      currentChatId: 'chat_xiaozhushou',
       currentView: 'sessions', 
       storyStarted: false,
       storyStep: 0,
@@ -7473,7 +7473,7 @@ AppManager.register('wechat', (() => {
           avatar: '',
           uid: 'wx_os_root_001',
           wechatId: 'Terminal_Master',
-          nickname: '小未来',
+          nickname: '未来',
           statusText: '+ 状态',
           balance: '0.00',
           frozenBalance: '0.00',
@@ -7738,6 +7738,57 @@ AppManager.register('wechat', (() => {
       }
       return changed;
   };
+  // F1b：清洗预设会话/朋友圈 + 默认小助手（2026-11-29：微信不要预设，只留一个小助手=悟咪）。
+  // 只按可识别的种子标记删：会话删命名种子 id（chat_geto 等纯字母 id）；
+  // 用户/功能创建的会话一律是 chat_<时间戳>/chat_bj_<时间戳>/group_<时间戳>，不动；
+  // 群聊（isGroup）不动。朋友圈删非本人且无已知来源前缀的旧帖；
+  // 用户自己发的（作者=本人昵称）与模拟好友（sm_）、角色事件（mom_az_）、
+  // 表情帖（mom_au_）、用户发帖（mom_user_）一律不动。返回是否改过。
+  const ASSISTANT_ID = 'chat_xiaozhushou';
+  const scrubSeedSocial = () => {
+      let changed = false;
+      if (Array.isArray(wxStore.sessions)) {
+          const kept = wxStore.sessions.filter(s => {
+              if (!s || s.isGroup) return true;
+              if (s.id === ASSISTANT_ID || s.name === '小助手') return true;
+              if (typeof s.id === 'string' && /^chat_[a-z_]+$/.test(s.id)) return false;
+              return true;
+          });
+          if (kept.length !== wxStore.sessions.length) { wxStore.sessions = kept; changed = true; }
+      }
+      if (Array.isArray(wxStore.moments)) {
+          const nick = (wxStore.accountMeta && wxStore.accountMeta.nickname) || '';
+          const mine = (a) => a === nick || a === '小未来' || a === '未来';
+          const kept = wxStore.moments.filter(m => {
+              if (!m) return false;
+              if (mine(m.author)) return true;
+              if (typeof m.id === 'string' && /^(mom_user_|mom_au_|sm_|mom_az_)/.test(m.id)) return true;
+              return false;
+          });
+          if (kept.length !== wxStore.moments.length) { wxStore.moments = kept; changed = true; }
+      }
+      if (wxStore.accountMeta && wxStore.accountMeta.nickname === '小未来') {
+          wxStore.accountMeta.nickname = '未来'; changed = true;
+      }
+      return changed;
+  };
+  // 默认唯一联系人：小助手 = 悟咪（Muse 本人）。不存在时补一个，置于列表首位。
+  const ensureAssistant = () => {
+      if (!Array.isArray(wxStore.sessions)) wxStore.sessions = [];
+      if (wxStore.sessions.some(s => s && (s.id === ASSISTANT_ID || s.name === '小助手'))) return false;
+      wxStore.sessions.unshift({
+          id: ASSISTANT_ID, name: '小助手', avatar: '', avatarImg: 'assets/pets/wumi.png',
+          isGroup: false, isPinned: false, unread: 0,
+          heartsVoice: '', emotionState: '平静', chatBg: '',
+          wxid: 'wxid_xiaozhushou', region: '中国',
+          lastTime: '刚刚', preview: '你好，我是小助手悟咪。',
+          memory: [], events: [],
+          persona: '你是小助手悟咪，用户的个人助手（猫塑五条悟：白毛、圆墨镜、蓝眼睛）。说话直接、简洁，像朋友一样帮忙，不啰嗦。',
+          messages: [{ id: 'init', sender: '小助手', type: 'text', content: '你好，我是小助手悟咪，有什么可以帮你的吗？', time: '刚刚' }]
+      });
+      try { persistWX(); } catch (e) {}
+      return true;
+  };
   const restoreWX = () => {
       try {
           const raw = localStorage.getItem(WX_PERSIST_KEY);
@@ -7774,8 +7825,11 @@ AppManager.register('wechat', (() => {
           if (Array.isArray(data.diaries)) wxStore.diaries = data.diaries;
           if (Array.isArray(data.innerVoices)) wxStore.innerVoices = data.innerVoices;
           if (Array.isArray(data.stickers)) wxStore.stickers = data.stickers;
-          // F1a：旧持久化里的假种子（余额/交易/卡/收藏/人设 fiction）在此统一清洗后写回
-          if (scrubSeedAccountMeta()) { try { persistWX(); } catch (e) {} }
+          // F1a/F1b：旧持久化里的假种子（余额/交易/卡/收藏/人设 fiction + 预设会话/朋友圈）在此统一清洗后写回
+          // 注意：两个 scrub 都必须执行，不能用 || 短路（F1a 返回 true 会跳过 F1b）。
+          const _scrubA = scrubSeedAccountMeta();
+          const _scrubB = scrubSeedSocial();
+          if (_scrubA || _scrubB) { try { persistWX(); } catch (e) {} }
       } catch(e) { console.warn('微信数据读取失败', e); }
       // ★ 同步美化助手的聊天背景：全局 + 单会话
       try {
@@ -7790,8 +7844,10 @@ AppManager.register('wechat', (() => {
       } catch(e){}
   };
   restoreWX();
+  ensureAssistant();
   if (!wxStore.sessions.some(s => s && s.id === wxStore.currentChatId)) {
       wxStore.currentChatId = wxStore.sessions.length ? wxStore.sessions[0].id : '';
+      try { persistWX(); } catch (e) {}
   }
   wxStore._persist = persistWX;
 const styleBlock = `
