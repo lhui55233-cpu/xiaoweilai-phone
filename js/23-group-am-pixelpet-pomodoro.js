@@ -956,7 +956,7 @@ function appNames() {
       if (t) names.push(t);
     });
   } catch (e) {}
-  var fallback = ['微信', '此刻', '阅读', '备忘录', '影院', '设置', '电话', '相册', '天气', '微博', '剧本']; /* GROUP-FIX7：删日程 */
+  var fallback = ['微信', '此刻', '阅读', '备忘录', '影院', '设置', '电话', '相册', '天气', 'X', '剧本']; /* GROUP-FIX7：删日程 */
   fallback.forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
   return names;
 }

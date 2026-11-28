@@ -43,7 +43,15 @@ var IC07 = {
   sun: ['s', '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v3m0 13v3m9.5-9.5h-3m-13 0h-3m16.2-6.7l-2.1 2.1M6.4 17.6l-2.1 2.1m15.2 0l-2.1-2.1M6.4 6.4L4.3 4.3"/>'],
   music: ['s', '<path d="M15 4v11.5a3.5 3.5 0 1 1-2-3.2V7l8-2v8.5a3.5 3.5 0 1 1-2-3.2V3.5z"/>'],
   film: ['s', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>'],
-  up: ['s', '<path d="M12 19V5m0 0l-6 6m6-6l6 6"/>']
+  up: ['s', '<path d="M12 19V5m0 0l-6 6m6-6l6 6"/>'],
+  /* X 操作栏图标（X 重做新增）：回复气泡 / 转帖 / 书签 / 浏览量 / 分享 / 搜索 / 𝕏 标志 */
+  reply: ['s', '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/>'],
+  repost: ['s', '<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/>'],
+  bookmark: ['s', '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>'],
+  views: ['f', '<rect x="4" y="10" width="3.4" height="10" rx="1"/><rect x="10.3" y="4" width="3.4" height="16" rx="1"/><rect x="16.6" y="13" width="3.4" height="7" rx="1"/>'],
+  share: ['s', '<path d="M12 15V3m0 0L8 7m4-4l4 4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'],
+  search: ['s', '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'],
+  xlogo: ['f', '<path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>']
 };
 var icSvg = function (n, sz) { var e = IC07[n]; if (!e) return ''; var s = sz || 14; if (e[0] === 'f') return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false" style="vertical-align:-2px;flex:none;" fill="currentColor" stroke="none">' + e[1] + '</svg>'; return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false" style="vertical-align:-2px;flex:none;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + e[1] + '</svg>'; };
 var fmtDT = function (ts) { try { var d = new Date(ts); return (d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); } catch (e) { return ''; } };
@@ -82,7 +90,9 @@ function worldBits() {
     // GROUP-BK: 没有角色上下文时只取全局条目（专属条目绝不漏到别人身上）；先查世界书再取。
     try {
         if (typeof WorldBook !== 'undefined' && WorldBook.firstGlobal) {
-            const r = WorldBook.firstGlobal('weibo', '');
+            /* X：世界书分类先查 'x'，查不到再查旧 'weibo'（老条目不断供）。 */
+            var r = WorldBook.firstGlobal('x', '');
+            if (!r || !(r.entries || []).length) r = WorldBook.firstGlobal('weibo', '');
             return (r.entries || []).map(function (e) { return { title: e.title || '', content: String(e.content || '').slice(0, 60) }; }).slice(0, 3);
         }
         if (typeof WorldBook !== 'undefined' && WorldBook.getAll) {
@@ -186,6 +196,175 @@ var GD_CSS = '<style>'
 + '.gd-root[data-gd="sms"] .ba-sms-ov{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;}'
 + '.gd-root[data-gd="sms"] .ba-sms-card{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:280px;text-align:center;box-sizing:border-box;}'
 + '.gd-root[data-gd="sms"] .ba-sms-bigimg{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin:0 auto;}'
++ '/* X app：X 自有品牌色（白/黑/#1d9bf0），不套 GD 暖纸壳；深色纯黑 #000。 */'
++ '.gd-root[data-gd="x"] .gd-head{display:none;}'
++ '.gd-root[data-gd="x"]{background:#fff;color:#0f1419;}'
++ '.gd-root[data-gd="x"] .gd-body{padding:0 0 30px;}'
++ '.x-top{position:sticky;top:0;z-index:6;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #eff3f4;}'
++ '.x-toplogo{display:flex;justify-content:center;padding:10px 0 2px;}'
++ '.x-toplogo svg{width:26px;height:26px;fill:#0f1419;}'
++ '.x-tabs{display:flex;}'
++ '.x-tab{flex:1;text-align:center;padding:12px 0 13px;font-size:15px;font-weight:600;color:#536471;cursor:pointer;position:relative;background:none;border:0;}'
++ '.x-tab.on{color:#0f1419;}'
++ '.x-tab.on:after{content:"";position:absolute;left:50%;bottom:0;width:56px;height:4px;margin-left:-28px;border-radius:4px;background:#1d9bf0;}'
++ '.x-post{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid #eff3f4;cursor:pointer;}'
++ '.x-post:active{background:#f7f9f9;}'
++ '.x-av{width:40px;height:40px;border-radius:50%;background:#8a9ba8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;flex:none;overflow:hidden;}'
++ '.x-av img{width:100%;height:100%;object-fit:cover;}'
++ '.x-main{flex:1;min-width:0;}'
++ '.x-line{display:flex;align-items:baseline;gap:5px;font-size:15px;min-width:0;}'
++ '.x-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
++ '.x-handle{color:#536471;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:1;}'
++ '.x-more{margin-left:auto;background:none;border:0;color:#536471;font-size:16px;line-height:1;padding:2px 6px;cursor:pointer;flex:none;}'
++ '.x-text{font-size:15px;line-height:1.55;margin-top:2px;white-space:pre-wrap;word-break:break-word;}'
++ '.x-media{margin-top:10px;border-radius:16px;overflow:hidden;border:1px solid #cfd9de;}'
++ '.x-media img{display:block;width:100%;max-height:320px;object-fit:cover;}'
++ '.x-acts{display:flex;justify-content:space-between;max-width:425px;margin-top:10px;}'
++ '.x-act{display:flex;align-items:center;gap:5px;background:none;border:0;color:#536471;font-size:13px;cursor:pointer;padding:4px 2px;min-width:0;}'
++ '.x-act svg{width:18px;height:18px;flex:none;}'
++ '.x-act.on-like{color:#f91880;}'
++ '.x-act.on-repost{color:#00ba7c;}'
++ '.x-act.on-bookmark{color:#1d9bf0;}'
++ '.x-act .x-ico{position:relative;display:inline-flex;}'
++ '@keyframes x-heart-pop{0%{transform:scale(1);}35%{transform:scale(1.45);}70%{transform:scale(.9);}100%{transform:scale(1);}}'
++ '.x-act.on-like .x-ico{animation:x-heart-pop .45s ease;}'
++ '.x-act.on-like .x-ico:after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid #f91880;opacity:0;animation:x-ping .45s ease-out;}'
++ '@keyframes x-ping{0%{transform:scale(.5);opacity:.8;}100%{transform:scale(1.6);opacity:0;}}'
++ '.x-empty{text-align:center;color:#536471;font-size:15px;line-height:1.8;padding:48px 24px;}'
++ '.x-empty b{display:block;font-size:19px;color:#0f1419;margin-bottom:4px;}'
++ '.x-bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #eff3f4;padding:6px 0 30px;}'
++ '.x-navbtn{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#536471;cursor:pointer;padding:6px 0;position:relative;}'
++ '.x-navbtn svg{width:24px;height:24px;}'
++ '.x-navbtn.on{color:#0f1419;font-weight:700;}'
++ '.x-dot{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:#f91880;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;}'
++ '.x-fab{position:fixed;right:16px;bottom:108px;z-index:7;width:56px;height:56px;border-radius:50%;border:0;background:#1d9bf0;color:#fff;font-size:30px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(29,155,240,.45);display:flex;align-items:center;justify-content:center;}'
++ '.x-fab:active{transform:scale(.94);}'
++ '.x-subhead{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #eff3f4;}'
++ '.x-back{width:40px;height:40px;min-width:40px;border:0;background:none;font-size:24px;line-height:1;color:#0f1419;cursor:pointer;}'
++ '.x-subhead h2{margin:0;font-size:17px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
++ '.x-compose-head{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(255,255,255,.9);border-bottom:1px solid #eff3f4;}'
++ '.x-compose-head button{border:0;background:none;font-size:15px;cursor:pointer;color:#0f1419;}'
++ '.x-post-btn{background:#0f1419;color:#fff;border:0;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;cursor:pointer;}'
++ '.x-post-btn:disabled{background:#8a9ba8;opacity:.55;cursor:default;}'
++ '.x-compose-body{display:flex;gap:10px;padding:14px 16px;}'
++ '.x-compose-body textarea{flex:1;border:0;outline:none;resize:none;font-size:18px;line-height:1.5;color:#0f1419;background:transparent;font-family:inherit;min-height:120px;}'
++ '.x-aud{display:inline-flex;align-items:center;gap:4px;color:#1d9bf0;border:1px solid #cfd9de;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;margin:0 16px 10px;background:none;cursor:pointer;}'
++ '.x-compose-tools{display:flex;align-items:center;gap:4px;padding:10px 16px;border-top:1px solid #eff3f4;}'
++ '.x-compose-tools button{border:0;background:none;color:#1d9bf0;cursor:pointer;padding:8px;}'
++ '.x-compose-tools svg{width:20px;height:20px;}'
++ '.x-compose-tools button:disabled{color:#a8b8c8;cursor:default;}'
++ '.x-ring{margin-left:auto;width:26px;height:26px;}'
++ '.x-ring circle{fill:none;stroke-width:2;}'
++ '.x-ring .x-ring-bg{stroke:#cfd9de;}'
++ '.x-ring .x-ring-fg{stroke:#1d9bf0;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;}'
++ '.x-ring.over .x-ring-fg{stroke:#f4212e;}'
++ '.x-ring-num{font-size:12px;color:#536471;margin-left:6px;}'
++ '.x-ring-num.over{color:#f4212e;font-weight:700;}'
++ '.x-thumbs{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 10px;}'
++ '.x-thumb{position:relative;width:104px;height:104px;border-radius:12px;overflow:hidden;}'
++ '.x-thumb img{width:100%;height:100%;object-fit:cover;}'
++ '.x-thumb button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:13px;line-height:1;cursor:pointer;}'
++ '.x-detail-text{font-size:17px;line-height:1.6;padding:14px 16px 0;white-space:pre-wrap;word-break:break-word;}'
++ '.x-detail-meta{padding:12px 16px;color:#536471;font-size:14px;border-bottom:1px solid #eff3f4;}'
++ '.x-detail-acts{padding:4px 16px;border-bottom:1px solid #eff3f4;}'
++ '.x-replybox{position:sticky;bottom:0;z-index:6;display:flex;gap:10px;align-items:center;padding:10px 16px;background:rgba(255,255,255,.94);border-top:1px solid #eff3f4;}'
++ '.x-replybox input{flex:1;border:1px solid #cfd9de;border-radius:999px;padding:10px 14px;font-size:15px;outline:none;background:#fff;color:#0f1419;}'
++ '.x-banner{height:120px;background:linear-gradient(120deg,#1d9bf0,#794bc4);} '
++ '.x-pf-head{padding:0 16px 12px;border-bottom:1px solid #eff3f4;}'
++ '.x-pf-av{width:68px;height:68px;border-radius:50%;border:4px solid #fff;margin-top:-34px;background:#8a9ba8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;}'
++ '.x-pf-name{font-size:20px;font-weight:800;margin-top:8px;}'
++ '.x-pf-handle{color:#536471;font-size:15px;margin-top:2px;}'
++ '.x-pf-bio{font-size:15px;line-height:1.5;margin-top:10px;white-space:pre-wrap;}'
++ '.x-pf-meta{color:#536471;font-size:14px;margin-top:10px;}'
++ '.x-pf-meta b{color:#0f1419;}'
++ '.x-follow{background:#0f1419;color:#fff;border:0;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;cursor:pointer;}'
++ '.x-follow.on{background:#eff3f4;color:#0f1419;}'
++ '.x-pf-tabs{display:flex;border-bottom:1px solid #eff3f4;}'
++ '.x-pf-tab{flex:1;text-align:center;padding:13px 0;font-size:15px;font-weight:600;color:#536471;cursor:pointer;background:none;border:0;position:relative;}'
++ '.x-pf-tab.on{color:#0f1419;}'
++ '.x-pf-tab.on:after{content:"";position:absolute;left:50%;bottom:0;width:48px;height:4px;margin-left:-24px;border-radius:4px;background:#1d9bf0;}'
++ '.x-searchbar{position:sticky;top:0;z-index:6;padding:10px 16px;background:rgba(255,255,255,.9);border-bottom:1px solid #eff3f4;}'
++ '.x-searchbar input{width:100%;box-sizing:border-box;border:0;border-radius:999px;background:#eff3f4;padding:11px 16px 11px 40px;font-size:15px;outline:none;color:#0f1419;}'
++ '.x-searchbar svg{position:absolute;left:30px;top:22px;width:18px;height:18px;color:#536471;pointer-events:none;}'
++ '.x-searchwrap{position:relative;}'
++ '.x-trend{padding:14px 16px;border-bottom:1px solid #eff3f4;cursor:pointer;}'
++ '.x-trend small{color:#536471;font-size:13px;}'
++ '.x-trend b{display:block;font-size:15px;margin:2px 0;}'
++ '.x-trend span{color:#536471;font-size:13px;}'
++ '.x-notif{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid #eff3f4;cursor:pointer;}'
++ '.x-notif-ico{width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;}'
++ '.x-notif-ico svg{width:28px;height:28px;}'
++ '.x-notif.unread{background:#f7f9f9;}'
++ '.x-dmrow{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid #eff3f4;cursor:pointer;align-items:center;}'
++ '.x-dmrow .x-dmprev{color:#536471;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
++ '.x-dmthread{padding:16px;display:flex;flex-direction:column;gap:8px;}'
++ '.x-dm{max-width:75%;padding:10px 13px;border-radius:18px;font-size:15px;line-height:1.55;word-break:break-word;}'
++ '.x-dm.me{margin-left:auto;background:#1d9bf0;color:#fff;border-bottom-right-radius:4px;}'
++ '.x-dm.them{background:#eff3f4;color:#0f1419;border-bottom-left-radius:4px;}'
++ '.x-dmtime{font-size:11px;color:#536471;text-align:right;margin-top:2px;}'
++ '.x-dm.them + .x-dmtime{text-align:left;}'
++ '.x-menu{position:fixed;z-index:60;background:#fff;border:1px solid #cfd9de;border-radius:14px;box-shadow:0 8px 28px rgba(15,20,25,.18);min-width:180px;overflow:hidden;}'
++ '.x-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 16px;font-size:15px;cursor:pointer;color:#0f1419;}'
++ '.x-menu button:active{background:#f7f9f9;}'
++ '.x-menu button:disabled{color:#a8b8c8;cursor:default;}'
++ '.x-menu button.danger{color:#f4212e;}'
++ '.x-input{width:100%;box-sizing:border-box;border:1px solid #cfd9de;border-radius:12px;padding:11px 13px;font-size:15px;outline:none;background:#fff;color:#0f1419;margin-bottom:10px;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"],html[data-theme-resolved="dark"] .gd-root[data-gd="x"]{background:#000;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-top,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-top{background:rgba(0,0,0,.85);border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-toplogo svg,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-toplogo svg{fill:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-tab,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-tab{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-tab.on,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-tab.on{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-post,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-post{border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-post:active,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-post:active{background:#080808;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-handle,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-handle{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-more,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-more{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-media,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-media{border-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-act,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-act{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-empty,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-empty{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-empty b,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-empty b{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-bottomnav,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-bottomnav{background:rgba(0,0,0,.92);border-top-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-navbtn,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-navbtn{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-navbtn.on,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-navbtn.on{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-subhead,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-subhead{background:rgba(0,0,0,.85);border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-back,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-back{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-compose-head,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-compose-head{background:rgba(0,0,0,.9);border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-compose-head button,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-compose-head button{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-post-btn,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-post-btn{background:#eff3f4;color:#0f1419;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-post-btn:disabled,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-post-btn:disabled{background:#2f3336;color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-compose-body textarea,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-compose-body textarea{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-aud,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-aud{border-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-compose-tools,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-compose-tools{border-top-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-ring .x-ring-bg,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-ring .x-ring-bg{stroke:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-ring-num,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-ring-num{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-detail-meta,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-detail-meta{color:#71767b;border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-detail-acts,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-detail-acts{border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-replybox,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-replybox{background:rgba(0,0,0,.94);border-top-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-replybox input,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-replybox input{background:#16181c;border-color:#2f3336;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-pf-head,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-pf-head{border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-pf-av,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-pf-av{border-color:#000;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-pf-handle,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-pf-handle{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-pf-meta,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-pf-meta{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-pf-meta b,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-pf-meta b{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-follow,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-follow{background:#eff3f4;color:#0f1419;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-follow.on,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-follow.on{background:#2f3336;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-pf-tabs,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-pf-tabs{border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-pf-tab,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-pf-tab{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-pf-tab.on,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-pf-tab.on{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-searchbar,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-searchbar{background:rgba(0,0,0,.9);border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-searchbar input,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-searchbar input{background:#16181c;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-trend,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-trend{border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-trend small,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-trend small{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-trend span,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-trend span{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-notif,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-notif{border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-notif.unread,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-notif.unread{background:#080808;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-dmrow,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-dmrow{border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-dmrow .x-dmprev,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-dmrow .x-dmprev{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-dm.them,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-dm.them{background:#2f3336;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-dmtime,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-dmtime{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-menu,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-menu{background:#16181c;border-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-menu button,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-menu button{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-menu button:active,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-menu button:active{background:#1d1f23;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-input,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-input{background:#16181c;border-color:#2f3336;color:#e7e9ea;}'
 + '</style>';
 
 /* ── 应用壳工厂：render/mount/resume 与设置/论坛同构 ── */
@@ -1035,75 +1214,702 @@ GD._gdApp = gdApp;
     try { if (typeof AppManager !== 'undefined') AppManager.register('weather', app); } catch (e) {}
 })();
 
-/* ══════════ 7. 微博 · phone_weibo_posts_v1 ══════════
-   posts [{id,author,text,time,likes,liked,comments:[{author,text,time}],local}] */
+/* ══════════ 7. X · phone_x_posts_v1 ══════════
+   X（Twitter/X）1:1 仿真：时间线（为你推荐 / 正在关注）、帖子详情 + 回复串、
+   个人主页、发帖器（280 字环 + 图片）、搜索、通知、私信。
+   全部本机：帖子 / 关注 / 书签 / 浏览量 / 屏蔽 / 私信都只存在 localStorage，
+   没有虚构种子帖，没有假账号。
+   旧 key phone_weibo_posts_v1 一次性迁移到 phone_x_posts_v1（旧 key 保留不动）。 */
 (function () {
-    var KEY = 'phone_weibo_posts_v1';
-    var load = function () { var a = store.get(KEY, null); return a; };
-    var save = function (a) { store.set(KEY, a); };
+    var KEY = 'phone_x_posts_v1';
+    var OLD_KEY = 'phone_weibo_posts_v1';
+    var PROFILE_KEY = 'phone_x_profile_v1';
+    var FOLLOWS_KEY = 'phone_x_follows_v1';
+    var BLOCKED_KEY = 'phone_x_blocked_v1';
+    var DMS_KEY = 'phone_x_dms_v1';
+    var NOTIFS_KEY = 'phone_x_notifs_v1';
+    var X_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>';
+    /* ── 数据 ── */
+    var loadPosts = function () { var a = store.get(KEY, null); return a; };
+    var savePosts = function (a) { store.set(KEY, a); };
+    var normPost = function (p) {
+        p = p || {};
+        var handle = p.handle || ('@' + (p.author || '机主'));
+        return { id: p.id || uid(), author: p.author || '机主', handle: handle,
+            text: String(p.text || ''), time: p.time || Date.now(),
+            likes: p.likes || 0, liked: !!p.liked,
+            reposts: p.reposts || 0, reposted: !!p.reposted,
+            bookmarks: p.bookmarks || 0, bookmarked: !!p.bookmarked,
+            views: p.views || 0,
+            comments: Array.isArray(p.comments) ? p.comments : [],
+            media: Array.isArray(p.media) ? p.media : [],
+            repostOf: p.repostOf || null, quoteOf: p.quoteOf || null,
+            local: p.local !== false, from: p.from || '本地帖子' };
+    };
+    var migrateOnce = function () {
+        try {
+            if (Array.isArray(loadPosts())) return;
+            var old = store.get(OLD_KEY, null);
+            if (!Array.isArray(old) || !old.length) return;
+            var moved = old.map(function (p) {
+                var q = normPost(p);
+                return q;
+            });
+            savePosts(moved);
+        } catch (e) {}
+    };
     var seed = function () {
         var posts = [];
         var wx = wxStore();
         try {
             (wx && Array.isArray(wx.moments) ? wx.moments : []).slice(0, 2).forEach(function (m) {
-                if (m && (m.content || m.text)) posts.push({ id: uid(), author: m.authorName || m.author || '机主', text: String(m.content || m.text), time: m.timestamp || Date.now(), likes: 0, liked: false, comments: [], local: true, from: '朋友圈' });
+                if (m && (m.content || m.text)) {
+                    var au = m.authorName || m.author || '机主';
+                    posts.push(normPost({ id: uid(), author: au, handle: '@' + au, text: String(m.content || m.text), time: m.timestamp || Date.now(), local: true, from: '朋友圈' }));
+                }
             });
         } catch (e) {}
         if (!posts.length) {
             var bits = worldBits();
-            if (bits.length) posts.push({ id: uid(), author: '世界书', text: '今日设定：' + bits[0].title + '——' + bits[0].content, time: Date.now(), likes: 0, liked: false, comments: [], local: true, from: '世界书' });
+            if (bits.length) posts.push(normPost({ id: uid(), author: '世界书', handle: '@世界书', text: '今日设定：' + bits[0].title + '——' + bits[0].content, time: Date.now(), local: true, from: '世界书' }));
         }
-        // [AJ] 不再放两条写死的示例动态：没有内容就是空列表（朋友圈/世界书派生的分支保留，那是用户自己的内容）
+        /* 不放任何写死的示例帖子：没有内容就是空时间线（朋友圈/世界书派生的分支保留，那是用户自己的内容）。 */
         save(posts); return posts;
     };
-    var getPosts = function () { var p = load(); if (!Array.isArray(p)) p = seed(); return p; };
-    var commentOpen = null;
-    var renderBody = function () {
-        var posts = getPosts().slice().sort(function (a, b) { return b.time - a.time; });
-        var html = '<div class="gd-card"><textarea class="gd-input" id="gd-wb-text" rows="3" placeholder="分享新鲜事…（只发在本机）"></textarea>'
-            + '<div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="gd-btn" data-act="post">发布</button></div></div>'
-            + (posts.length ? '' : '<div class="gd-empty">还没有动态<br><span style="font-size:12px;">写下第一条，只存在本机。</span></div>');
-        posts.forEach(function (p) {
-            html += '<div class="gd-card"><div class="gd-row"><div class="gd-av">' + esc((p.author || '?')[0]) + '</div>'
-                + '<div style="flex:1;"><div style="font-size:15px;font-weight:600;">' + esc(p.author) + ' <span class="gd-badge">本地动态</span></div>'
-                + '<div style="font-size:11px;color:#b5b0aa;">' + fmtDT(p.time) + (p.from ? ' · 来自' + esc(p.from) : '') + '</div></div></div>'
-                + '<div style="font-size:14px;line-height:1.8;margin-top:10px;">' + esc(p.text) + '</div>'
-                + '<div style="display:flex;gap:16px;margin-top:10px;font-size:13px;color:#8a8580;">'
-                + '<span data-act="like" data-id="' + p.id + '" style="cursor:pointer;">' + (p.liked ? icSvg('heart',13) + ' ' : icSvg('heartO',13) + ' ') + (p.likes || 0) + ' 点赞</span>'
-                + '<span data-act="comment" data-id="' + p.id + '" style="cursor:pointer;">' + (p.comments || []).length + ' 评论</span>'
-                + '<span data-act="del" data-id="' + p.id + '" style="cursor:pointer;color:#c9a0a0;">删除</span></div>'
-                + (p.comments || []).map(function (c) { return '<div style="background:#faf8f6;border-radius:12px;padding:8px 10px;margin-top:8px;font-size:13px;line-height:1.6;"><b>' + esc(c.author) + '：</b>' + esc(c.text) + '</div>'; }).join('')
-                + (commentOpen === p.id ? '<div style="display:flex;gap:8px;margin-top:8px;"><input class="gd-input" id="gd-wb-comment" placeholder="写评论…" style="flex:1;"><button class="gd-btn" data-act="send-comment" data-id="' + p.id + '">发送</button></div>' : '')
-                + '</div>';
-        });
+    var getPosts = function () { migrateOnce(); var p = loadPosts(); if (!Array.isArray(p)) p = seed(); return p; };
+    var getProfile = function () {
+        var p = null;
+        try { p = store.get(PROFILE_KEY, null); } catch (e) {}
+        if (!p || typeof p !== 'object') p = { name: '机主', handle: '@机主', bio: '' };
+        if (!p.handle) p.handle = '@机主';
+        if (!p.name) p.name = '机主';
+        return p;
+    };
+    var saveProfile = function (p) { try { store.set(PROFILE_KEY, p); } catch (e) {} };
+    var getFollows = function () { try { var a = store.get(FOLLOWS_KEY, null); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    var saveFollows = function (a) { try { store.set(FOLLOWS_KEY, a); } catch (e) {} };
+    var getBlocked = function () { try { var a = store.get(BLOCKED_KEY, null); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    var saveBlocked = function (a) { try { store.set(BLOCKED_KEY, a); } catch (e) {} };
+    var getDMs = function () { try { var a = store.get(DMS_KEY, null); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    var saveDMs = function (a) { try { store.set(DMS_KEY, a); } catch (e) {} };
+    var getNotifs = function () { try { var a = store.get(NOTIFS_KEY, null); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    var myHandle = function () { return getProfile().handle; };
+    var isMine = function (p) { return p && p.handle === myHandle(); };
+    var findPost = function (id) { var ps = getPosts(); for (var i = 0; i < ps.length; i++) if (ps[i].id === id) return ps[i]; return null; };
+    var updatePost = function (p) { var ps = getPosts(); for (var i = 0; i < ps.length; i++) if (ps[i].id === p.id) { ps[i] = p; break; } savePosts(ps); };
+    /* ── 小工具 ── */
+    var xRel = function (ts) {
+        var diff = Date.now() - (ts || 0);
+        if (diff < 60000) return '刚刚';
+        if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+        if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+        if (diff < 86400000 * 7) return Math.floor(diff / 86400000) + '天前';
+        try { var d = new Date(ts); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; } catch (e) { return ''; }
+    };
+    var xCount = function (n) {
+        n = n || 0;
+        if (n >= 10000) { var v = Math.round(n / 1000) / 10; return (String(v).replace(/\.0$/, '')) + '万'; }
+        return String(n);
+    };
+    var avLetter = function (name) { return esc((name || '?')[0]); };
+    var xIco = function (name, cls) { return '<span class="x-ico' + (cls ? ' ' + cls : '') + '">' + icSvg(name, 18) + '</span>'; };
+    /* ── 视图状态 ── */
+    var _view = { name: 'home', tab: 'foryou', detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' };
+    var _hist = [];
+    var _composeMedia = [];
+    var _composeText = '';
+    var go = function (v) {
+        _hist.push({ name: _view.name, tab: _view.tab, detailId: _view.detailId, profileHandle: _view.profileHandle, pfTab: _view.pfTab, notifTab: _view.notifTab, dmHandle: _view.dmHandle, quoteOf: _view.quoteOf });
+        _view = v;
+        try { app._refresh(); } catch (e) {}
+        try { var b = document.querySelector('#gd-body-x'); if (b) b.scrollTop = 0; } catch (e) {}
+    };
+    var back = function () {
+        var prev = _hist.pop();
+        _view = prev || { name: 'home', tab: 'foryou', detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' };
+        try { app._refresh(); } catch (e) {}
+        try { var b = document.querySelector('#gd-body-x'); if (b) b.scrollTop = 0; } catch (e) {}
+    };
+    var navTo = function (name) {
+        _hist = [];
+        _view = { name: name, tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' };
+        try { app._refresh(); } catch (e) {}
+        try { var b = document.querySelector('#gd-body-x'); if (b) b.scrollTop = 0; } catch (e) {}
+    };
+    /* ── 帖子行 ── */
+    var postRow = function (p, opts) {
+        opts = opts || {};
+        var blocked = getBlocked().indexOf(p.handle) !== -1;
+        if (blocked && !opts.showBlocked) return '';
+        var orig = null;
+        if (p.repostOf) orig = findPost(p.repostOf);
+        if (p.repostOf && !orig) {
+            return '<div class="x-post" style="cursor:default;"><div class="x-av">' + avLetter(p.author) + '</div><div class="x-main">'
+                + '<div class="x-line"><span class="x-name">' + esc(p.author) + '</span><span class="x-handle">' + esc(p.handle) + ' · ' + xRel(p.time) + '</span>'
+                + (isMine(p) ? '<button class="x-more" data-x="more" data-id="' + p.id + '" aria-label="更多">···</button>' : '') + '</div>'
+                + '<div class="x-text" style="color:#536471;">原帖已删除。</div></div></div>';
+        }
+        var media = (p.media || []).slice(0, 4).map(function (src) { return '<img src="' + esc(src) + '" alt="" loading="lazy">'; }).join('');
+        var quote = '';
+        if (p.quoteOf) { var qp = findPost(p.quoteOf); if (qp) quote = '<div style="border:1px solid #cfd9de;border-radius:16px;padding:10px 12px;margin-top:10px;"><div style="font-size:14px;color:#536471;"><b style="color:#0f1419;">' + esc(qp.author) + '</b> ' + esc(qp.handle) + ' · ' + xRel(qp.time) + '</div><div style="font-size:14px;line-height:1.55;margin-top:4px;white-space:pre-wrap;word-break:break-word;">' + esc(qp.text) + '</div></div>'; }
+        var repostLine = p.repostOf ? '<div style="display:flex;align-items:center;gap:6px;color:#536471;font-size:13px;font-weight:600;margin:0 0 4px 50px;">' + icSvg('repost', 14) + ' ' + (isMine(p) ? '你转帖了' : esc(p.author) + '转帖了') + '</div>' : '';
+        var inner = orig || p;
+        return repostLine
+            + '<div class="x-post" data-x="open-post" data-id="' + p.id + '">'
+            + '<div class="x-av" data-x="open-profile" data-handle="' + esc(inner.handle) + '">' + avLetter(inner.author) + '</div>'
+            + '<div class="x-main">'
+            + '<div class="x-line"><span class="x-name" data-x="open-profile" data-handle="' + esc(inner.handle) + '">' + esc(inner.author) + '</span><span class="x-handle">' + esc(inner.handle) + ' · ' + xRel(inner.time) + '</span>'
+            + '<button class="x-more" data-x="more" data-id="' + p.id + '" aria-label="更多">···</button></div>'
+            + '<div class="x-text">' + esc(inner.text) + '</div>'
+            + (media ? '<div class="x-media">' + media + '</div>' : '')
+            + quote
+            + '<div class="x-acts">'
+            + '<button class="x-act" data-x="reply" data-id="' + p.id + '">' + xIco('reply') + '<span>' + xCount((inner.comments || []).length) + '</span></button>'
+            + '<button class="x-act' + (inner.reposted ? ' on-repost' : '') + '" data-x="repost" data-id="' + inner.id + '">' + xIco('repost') + '<span>' + xCount(inner.reposts) + '</span></button>'
+            + '<button class="x-act' + (inner.liked ? ' on-like' : '') + '" data-x="like" data-id="' + inner.id + '">' + xIco('heart' + (inner.liked ? '' : 'O')) + '<span>' + xCount(inner.likes) + '</span></button>'
+            + '<button class="x-act" data-x="views" data-id="' + inner.id + '">' + xIco('views') + '<span>' + xCount(inner.views) + '</span></button>'
+            + '<button class="x-act' + (inner.bookmarked ? ' on-bookmark' : '') + '" data-x="bookmark" data-id="' + inner.id + '">' + xIco('bookmark') + '<span>' + xCount(inner.bookmarks) + '</span></button>'
+            + '<button class="x-act" data-x="share" data-id="' + inner.id + '">' + xIco('share') + '</button>'
+            + '</div></div></div>';
+    };
+    var bottomNav = function (active) {
+        var unread = getNotifs().filter(function (n) { return !n.read; }).length;
+        var btn = function (name, ico, label) {
+            return '<button class="x-navbtn' + (active === name ? ' on' : '') + '" data-x="nav" data-nav="' + name + '">' + icSvg(ico, 24) + '<span>' + label + '</span>' + (name === 'notifs' && unread ? '<span class="x-dot">' + (unread > 99 ? '99+' : unread) + '</span>' : '') + '</button>';
+        };
+        return '<div class="x-bottomnav">' + btn('home', 'home', '主页') + btn('search', 'search', '搜索') + btn('notifs', 'heartO', '通知') + btn('dms', 'reply', '私信') + '</div>';
+    };
+    var topBar = function () {
+        return '<div class="x-top"><div class="x-toplogo">' + X_LOGO + '</div>'
+            + '<div class="x-tabs"><button class="x-tab' + (_view.tab === 'foryou' ? ' on' : '') + '" data-x="tab" data-tab="foryou">为你推荐</button>'
+            + '<button class="x-tab' + (_view.tab === 'following' ? ' on' : '') + '" data-x="tab" data-tab="following">正在关注</button></div></div>';
+    };
+    /* ── 各视图 ── */
+    var renderHome = function () {
+        var blocked = getBlocked();
+        var all = getPosts().slice().sort(function (a, b) { return b.time - a.time; });
+        var mine = myHandle();
+        var list = all.filter(function (p) { return blocked.indexOf(p.handle) === -1; });
+        if (_view.tab === 'following') {
+            var follows = getFollows();
+            list = list.filter(function (p) { return follows.indexOf(p.handle) !== -1; });
+        }
+        var html = topBar();
+        if (!list.length) {
+            html += '<div class="x-empty"><b>' + (_view.tab === 'following' ? '还没有关注任何人' : '还没有帖子') + '</b>'
+                + (_view.tab === 'following' ? '关注别人之后，他们的帖子会出现在这里。' : '写下第一条帖子，只存在本机。') + '</div>';
+        } else {
+            list.forEach(function (p) { html += postRow(p); });
+        }
+        html += '<button class="x-fab" data-x="compose" aria-label="发帖">+</button>';
+        html += bottomNav('home');
+        html += '<div style="height:104px"></div>';
         return html;
     };
+    var renderCompose = function () {
+        var q = _view.quoteOf ? findPost(_view.quoteOf) : null;
+        var thumbs = _composeMedia.map(function (src, i) { return '<div class="x-thumb"><img src="' + esc(src) + '" alt=""><button data-x="rm-media" data-i="' + i + '" aria-label="移除图片">×</button></div>'; }).join('');
+        var len = _composeText.length;
+        var over = len > 280;
+        var frac = Math.min(1, len / 280);
+        var C = 2 * Math.PI * 11;
+        return '<div class="x-compose-head"><button data-x="back">取消</button><button class="x-post-btn" data-x="publish" ' + ((!len || over) ? 'disabled' : '') + '>发布</button></div>'
+            + '<div class="x-compose-body"><div class="x-av">' + avLetter(getProfile().name) + '</div>'
+            + '<textarea id="x-compose-text" placeholder="有什么新鲜事？！" maxlength="1000">' + esc(_composeText) + '</textarea></div>'
+            + '<div><button class="x-aud" data-x="audience">' + icSvg('views', 14) + ' 所有人可以回复</button></div>'
+            + (q ? '<div style="margin:0 16px 10px;border:1px solid #cfd9de;border-radius:16px;padding:10px 12px;"><div style="font-size:14px;color:#536471;"><b style="color:#0f1419;">' + esc(q.author) + '</b> ' + esc(q.handle) + ' · ' + xRel(q.time) + '</div><div style="font-size:14px;line-height:1.55;margin-top:4px;white-space:pre-wrap;word-break:break-word;">' + esc(q.text) + '</div></div>' : '')
+            + (thumbs ? '<div class="x-thumbs">' + thumbs + '</div>' : '')
+            + '<div class="x-compose-tools"><button data-x="add-media" aria-label="添加图片">' + icSvg('camera', 20) + '</button>'
+            + '<button disabled title="暂未开放" aria-label="投票（暂未开放）">' + icSvg('grid', 20) + '</button>'
+            + '<button disabled title="暂未开放" aria-label="位置（暂未开放）">' + icSvg('person', 20) + '</button>'
+            + '<svg class="x-ring' + (over ? ' over' : '') + '" viewBox="0 0 26 26"><circle class="x-ring-bg" cx="13" cy="13" r="11"></circle><circle class="x-ring-fg" cx="13" cy="13" r="11" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - frac)).toFixed(1) + '"></circle></svg>'
+            + '<span class="x-ring-num' + (over ? ' over' : '') + '">' + (over ? (len - 280) : (280 - len)) + '</span></div>'
+            + '<input type="file" id="x-media-input" accept="image/*" multiple style="display:none">';
+    };
+    var renderDetail = function () {
+        var p = findPost(_view.detailId);
+        if (!p) return '<div class="x-subhead"><button class="x-back" data-x="back">‹</button><h2>帖子</h2></div><div class="x-empty"><b>帖子找不到了</b>可能已被删除。</div>';
+        if (p.repostOf) { var _orig = findPost(p.repostOf); if (_orig) p = _orig; }
+        var blocked = getBlocked().indexOf(p.handle) !== -1;
+        var html = '<div class="x-subhead"><button class="x-back" data-x="back">‹</button><h2>帖子</h2></div>';
+        if (blocked) {
+            html += '<div class="x-empty"><b>你已屏蔽 ' + esc(p.author) + '</b>他的帖子不再出现在时间线。</div>';
+            return html;
+        }
+        var media = (p.media || []).slice(0, 4).map(function (src) { return '<img src="' + esc(src) + '" alt="" loading="lazy">'; }).join('');
+        var quote = '';
+        if (p.quoteOf) { var qp = findPost(p.quoteOf); if (qp) quote = '<div style="border:1px solid #cfd9de;border-radius:16px;padding:10px 12px;margin:10px 16px 0;"><div style="font-size:14px;color:#536471;"><b style="color:#0f1419;">' + esc(qp.author) + '</b> ' + esc(qp.handle) + ' · ' + xRel(qp.time) + '</div><div style="font-size:14px;line-height:1.55;margin-top:4px;white-space:pre-wrap;word-break:break-word;">' + esc(qp.text) + '</div></div>'; }
+        html += '<div style="display:flex;gap:10px;padding:14px 16px 0;"><div class="x-av" data-x="open-profile" data-handle="' + esc(p.handle) + '">' + avLetter(p.author) + '</div>'
+            + '<div class="x-main"><div class="x-line"><span class="x-name" data-x="open-profile" data-handle="' + esc(p.handle) + '">' + esc(p.author) + '</span><span class="x-handle">' + esc(p.handle) + '</span>'
+            + '<button class="x-more" data-x="more" data-id="' + p.id + '" aria-label="更多">···</button></div></div></div>'
+            + '<div class="x-detail-text">' + esc(p.text) + '</div>'
+            + (media ? '<div style="padding:10px 16px 0;"><div class="x-media" style="margin-top:0;">' + media + '</div></div>' : '')
+            + quote
+            + '<div class="x-detail-meta">' + fmtDT(p.time) + (p.from && p.from !== '本地帖子' ? ' · 来自' + esc(p.from) : '') + ' · <b style="color:#0f1419;">' + xCount(p.views) + '</b> 浏览</div>'
+            + '<div class="x-detail-acts"><div class="x-acts" style="max-width:none;">'
+            + '<button class="x-act" data-x="reply-focus" data-id="' + p.id + '">' + xIco('reply') + '<span>' + xCount((p.comments || []).length) + '</span></button>'
+            + '<button class="x-act' + (p.reposted ? ' on-repost' : '') + '" data-x="repost" data-id="' + p.id + '">' + xIco('repost') + '<span>' + xCount(p.reposts) + '</span></button>'
+            + '<button class="x-act' + (p.liked ? ' on-like' : '') + '" data-x="like" data-id="' + p.id + '">' + xIco('heart' + (p.liked ? '' : 'O')) + '<span>' + xCount(p.likes) + '</span></button>'
+            + '<button class="x-act" data-x="views" data-id="' + p.id + '">' + xIco('views') + '<span>' + xCount(p.views) + '</span></button>'
+            + '<button class="x-act' + (p.bookmarked ? ' on-bookmark' : '') + '" data-x="bookmark" data-id="' + p.id + '">' + xIco('bookmark') + '<span>' + xCount(p.bookmarks) + '</span></button>'
+            + '<button class="x-act" data-x="share" data-id="' + p.id + '">' + xIco('share') + '</button>'
+            + '</div></div>';
+        var comments = (p.comments || []).slice().sort(function (a, b) { return (a.time || 0) - (b.time || 0); });
+        if (!comments.length) html += '<div class="x-empty"><b>还没有回复</b>成为第一个回复的人。</div>';
+        comments.forEach(function (c) {
+            html += '<div class="x-post" style="cursor:default;"><div class="x-av">' + avLetter(c.author) + '</div><div class="x-main">'
+                + '<div class="x-line"><span class="x-name">' + esc(c.author) + '</span><span class="x-handle">' + esc(c.handle || ('@' + c.author)) + ' · ' + xRel(c.time) + '</span></div>'
+                + '<div class="x-text">' + esc(c.text) + '</div></div></div>';
+        });
+        html += '<div class="x-replybox"><div class="x-av" style="width:36px;height:36px;font-size:15px;">' + avLetter(getProfile().name) + '</div>'
+            + '<input id="x-reply-input" placeholder="发布你的回复" maxlength="280"><button class="x-post-btn" data-x="send-reply" data-id="' + p.id + '">回复</button></div>';
+        return html;
+    };
+    var renderProfile = function () {
+        var handle = _view.profileHandle || myHandle();
+        var me = getProfile();
+        var mine = handle === me.handle;
+        var posts = getPosts().slice().sort(function (a, b) { return b.time - a.time; });
+        var authorPosts = posts.filter(function (p) { return p.handle === handle; });
+        var name = mine ? me.name : (authorPosts[0] ? authorPosts[0].author : handle.replace(/^@/, ''));
+        var bio = mine ? (me.bio || '') : '';
+        var follows = getFollows();
+        var followed = follows.indexOf(handle) !== -1;
+        var blocked = getBlocked().indexOf(handle) !== -1;
+        var joined = (function () { var _d = new Date(); return _d.getFullYear() + '年' + (_d.getMonth() + 1) + '月加入'; })();
+        try { var raw = store.get(PROFILE_KEY, null); if (raw && raw.createdAt) { var d = new Date(raw.createdAt); joined = d.getFullYear() + '年' + (d.getMonth() + 1) + '月加入'; } } catch (e) {}
+        var html = '<div class="x-subhead"><button class="x-back" data-x="back">‹</button><h2>' + esc(name) + '</h2></div>'
+            + '<div class="x-banner"></div><div class="x-pf-head"><div style="display:flex;justify-content:space-between;align-items:flex-end;"><div class="x-pf-av">' + avLetter(name) + '</div>'
+            + (mine
+                ? '<button class="x-follow" data-x="edit-profile" style="background:#fff;color:#0f1419;border:1px solid #cfd9de;">编辑个人资料</button>'
+                : (blocked
+                    ? '<button class="x-follow" data-x="unblock" data-handle="' + esc(handle) + '">取消屏蔽</button>'
+                    : '<button class="x-follow' + (followed ? ' on' : '') + '" data-x="follow" data-handle="' + esc(handle) + '">' + (followed ? '正在关注' : '关注') + '</button>'))
+            + '</div>'
+            + '<div class="x-pf-name">' + esc(name) + '</div><div class="x-pf-handle">' + esc(handle) + '</div>'
+            + (bio ? '<div class="x-pf-bio">' + esc(bio) + '</div>' : '')
+            + '<div class="x-pf-meta"><span>' + joined + '</span></div>'
+            + '<div class="x-pf-meta"><b>' + (mine ? follows.length : 0) + '</b> 正在关注 &nbsp; <b>' + (mine ? 0 : (followed ? 1 : 0)) + '</b> 关注者</div>'
+            + (blocked ? '<div class="x-pf-meta" style="color:#f4212e;">你已屏蔽此账号，他的帖子不会出现在时间线。</div>' : '')
+            + (mine ? '' : '<div style="margin-top:10px;"><button class="x-follow" data-x="dm" data-handle="' + esc(handle) + '" style="background:#fff;color:#0f1419;border:1px solid #cfd9de;">私信</button></div>')
+            + '</div>';
+        if (blocked) return html;
+        html += '<div class="x-pf-tabs">'
+            + '<button class="x-pf-tab' + (_view.pfTab === 'posts' ? ' on' : '') + '" data-x="pf-tab" data-tab="posts">帖子</button>'
+            + '<button class="x-pf-tab' + (_view.pfTab === 'replies' ? ' on' : '') + '" data-x="pf-tab" data-tab="replies">回复</button>'
+            + '<button class="x-pf-tab' + (_view.pfTab === 'media' ? ' on' : '') + '" data-x="pf-tab" data-tab="media">媒体</button>'
+            + '<button class="x-pf-tab' + (_view.pfTab === 'likes' ? ' on' : '') + '" data-x="pf-tab" data-tab="likes">喜欢</button></div>';
+        var list = [];
+        if (_view.pfTab === 'posts') list = authorPosts.filter(function (p) { return !p.repostOf; });
+        else if (_view.pfTab === 'replies') {
+            posts.forEach(function (p) { (p.comments || []).forEach(function (c) { if ((c.handle || ('@' + c.author)) === handle) list.push({ _reply: c, _post: p }); }); });
+            list.sort(function (a, b) { return (b._reply.time || 0) - (a._reply.time || 0); });
+        }
+        else if (_view.pfTab === 'media') list = authorPosts.filter(function (p) { return (p.media || []).length; });
+        else if (_view.pfTab === 'likes') list = posts.filter(function (p) { return p.liked && p.handle === handle; });
+        if (!list.length) {
+            html += '<div class="x-empty"><b>这里空空如也</b>' + (_view.pfTab === 'posts' ? '还没有发过帖子。' : _view.pfTab === 'replies' ? '还没有回复过。' : _view.pfTab === 'media' ? '还没有带图片的帖子。' : '还没有喜欢过帖子。') + '</div>';
+        } else if (_view.pfTab === 'replies') {
+            list.forEach(function (it) {
+                html += '<div class="x-post" data-x="open-post" data-id="' + it._post.id + '"><div class="x-av">' + avLetter(it._reply.author) + '</div><div class="x-main">'
+                    + '<div class="x-line"><span class="x-name">' + esc(it._reply.author) + '</span><span class="x-handle">' + esc(it._reply.handle || ('@' + it._reply.author)) + ' · ' + xRel(it._reply.time) + '</span></div>'
+                    + '<div class="x-text">' + esc(it._reply.text) + '</div>'
+                    + '<div style="font-size:13px;color:#536471;margin-top:6px;">回复给 ' + esc(it._post.author) + ' 的帖子</div></div></div>';
+            });
+        } else {
+            list.forEach(function (p) { html += postRow(p); });
+        }
+        return html;
+    };
+    var renderSearch = function () {
+        var q = (_view.searchQ || '').trim();
+        var posts = getPosts().slice().sort(function (a, b) { return b.time - a.time; });
+        var html = '<div class="x-searchwrap"><div class="x-searchbar">' + icSvg('search', 18) + '<input id="x-search-input" placeholder="搜索 X" value="' + esc(q) + '"></div></div>';
+        if (!q) {
+            var tags = {};
+            posts.forEach(function (p) { (String(p.text).match(/#[^\s#]{1,20}/g) || []).forEach(function (t) { tags[t] = (tags[t] || 0) + 1; }); });
+            var keys = Object.keys(tags).sort(function (a, b) { return tags[b] - tags[a]; }).slice(0, 10);
+            html += '<div style="padding:14px 16px 6px;font-size:19px;font-weight:800;">正在热议</div>';
+            if (!keys.length) html += '<div class="x-empty"><b>还没有热议话题</b>发帖时加上 #话题，它会出现在这里。</div>';
+            keys.forEach(function (t) { html += '<div class="x-trend" data-x="trend" data-q="' + esc(t) + '"><small>话题</small><b>' + esc(t) + '</b><span>' + tags[t] + ' 条帖子</span></div>'; });
+        } else {
+            var low = q.toLowerCase();
+            var authors = {};
+            posts.forEach(function (p) { authors[p.handle] = p.author; });
+            var users = Object.keys(authors).filter(function (h) { return h.toLowerCase().indexOf(low) !== -1 || authors[h].toLowerCase().indexOf(low) !== -1; });
+            var matched = posts.filter(function (p) { return p.text.toLowerCase().indexOf(low) !== -1 || p.author.toLowerCase().indexOf(low) !== -1 || p.handle.toLowerCase().indexOf(low) !== -1; });
+            if (users.length) {
+                html += '<div style="padding:14px 16px 6px;font-size:15px;font-weight:700;">用户</div>';
+                users.forEach(function (h) {
+                    html += '<div class="x-dmrow" data-x="open-profile" data-handle="' + esc(h) + '"><div class="x-av">' + avLetter(authors[h]) + '</div><div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:15px;">' + esc(authors[h]) + '</div><div style="color:#536471;font-size:14px;">' + esc(h) + '</div></div></div>';
+                });
+            }
+            if (!matched.length && !users.length) html += '<div class="x-empty"><b>没有找到“' + esc(q) + '”</b>换个关键词试试。</div>';
+            matched.forEach(function (p) { html += postRow(p); });
+        }
+        html += bottomNav('search');
+        html += '<div style="height:104px"></div>';
+        return html;
+    };
+    var renderNotifs = function () {
+        var all = getNotifs().slice().sort(function (a, b) { return b.time - a.time; });
+        var list = all;
+        if (_view.notifTab === 'mentions') list = all.filter(function (n) { return n.type === 'reply' || n.type === 'mention'; });
+        if (_view.notifTab === 'verified') list = all.filter(function (n) { return n.verified; });
+        var tab = function (id, label) { return '<button class="x-pf-tab' + (_view.notifTab === id ? ' on' : '') + '" data-x="notif-tab" data-tab="' + id + '">' + label + '</button>'; };
+        var html = '<div class="x-subhead"><button class="x-back" data-x="back">‹</button><h2>通知</h2></div>'
+            + '<div class="x-pf-tabs">' + tab('all', '全部') + tab('verified', '已验证') + tab('mentions', '提及') + '</div>';
+        if (!list.length) {
+            html += '<div class="x-empty"><b>还没有通知</b>有人喜欢、转帖或回复你的帖子时，通知会出现在这里。</div>';
+        } else {
+            list.forEach(function (n) {
+                var ico = n.type === 'like' ? '<span style="color:#f91880;">' + icSvg('heart', 28) + '</span>'
+                    : n.type === 'repost' ? '<span style="color:#00ba7c;">' + icSvg('repost', 28) + '</span>'
+                    : n.type === 'follow' ? '<span style="color:#1d9bf0;">' + icSvg('person', 28) + '</span>'
+                    : '<span style="color:#1d9bf0;">' + icSvg('reply', 28) + '</span>';
+                html += '<div class="x-notif' + (n.read ? '' : ' unread') + '" data-x="notif-open" data-id="' + n.id + '"><div class="x-notif-ico">' + ico + '</div>'
+                    + '<div style="flex:1;min-width:0;"><div style="font-size:15px;line-height:1.5;"><b>' + esc(n.actor || '') + '</b> ' + esc(n.text || '') + '</div>'
+                    + (n.summary ? '<div style="font-size:14px;color:#536471;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(n.summary) + '</div>' : '')
+                    + '<div style="font-size:13px;color:#536471;margin-top:4px;">' + xRel(n.time) + '</div></div></div>';
+            });
+        }
+        html += bottomNav('notifs');
+        html += '<div style="height:104px"></div>';
+        return html;
+    };
+    var renderDMs = function () {
+        var threads = getDMs().slice().sort(function (a, b) { return (b.lastTime || 0) - (a.lastTime || 0); });
+        var html = '<div class="x-subhead"><button class="x-back" data-x="back">‹</button><h2>私信</h2></div>';
+        if (!threads.length) {
+            html += '<div class="x-empty"><b>还没有私信</b>从别人的个人主页点“私信”开始聊天。</div>';
+        } else {
+            threads.forEach(function (t) {
+                var last = (t.messages || [])[(t.messages || []).length - 1];
+                html += '<div class="x-dmrow" data-x="open-dm" data-handle="' + esc(t.handle) + '"><div class="x-av">' + avLetter(t.name) + '</div>'
+                    + '<div style="flex:1;min-width:0;"><div style="display:flex;justify-content:space-between;gap:8px;"><b style="font-size:15px;">' + esc(t.name) + '</b><span style="color:#536471;font-size:13px;flex:none;">' + (last ? xRel(last.time) : '') + '</span></div>'
+                    + '<div class="x-dmprev">' + (last ? esc(last.text) : '') + '</div></div></div>';
+            });
+        }
+        html += bottomNav('dms');
+        html += '<div style="height:104px"></div>';
+        return html;
+    };
+    var renderDMThread = function () {
+        var handle = _view.dmHandle;
+        var threads = getDMs();
+        var t = null;
+        threads.forEach(function (x) { if (x.handle === handle) t = x; });
+        var name = t ? t.name : handle.replace(/^@/, '');
+        var html = '<div class="x-subhead"><button class="x-back" data-x="back">‹</button><h2>' + esc(name) + '</h2></div>';
+        var msgs = t ? (t.messages || []) : [];
+        if (!msgs.length) html += '<div class="x-empty"><b>还没有消息</b>发第一条私信吧。</div>';
+        else {
+            html += '<div class="x-dmthread">';
+            msgs.forEach(function (m) {
+                html += '<div><div class="x-dm ' + (m.from === 'me' ? 'me' : 'them') + '">' + esc(m.text) + '</div><div class="x-dmtime">' + xRel(m.time) + '</div></div>';
+            });
+            html += '</div>';
+        }
+        html += '<div class="x-replybox"><input id="x-dm-input" placeholder="发私信…" maxlength="500"><button class="x-post-btn" data-x="send-dm" data-handle="' + esc(handle) + '">发送</button></div>';
+        return html;
+    };
+    var renderEditProfile = function () {
+        var me = getProfile();
+        return '<div class="x-subhead"><button class="x-back" data-x="back">‹</button><h2>编辑个人资料</h2></div>'
+            + '<div style="padding:16px;"><label style="font-size:13px;color:#536471;">名字</label><input class="x-input" id="x-pf-name" value="' + esc(me.name) + '" maxlength="20">'
+            + '<label style="font-size:13px;color:#536471;">@handle（以 @ 开头）</label><input class="x-input" id="x-pf-handle" value="' + esc(me.handle) + '" maxlength="20">'
+            + '<label style="font-size:13px;color:#536471;">简介</label><input class="x-input" id="x-pf-bio" value="' + esc(me.bio || '') + '" maxlength="80">'
+            + '<button class="x-post-btn" data-x="save-profile" style="width:100%;padding:12px;">保存</button></div>';
+    };
+    var renderBody = function () {
+        if (_view.name === 'compose') return renderCompose();
+        if (_view.name === 'detail') return renderDetail();
+        if (_view.name === 'profile') return renderProfile();
+        if (_view.name === 'search') return renderSearch();
+        if (_view.name === 'notifs') return renderNotifs();
+        if (_view.name === 'dms') return renderDMs();
+        if (_view.name === 'dm') return renderDMThread();
+        if (_view.name === 'editprofile') return renderEditProfile();
+        return renderHome();
+    };
+    /* ── 菜单（转帖 / ···）── */
+    var _menuEl = null;
+    var closeMenu = function () { try { if (_menuEl) { _menuEl.remove(); _menuEl = null; } } catch (e) {} };
+    var openMenu = function (items, x, y) {
+        closeMenu();
+        var m = document.createElement('div');
+        m.className = 'x-menu';
+        m.innerHTML = items.map(function (it, i) {
+            return '<button data-mi="' + i + '"' + (it.disabled ? ' disabled' : '') + (it.danger ? ' class="danger"' : '') + '>' + esc(it.label) + '</button>';
+        }).join('');
+        document.body.appendChild(m);
+        var w = m.offsetWidth || 180, h = m.offsetHeight || 40 * items.length;
+        m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x)) + 'px';
+        m.style.top = Math.max(8, Math.min(window.innerHeight - h - 8, y)) + 'px';
+        m.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-mi]');
+            if (!b || b.disabled) return;
+            var it = items[Number(b.getAttribute('data-mi'))];
+            closeMenu();
+            if (it && it.fn) it.fn();
+        });
+        _menuEl = m;
+        setTimeout(function () {
+            document.addEventListener('click', function h(ev) {
+                if (_menuEl && !_menuEl.contains(ev.target)) { closeMenu(); document.removeEventListener('click', h); }
+            });
+        }, 0);
+    };
+    /* ── 图片附件：压到 800px 内再存本机（localStorage 不塞原图）── */
+    var downscaleImage = function (file, done) {
+        try {
+            var url = URL.createObjectURL(file);
+            var img = new Image();
+            img.onload = function () {
+                try {
+                    var w = img.naturalWidth || 0, h = img.naturalHeight || 0;
+                    var s = Math.min(1, 800 / Math.max(w, h, 1));
+                    var cv = document.createElement('canvas');
+                    cv.width = Math.max(1, Math.round(w * s)); cv.height = Math.max(1, Math.round(h * s));
+                    var ctx = cv.getContext('2d');
+                    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+                    URL.revokeObjectURL(url);
+                    done(cv.toDataURL('image/jpeg', 0.82));
+                } catch (e) { URL.revokeObjectURL(url); done(null); }
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); done(null); };
+            img.src = url;
+        } catch (e) { done(null); }
+    };
+    /* ── 动作 ── */
+    var doLike = function (id) {
+        var p = findPost(id); if (!p) return;
+        p.liked = !p.liked;
+        p.likes = Math.max(0, (p.likes || 0) + (p.liked ? 1 : -1));
+        updatePost(p);
+        try { app._refresh(); } catch (e) {}
+        /* 喜欢爱心弹出动画由 CSS .x-act.on-like .x-ico svg 的 x-heart-pop 负责：重渲染后带 .on-like 的新节点挂载即播放。 */
+    };
+    var doRepostMenu = function (id, ev) {
+        var p = findPost(id); if (!p) return;
+        openMenu([
+            { label: '转帖', fn: function () {
+                var posts = getPosts();
+                posts.unshift(normPost({ id: uid(), author: getProfile().name, handle: myHandle(), text: '', time: Date.now(), repostOf: p.id, local: true, from: '本地帖子' }));
+                p.reposts = (p.reposts || 0) + 1; p.reposted = true;
+                updatePost(p); savePosts(posts);
+                navTo('home');
+            } },
+            { label: '引用', fn: function () { _composeMedia = []; _composeText = ''; go({ name: 'compose', tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: p.id, searchQ: '' }); } }
+        ], ev.clientX, ev.clientY);
+    };
+    var doMoreMenu = function (id, ev) {
+        var p = findPost(id); if (!p) return;
+        var items = [];
+        if (isMine(p)) {
+            items.push({ label: '删除这条帖子', danger: true, fn: function () { savePosts(getPosts().filter(function (x) { return x.id !== id; })); if (_view.name === 'detail' && _view.detailId === id) back(); else { try { app._refresh(); } catch (e) {} } } });
+        } else {
+            items.push({ label: '屏蔽 ' + p.author, fn: function () {
+                var b = getBlocked(); if (b.indexOf(p.handle) === -1) b.push(p.handle);
+                saveBlocked(b);
+                if (_view.name === 'detail' && _view.detailId === id) back(); else { try { app._refresh(); } catch (e) {} }
+            } });
+            items.push({ label: '举报（暂未开放）', disabled: true });
+            items.push({ label: '静音（暂未开放）', disabled: true });
+        }
+        openMenu(items, ev.clientX, ev.clientY);
+    };
+    var doPublish = function () {
+        var text = (_composeText || '').trim();
+        if (!text || text.length > 280) return;
+        var me = getProfile();
+        var posts = getPosts();
+        posts.unshift(normPost({ id: uid(), author: me.name, handle: me.handle, text: text, time: Date.now(), media: _composeMedia.slice(), quoteOf: _view.quoteOf || null, local: true, from: '本地帖子' }));
+        savePosts(posts);
+        _composeMedia = []; _composeText = '';
+        navTo('home');
+    };
+    var doReply = function (id, input) {
+        var text = ((input && input.value) || '').trim();
+        if (!text) return;
+        var p = findPost(id); if (!p) return;
+        p.comments = p.comments || [];
+        p.comments.push({ author: getProfile().name, handle: myHandle(), text: text.slice(0, 280), time: Date.now() });
+        updatePost(p);
+        try { app._refresh(); } catch (e) {}
+    };
+    var doSendDM = function (handle, input) {
+        var text = ((input && input.value) || '').trim();
+        if (!text) return;
+        var threads = getDMs();
+        var t = null;
+        threads.forEach(function (x) { if (x.handle === handle) t = x; });
+        if (!t) {
+            var nm = handle.replace(/^@/, '');
+            var posts = getPosts();
+            posts.forEach(function (p) { if (p.handle === handle) nm = p.author; });
+            t = { handle: handle, name: nm, messages: [], lastTime: Date.now() };
+            threads.push(t);
+        }
+        t.messages.push({ from: 'me', text: text.slice(0, 500), time: Date.now() });
+        t.lastTime = Date.now();
+        saveDMs(threads);
+        try { app._refresh(); } catch (e) {}
+    };
+    /* ── 绑定 ── */
     var app;
     var bindBody = function (win) {
-        win.querySelectorAll('[data-act]').forEach(function (btn) {
-            btn.onclick = function () {
-                var act = btn.getAttribute('data-act'); var id = btn.getAttribute('data-id');
-                var posts = getPosts();
-                if (act === 'post') {
-                    var text = ((win.querySelector('#gd-wb-text') || {}).value || '').trim();
-                    if (!text) { alert('先写点内容'); return; }
-                    posts.unshift({ id: uid(), author: '机主', text: text, time: Date.now(), likes: 0, liked: false, comments: [], local: true, from: '本地动态' });
-                    save(posts); app._refresh();
+        var body = win.querySelector('#gd-body-x');
+        if (body && !body._xBound) {
+            body._xBound = true;
+            body.addEventListener('click', function (e) {
+                var t = e.target.closest ? e.target.closest('[data-x]') : null;
+                if (!t) return;
+                var act = t.getAttribute('data-x');
+                var id = t.getAttribute('data-id');
+                var handle = t.getAttribute('data-handle');
+                if (act === 'back') { back(); return; }
+                if (act === 'nav') { navTo(t.getAttribute('data-nav')); return; }
+                if (act === 'tab') { _view.tab = t.getAttribute('data-tab'); try { app._refresh(); } catch (e2) {} return; }
+                if (act === 'compose') { _composeMedia = []; _composeText = ''; go({ name: 'compose', tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' }); return; }
+                if (act === 'publish') { doPublish(); return; }
+                if (act === 'open-post') {
+                    var p = findPost(id);
+                    if (p) { p.views = (p.views || 0) + 1; updatePost(p); }
+                    go({ name: 'detail', tab: _view.tab, detailId: id, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' });
+                    return;
                 }
-                else if (act === 'like') { var p = posts.find(function (x) { return x.id === id; }); if (p) { p.liked = !p.liked; p.likes = (p.likes || 0) + (p.liked ? 1 : -1); save(posts); } app._refresh(); }
-                else if (act === 'comment') { commentOpen = commentOpen === id ? null : id; app._refresh(); var ci = win.querySelector('#gd-wb-comment'); if (ci) ci.focus(); }
-                else if (act === 'send-comment') {
-                    var ct = ((win.querySelector('#gd-wb-comment') || {}).value || '').trim(); if (!ct) return;
-                    var p2 = posts.find(function (x) { return x.id === id; }); if (p2) { p2.comments = p2.comments || []; p2.comments.push({ author: '机主', text: ct, time: Date.now() }); save(posts); }
-                    commentOpen = null; app._refresh();
+                if (act === 'open-profile') { e.stopPropagation(); go({ name: 'profile', tab: _view.tab, detailId: null, profileHandle: handle, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' }); return; }
+                if (act === 'like') { e.stopPropagation(); doLike(id); return; }
+                if (act === 'repost') { e.stopPropagation(); doRepostMenu(id, e); return; }
+                if (act === 'bookmark') {
+                    e.stopPropagation();
+                    var bp = findPost(id); if (!bp) return;
+                    bp.bookmarked = !bp.bookmarked;
+                    bp.bookmarks = Math.max(0, (bp.bookmarks || 0) + (bp.bookmarked ? 1 : -1));
+                    updatePost(bp);
+                    try { app._refresh(); } catch (e2) {}
+                    return;
                 }
-                else if (act === 'del') { save(posts.filter(function (x) { return x.id !== id; })); app._refresh(); }
+                if (act === 'reply') { e.stopPropagation(); go({ name: 'detail', tab: _view.tab, detailId: id, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' }); setTimeout(function () { var inp = win.querySelector('#x-reply-input'); if (inp) inp.focus(); }, 60); return; }
+                if (act === 'reply-focus') { var ri = win.querySelector('#x-reply-input'); if (ri) ri.focus(); return; }
+                if (act === 'views') { e.stopPropagation(); return; }
+                if (act === 'share') {
+                    e.stopPropagation();
+                    var sp = findPost(id);
+                    try { if (sp && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sp.text); } catch (e2) {}
+                    return;
+                }
+                if (act === 'more') { e.stopPropagation(); doMoreMenu(id, e); return; }
+                if (act === 'send-reply') { doReply(id, win.querySelector('#x-reply-input')); return; }
+                if (act === 'follow') {
+                    var f = getFollows();
+                    var i = f.indexOf(handle);
+                    if (i === -1) f.push(handle); else f.splice(i, 1);
+                    saveFollows(f);
+                    try { app._refresh(); } catch (e2) {}
+                    return;
+                }
+                if (act === 'unblock') {
+                    saveBlocked(getBlocked().filter(function (h) { return h !== handle; }));
+                    try { app._refresh(); } catch (e2) {}
+                    return;
+                }
+                if (act === 'dm') { go({ name: 'dm', tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: handle, quoteOf: null, searchQ: '' }); return; }
+                if (act === 'open-dm') { go({ name: 'dm', tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: handle, quoteOf: null, searchQ: '' }); return; }
+                if (act === 'send-dm') { doSendDM(handle, win.querySelector('#x-dm-input')); return; }
+                if (act === 'pf-tab') { _view.pfTab = t.getAttribute('data-tab'); try { app._refresh(); } catch (e2) {} return; }
+                if (act === 'notif-tab') { _view.notifTab = t.getAttribute('data-tab'); try { app._refresh(); } catch (e2) {} return; }
+                if (act === 'notif-open') {
+                    var ns = getNotifs();
+                    ns.forEach(function (n) { if (n.id === id) n.read = true; });
+                    try { store.set(NOTIFS_KEY, ns); } catch (e2) {}
+                    var nn = null;
+                    ns.forEach(function (n) { if (n.id === id) nn = n; });
+                    if (nn && nn.postId) go({ name: 'detail', tab: _view.tab, detailId: nn.postId, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' });
+                    else { try { app._refresh(); } catch (e2) {} }
+                    return;
+                }
+                if (act === 'trend') { _view.searchQ = t.getAttribute('data-q') || ''; try { app._refresh(); } catch (e2) {} return; }
+                if (act === 'add-media') { var fi = win.querySelector('#x-media-input'); if (fi) fi.click(); return; }
+                if (act === 'rm-media') { var idx = Number(t.getAttribute('data-i')); if (!isNaN(idx)) _composeMedia.splice(idx, 1); try { app._refresh(); } catch (e2) {} return; }
+                if (act === 'audience') { return; }
+                if (act === 'edit-profile') { go({ name: 'editprofile', tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' }); return; }
+                if (act === 'save-profile') {
+                    var nm2 = ((win.querySelector('#x-pf-name') || {}).value || '').trim() || '机主';
+                    var hd2 = ((win.querySelector('#x-pf-handle') || {}).value || '').trim() || '@机主';
+                    if (hd2[0] !== '@') hd2 = '@' + hd2;
+                    var bio2 = ((win.querySelector('#x-pf-bio') || {}).value || '').trim();
+                    var oldHandle = myHandle();
+                    var prof = getProfile();
+                    prof.name = nm2.slice(0, 20); prof.handle = hd2.slice(0, 20); prof.bio = bio2.slice(0, 80);
+                    if (!prof.createdAt) prof.createdAt = Date.now();
+                    saveProfile(prof);
+                    /* 改 handle 后，旧 handle 发的帖子一并改过来（都是机主自己的帖子）。 */
+                    if (oldHandle !== prof.handle) {
+                        var ps2 = getPosts();
+                        ps2.forEach(function (pp) { if (pp.handle === oldHandle) { pp.handle = prof.handle; pp.author = prof.name; } (pp.comments || []).forEach(function (cc) { if ((cc.handle || ('@' + cc.author)) === oldHandle) { cc.handle = prof.handle; cc.author = prof.name; } }); });
+                        savePosts(ps2);
+                    }
+                    back();
+                    return;
+                }
+            });
+            body.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && e.target && e.target.id === 'x-reply-input') { var b = body.querySelector('[data-x="send-reply"]'); if (b) b.click(); }
+                if (e.key === 'Enter' && e.target && e.target.id === 'x-dm-input') { var b2 = body.querySelector('[data-x="send-dm"]'); if (b2) b2.click(); }
+                if (e.key === 'Enter' && e.target && e.target.id === 'x-search-input') { _view.searchQ = e.target.value || ''; try { app._refresh(); } catch (e2) {} }
+            });
+        }
+        /* 发帖器：字数环 + 自动增高（每次重渲染后重新接线，节点是新的，不会重绑）。
+           输入时只更新字数环 / 计数 / 发布按钮，不整页重渲染（否则每敲一字就丢焦点、手机键盘会闪）。 */
+        var ta = win.querySelector('#x-compose-text');
+        if (ta) {
+            var syncTa = function () {
+                _composeText = ta.value || '';
+                ta.style.height = 'auto';
+                ta.style.height = Math.min(320, ta.scrollHeight) + 'px';
+                var len = _composeText.length;
+                var over = len > 280;
+                var frac = Math.min(1, len / 280);
+                var C = 2 * Math.PI * 11;
+                var fg = win.querySelector('.x-ring-fg');
+                if (fg) fg.setAttribute('stroke-dashoffset', (C * (1 - frac)).toFixed(1));
+                var ring = win.querySelector('.x-ring');
+                if (ring) ring.classList.toggle('over', over);
+                var num = win.querySelector('.x-ring-num');
+                if (num) { num.textContent = over ? (len - 280) : (280 - len); num.classList.toggle('over', over); }
+                var pub = win.querySelector('[data-x="publish"]');
+                if (pub) pub.disabled = !len || over;
             };
-        });
+            ta.addEventListener('input', syncTa);
+            ta.addEventListener('focus', function () { ta.style.height = 'auto'; ta.style.height = Math.min(320, ta.scrollHeight) + 'px'; });
+        }
+        var fi = win.querySelector('#x-media-input');
+        if (fi) {
+            fi.addEventListener('change', function () {
+                var files = Array.prototype.slice.call(fi.files || []).slice(0, 4 - _composeMedia.length);
+                if (!files.length) return;
+                var pending = files.length;
+                files.forEach(function (f) {
+                    downscaleImage(f, function (dataUrl) {
+                        if (dataUrl) _composeMedia.push(dataUrl);
+                        if (--pending === 0) { try { app._refresh(); } catch (e) {} }
+                    });
+                });
+                fi.value = '';
+            });
+        }
+        var si = win.querySelector('#x-search-input');
+        if (si) {
+            si.addEventListener('input', function () { _view.searchQ = si.value || ''; });
+            si.addEventListener('change', function () { try { app._refresh(); } catch (e) {} });
+        }
+        /* 详情页打开时浏览量已在 open-post 里 +1；这里不再重复加。 */
     };
-    app = gdApp('weibo', '微博', '本机动态流 · 发帖点赞评论都在本机', '', renderBody, bindBody);
-    GD.weiboApp = app;
-    try { if (typeof AppManager !== 'undefined') AppManager.register('weibo', app); } catch (e) {}
+    app = gdApp('x', 'X', '', '', renderBody, bindBody);
+    GD.xApp = app;
+    try { if (typeof AppManager !== 'undefined') AppManager.register('x', app); } catch (e) {}
 })();
 
 

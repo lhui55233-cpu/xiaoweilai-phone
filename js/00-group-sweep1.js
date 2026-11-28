@@ -2757,7 +2757,7 @@ if (desktopInited) return;desktopInited = true;
                const item = e.target.closest('.sys-app-icon-wrapper');
                if (item) {
                    const targetApp = item.getAttribute('data-target-app');
-                   // [整合] 未注册的桌面图标（日程/微博/天气/备忘录/电话/信息/相册）点了毫无反应：
+                   // [整合] 未注册的桌面图标（日程/X/天气/备忘录/电话/信息/相册）点了毫无反应：
                    // launch 会抛错又被 guard 吞掉。改为诚实提示，不假装能打开。
                    if (targetApp && typeof AppRegistry !== 'undefined' && !AppRegistry[targetApp]) {
                        const label = item.querySelector('.sys-app-name')?.textContent?.trim() || targetApp;
@@ -32894,7 +32894,7 @@ var CHECKIN_KEY = 'phone_ao_checkin_v1';
 var CALL_SEEN_KEY = 'phone_ao_call_seen_v1';
 var LEGACY_KEYS = ['phone_lock_pw_v1', 'phone_lock_passcode', 'phone_lock_disabled'];
 var CALL_LOG_KEY = 'phone_call_log_v1';
-var ENTERTAINMENT = ['weibo', 'forum', 'novel', 'cinema', 'music', 'TarotDivine', 'catos'];
+var ENTERTAINMENT = ['x', 'forum', 'novel', 'cinema', 'music', 'TarotDivine', 'catos'];
 var RELOCK_OPTIONS = [['immediate', '离开即锁'], ['60', '1 分钟后重锁'], ['300', '5 分钟后重锁'], ['900', '15 分钟后重锁'], ['1800', '30 分钟后重锁'], ['screenoff', '熄屏即锁']];
 
 var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -34301,7 +34301,7 @@ const SystemCenter = (() => {
     };
     const nSave = () => { try { localStorage.setItem(NKEY, JSON.stringify(notifications)); } catch(e){} };
 
-    // 初始示例通知（微博/论坛/朋友圈/短信/日程）
+    // 初始示例通知（X/论坛/朋友圈/短信/日程）
     function seedNotifications() { /* [AJ] 不再放 7 条示例通知：没有通知就是空列表 */ notifications = []; nSave(); }
     nLoad();
 
@@ -34506,11 +34506,11 @@ const SystemCenter = (() => {
 
     // 软件图标色
     const APP_COLOR = {
-        wechat:'#07c160', sms:'#34c759', weibo:'#e6162d',
+        wechat:'#07c160', sms:'#34c759', x:'#000000',
         forum:'#ff9500', moments:'#07c160', schedule:'#ff3b30', habits:'#5b8c5a'
     };
     const APP_GLYPH = {
-        wechat:'<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg>', sms:'<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>', weibo:'微', forum:'坛', moments:'圈', schedule:'<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4m8-4v4"/></svg>', habits:'<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 9 12 4 20 4c0 8-5 15-15 15Z"/><path d="M5 19c3-6 7-9 11-11"/></svg>'
+        wechat:'<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg>', sms:'<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>', x:'<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>', forum:'坛', moments:'圈', schedule:'<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4m8-4v4"/></svg>', habits:'<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 9 12 4 20 4c0 8-5 15-15 15Z"/><path d="M5 19c3-6 7-9 11-11"/></svg>'
     };
 
     // 渲染通知列表（按时间倒序 + 软件分组）
@@ -34854,10 +34854,10 @@ const SystemCenter = (() => {
         n.read = true; nSave(); renderNotifList();
         hideAll();
         if (typeof AppManager === 'undefined') return;
-        // 映射通知 app → 实际可启动 APP（D 组已接 weibo 等；AS 补全其余）/* GROUP-FIX7：schedule 已删 */
+        // 映射通知 app → 实际可启动 APP（D 组已接 x 等；AS 补全其余）/* GROUP-FIX7：schedule 已删 */
         const appMap = {
             wechat:'wechat', sms:'sms', moments:'wechat',
-            weibo:'weibo', forum:'forum',
+            x:'x', forum:'forum',
             memo:'memo', phone:'phone', album:'album', weather:'weather',
             music:'music', script:'script', cinema:'cinema', novel:'novel',
             cike:'cike', guichao:'guichao', settings:'settings'
@@ -35455,8 +35455,8 @@ const IconSystem = (() => {
             glyph:'<path d="M12 6.5C10.8 5.2 9 4.5 7 4.5H5.5A1.5 1.5 0 0 0 4 6v13.5c0 .8.9 1.3 1.6.9L12 17l6.4 3.4c.7.4 1.6-.1 1.6-.9V6a1.5 1.5 0 0 0-1.5-1.5H17c-2 0-3.8.7-5 2z"/><path d="M12 6.5V17"/>' },
         album:      { name:'相册',     tint:['#FCEBF1', '#F8C9DB'],
             glyph:'<rect x="3" y="5" width="18" height="14.5" rx="4"/><circle cx="9" cy="10.5" r="1.8"/><path d="M3.5 17.5l4.5-4 3.5 3 3-3 6 5"/>' },
-        weibo:      { name:'微博',     tint:['#FDE9EC', '#F6C6CF'],
-            glyph:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><circle cx="13.2" cy="11" r=".9" fill="currentColor" stroke="none"/>' },
+        x:          { name:'X',        tint:['#000000', '#000000'],
+            glyph:'<path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>' },
         forum:      { name:'论坛',     tint:['#F1EBFB', '#DACCF4'],
             glyph:'<path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H9l-5 4V6z"/><path d="M8 9.5h8M8 13h5" stroke-linecap="round"/>' },
         novel:      { name:'阅读',     tint:['#FDEEE4', '#FBD8BF'],
@@ -35495,7 +35495,7 @@ const IconSystem = (() => {
     // layout = { grid1:[], grid2:[], dock:[] } 每项 = appId
     const DEFAULT_LAYOUT = {
         grid1: ['wechat','worldbook','novel','cike','guichao'],
-        grid2: ['nobeidanci','weibo','forum','TarotDivine','weather','memo','script','cinema'],
+        grid2: ['nobeidanci','x','forum','TarotDivine','weather','memo','script','cinema'],
         dock:  ['phone','sms','album','settings']
     };
 
@@ -35505,7 +35505,7 @@ const IconSystem = (() => {
         wechat: ['linear-gradient(155deg,#7ED6A5,#4CBF7F)', '#FFFFFF'],
         cike: ['linear-gradient(155deg,#F2A0AE,#DD7E92)', '#FFFFFF'],
         nobeidanci: ['linear-gradient(155deg,#F6D878,#E8B93F)', '#FFFFFF'],
-        weibo: ['linear-gradient(155deg,#EE8B9A,#DA6E7E)', '#FFFFFF'],
+        x: ['#000000', '#FFFFFF'],
         forum: ['linear-gradient(155deg,#C3A6E8,#A985D8)', '#FFFFFF'],
         novel: ['linear-gradient(155deg,#F2A687,#DE8A63)', '#FFFFFF'],
         worldbook:  ['linear-gradient(155deg,#42AEDE,#1A88C0)', '#FFFFFF'],
