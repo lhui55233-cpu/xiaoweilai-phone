@@ -3835,7 +3835,7 @@ AppManager.register('settings', (() => {
             background:var(--st-paper,#ffffff);
             position:sticky; top:0; z-index:5; }
         .st-sub-bar-solid { position:relative; }
-        .st-sub-back { color:var(--st-ink,#171717); font-size:17px; display:flex; align-items:center; cursor:pointer; }
+        .st-sub-back { color:var(--st-ink,#171717); font-size:24px; display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; cursor:pointer; }
         .st-sub-title { position:absolute; left:50%; transform:translateX(-50%); max-width:72%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-size:20px; font-weight:600; color:var(--st-ink,#171717); }
         /* 禁词 */
         .st-ban-input-row { display:flex; gap:var(--st-sp-2,8px); padding:var(--st-sp-4,16px); }
@@ -4013,7 +4013,7 @@ AppManager.register('settings', (() => {
         opts = opts || {};
         var arrow = opts.glyph === 'chev'
             ? '‹'
-            : '<svg viewBox="0 0 24 24" width="22" fill="none" stroke="var(--st-ink,#1e2748)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
+            : '<svg viewBox="0 0 24 24" width="24" fill="none" stroke="var(--st-ink,#1e2748)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
         var extra = opts.extra ? ' ' + opts.extra : '';
         var barClass = 'st-sub-bar' + (opts.barClass ? ' ' + opts.barClass : '');
         return '<div class="' + barClass + '"><div class="st-sub-back" data-back="1"' + extra + ' aria-label="返回设置">' + arrow + '</div><div class="st-sub-title">' + title + '</div></div>';
@@ -4024,7 +4024,7 @@ AppManager.register('settings', (() => {
         <div class="st-root" id="st-root">
             <div class="st-statusbar"></div>
             <div class="st-home-backrow" onclick="(window.NavigationManager?NavigationManager.back():AppManager.minimize())" aria-label="返回桌面">
-                <svg viewBox="0 0 24 24" width="20" fill="none" stroke="#171717" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                <svg viewBox="0 0 24 24" width="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             </div>
             <div class="st-bigtitle">设置</div>
             <div class="st-search">
@@ -7914,6 +7914,8 @@ const styleBlock = `
           .wx-header-title { font-size: 17px; font-weight: 600; color: #25262a; display: flex; align-items: center; gap: 6px; letter-spacing: 0.3px; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; justify-content: center; } /* [AT] 标题先缩，不挤 ••• */
           .wx-header-left, .wx-header-right { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #25262a; cursor: pointer; transition: opacity 0.15s; flex-shrink: 0; } /* [AT] */
           .wx-header-left:active, .wx-header-right:active { opacity: 0.5; }
+          .wx-header-left { min-width: 44px; min-height: 44px; justify-content: center; }
+          .wx-header-left .wx-back-glyph { font-size: 24px; line-height: 1; }
           .wx-icon-btn { width: 30px; height: 30px; border-radius: 50%; background: transparent; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #25262a; flex-shrink: 0; transition: background 0.15s; }
           .wx-icon-btn:active { background: #dcdcdc; }
           
@@ -8494,8 +8496,9 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           #wx-view-chat-detail { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; background-color: var(--wx-chat-bg, #ffffff); }
           /* §2 顶栏：116px，in-flow（原 absolute 改为 relative；消息区 padding-top 随之改为 docx 的 14px） */
           #wx-view-chat-detail .wx-header { position: relative; top: auto; left: auto; width: 100%; height: 116px; min-height: 116px; max-height: 116px; flex-shrink: 0; box-sizing: border-box; padding: 68px 14px 10px 12px; background-color: #ffffff; border-bottom: 0.5px solid rgba(0,0,0,0.08) !important; z-index: 100; }
-          #wx-view-chat-detail .wx-header-left { position: relative; width: 32px; height: 32px; font-size: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-          #wx-view-chat-detail .wx-header-left::after { content: ""; display: block; width: 11px; height: 11px; border-left: 1.8px solid #111111; border-bottom: 1.8px solid #111111; transform: rotate(45deg); }
+          #wx-view-chat-detail .wx-header-left { position: relative; width: 44px; height: 44px; font-size: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+          #wx-view-chat-detail .wx-header-left::after { content: ""; display: block; width: 16px; height: 16px; border-left: 2px solid #111111; border-bottom: 2px solid #111111; transform: rotate(45deg); }
+          #wx-view-chat-detail .wx-header-left .wx-back-glyph { display: none; }
           #wx-view-chat-detail .wx-header-title { position: absolute; left: 50%; top: 71px; transform: translateX(-50%); flex: none; width: max-content; max-width: 60%; margin: 0; padding: 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 5px; font-size: 16.5px; font-weight: 500; color: #25262a !important; line-height: 1.2; cursor: pointer; }
           #wx-view-chat-detail .wx-header-title::after { content: ""; display: inline-block; width: 15px; height: 16px; margin-left: 5px; vertical-align: -2px; background: url('data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26' fill='none' stroke='%23999999' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><path d='M6 10.5 C6 5.5 10 2.5 14.5 3 C18.5 3.5 20.5 7 19.5 11 C18.8 13.5 16.5 14.5 15.8 17 C15.2 19.2 14 22.5 10.8 22.5 C7.8 22.5 7 19.5 7 17.5'/><path d='M14.5 8.5 C12.5 8 10.5 9.5 10.8 11.8 C11 13.5 13.2 14.2 13.2 16.5'/></svg>') center/contain no-repeat; flex-shrink: 0; }
           #wx-view-chat-detail .wx-header-title.wx-typing-title::after { display: none; }
@@ -8638,7 +8641,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
   // glyph 可传原页已有的大号 ‹（转账/红包页的 24px span）；label 默认“返回”，回微信列表那处传“返回微信”。
   const wxBack = (onclick, opts) => {
       opts = opts || {};
-      const glyph = opts.glyph || '‹';
+      const glyph = opts.glyph || '<span class="wx-back-glyph">‹</span>';
       const extra = opts.extra ? ' ' + opts.extra : '';
       const label = opts.label || '返回';
       return `<div class="wx-header-left" onclick="${onclick}"${extra} aria-label="${label}">${glyph}</div>`;
