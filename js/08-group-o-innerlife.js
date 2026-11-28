@@ -467,7 +467,6 @@ var SUB_CLOSE = '</div>'; // SUB_CLOSE closes the .st-sub opened by subHead (sha
 function subHead(title, en) {
 return '<div class="st-sub" id="st-sub-PLACEHOLDER">' +
 stSubBar(esc(title), {glyph: 'chev'}) +
-'<div class="st-bigtitle" style="padding-top:4px;">' + esc(title) + '</div>' +
 '<div class="st-foot" style="margin:0 16px 8px;">' + esc(en) + '</div>';
 }
 function renderSettingsSub(act) {

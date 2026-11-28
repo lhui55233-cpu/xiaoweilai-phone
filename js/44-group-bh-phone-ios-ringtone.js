@@ -335,7 +335,6 @@ window.GroupBH = (function () {
     }).join('') || '<div class="st-foot">还没有专属铃声。</div>';
     return '<div class="st-sub" id="st-sub-bhRingtone">'
       + stSubBar('电话铃声')
-      + '<div class="st-bigtitle" style="padding-top:4px;">电话铃声</div>'
       + '<div class="st-foot">当前全局铃声：' + esc(globalLabel()) + '。通话是本地模拟，来电响铃用这里的铃声。</div>'
       + '<div class="st-group">' + builtinRows + '</div>'
       + '<div class="st-group">'

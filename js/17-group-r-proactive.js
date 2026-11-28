@@ -434,7 +434,6 @@ function renderSettingsSub(act) {
   if (act === 'aboutPhone') {
     return '<div class="st-sub" id="st-sub-aboutPhone">'
       + stSubBar('关于本机', {glyph: 'chev'})
-      + '<div class="st-bigtitle" style="padding-top:4px;">关于本机</div>'
       + '<div class="st-group"><div class="st-row" style="display:block;padding:12px 16px;line-height:1.5;font-size:17px;">'
       + '<div style="font-weight:600;margin-bottom:8px;">小未来的手机 · 本地模拟手机</div>'
       + '<div id="groupr-honest-about">' + esc(HONEST) + '</div>' + '<div style="margin-top:12px;color:var(--st-ink-60,rgba(30,39,72,.6));font-size:13px;line-height:1.5;" id="aq-about-credits">图标与许可（AQ 组精选字典，只借做法、未复制任何项目代码、未下载图标文件）：Tabler（MIT）· Phosphor（MIT）· Fluent（MIT）· Lucide（ISC）· IconPark（Apache-2.0）· OpenMoji 图形（CC BY-SA 4.0）—— All emojis designed by OpenMoji – the open-source emoji and icon project. License: CC BY-SA 4.0。桌面 app 图标（GROUP-FIX2）：取自 AQ 精选字典逐个内联的 SVG（字形来源以 Tabler MIT 为主，Phosphor MIT / Lucide ISC 为备选，见 AQ 组 SOURCES），无 CDN、无整包下载；桌宠像素皮肤取自 desksprite（MIT，github.com/welltilln/desksprite）；玻璃风格为本机纯 CSS 复现，无真折射。</div>'
@@ -463,7 +462,6 @@ function renderSettingsSub(act) {
   } catch (e) { promRows = '<div class="st-row" style="padding:12px 16px;">承诺清单暂不可读。</div>'; }
   return '<div class="st-sub" id="st-sub-proactive">'
     + stSubBar('主动消息', {glyph: 'chev'})
-    + '<div class="st-bigtitle" style="padding-top:4px;">主动消息</div>'
     + '<div class="st-foot" style="margin:0 16px 8px;" id="groupr-honest">' + esc(HONEST) + '</div>'
     + '<div class="st-group">'
     + '<div class="st-row" style="padding:12px 16px;"><span class="st-label">心跳间隔</span><div class="st-row-right"><select id="gr-heartbeat-mode" style="border:1px solid var(--st-silver,#bfc8e0);border-radius:var(--st-radius-md,8px);padding:8px 12px;font-size:17px;background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);"><option value="fixed"' + sel(cfg.heartbeatMode, 'fixed') + '>固定</option><option value="random"' + sel(cfg.heartbeatMode, 'random') + '>随机 20–45 分钟</option></select></div></div>'

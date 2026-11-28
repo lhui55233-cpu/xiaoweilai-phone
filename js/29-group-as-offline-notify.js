@@ -633,7 +633,6 @@ function renderSettingsSub() {
   rows += sw('系统 / 剧本 / 阅读 / 影院', !!st.types.system, 'data-as-type="system"');
   return '<div class="st-sub" id="st-sub-asNotif">'
     + stSubBar('通知')
-    + '<div class="st-bigtitle" style="padding-top:4px;">通知</div>'
     + '<div class="st-group">' + rows + '</div>'
     + '<div class="st-foot">总开关关了：只静默记进通知中心，不弹横幅、不响铃、不震动。某一类关了：这类不进中心也不弹。</div>'
     + '<div class="st-group">'

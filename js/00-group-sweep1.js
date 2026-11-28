@@ -3836,7 +3836,7 @@ AppManager.register('settings', (() => {
             position:sticky; top:0; z-index:5; }
         .st-sub-bar-solid { position:relative; }
         .st-sub-back { color:var(--st-ink,#171717); font-size:17px; display:flex; align-items:center; cursor:pointer; }
-        .st-sub-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-size:20px; font-weight:600; margin-right:60px; color:var(--st-ink,#171717); }
+        .st-sub-title { position:absolute; left:50%; transform:translateX(-50%); max-width:72%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-size:20px; font-weight:600; color:var(--st-ink,#171717); }
         /* 禁词 */
         .st-ban-input-row { display:flex; gap:var(--st-sp-2,8px); padding:var(--st-sp-4,16px); }
         .st-ban-input { flex:1; border:1px solid var(--st-silver,#e5e5e5); border-radius:var(--st-radius-md,8px);
@@ -4086,8 +4086,7 @@ AppManager.register('settings', (() => {
  ROW(ICON('#5856D6', I.summary), '主体性驾驶舱', {act:'subjectCockpit'}),
  ROW(ICON('#30B0C7', I.token), '提示词检查器', {act:'subjectPrompt'}),
                 ROW(ICON('#5856D6', I.summary), '内置提示词', {act:'prompts'}),
- ROW(ICON('var(--st-danger,#7c2d2d)', I.ban), '立场账本', {act:'subjectStance'}),
- ROW(ICON('var(--st-ink,#1e2748)', I.msg), '建议箱', {act:'subjectSuggestions'})
+ ROW(ICON('var(--st-danger,#7c2d2d)', I.ban), '立场账本', {act:'subjectStance'})
 ], '主体性内核：心情/关系/慢速层共同决定语气档；立场账本与决策表查表记录摊开在驾驶舱；提示词组装过程全部可见；建议由你决定是否做，char 不写代码。')}
             ${GROUP([
                 ROW(ICON('#5856D6', I.summary), '开启自动总结', {sw:'autoSummary'}),
@@ -4152,7 +4151,6 @@ ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
         return `
         <div class="st-sub" id="st-sub-membackup">
             ${stSubBar('记忆备份')}
-            <div class="st-bigtitle" style="padding-top:4px;">记忆备份</div>
             <div class="st-group" style="margin-top:8px;">
                 <div class="st-row" data-act="mbToggle">
                     <span class="st-label">自动备份</span>
@@ -4182,7 +4180,6 @@ ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
     const renderBanwordsSub = () => `
         <div class="st-sub" id="st-sub-banwords">
             ${stSubBar('禁词管理')}
-            <div class="st-bigtitle" style="padding-top:4px;">禁词</div>
             <div class="st-ban-input-row">
                 <input class="st-ban-input" id="st-ban-input" placeholder="输入要禁止的词汇">
                 <button class="st-ban-add-btn" id="st-ban-add">添加</button>
@@ -4206,7 +4203,6 @@ ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
         return `
         <div class="st-sub" id="st-sub-passcode">
             ${stSubBar('锁屏密码')}
-            <div class="st-bigtitle" style="padding-top:4px;">密码</div>
             <div class="st-foot" id="st-pc-status" style="margin-top:0;">${status}</div>
             <div class="st-group" style="margin-top:8px;">
                 <div class="st-row" data-act="pcTurnOff">
@@ -4251,7 +4247,6 @@ ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
         return `
         <div class="st-sub" id="st-sub-motion">
             ${stSubBar('动效与省电')}
-            <div class="st-bigtitle" style="padding-top:4px;">动效</div>
             <div class="st-group" style="margin-top:8px;">
                 <div class="st-row" data-act="aoAmbient">
                     <span class="st-label">常驻环境动效</span>
@@ -4298,7 +4293,6 @@ ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
         return `
         <div class="st-sub" id="st-sub-island">
             ${stSubBar('灵动岛')}
-            <div class="st-bigtitle" style="padding-top:4px;">灵动岛</div>
 
             <!-- 实时预览区 -->
             <div class="is-preview-card">
@@ -4399,7 +4393,6 @@ let visionCfg = {};
         return `
         <div class="st-sub" id="st-sub-voice">
             ${stSubBar('克隆音色')}
-            <div class="st-bigtitle" style="padding-top:4px;">音色</div>
 
             <!-- MiniMax API 配置 -->
             <div class="st-group" style="margin:12px 16px;">
@@ -4776,6 +4769,8 @@ ${(window.GroupAO && window.GroupAO.renderVoiceRefHTML) ? window.GroupAO.renderV
 
     return {
         init: () => {},
+        // 跨应用入口：微信侧边栏「建议箱」经 AppManager.launch('settings') 后由此打开对应子页（复用 handleAction，不另起实现）。
+        openSub: (act) => { try { const win = AppManager.getWin('settings'); if (win) handleAction(act, win); } catch (e) {} },
         render: () => renderHome(),
         mount: (win) => {
             const root = win.querySelector('#st-root');
@@ -8871,6 +8866,8 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openOtomeDiary()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div><span>日记</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openMoodPage()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></div><span>心绪</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openSidebarPlay()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path d="M8 11v4m-2-2h4m7-.5h.1m2 2h.1"/></svg></div><span>情侣小游戏</span></div>
+                      <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);window.GroupAH && window.GroupAH.open('toys')"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg></div><span>玩具盒</span></div>
+                      <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openSubjectSuggestions()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></div><span>建议箱</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openDiscoverSearch()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div><span>搜一搜</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openNearby()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></div><span>附近的人</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openMiniPrograms()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></div><span>小程序</span></div>
@@ -10575,6 +10572,11 @@ const sBox = document.getElementById('wx-sessions-container');
       if (!WeChatAppEngine._otomeCurSess()) { WeChatAppEngine.openContactPicker('play'); return; }
       WeChatAppEngine.switchTab('otome');
       WeChatAppEngine.otomeShowPanel('play');
+  },
+  // ── 建议箱：打开设置内的建议箱子页（经 AppManager.launch('settings') + 设置 openSub，复用 handleAction） ──
+  openSubjectSuggestions: () => {
+      AppManager.launch('settings');
+      setTimeout(() => { try { const s = AppRegistry['settings']; if (s && s.openSub) s.openSub('subjectSuggestions'); } catch (e) {} }, 400);
   },
   // ── 心绪页：GroupY 今日打卡 + CharInnerLife 内心状态（原样复用，不改数据源） ──
   openMoodPage: () => {

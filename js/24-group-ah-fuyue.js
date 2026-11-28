@@ -584,7 +584,6 @@ function ensureCss() { if (!document.getElementById('ah-style')) { var d = docum
 function pageShell(title, sub, bodyHtml) {
   return '<div class="st-sub show" id="ah-sub">'
     + stSubBar(esc(title), {extra: 'data-ah-act="close"'})
-    + '<div class="st-bigtitle" style="padding-top:4px;">' + esc(title) + '</div>'
     + '<div style="padding:0 16px 8px;font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));">' + esc(sub) + '</div>'
     + '<div id="ah-body">' + bodyHtml + '</div><div style="height:40px;"></div></div>';
 }

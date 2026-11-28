@@ -603,7 +603,6 @@
       + '<div class="st-foot" style="margin:8px 0 0;">开启后也只在打开手机时本地检查：一天最多 3 条，间隔至少 30 分钟，免打扰 23:00–08:00；关页后不发送（见 ActiveScheduler 接口，单文件没有后台调度）。</div></details>';
     return '<div class="st-sub" id="st-sub-ibRoleDM">'
       + stSubBar('角色私聊观察', {glyph: 'chev'})
-      + '<div class="st-bigtitle" style="padding-top:4px;">角色私聊</div>'
       + '<div style="margin:0 16px 12px;">' + scene + '</div>'
       + '<div style="margin:0 16px;">' + thread + '</div>'
       + autoBlock
