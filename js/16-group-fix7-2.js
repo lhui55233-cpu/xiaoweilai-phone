@@ -53,6 +53,7 @@ var SKINS = {
   'pet-chatgpt': { name: 'ChatGPT · 黑狐', petSkin: 'pet-chatgpt', frame: 'fox' },
   'pet-muse': { name: 'Muse · Jolly', petSkin: 'pet-muse', frame: 'jolly' },
   'pet-wumi': { name: '五条猫猫', petSkin: 'pet-wumi', frame: null },
+  'pet-jiejieli': { name: '杰杰狸', petSkin: 'pet-jiejieli', frame: null },
   qqboy: { name: 'QQ boy（默认小人）', petSkin: 'default', frame: 'boy' },
   custom: { name: '上传抠图立绘', petSkin: 'cutout', frame: null }
 };

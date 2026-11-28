@@ -17413,7 +17413,7 @@ const ICON_STYLES = [
 const CLOCK_STYLES = [ { id: 'digital', name: '数字' }, { id: 'analog', name: '模拟表盘' }, { id: 'minimal', name: '简约' } ];
 const PET_MODES = [ { id: 'full', name: '完整（书桌 + 溜达）' }, { id: 'walk-only', name: '只走路' }, { id: 'desk-only', name: '只坐桌' } ];
 const PET_SIZES = [ { id: 'small', name: '小', px: 44 }, { id: 'medium', name: '中', px: 52 }, { id: 'large', name: '大', px: 68 } ]; /* GROUP-FIX2: 桌宠比原来小一圈（中号 64 -> 52） */
-const PET_SKINS = [ { id: 'default', name: 'QQ 小人（默认）' }, { id: 'cat', name: '小猫' }, { id: 'cutout', name: '抠图立绘' }, { id: 'pet-claude', name: 'Claude' }, { id: 'pet-chatgpt', name: 'ChatGPT' }, { id: 'pet-muse', name: 'Muse' }, { id: 'pet-wumi', name: '五条猫猫' } ]; /* GROUP-PET: 市场三款是真模型（Claude 像素螃蟹 / ChatGPT 像素黑狐 / Muse Jolly 像素化，各自 5 张帧 + 独立调色板，见 js/57 SKINS），不是 boy 帧换色；「家里的猫」改名「小猫」 */
+const PET_SKINS = [ { id: 'default', name: 'QQ 小人（默认）' }, { id: 'cat', name: '小猫' }, { id: 'cutout', name: '抠图立绘' }, { id: 'pet-claude', name: 'Claude' }, { id: 'pet-chatgpt', name: 'ChatGPT' }, { id: 'pet-muse', name: 'Muse' }, { id: 'pet-wumi', name: '五条猫猫' }, { id: 'pet-jiejieli', name: '杰杰狸' } ]; /* GROUP-PET: 市场三款是真模型（Claude 像素螃蟹 / ChatGPT 像素黑狐 / Muse Jolly 像素化，各自 5 张帧 + 独立调色板，见 js/57 SKINS），不是 boy 帧换色；「家里的猫」改名「小猫」 */
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const _read = (k, dflt) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return (v === null || v === undefined) ? dflt : v; } catch (e) { return dflt; } };
@@ -18717,6 +18717,16 @@ const maintainPetSkin = () => {
     if (!ov) { ov = document.createElement('div'); ov.id = 'gw-pet-skin'; ov.className = 'gw-skin-overlay'; el.appendChild(ov); }
     var _wumiKey = 'pet-wumi|' + img;
     if (_petSkinLastKey !== _wumiKey || !ov.hasChildNodes()) { ov.innerHTML = '<img class="gw-cutout" src="' + esc(img) + '" alt="">'; _petSkinLastKey = _wumiKey; }
+    return;
+  }
+  if (skin === 'pet-jiejieli') {
+    /* 内置图片皮肤：与 pet-wumi 同路（遮罩里放静态图），图源是内置文件。
+       桌宠用像素狐（assets/pets/jiejieli-pixel.png，手画像素狐，与五条猫猫同一体型同一像素风）：市场卡片与书里用同一张图。 */
+    const img = 'assets/pets/jiejieli-pixel.png';
+    if (charEl) charEl.style.display = 'none';
+    if (!ov) { ov = document.createElement('div'); ov.id = 'gw-pet-skin'; ov.className = 'gw-skin-overlay'; el.appendChild(ov); }
+    var _jiejieliKey = 'pet-jiejieli|' + img;
+    if (_petSkinLastKey !== _jiejieliKey || !ov.hasChildNodes()) { ov.innerHTML = '<img class="gw-cutout" src="' + esc(img) + '" alt="">'; _petSkinLastKey = _jiejieliKey; }
     return;
   }
   if (skin === 'cat') {

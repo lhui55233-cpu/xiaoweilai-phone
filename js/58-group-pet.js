@@ -36,7 +36,8 @@ var MARKET = [
   { id: 'pet-claude', skin: 'pet-claude', frame: 'crab', name: 'Claude', note: '像素螃蟹（本站手画，13x13，照图 3 像素风：扁平暖色、无描边）。' },
   { id: 'pet-chatgpt', skin: 'pet-chatgpt', frame: 'fox', name: 'ChatGPT', note: '像素黑狐（本站手画，14x13：尖耳、吻部、蓬松尾巴，脖子上系着蓝丝带）。' },
   { id: 'pet-muse', skin: 'pet-muse', frame: 'jolly', name: 'Muse', note: 'Jolly 像素版（本站手画，13x13：圆乎乎的奶油色毛绒身子，大脸、黑眼睛、粉腮红）。' },
-  { id: 'pet-wumi', skin: 'pet-wumi', frame: null, img: 'assets/pets/wumi.png', name: '五条猫猫', note: '猫塑五条悟：白毛圆墨镜，像素风。' }
+  { id: 'pet-wumi', skin: 'pet-wumi', frame: null, img: 'assets/pets/wumi.png', name: '五条猫猫', note: '猫塑五条悟：白毛圆墨镜，像素风。' },
+  { id: 'pet-jiejieli', skin: 'pet-jiejieli', frame: null, img: 'assets/pets/jiejieli-pixel.png', name: '杰杰狸', note: '夏油杰小狐狸：橘毛小揪揪，闭眼得意笑。' }
 ];
 /* GROUP-PET-MERGE：MARKET_PALETTES 换色表已删除——三款不再是 boy 帧换色，
    各自有真模型（frame 指向 FIX2 SKINS 的 crab / fox / jolly）；领养与设置
@@ -143,7 +144,7 @@ function drawMarketPreview(canvas, modelId) {
 function currentModel() {
   var skin = '';
   try { skin = (readPrefs() || {}).petSkin || 'default'; } catch (e) {}
-  if (skin === 'cat' || skin === 'pet-claude' || skin === 'pet-chatgpt' || skin === 'pet-muse' || skin === 'pet-wumi') return skin;
+  if (skin === 'cat' || skin === 'pet-claude' || skin === 'pet-chatgpt' || skin === 'pet-muse' || skin === 'pet-wumi' || skin === 'pet-jiejieli') return skin;
   return skin === 'cutout' ? 'cutout' : 'default';
 }
 function adopt(modelId) {
