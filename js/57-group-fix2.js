@@ -498,7 +498,7 @@ var drawCurrentPet = function (cv, skin) {
     if (!sk) return;
     var walking = pet.classList.contains('gw-walking');
     var working = false;
-    try { var mon = document.querySelector('#gw-desk .gw-mon-act'); working = !!(mon && /working/i.test(mon.textContent || '')); } catch (e) {}
+    try { working = !!(pet && pet.dataset && pet.dataset.gwWorking === '1'); } catch (e) {}
     var frameKey = 'idle', rows = sk.frames.idle, withCarry = false;
     if (_held) { frameKey = 'held'; rows = sk.frames.held; }
     else if (walking) {

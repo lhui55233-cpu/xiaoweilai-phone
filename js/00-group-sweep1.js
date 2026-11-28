@@ -2577,7 +2577,8 @@ let desktopInited = false;
            row.style.height = '100%';
            row.style.gap = restGap().toFixed(2) + 'px';
            const ch = container.getBoundingClientRect().height;
-           row.style.paddingBottom = Math.max(0, (ch - base) / 2).toFixed(2) + 'px';
+           const ib = (iconBase > 0) ? iconBase : base; /* GROUP-FIX: 按图标实高 72px 算居中，不是槽宽 56.55px */
+           row.style.paddingBottom = Math.max(0, (ch - ib) / 2).toFixed(2) + 'px';
        };
        const applySizes = (scales) => {
            const wraps = row.querySelectorAll('.sys-app-icon-wrapper');
@@ -2672,7 +2673,8 @@ let desktopInited = false;
            const gapPx = gapEff.toFixed(2) + 'px';
            if (row.style.gap !== gapPx) row.style.gap = gapPx;
            const ch = container.getBoundingClientRect().height;
-           const padB = Math.max(0, (ch - base) / 2).toFixed(2) + 'px';
+           const ib = (iconBase > 0) ? iconBase : base; /* GROUP-FIX: 与 layoutRest 同理，按图标实高算，否则 hover 后回落会把 14.7px 写回来 */
+           const padB = Math.max(0, (ch - ib) / 2).toFixed(2) + 'px';
            if (row.style.paddingBottom !== padB) row.style.paddingBottom = padB;
            applySizes(scales);
            // 名字 pill：超过 1.55× 才显示，透明度按 (best−1.55)/0.2（#249 原式）
@@ -18417,8 +18419,8 @@ const GW_CSS = '.gw-hidden{display:none!important}' +
 '#gw-desk{position:absolute;right:6px;bottom:106px;width:132px;z-index:4;pointer-events:auto}' + /* GROUP-FIX2: 书桌 180 -> 132px，底边抬到 dock 上方 */
 '#gw-desk .gw-desk-top{height:8px;background:#e8e0d5;border:1px solid #d8cfc2;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.12)}' +
 '#gw-desk .gw-monitor{width:60px;margin:0 auto 2px;text-align:center}' + /* GROUP-FIX2: 状态显示器随书桌缩小 */
-'#gw-desk .gw-mon-screen{background:#25262a;color:#7dff9b;border-radius:6px;padding:4px 3px;font-size:9px;line-height:1.5;min-height:30px;box-sizing:border-box}' + /* GROUP-FIX2: 状态屏字号随书桌缩小 */
-'#gw-desk .gw-mon-screen .gw-mon-act{color:#c9c9c9;font-size:9px}' +
+'#gw-desk .gw-mon-screen{background:rgba(28,32,38,0.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;border-radius:6px;padding:4px 3px;font-size:9px;line-height:1.5;min-height:30px;box-sizing:border-box}' + /* GROUP-FIX2: 状态屏字号随书桌缩小 */
+'#gw-desk .gw-mon-screen .gw-mon-act{color:rgba(255,255,255,0.75);font-size:9px}' +
 '#gw-desk .gw-mon-screen{transition:opacity .25s ease}' +
 '#gw-desk .gw-mon-screen.gw-mon-faded{opacity:0;pointer-events:none}' +
 '#gw-desk .gw-mon-stand{width:4px;height:6px;background:#b9b0a2;margin:0 auto}' +
@@ -18703,7 +18705,7 @@ const buildPetLayer = () => {
   if (!document.getElementById('gw-desk')) {
     const desk = document.createElement('div');
     desk.id = 'gw-desk';
-    desk.innerHTML = '<div class="gw-monitor"><div class="gw-mon-screen"><div class="gw-mon-status"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></svg> 在学习</div><div class="gw-mon-act">working</div></div><div class="gw-mon-stand"></div></div>' +
+    desk.innerHTML = '<div class="gw-monitor"><div class="gw-mon-screen"><div class="gw-mon-status"></div><div class="gw-mon-act"></div></div><div class="gw-mon-stand"></div></div>' +
       '<div class="gw-desk-row"><span><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 9 12 4 20 4c0 8-5 15-15 15Z"/><path d="M5 19c3-6 7-9 11-11"/></svg></span><div class="gw-desk-clock"><span class="gw-desk-time">--:--</span><span class="gw-desk-date"></span></div><span><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5v-6Zm12 1h1.5a3 3 0 0 1 0 6h-1.8M7 4.5c0 1 .8 1.3.8 2.3m3-2.3c0 1 .8 1.3.8 2.3M4 21h14"/></svg></span><span class="gw-desk-lunch" style="display:none"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16a8 8 0 0 1-16 0Z"/><path d="M9 8c0-2 1-2 1-4m4 4c0-2 1-2 1-4"/></svg></span></div>' +
       '<div class="gw-desk-top"></div>';
     layer.appendChild(desk);
@@ -18809,8 +18811,10 @@ const updatePetMonitor = () => {
   const act = charActivity(Date.now());
   const stEl = document.querySelector('#gw-desk .gw-mon-status');
   if (stEl) stEl.textContent = '' + act.label;
-  const actEl = document.querySelector('#gw-desk .gw-mon-act');
-  if (actEl) actEl.textContent = act.status;
+  /* GROUP-FIX: carry 信号不再走显示器文字——js/57 曾读 .gw-mon-act 判 working，
+     显示器第二行删掉后，改写在 pet 元素 dataset 上（.gw-mon-act 不再写入/读取）。 */
+  const petEl = document.getElementById('desk-pet');
+  if (petEl) petEl.dataset.gwWorking = (act.status === 'working') ? '1' : '';
   const lunchEl = document.querySelector('#gw-desk .gw-desk-lunch');
   if (lunchEl) lunchEl.style.display = (now.getHours() === 12) ? '' : 'none';
   if (now.getHours() === 12 && _lunchShownDate !== todayKey(now)) {
