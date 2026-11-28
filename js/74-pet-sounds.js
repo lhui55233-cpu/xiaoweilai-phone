@@ -5,7 +5,7 @@
  * 戳计数只活在本模块内存里，不写任何持久化状态，不改心情/亲密度数值。
  * IIFE，只暴露一个 window.PetSfx；内部 CSS 选择器用 psfx- 前缀（本步骤无 DOM，
  * 故无样式；眼泪/动画是后面的步骤）。
- * 对外：poke() / sadHum() / isEnabled() / cartridge() / pageFlip()。
+ * 对外：poke() / sadHum() / isEnabled() / cartridge() / slideOut() / pageFlip()。
  * _test 是测试缝（仿 js/00 GroupW._pure 的做法）：只读计数/纯函数档位判定/
  * 振荡器计数与时间偏移，供无头冒烟验证 30s 回落与开关静音用，不参与业务逻辑。
  */
@@ -279,6 +279,20 @@
     } catch (e) { return false; }
   }
 
+  /* 卡带滑出声（item 8d，设计简报 §2.2 的滑出 blip）：一声轻而低的 sine
+   * blip（700→480Hz，0.09s），只报“旧卡带拔出来了”，不带插入音的上行
+   * chime。开关关时静默。 */
+  function slideOut() {
+    if (!isEnabled()) return false;
+    var ac = _ctx();
+    if (!ac) return false;
+    try {
+      var t0 = ac.currentTime + 0.01;
+      _tone(ac, t0, { type: 'sine', f0: 700, f1: 480, dur: 0.09, peak: 0.10 }, 1);
+      return true;
+    } catch (e) { return false; }
+  }
+
   /* 翻页声（设计简报 §4.6）：滤波噪声 whoosh 0.4s（带通 400→2400Hz 扫过）
    * + 落地轻 thump（sine 120→60Hz，0.1s，排在 whoosh 尾端的时间线上）。 */
   function pageFlip() {
@@ -300,6 +314,7 @@
     sadHum: sadHum,
     isEnabled: isEnabled,
     cartridge: cartridge,
+    slideOut: slideOut,
     pageFlip: pageFlip,
     _test: {
       reset: function () { _pokeTimes = []; _nowOffset = 0; },

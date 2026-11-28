@@ -159,6 +159,58 @@ function adopt(modelId) {
   return { ok: true, skin: m.skin, name: m.name };
 }
 
+/* ── 1b. 宠物显示名（item 8c：拓麻歌子屏幕名 + 立体书封面名跟领养走） ──
+ * 根因：屏幕（js/07 #gd-cat-name-text）与书封面（js/76 _coverTitle）读的
+ * 都是共享猫的个人名 d.name（otome_home_v1.pet.name，默认阿橘）——那是
+ * 一只猫的单字段，换皮肤领养别的宠物时它不动，所以五条猫猫的屏幕上
+ * 还是阿橘。修在源头：显示名只从这里取，规则——
+ *   用户给当前宠物改过名 → 改的名；否则领养的市场名（五条猫猫）；
+ *   默认橘猫（petSkin 缺省 / default / cat）→ 阿橘（市场卡片上的“小猫”
+ *   只是通用标签，不是猫的名字）；抠图皮肤没有市场项 → 共享猫名。
+ * 改名按 petSkin 分开存（phone_pet_names_v1），换宠物不串名。
+ * 迁移：旧版只有一个共享猫名；它就是默认橘猫的名字（共享猫本身就是
+ * 阿橘），所以若它不是默认值阿橘，说明用户给橘猫改过名，收进 'cat'
+ * 的改名里一次，之后只读分开的表。 */
+var PET_NAMES_KEY = 'phone_pet_names_v1';
+function _petNames() { return readJSON(PET_NAMES_KEY, {}) || {}; }
+function _savePetNames(m) { try { localStorage.setItem(PET_NAMES_KEY, JSON.stringify(m || {})); } catch (e) {} }
+function _sharedCatName() {
+  try { if (window.GroupW && GroupW.catLoad) { var c = GroupW.catLoad(); if (c && c.name) return String(c.name); } } catch (e) {}
+  return '';
+}
+function _migratePetNames() {
+  try {
+    var m = _petNames();
+    if (m && m._migrated) return;
+    var nm = _sharedCatName();
+    if (nm && nm !== '阿橘') m.cat = nm;
+    m._migrated = true;
+    _savePetNames(m);
+  } catch (e) {}
+}
+function petDisplayName(skin) {
+  _migratePetNames();
+  var s = skin || currentModel();
+  if (s === 'default') s = 'cat';
+  var m = _petNames();
+  if (m && m[s]) return String(m[s]);
+  if (s === 'cat') return '阿橘';
+  if (s === 'cutout') return _sharedCatName() || '阿橘';
+  var found = null;
+  MARKET.forEach(function (x) { if (x.id === s || x.skin === s) found = x; });
+  return found ? found.name : '阿橘';
+}
+function setPetCustomName(name, skin) {
+  var s = skin || currentModel();
+  if (s === 'default') s = 'cat';
+  var nm = String(name || '').trim().slice(0, 20);
+  if (!nm) return false;
+  var m = _petNames();
+  m[s] = nm;
+  _savePetNames(m);
+  return true;
+}
+
 /* ── 2. three.js 懒加载（只在用户点 3D 功能时联网，绝不阻塞开机） ── */
 var _threeBasePromise = null;
 var _threeVrmPromise = null;
@@ -966,6 +1018,7 @@ window.GroupPET = {
   MARKET: MARKET,
   SEED_SAN: SEED_SAN, ROOMS: ROOMS, CDN: CDN, VERSION_NOTE: VERSION_NOTE,
   previewInto: drawMarketPreview, adopt: adopt, currentModel: currentModel,
+  petDisplayName: petDisplayName, setPetCustomName: setPetCustomName,
   ensureThree: ensureThree, threeError: threeError,
   listStoredModels: listStoredModels, downloadSeedSan: downloadSeedSan,
   importVRMFile: importVRMFile, vrmState: vrmState,

@@ -72,7 +72,10 @@ function _currentPet() {
   if (skin === 'default') skin = 'cat';
   var m = null;
   try { (GroupPET.MARKET || []).forEach(function (x) { if (x.id === skin || x.skin === skin) m = x; }); } catch (e) {}
+  /* item 8c：封面名跟领养走——领养的市场名（五条猫猫）或用户给这只宠物的
+   * 改名；GroupPET 不在时回落共享猫名（旧行为）。 */
   var name = _catName();
+  try { if (window.GroupPET && GroupPET.petDisplayName) name = GroupPET.petDisplayName(skin) || name; } catch (e) {}
   if (m) return { skin: skin, id: m.id, name: name, frame: m.frame || null, img: m.img || '' };
   if (skin === 'cutout') {
     var src = '';

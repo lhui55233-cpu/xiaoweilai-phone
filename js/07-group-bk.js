@@ -1259,7 +1259,7 @@ GD._gdApp = gdApp;
     var KEY = 'phone_catos_v1';
     var MERGED_FLAG = '_sharedMerged';
     var bubble = '';
-    var _catosTab = 'adopt'; /* GROUP-PET-MERGE：当前页签（adopt 领养 / settings 设置）；外部入口 GD.catosOpenTab 改它 */
+    var _catosView = 'main'; /* item 8：一页一个功能——main 拓麻歌子主视图 / adopt 领养子页 / mypet 我的宠物子页；外部入口 GD.catosOpenTab 改它。领养/设置两段式页签已删（内容全叠在一页上滚动是本项要改的毛病）。 */
     /* 共享猫读/写：优先走 GroupW（与 3D 家/番茄钟同一份 otome_home_v1.pet） */
     var sharedLoad = function () {
         try { if (window.GroupW && GroupW.catLoad) return GroupW.catLoad(); } catch (e) {}
@@ -1421,24 +1421,34 @@ GD._gdApp = gdApp;
         var coins = 0;
         try { var sc = sharedLoad(); if (sc) coins = sc.coins || 0; } catch (e) {}
         var status = d.satiety < 25 ? '饿了，快喂我！' : (d.mood < 30 ? '有点不开心，陪我玩玩吧。' : (d.affection > 30 ? '最喜欢你了～' : '今天也要好好相处哦。'));
+        /* item 8c：屏幕名跟领养走（GroupPET.petDisplayName：市场名或给这只宠物的
+           改名），不再直接读共享猫名 d.name（换皮肤时它不动，屏幕上一直是阿橘）。 */
+        var displayName = d.name;
+        try { if (window.GroupPET && GroupPET.petDisplayName) displayName = GroupPET.petDisplayName() || d.name; } catch (e) {}
         /* 拓麻歌子机身上的三个圆钮：沿用今天的 data-act（pet/feed/play），不新增 handler。
            注意：css/09 的全局规则给 app 窗口内所有 <button> 和所有 [class*="btn"]
            元素强上 border-radius:16px !important，内联 50% 会被吃掉；所以圆形象由
            外层 div 来画（div 不在那条规则里，类名里也不能带 btn），里面的 button
            只留透明底 + 文字，不再跟圆角较劲。 */
-        var tamWrap = 'width:56px;height:56px;border-radius:50%;background:#f9b7c2;border:1px solid #e59aa9;box-shadow:0 3px 0 #e59aa9,0 6px 12px rgba(190,120,130,.3);';
+        /* item 8b：拓麻歌子立体化（照 pocketfolio 粉色机参考，纯 CSS）——
+           机身：左上径向高光 + 右下加深 + 柔和投影 + 内嵌上下光影，做出弧面
+           塑料感；屏幕：加厚边框做机框 + 外侧凹槽影 + 更深的内阴影 + 顶部
+           反光层，屏幕陷进机身里；圆钮：径向渐变穹顶 + 顶部高光 + 底部暗边
+           + 底座阴影，做出能按下去的实体钮。 */
+        var tamWrap = 'width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fde3e7 0%,#f9b7c2 45%,#ef9aa8 100%);border:1px solid #e59aa9;box-shadow:0 4px 0 #dd8a99,0 8px 14px rgba(190,120,130,.35),inset 0 2px 3px rgba(255,255,255,.75),inset 0 -4px 6px rgba(190,120,130,.28);';
         var tamBtn = 'width:100%;height:100%;padding:0;background:transparent;border:none;color:#7a3b47;font-size:14px;';
         var navBtn = 'flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;font-size:13px;';
-        var html = '<div style="font-size:15px;font-weight:600;">宠物市场</div>'
-            + '<div style="font-size:12px;color:#9a958f;line-height:1.6;margin-top:2px;">本机宠物 · 状态只存在这台手机里，记得回来看看它。</div>'
+        /* item 8a：页内“宠物市场”大标题删掉——壳头（gdApp 标题）已经是宠物市场，
+           再写一遍是重复。副标题留着。 */
+        var html = '<div style="font-size:12px;color:#9a958f;line-height:1.6;margin-top:2px;">本机宠物 · 状态只存在这台手机里，记得回来看看它。</div>'
             + '<div id="gd-tam-wrap" style="position:relative;">'
-            + '<div id="gd-tam-device" style="position:relative;z-index:2;margin-top:14px;background:linear-gradient(180deg,#fce8eb 0%,#f6ccd3 55%,#f3c3cd 100%);border-radius:130px 130px 110px 110px/150px 150px 120px 120px;padding:22px 22px 20px;box-shadow:0 10px 24px rgba(190,120,130,.25),inset 0 2px 0 rgba(255,255,255,.7);text-align:center;">'
+            + '<div id="gd-tam-device" style="position:relative;z-index:2;margin-top:14px;background:radial-gradient(120% 90% at 22% 12%,#fff2f3 0%,#fce8eb 28%,#f6ccd3 58%,#f0b7c2 100%);border-radius:130px 130px 110px 110px/150px 150px 120px 120px;padding:22px 22px 20px;box-shadow:0 18px 32px rgba(190,120,130,.32),0 4px 10px rgba(190,120,130,.18),inset 0 2px 0 rgba(255,255,255,.85),inset -8px -10px 18px rgba(190,120,130,.20),inset 6px 8px 14px rgba(255,255,255,.35);text-align:center;">'
             + '<div style="width:12px;height:12px;border:2px solid #e0a7b2;border-radius:50%;margin:0 auto 10px;"></div>'
-            + '<div id="gd-tam-screen" style="position:relative;background:#fffdf4;border:3px solid #eec6cd;border-radius:20px;padding:16px 10px 14px;box-shadow:inset 0 2px 8px rgba(180,130,120,.15);">'
+            + '<div id="gd-tam-screen" style="position:relative;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 32%),#fffdf4;border:4px solid #e9b8c2;border-radius:20px;padding:16px 10px 14px;box-shadow:0 1px 0 rgba(255,255,255,.7),0 3px 6px rgba(190,120,130,.25),inset 0 3px 10px rgba(180,130,120,.28),inset 0 -1px 0 rgba(255,255,255,.6);">'
             + '<canvas id="gd-cat-canvas" width="13" height="13" style="width:104px;height:104px;image-rendering:pixelated;margin:0 auto;display:block;" aria-label="橘猫"></canvas>'
             + '<img id="gd-cat-img" alt="" style="width:104px;height:104px;object-fit:contain;margin:0 auto;display:none;background:transparent;">'
             + '<div id="gd-cat-face-missing" style="display:none;font-size:12px;color:#5f6b7a;margin-top:8px;">猫的图片暂时画不出来，饱腹 / 心情 / 亲密度数字仍是真的。</div>'
-            + '<div id="gd-cat-name-text" style="font-size:20px;font-weight:600;margin-top:10px;">' + esc(d.name) + '</div>'
+            + '<div id="gd-cat-name-text" style="font-size:20px;font-weight:600;margin-top:10px;">' + esc(displayName) + '</div>'
             + '<div style="font-size:13px;color:#8a8580;margin-top:4px;">' + status + '</div>'
             + (bubble ? '<div style="display:inline-block;background:#fff;border:1px solid #f0e6dc;border-radius:14px;padding:8px 14px;font-size:13px;margin-top:12px;box-shadow:0 4px 14px rgba(90,75,60,.08);">' + esc(bubble) + '</div>' : '')
             + '</div>'
@@ -1460,21 +1470,28 @@ GD._gdApp = gdApp;
             + '<button class="gd-btn-ghost" data-nav="wardrobe" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:20px;height:20px;" fill="currentColor" stroke="none"><path d="M8.5 4 4 6.8 5.6 11l2-.9V20h8.8v-9.9l2 .9L20 6.8 15.5 4c-.6 1.4-1.9 2.2-3.5 2.2S9.1 5.4 8.5 4z"/></svg>换装</button>'
             + '<button class="gd-btn-ghost" data-nav="shop" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:20px;height:20px;" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2.5 6h19v3h-19Zm9.5 0v15m0-15c-5 0-6-4-3-4s3 4 3 4Zm0 0c5 0 6-4 3-4s-3 4-3 4Z"/></svg>商店</button>'
             + '<button class="gd-btn-ghost" data-nav="home" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:20px;height:20px;" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5A1.5 1.5 0 0 0 3.5 5v15c0 .8.9 1.3 1.6.9L12 17.5l6.9 3.4c.7.4 1.6-.1 1.6-.9V5A1.5 1.5 0 0 0 19 3.5H5z"/><path d="M12 4.5v13"/></svg>宠物的家</button>'
+            + '<button class="gd-btn-ghost" data-nav="mypet" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:20px;height:20px;" fill="currentColor" stroke="none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>我的宠物</button>'
             + '</div>'
-            + '<div style="display:flex;gap:8px;margin-top:12px;"><input class="gd-input" id="gd-cat-name" value="' + esc(d.name) + '" maxlength="20" style="flex:1;"><button class="gd-btn-ghost" data-act="rename">改名</button></div>';
-        /* GROUP-PET-MERGE：领养 | 设置 两段式页签（gw-seg 番茄钟同款样式）。
-           状态卡 + 改名一直在页签上方；领养页签是模型市场 + 3D，设置页签是
-           原来独立成页的桌宠设置（速度/活跃度/跟随/皮肤/图案/行为模式/收起/重置）。 */
-        var tabs = '<div class="gw-seg" style="margin:16px 0 4px;" role="tablist" aria-label="桌宠">'
-            + '<button type="button" data-catos-tab="adopt" role="tab" aria-selected="' + (_catosTab === 'adopt') + '" class="' + (_catosTab === 'adopt' ? 'on' : '') + '">领养</button>'
-            + '<button type="button" data-catos-tab="settings" role="tab" aria-selected="' + (_catosTab === 'settings') + '" class="' + (_catosTab === 'settings' ? 'on' : '') + '">设置</button>'
-            + '</div>';
-        return html + tabs + (_catosTab === 'settings' ? settingsHTML() : marketHTML());
+            + '<div style="display:flex;gap:8px;margin-top:12px;"><input class="gd-input" id="gd-cat-name" value="' + esc(displayName) + '" maxlength="20" style="flex:1;"><button class="gd-btn-ghost" data-act="rename">改名</button></div>';
+        /* item 8：一页一个功能——主视图只留拓麻歌子机；领养 / 我的宠物各是
+           一个子页（带返回），不再把列表、设置、3D 全叠在主视图下面滚动。 */
+        if (_catosView === 'adopt') return subHead('领养') + marketHTML();
+        if (_catosView === 'mypet') return subHead('我的宠物') + settingsHTML() + market3DHTML();
+        return html;
     };
-    /* GROUP-PET-MERGE：宠物市场——4 款像素桌宠，全部免费领养/切换；领养后桌面宠、3D 家宠、番茄钟猫
+    /* item 8：子页头——返回键（44px 点按区 + 24px 字形，与本批第 7 项的
+       返回键标准一致）+ 子页标题；点返回回到拓麻歌子主视图，不退桌面。 */
+    var subHead = function (title) {
+        return '<div style="display:flex;align-items:center;gap:4px;margin:2px 0 12px;">'
+            + '<button type="button" data-catos-back aria-label="返回" style="width:44px;height:44px;min-width:44px;padding:0;background:transparent;border:none;font-size:24px;line-height:1;color:#2b2a28;cursor:pointer;">‹</button>'
+            + '<div style="flex:1;font-size:17px;font-weight:600;color:#2b2a28;">' + esc(title) + '</div></div>';
+    };
+    /* GROUP-PET-MERGE：领养子页——6 款桌宠，全部免费领养/切换；领养后桌面宠、3D 家宠、番茄钟猫
        仍是同一只（otome_home_v1.pet），只换皮肤不换猫。小猫是 FIX2 的 desksprite 真实像素猫；
        Claude（螃蟹）、ChatGPT（黑狐）、Muse（Jolly）是本站手画的新模型（FIX2 SKINS.crab /
-       fox / jolly，各 5 张帧 + 独立调色板），不再是 boy 帧换色。 */
+       fox / jolly，各 5 张帧 + 独立调色板），不再是 boy 帧换色。
+       item 8a：页内“宠物市场”标题删掉（壳头已有）；3D 桌宠 / 3D 世界两段挪到“我的宠物”
+       子页，这里只留领养卡片。 */
     var _homeHandle = null;
     var _shelfHandle = null;
     var marketHTML = function () {
@@ -1492,10 +1509,9 @@ GD._gdApp = gdApp;
                 + '<button class="gd-btn-ghost" data-adopt="' + m.id + '"' + (cur === m.id ? ' disabled' : '') + '>' + (cur === m.id ? '使用中' : '领养') + '</button>'
                 + '</div></div>';
         }).join('');
-        return '<div id="gd-pet-market-list" style="margin-top:16px;"><div style="font-size:15px;font-weight:600;">宠物市场</div>'
+        return '<div id="gd-pet-market-list">'
             + '<div style="font-size:12px;color:#9a958f;line-height:1.6;margin-top:2px;">换皮肤只换样子，不换猫：饱腹、心情、亲密度和名字都还在，桌面宠、3D 家宠、番茄钟猫共用同一只。全部免费领养。</div>'
             + cards
-            + market3DHTML()
             + '</div>';
     };
     /* GROUP-PET-MERGE：设置页签——桌宠设置（js/16 renderPetSettingsHTML）
@@ -1656,7 +1672,9 @@ GD._gdApp = gdApp;
         cart.style.transition = 'transform .3s ease-in, opacity .3s ease-in';
         cart.style.transform = 'translateY(34px)';
         cart.style.opacity = '0';
-        /* PetSfx 没有单独的轻 blip 接口，js/74 本波冻结，滑出暂静音。 */
+        /* item 8d：滑出音不在这里播——调用方 stepAdopt 在“换卡带”的决策点播
+           一次（见下）。卡带槽只在主视图，从领养子页领养时它不在屏上，若
+           只在这里播，blip 永远响不起来。 */
     };
     var wireMarket = function (win) {
         win.querySelectorAll('[data-adopt]').forEach(function (btn) {
@@ -1676,6 +1694,9 @@ GD._gdApp = gdApp;
                         if (r && r.ok) {
                             _cartPetId = id;
                             _cartAnimateNext = true;
+                            /* item 8：领养成功回主视图——用户在拓麻歌子机上看到新宠物
+                               和新卡带滑进来（卡带槽只在主视图有）。 */
+                            _catosView = 'main';
                             try { app._refresh(); } catch (e) {}
                             var scr2 = win.querySelector('#gd-tam-screen');
                             if (scr2) {
@@ -1692,8 +1713,13 @@ GD._gdApp = gdApp;
                         } else if (scr) { scr.style.opacity = ''; }
                         _adoptBusy = false;
                     };
-                    if (_cartPetId && _cartPetId !== id) slideOutCartridge(win, finish);
-                    else finish();
+                    if (_cartPetId && _cartPetId !== id) {
+                        /* item 8d：换卡带——旧卡带滑出时一声轻 blip（PetSfx.slideOut），
+                           与新卡带滑入的卡带声配对。播在决策点：领养在子页进行，卡带槽
+                           不在屏上，播在这里才能保证每次换卡带都响一声，且只响一声。 */
+                        try { if (window.PetSfx && PetSfx.slideOut) PetSfx.slideOut(); } catch (e) {}
+                        slideOutCartridge(win, finish);
+                    } else finish();
                 };
                 if (scr) {
                     var done = false;
@@ -1778,30 +1804,24 @@ GD._gdApp = gdApp;
         wireMarket(win);
         paintCartridge(win, _cartAnimateNext);
         _cartAnimateNext = false;
-        /* GROUP-PET-MERGE：页签切换只改 _catosTab 再重渲染，不另建页面。 */
-        win.querySelectorAll('[data-catos-tab]').forEach(function (btn) {
+        /* item 8：子页返回——回拓麻歌子主视图，不退桌面。 */
+        win.querySelectorAll('[data-catos-back]').forEach(function (btn) {
             btn.onclick = function () {
-                var tab = btn.getAttribute('data-catos-tab');
-                if (tab !== 'settings' && tab !== 'adopt') return;
-                _catosTab = tab;
+                _catosView = 'main';
                 try { app._refresh(); } catch (e) {}
             };
         });
-        /* 拓麻歌子按钮行：四个全是导航，不直接做事。 */
+        /* 拓麻歌子按钮行：领养 / 我的宠物是子页；换装 / 商店进番茄钟商店页；
+           宠物的家打开立体书（全屏视图）。 */
         win.querySelectorAll('[data-nav]').forEach(function (btn) {
             btn.onclick = function () {
                 var nav = btn.getAttribute('data-nav');
                 if (nav === 'adopt') {
-                    var list = win.querySelector('#gd-pet-market-list');
-                    if (!list) {
-                        _catosTab = 'adopt';
-                        try { app._refresh(); } catch (e) {}
-                        list = win.querySelector('#gd-pet-market-list');
-                    }
-                    if (list) {
-                        list.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                        try { list.animate([{ boxShadow: '0 0 0 3px rgba(232,160,76,.55)', borderRadius: '12px' }, { boxShadow: '0 0 0 0 rgba(232,160,76,0)', borderRadius: '12px' }], { duration: 1200, easing: 'ease-out' }); } catch (e) {}
-                    }
+                    _catosView = 'adopt';
+                    try { app._refresh(); } catch (e) {}
+                } else if (nav === 'mypet') {
+                    _catosView = 'mypet';
+                    try { app._refresh(); } catch (e) {}
                 } else if (nav === 'wardrobe' || nav === 'shop') {
                     var opened = false;
                     try { if (window.GroupW && GroupW.openPomodoro) opened = !!GroupW.openPomodoro('shop'); } catch (e) {}
@@ -1830,7 +1850,7 @@ GD._gdApp = gdApp;
                 }
                 else if (act === 'feed') { d.satiety = Math.min(100, d.satiety + 25); d.affection = Math.min(100, d.affection + 2); bubble = '好吃！喵呜～'; }
                 else if (act === 'play') { d.mood = Math.min(100, d.mood + 12); d.satiety = Math.max(0, d.satiety - 5); d.affection = Math.min(100, d.affection + 2); bubble = '毛线球最好玩了！'; }
-                else if (act === 'rename') { var nm = ((win.querySelector('#gd-cat-name') || {}).value || '').trim(); if (nm) { d.name = nm.slice(0, 20); renamedName = d.name; bubble = '我有新名字啦：' + d.name; } }
+                else if (act === 'rename') { var nm = ((win.querySelector('#gd-cat-name') || {}).value || '').trim(); if (nm) { d.name = nm.slice(0, 20); renamedName = d.name; bubble = '我有新名字啦：' + d.name; /* item 8c：改名记给当前这只宠物（按 petSkin 分开存），换宠物不串名；d.name 照旧写共享猫，别的读猫名的地方不受影响。 */ try { if (window.GroupPET && GroupPET.setPetCustomName) GroupPET.setPetCustomName(d.name); } catch (e) {} } }
                 if (act !== 'pet') save(d);
                 app._refresh();
                 /* GROUP-HANDWRITE：改名后，新名字在状态卡上自己写一遍（蓝墨、中号笔、
@@ -1846,15 +1866,16 @@ GD._gdApp = gdApp;
     };
     app = gdApp('catos', '宠物市场', '本机宠物 · 摸摸 / 喂食 / 玩耍', '', renderBody, bindBody);
     GD.catosApp = app;
-    /* GROUP-PET-MERGE：程序化入口——打开 catos 并切到指定页签。
-       R3-STEP6：设置首页“桌宠设置”行与主题美化“桌宠”行已删，站内暂无调用方；保留供外部调用。 */
+    /* GROUP-PET-MERGE：程序化入口——打开 catos 并切到指定视图。
+       R3-STEP6：设置首页“桌宠设置”行与主题美化“桌宠”行已删，站内暂无调用方；保留供外部调用。
+       item 8：'settings' 旧入口仍认，指向“我的宠物”子页（设置已并进去）。 */
     GD.catosOpenTab = function (tab) {
-        _catosTab = (tab === 'settings') ? 'settings' : 'adopt';
+        _catosView = (tab === 'settings' || tab === 'mypet') ? 'mypet' : (tab === 'adopt' ? 'adopt' : 'main');
         var opened = false;
         try { if (window.GroupFIX2 && GroupFIX2.openApp) opened = !!GroupFIX2.openApp('catos'); } catch (e) {}
         if (!opened) { try { if (typeof AppManager !== 'undefined' && AppManager.launch) { AppManager.launch('catos'); opened = true; } } catch (e) {} }
         /* 已在前台时也要重渲染（openApp/launch 未必回刷）；未打开时 refresh 是
-           空操作，mount 时会按 _catosTab 再渲染一次。 */
+           空操作，mount 时会按 _catosView 再渲染一次。 */
         try { app._refresh(); } catch (e) {}
         return opened;
     };
