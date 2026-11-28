@@ -58,7 +58,6 @@ var HOME_KEYS = [MEM_KEY, DIARY_KEY, WX_KEY, PREFS_KEY, REVIEW_KEY, INNERLOG_KEY
   'phone_album_local_v1', 'cinema_progress_v1', 'cinema_chat_v1', 'cinema_tickets_v1',
   'cinema_settings_v1', 'char_drives_v1', 'char_dreams_v1'];
 var OVERWRITE_KEYS = ['phone_my_persona', 'phone_my_persona_data', 'os_character', 'cike_char_look_v1'];
-var TOOL_NAMES = ['setSignature', 'writeReviewMemory', 'writeRoomNote', 'createToy'];
 var POKE_LINES = ['嗯？怎么啦。', '嘿嘿，戳到我啦。', '我在呢，别戳啦。', '今天也想和你待在一起。', '……干嘛这样看着我。'];
 var _seenMsgIds = {};
 var _call = null;
@@ -94,10 +93,6 @@ function charName() {
   try { if (typeof MemoryCore !== 'undefined' && MemoryCore.world) { var a = MemoryCore.world.get('activeChar'); if (a) return a; } } catch (e) {}
   return '他';
 }
-function handsOn() {
-  try { if (window.CharInnerLife && window.CharInnerLife.getSwitches) return !!window.CharInnerLife.getSwitches().hands; } catch (e) {}
-  return true;
-}
 function mindOn() {
   try { if (window.CharInnerLife && window.CharInnerLife.getSwitches) return !!window.CharInnerLife.getSwitches().mind; } catch (e) {}
   return true;
@@ -118,20 +113,6 @@ function getModelCfg() {
   out.apiKey = read(KEY_KEY, '') || ''; // key 只读镜像：只存 phone_model_key_v1，绝不写进 cfg。
   return out;
 }
-function saveModelCfg(patch) {
-  var cur = getModelCfg();
-  if (patch && patch.apiKey !== undefined) { var _k = String(patch.apiKey || '').trim(); try { if (_k) { localStorage.setItem(KEY_KEY, JSON.stringify(_k)); } else { localStorage.removeItem(KEY_KEY); } } catch (e) {} delete patch.apiKey; }
-  Object.keys(patch || {}).forEach(function (k) {
-    if (k === 'features' && patch.features && typeof patch.features === 'object') {
-      Object.keys(patch.features).forEach(function (f) { if (f in cur.features) cur.features[f] = !!patch.features[f]; });
-    } else if (k in cur) { cur[k] = patch[k]; }
-  });
-  cur.updatedAt = Date.now();
-  delete cur.apiKey; // 防御：apiKey 只存 KEY_KEY，绝不随 cfg 持久化。
-  write(MODEL_KEY, cur);
-  return cur;
-}
-function clearModelKey() { try { localStorage.removeItem(KEY_KEY); } catch (e) {} var c = getModelCfg(); c.apiKey = ''; c.master = false; c.updatedAt = Date.now(); delete c.apiKey; write(MODEL_KEY, c); return c; }
 function modelReady() { var c = getModelCfg(); return !!(c.master && c.apiKey && c.baseUrl && c.model); }
 function featureOn(kind) { var c = getModelCfg(); return modelReady() && !!c.features[kind]; }
 /* 按数据承诺裁剪上下文（纯函数，可测）：聊天只带本轮 + 48h 内最多 100 条原文；
@@ -183,19 +164,6 @@ function callModel(kind, opts) {
     })
     .catch(function (e) { noteModelAudit(kind, payload, false); return { ok: false, reason: 'fetch_failed', error: String(e && e.message || e), payload: payload }; });
 }
-function testModelConnection() {
-  var cfg = getModelCfg();
-  if (!cfg.baseUrl || !cfg.apiKey) return Promise.resolve({ ok: false, reason: 'missing_config', text: '请先填 Base URL 和 API Key。' });
-  if (typeof fetch === 'undefined') return Promise.resolve({ ok: false, reason: 'fetch_unavailable', text: '当前环境没有 fetch，无法测试连接。' });
-  var url = String(cfg.baseUrl).replace(/\/+$/, '') + '/models';
-  return fetch(url, { method: 'GET', headers: { 'Authorization': 'Bearer ' + cfg.apiKey } })
-    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); })
-    .then(function (r) {
-      if (!r.ok) return { ok: false, reason: 'http_' + r.status, text: '连接失败：HTTP ' + r.status + '。请检查 Base URL 与 Key。' };
-      return { ok: true, reason: '', text: '连接成功：模型服务可达。' };
-    })
-    .catch(function (e) { return { ok: false, reason: 'fetch_failed', text: '连接失败：' + String(e && e.message || e) + '。离线或地址不对时会出现这句，不造假。' }; });
-}
 var PROMISE_TEXT = '数据承诺（写死在这里，说到做到）：默认不调用任何模型、不向网络发送本地数据。' +
   '拍照与录音只在你点按时才请求权限；拍到的照片、录到的语音只存本机，不上传任何地方；拒绝后不会反复弹窗，可在原功能里点“重新请求权限”。' +
   '只有你主动发送消息或打电话时，才会把以下内容交给模型：本轮对话 + 48 小时内最多 100 条近期原文 + ' +
@@ -207,14 +175,6 @@ var PROMISE_TEXT = '数据承诺（写死在这里，说到做到）：默认不
 /* ── 2. 记忆 L1/L2/L3 + 审阅制 ── */
 function getReview() { var a = read(REVIEW_KEY, []); return Array.isArray(a) ? a : []; }
 function saveReview(list) { write(REVIEW_KEY, list); return list; }
-function getGuichaoMemories() {
-  var raw = read(MEM_KEY, null);
-  if (Array.isArray(raw)) return raw;
-  if (raw && Array.isArray(raw.memories)) return raw.memories;
-  if (raw && typeof raw === 'object') return Object.keys(raw).map(function (k) { var m = raw[k]; if (m && typeof m === 'object') { m.id = m.id || k; return m; } return { id: k, content: String(m) }; });
-  return [];
-}
-function memTextOf(m) { return m.content || m.text || m.body || m.summary || m.title || ''; }
 function addToReview(items, source) {
   var list = getReview();
   var added = 0, skipped = 0;
@@ -232,26 +192,6 @@ function addToReview(items, source) {
   });
   saveReview(list);
   return { added: added, skipped: skipped, total: list.length };
-}
-function importGuichaoToReview() {
-  var mems = getGuichaoMemories();
-  return addToReview(mems.map(function (m) { return { id: m.id, text: memTextOf(m), category: m.category || m.cat || '未分类', factKey: m.factKey || m.fact_key || '' }; }), 'guichao');
-}
-function reviewMemory(id, action) {
-  var list = getReview();
-  var found = null;
-  list.forEach(function (x) { if (String(x.id) === String(id)) found = x; });
-  if (!found) return { ok: false, reason: 'not_found' };
-  if (action === 'approve') { found.status = 'approved'; }
-  else if (action === 'disable') { found.enabled = false; }
-  else if (action === 'enable') { found.enabled = true; }
-  else if (action === 'reject') { found.status = 'rejected'; }
-  else if (action === 'promote') { found.level = found.level === 'L1' ? 'L2' : 'L3'; }
-  else if (action === 'delete') { list = list.filter(function (x) { return String(x.id) !== String(id); }); saveReview(list); return { ok: true, action: action }; }
-  else return { ok: false, reason: 'bad_action' };
-  found.reviewedAt = Date.now();
-  saveReview(list);
-  return { ok: true, action: action, item: found };
 }
 /* 召回只读已审过且启用了的记忆；待审草稿、已停用、已拒绝的一律不进。 */
 function recallMemories(q) {
@@ -375,7 +315,10 @@ function importHome(data) {
   return { ok: true, added: added, skipped: skipped, backupId: backupId, preview: prev };
 }
 
-/* ── 4. 受限本机工具（白名单） ── */
+
+/* ── 5. 环境漂浮物（2026-11-27 整段删除：漂浮物子页、漂浮层与相关函数均已移除；已存数据不主动删，只停用不读取）── */
+
+/* 审计日志（玩具页记游玩记录用；模型页已删，不再有读取面） */
 function auditTool(tool, summary, result) {
   var list = read(AUDIT_KEY, []);
   if (!Array.isArray(list)) list = [];
@@ -384,37 +327,6 @@ function auditTool(tool, summary, result) {
   write(AUDIT_KEY, list);
   return list[list.length - 1];
 }
-function runTool(name, params) {
-  params = params || {};
-  if (TOOL_NAMES.indexOf(name) < 0) { auditTool(String(name), '拒绝：不在白名单', 'rejected:not_whitelisted'); return { ok: false, reason: 'not_whitelisted' }; }
-  if (!handsOn()) { auditTool(name, '拒绝：动手（hands）开关已关', 'rejected:hands_off'); return { ok: false, reason: 'hands_off' }; }
-  var r;
-  if (name === 'setSignature') {
-    var sig = String(params.text || '').slice(0, 60);
-    if (!sig) return { ok: false, reason: 'empty' };
-    write(SIG_KEY, { text: sig, mood: String(params.mood || '').slice(0, 20), updatedAt: Date.now() });
-    r = { ok: true, text: sig };
-  } else if (name === 'writeReviewMemory') {
-    var a = addToReview([{ text: params.text, category: params.category || '日常记忆', level: params.level || 'L2' }], 'char_tool');
-    r = a.added ? { ok: true, added: a.added } : { ok: false, reason: 'duplicate_or_empty' };
-  } else if (name === 'writeRoomNote') {
-    var room = String(params.room || '客厅').slice(0, 20);
-    var text = String(params.text || '').slice(0, 200);
-    if (!text) return { ok: false, reason: 'empty' };
-    var notes = read(ROOMNOTE_KEY, []);
-    if (!Array.isArray(notes)) notes = [];
-    notes.push({ id: uid('room'), room: room, text: text, ts: Date.now(), time: nowISO() });
-    write(ROOMNOTE_KEY, notes.slice(-100));
-    r = { ok: true };
-  } else if (name === 'createToy') {
-    r = addToy(params.html || '', params.name || '未命名玩具');
-  }
-  auditTool(name, JSON.stringify(params).slice(0, 120), r && r.ok ? 'ok' : ('failed:' + (r && r.reason || 'unknown')));
-  return r;
-}
-
-/* ── 5. 环境漂浮物（2026-11-27 整段删除：漂浮物子页、漂浮层与相关函数均已移除；已存数据不主动删，只停用不读取）── */
-
 /* ── 6. 玩具盒 ── */
 function listToys() { var a = read(TOYS_KEY, []); return Array.isArray(a) ? a : []; }
 function addToy(html, name) {
@@ -520,85 +432,11 @@ function onUserMessage(sess, msg) {
     var links = extractLinks(msg.content || msg.text || '');
     if (!links.length) return;
     links.forEach(function (u) {
-      processLink(u).then(function () { try { toast('链接已处理，见「一起看 · 待看」。'); } catch (e) {} });
+      processLink(u).then(function () { try { toast('链接已处理，已记入待看。'); } catch (e) {} });
     });
   } catch (e) {}
 }
 
-/* ── 8. 旅行手记（纯文字） ── */
-function listJourney() { var a = read(JOURNEY_KEY, []); return Array.isArray(a) ? a : []; }
-function addJourney(date, place, text, extra) {
-  var t = String(text || '').trim();
-  if (!t) return { ok: false, reason: 'empty' };
-  var list = listJourney();
-  var ex = extra || {};
-  var stars = parseInt(ex.stars, 10);
-  if (isNaN(stars)) stars = 0;
-  if (stars < 0) stars = 0;
-  if (stars > 5) stars = 5;
-  var rec = {
-    id: uid('jr'), date: String(date || dayStr()), place: String(place || '').slice(0, 40),
-    text: t.slice(0, 2000), ts: Date.now(),
-    transport: String(ex.transport || '').slice(0, 20),
-    from: String(ex.from || '').slice(0, 40),
-    to: String(ex.to || '').slice(0, 40),
-    stars: stars, comment: String(ex.comment || '').slice(0, 200)
-  };
-  list.push(rec);
-  write(JOURNEY_KEY, list);
-  return { ok: true, item: rec };
-}
-
-// [GROUP-MERGEAWESOME·F8] 旅行足迹（Stopover 做法，CC BY-NC-SA 4.0；只借“旅行地球仪
-// + 登机牌日志 + 打星”的做法，代码全部自写；照片本次不做——手记原设计就是纯文字，
-// 且照片进 localStorage 有配额风险，以后走既有相册管线再接）。
-/* TravelSyncAdapter：旅行同步的“以后接什么”只落在这里。现在本地兜底：只存本机；
-   以后接自建 Stopover / Morrow 服务器时，填 endpoint，并在 push 里用 fetch POST 到 /api/trips。
-   同步队列只放内存（_queue），重启即清空——不写新键，不谎称已同步。 */
-var TravelSyncAdapter = {
-  endpoint: null,
-  _queue: [],
-  setEndpoint: function (url) { this.endpoint = String(url || '').replace(/\/$/, '') || null; return this.endpoint; },
-  status: function () { return this.endpoint ? ('已接服务器：' + this.endpoint) : '只存本机 · 未接服务器（同步接口已留好，以后填地址就能推）'; },
-  push: function (entry) {
-    if (!this.endpoint) { this._queue.push(entry.id); return { ok: false, reason: 'no_server', queued: this._queue.length }; }
-    return { ok: false, reason: 'not_implemented', note: 'endpoint 已填但推送未实现：以后在这里用 fetch POST 到 /api/trips' };
-  }
-};
-function journeyCharComment(rec) {
-  var stars = rec.stars || 0;
-  if (stars >= 5) return '这地方他给了五颗星：“下次还要去。”';
-  if (stars >= 4) return '他很喜欢这里：“记得那天晚上的风。”';
-  if (stars >= 3) return '他觉得还不错：“下次可以再去看看。”';
-  if (rec.transport) return '坐' + rec.transport + '去的，他说路上很稳。';
-  return '他把这一站记下来了。';
-}
-function journeyStar(id, stars) {
-  var list = listJourney();
-  var hit = null;
-  list.forEach(function (j) {
-    if (String(j.id) === String(id)) {
-      var n = parseInt(stars, 10);
-      if (isNaN(n)) n = 0;
-      if (n < 0) n = 0;
-      if (n > 5) n = 5;
-      j.stars = n;
-      j.comment = journeyCharComment(j);
-      hit = j;
-    }
-  });
-  if (hit) write(JOURNEY_KEY, list);
-  return hit;
-}
-function journeyBoardingHTML(j) {
-  var h = '';
-  if (j.from || j.to) h += '<br>' + AH_TICKET_SVG + ' ' + esc(j.from || '？') + ' → ' + esc(j.to || '？') + (j.transport ? ' · ' + esc(j.transport) : '');
-  if (j.stars) h += '<br>' + ahStars(j.stars) + ' · 他打了 ' + j.stars + ' 颗星';
-  if (j.comment) h += '<br><span style="color:var(--st-ink-60,rgba(30,39,72,.6));">' + esc(j.comment) + '</span>';
-  return h;
-}
-
-function deleteJourney(id) { write(JOURNEY_KEY, listJourney().filter(function (x) { return String(x.id) !== String(id); })); return true; }
 
 /* ── 9. 碰一碰 + 碎碎念 + 装修日记 ── */
 function poke(where) {
@@ -699,7 +537,6 @@ function onCallEnd(callState, sec) {
   _call = null;
   return list[list.length - 1];
 }
-function listCallTranscripts() { var a = read(CALLTR_KEY, []); return Array.isArray(a) ? a : []; }
 
 /* ── 11. 外观包 ── */
 function exportAppearance() {
@@ -752,52 +589,10 @@ function pageShell(title, sub, bodyHtml) {
     + '<div id="ah-body">' + bodyHtml + '</div><div style="height:40px;"></div></div>';
 }
 function navChips(cur) {
-  var pages = [['home', '整屋'], ['model', '模型与承诺'], ['memreview', '记忆审阅'], ['toys', '玩具盒'], ['watch', '待看'], ['journey', '旅行手记'], ['mumble', '碎碎念'], ['tools', 'char 的手'], ['appearance', '外观包']];
+  var pages = [['home', '整屋'], ['toys', '玩具盒'], ['mumble', '碎碎念'], ['appearance', '外观包']];
   return '<div class="ah-card">' + pages.map(function (p) { return '<span class="ah-chip' + (p[0] === cur ? ' on' : '') + '" data-ah-act="nav" data-page="' + p[0] + '">' + p[1] + '</span>'; }).join('') + '</div>';
 }
 function renderPage(page) {
-  if (page === 'model') {
-    var c = getModelCfg();
-    var audit = read(MODELAUDIT_KEY, []);
-    var last = (Array.isArray(audit) && audit.length) ? audit[audit.length - 1] : null;
-    var trs = listCallTranscripts().slice(-3).reverse();
-    var feat = function (k, label) { return '<label style="display:block;padding:8px 0;"><input type="checkbox" id="ah-model-f-' + k + '"' + (c.features[k] ? ' checked' : '') + '> ' + label + '</label>'; };
-    return pageShell('模型连接与数据承诺', '赴约做法：家与模型连接分离；密钥只存本机。AG 组未合入，本页按任务给定形状先写。',
-      navChips(page)
-      + '<div class="ah-card"><b>数据承诺</b><br>' + esc(PROMISE_TEXT) + '</div>'
-      + '<div class="ah-card"><b>连接（OpenAI 兼容）</b><br>'
-      + '<input class="ah-input" id="ah-model-base" placeholder="Base URL，如 https://api.example.com/v1" value="' + esc(c.baseUrl) + '">'
-      + '<input class="ah-input" id="ah-model-key" type="password" placeholder="API Key（只存本机，导出时排除）" value="' + esc(c.apiKey) + '">'
-      + '<input class="ah-input" id="ah-model-name" placeholder="模型名，如 gpt-4o-mini" value="' + esc(c.model) + '">'
-      + '<label style="display:block;padding:8px 0;">温度 <input id="ah-model-temp" type="number" step="0.1" min="0" max="2" value="' + esc(String(c.temperature)) + '" style="width:70px;"></label>'
-      + '<label style="display:block;padding:8px 0;">最大 tokens <input id="ah-model-tokens" type="number" min="128" max="8192" value="' + esc(String(c.maxTokens)) + '" style="width:90px;"></label>'
-      + '<label style="display:block;padding:8px 0;"><input type="checkbox" id="ah-model-master"' + (c.master ? ' checked' : '') + '> 总开关：允许调用模型（默认关）</label>'
-      + feat('chat', '微信聊天可用模型') + feat('script', '剧本 DM 可用模型') + feat('diary', '日记生成可用模型') + feat('inner', '内心独白可用模型')
-      + '<div style="margin-top:8px;"><button class="ah-btn ah-btn-pri" data-ah-act="model-save">保存</button>'
-      + '<button class="ah-btn" data-ah-act="model-test">测试连接</button>'
-      + '<button class="ah-btn" data-ah-act="model-clear">清除密钥</button></div>'
-      + '<div id="ah-model-tip" style="margin-top:8px;color:var(--st-ink-60,rgba(30,39,72,.6));">' + (modelReady() ? '当前状态：模型已接通' + (srAvailable() ? '，电话可走实时语音。' : '，但本设备无语音识别，电话仍为模拟（已标注）。') : '当前状态：未接模型，全部走本地模板，电话为模拟通话。') + '</div></div>'
-      + '<div class="ah-card"><b>最近一次模型调用（实际行为对账）</b><br>' + (last ? ('时间 ' + esc(last.time || '') + ' · ' + esc(last.kind) + ' · 发出 ' + last.sentMessages + ' 条消息 / ' + last.sentMemories + ' 条记忆（上限 ' + last.cap + '）· ' + (last.ok ? '成功' : '失败')) : '还没有调用过模型。') + '</div>'
-      + '<div class="ah-card"><b>电话转写归档（最近 3 通）</b><br>' + (trs.length ? trs.map(function (t) { return '· ' + esc(t.name || '') + ' · ' + esc(t.modeLabel || t.mode || '') + ' · ' + (t.lines || []).length + ' 行转写<br>'; }).join('') : '还没有通话转写。拨号在电话 app 里；没接模型时明确标注“模拟通话”。') + '</div>');
-  }
-  if (page === 'memreview') {
-    var list = getReview();
-    var pend = list.filter(function (x) { return x.status === 'pending'; }).length;
-    var appr = recallMemories('').length;
-    return pageShell('记忆审阅', '赴约做法：记忆分 L1/L2/L3，导入先落待审草稿，审过才参与召回。',
-      navChips(page)
-      + '<div class="ah-card">待审草稿 ' + pend + ' 条 · 已审启用（参与召回）' + appr + ' 条 · 共 ' + list.length + ' 条。<br>召回只读已审且启用的记忆，待审的绝不进模型上下文。'
-      + '<div style="margin-top:8px;"><button class="ah-btn ah-btn-pri" data-ah-act="mem-import-guichao">从归巢导入待审</button>'
-      + '<input class="ah-input" id="ah-mem-text" placeholder="手动写一条待审记忆…"><button class="ah-btn" data-ah-act="mem-add">加入待审</button></div></div>'
-      + (list.length ? list.slice().reverse().slice(0, 30).map(function (x) {
-          return '<div class="ah-card"><b>[' + esc(x.level) + ']</b> ' + esc(x.text) + '<br><span style="color:var(--st-ink-60,rgba(30,39,72,.6));">' + esc(x.category) + ' · ' + esc(x.status) + (x.enabled === false ? ' · 已停用' : '') + ' · ' + esc(x.source || '') + '</span><br>'
-            + '<button class="ah-btn" data-ah-act="mem-act" data-op="approve" data-id="' + esc(x.id) + '">通过</button>'
-            + '<button class="ah-btn" data-ah-act="mem-act" data-op="disable" data-id="' + esc(x.id) + '">停用</button>'
-            + '<button class="ah-btn" data-ah-act="mem-act" data-op="enable" data-id="' + esc(x.id) + '">启用</button>'
-            + '<button class="ah-btn" data-ah-act="mem-act" data-op="promote" data-id="' + esc(x.id) + '">升级</button>'
-            + '<button class="ah-btn" data-ah-act="mem-act" data-op="delete" data-id="' + esc(x.id) + '">删除</button></div>';
-        }).join('') : '<div class="ah-card">还没有待审记忆。点“从归巢导入待审”把归巢记忆复制一份进来审（原文不动）。</div>'));
-  }
   if (page === 'toys') {
     var toys = listToys();
     var grid = '';
@@ -816,41 +611,6 @@ function renderPage(page) {
             + '<div id="ah-toy-stage-' + esc(t.id) + '" style="margin-top:8px;"></div></div>';
         }).join('') : '<div class="ah-card">还没有导入的玩具。玩具存在 otome_toys_v1，随整屋导出一起搬走。</div>'));
   }
-  if (page === 'watch') {
-    var wl = listWatch();
-    return pageShell('一起看 · 待看', '赴约做法：聊天里贴公开链接，有网有模型时读标题再评论；没网或没接模型时先存进待看。',
-      navChips(page)
-      + '<div class="ah-card"><b>贴个链接</b><br>支持 xiaohongshu.com / github.com 的公开链接。<br>'
-      + '<input class="ah-input" id="ah-watch-url" placeholder="粘贴链接…"><button class="ah-btn ah-btn-pri" data-ah-act="watch-paste">处理这条链接</button>'
-      + '<div id="ah-watch-tip" style="color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;">' + (modelReady() ? '模型已接：会先读标题，再让模型评论，结果写进小本本。' : '未接模型：链接会先存进待看，并写清楚“已存进待看，有网有模型时再看”。') + '</div></div>'
-      + (wl.length ? wl.slice().reverse().map(function (w) {
-          return '<div class="ah-card"><a href="' + esc(w.url) + '" target="_blank" rel="noopener">' + esc(w.url) + '</a><br>'
-            + (w.title ? '标题：' + esc(w.title) + '<br>' : '') + '状态：' + esc(w.status) + (w.note ? ' · ' + esc(w.note) : '') + '<br>'
-            + (w.comment ? 'char 说：' + esc(w.comment) + '<br>' : '')
-            + '<button class="ah-btn" data-ah-act="watch-retry" data-id="' + esc(w.id) + '">现在看（再试一次）</button>'
-            + '<button class="ah-btn" data-ah-act="watch-del" data-id="' + esc(w.id) + '">删除</button></div>';
-        }).join('') : '<div class="ah-card">待看是空的。微信里贴链接也会自动进这里（已接通微信发消息的钩子）。</div>')
-      + '<div class="ah-card" style="color:var(--st-ink-60,rgba(30,39,72,.6));">待看同时写进影院小本本 cinema_notes_v1 的“待看”栏（__watchlist__），和影院手记在一起。</div>');
-  }
-  if (page === 'journey') {
-    var js = listJourney();
-    return pageShell('旅行手记', '赴约做法：纯文字旅行手记，一句话或长笔记直接存本地，不依赖视觉模型。',
-      navChips(page)
-      + '<div class="ah-card" style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));">' + esc(TravelSyncAdapter.status()) + '</div>'
-      + '<div class="ah-card"><b>写一则手记</b><br>'
-      + '<input class="ah-input" id="ah-jr-date" type="date" value="' + dayStr() + '">'
-      + '<input class="ah-input" id="ah-jr-place" placeholder="地点（可从此刻时间线取，如：雨夜咖啡馆）">'
-      + '<textarea class="ah-input" id="ah-jr-text" rows="3" placeholder="写一句话或一段长笔记，纯文字…"></textarea>'
-      + '<input class="ah-input" id="ah-jr-from" placeholder="出发地（可选）">'
-      + '<input class="ah-input" id="ah-jr-to" placeholder="目的地（可选）">'
-      + '<input class="ah-input" id="ah-jr-transport" placeholder="交通方式（可选，如：高铁 / 飞机 / 步行）">'
-      + '<select class="ah-input" id="ah-jr-stars"><option value="0">不等星</option><option value="3">3 颗星</option><option value="4">4 颗星</option><option value="5">5 颗星</option></select>'
-      + '<button class="ah-btn ah-btn-pri" data-ah-act="journey-add">存下来</button></div>'
-      + (js.length ? js.slice().reverse().map(function (j) {
-          return '<div class="ah-card"><b>' + esc(j.date) + ' · ' + esc(j.place || '未写地点') + '</b><br>' + esc(j.text) + journeyBoardingHTML(j)
-            + '<br><button class="ah-btn" data-ah-act="journey-del" data-id="' + esc(j.id) + '">删除</button></div>';
-        }).join('') : '<div class="ah-card">还没有旅行手记。手记只存文字，不拍照、不连视觉模型。</div>'));
-  }
   if (page === 'mumble') {
     var mb = mumbleList();
     var dc = listDecor();
@@ -861,18 +621,6 @@ function renderPage(page) {
       + (mb.length ? mb.map(function (m) { return '· ' + esc(m.text) + ' <span style="color:var(--st-ink-40,rgba(30,39,72,.4));">(' + esc(m.time || '') + ')</span><br>'; }).join('') : '还没有嘟囔。内心独白开关（mind）关着时不写。') + '</div>'
       + '<div class="ah-card"><b>装修日记（3D 家布置改动）</b><br><input class="ah-input" id="ah-decor-text" placeholder="比如：把阳台的花换成了向日葵…"><button class="ah-btn" data-ah-act="decor-add">记一笔</button><br>'
       + (dc.length ? dc.slice().reverse().slice(0, 20).map(function (d) { return '· ' + esc(d.who) + '：' + esc(d.what) + ' <span style="color:var(--st-ink-40,rgba(30,39,72,.4));">(' + esc(d.time || '') + ')</span><br>'; }).join('') : '还没有布置记录。在 3D 家里第一次碰一件家具时也会自动记一笔（Z 组装修方案未合入，先记在布置入口处）。') + '</div>');
-  }
-  if (page === 'tools') {
-    var sw = handsOn();
-    var audit = read(AUDIT_KEY, []);
-    return pageShell('char 的手 · 白名单', '赴约做法：char 的手只允许五件，不开放任意命令与文件系统；hands 关时五件都不做。',
-      navChips(page)
-      + '<div class="ah-card"><b>白名单（四件）</b><br>1 改自己的个签/心情 · 2 写待审记忆 · 3 按明确请求写共同房间 · 4 创建/修改离线 HTML 小玩具。<br>动手（hands）开关当前：<b>' + (sw ? '开' : '关') + '</b>（O 组四开关，在设置“内心生活”里改）。关时下面四件都不做。<br>'
-      + '<input class="ah-input" id="ah-tool-sig" placeholder="新个签（60 字内）…"><button class="ah-btn" data-ah-act="tool-run" data-tool="setSignature">改个签</button><br>'
-      + '<input class="ah-input" id="ah-tool-mem" placeholder="写一条待审记忆…"><button class="ah-btn" data-ah-act="tool-run" data-tool="writeReviewMemory">写待审记忆</button><br>'
-      + '<input class="ah-input" id="ah-tool-room" placeholder="共同房间的一句话…"><button class="ah-btn" data-ah-act="tool-run" data-tool="writeRoomNote">写房间便条</button><br>'
-      + '</div>'
-      + '<div class="ah-card"><b>审计日志（最近 10 条）</b><br>' + ((Array.isArray(audit) && audit.length) ? audit.slice(-10).reverse().map(function (a) { return '· ' + esc(a.time || '') + ' ' + esc(a.tool) + '：' + esc(a.summary || '') + ' → ' + esc(a.result || '') + '<br>'; }).join('') : '还没有工具调用记录。') + '</div>');
   }
   if (page === 'appearance') {
     return pageShell('外观包', '赴约做法 + Hanami 主题分享码思路：主题打成一个外观包，可导出分享、可导入（先预览再应用）。',
@@ -891,7 +639,7 @@ function renderPage(page) {
     + '<div class="ah-card"><b>导入整屋</b><br><label class="ah-filelabel">选择整屋 JSON<input type="file" id="ah-home-file" accept=".json,application/json"></label>'
     + '<div id="ah-home-preview" style="color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;">先选文件，这里会展示“会改变什么”与冲突检查；确认后再写，写前先归档当前状态。</div>'
     + '<button class="ah-btn ah-btn-pri" data-ah-act="home-import-confirm">确认导入</button></div>'
-    + '<div class="ah-card" style="color:var(--st-ink-60,rgba(30,39,72,.6));">幂等：同一份整屋导两次，第二次新增 0 条，不会重复。恢复走 T 组备份与安全中心（先归档、可撤销）。</div>');
+    + '<div class="ah-card" style="color:var(--st-ink-60,rgba(30,39,72,.6));">幂等：同一份整屋导两次，第二次新增 0 条，不会重复。导入前先归档当前状态。</div>');
 }
 function open(page, win) {
   _currentPage = page || 'home';
@@ -926,43 +674,12 @@ function handleAct(act, el) {
     toast('整屋已导入：新增/改写 ' + n + ' 处，跳过 ' + res.skipped + ' 处（已归档，可撤销）。');
     _pendingHome = null; open('home'); return;
   }
-  if (act === 'model-save') {
-    saveModelCfg({ baseUrl: val('ah-model-base').trim(), apiKey: val('ah-model-key').trim(), model: val('ah-model-name').trim(),
-      temperature: parseFloat(val('ah-model-temp')) || 0.7, maxTokens: parseInt(val('ah-model-tokens'), 10) || 1024,
-      master: checked('ah-model-master'),
-      features: { chat: checked('ah-model-f-chat'), script: checked('ah-model-f-script'), diary: checked('ah-model-f-diary'), inner: checked('ah-model-f-inner') } });
-    toast('模型连接已保存（Key 只存本机）。'); open('model'); return;
-  }
-  if (act === 'model-test') {
-    var tip = document.getElementById('ah-model-tip'); if (tip) tip.textContent = '测试连接中…';
-    testModelConnection().then(function (r) { var t = document.getElementById('ah-model-tip'); if (t) t.textContent = r.text; });
-    return;
-  }
-  if (act === 'model-clear') { clearModelKey(); toast('API Key 已清除，总开关已关。'); open('model'); return; }
-  if (act === 'mem-import-guichao') { var r2 = importGuichaoToReview(); toast('从归巢导入待审：新增 ' + r2.added + ' 条，跳过 ' + r2.skipped + ' 条（都在待审，不进召回）。'); open('memreview'); return; }
-  if (act === 'mem-add') { var a = addToReview([{ text: val('ah-mem-text'), category: '日常记忆' }], 'manual'); toast(a.added ? '已加入待审草稿。' : '没写内容或已存在。'); open('memreview'); return; }
-  if (act === 'mem-act') { var rr = reviewMemory(el.getAttribute('data-id'), el.getAttribute('data-op')); toast(rr.ok ? '已处理。' : '失败：' + (rr.reason || '')); open('memreview'); return; }
   if (act === 'toy-whack-start') { startWhack(30); var sc = document.getElementById('ah-whack-score'); if (sc) sc.textContent = '0'; var tm = document.getElementById('ah-whack-time'); if (tm) tm.textContent = '30'; var en = document.getElementById('ah-whack-end'); if (en) en.textContent = ''; renderWhackMole(); return; }
   if (act === 'whack-hit') { hitWhack(parseInt(el.getAttribute('data-cell'), 10)); return; }
   if (act === 'toy-play') { var pr = playToy(el.getAttribute('data-id')); var stage = document.getElementById('ah-toy-stage-' + el.getAttribute('data-id')); if (pr.ok && stage) { stage.innerHTML = '<iframe sandbox="allow-scripts" style="width:100%;height:320px;border:1px solid #eee;border-radius:12px;background:#fff;" srcdoc="' + esc(pr.toy.html).replace(/"/g, '&quot;') + '"></iframe><div style="color:#888;font-size:12px;margin-top:4px;">沙箱运行：无网络、不给 allow-same-origin。游玩已记审计。</div>'; } return; }
   if (act === 'toy-del') { deleteToy(el.getAttribute('data-id')); toast('玩具已删除。'); open('toys'); return; }
-  if (act === 'watch-paste') { var u = val('ah-watch-url').trim(); if (!u) { toast('请先粘贴链接。'); return; } var tip2 = document.getElementById('ah-watch-tip'); if (tip2) tip2.textContent = '处理中…'; processLink(u).then(function (r3) { open('watch'); toast(r3.mode === 'commented' ? '模型已评论，写进小本本了。' : '已存进待看，有网有模型时再看。'); }); return; }
-  if (act === 'watch-retry') { var wl = listWatch(); var w = null; wl.forEach(function (x) { if (String(x.id) === String(el.getAttribute('data-id'))) w = x; }); if (!w) return; processLink(w.url).then(function () { open('watch'); }); return; }
-  if (act === 'watch-del') { saveWatch(listWatch().filter(function (x) { return String(x.id) !== String(el.getAttribute('data-id')); })); open('watch'); return; }
-  if (act === 'journey-add') { var jr = addJourney(val('ah-jr-date'), val('ah-jr-place'), val('ah-jr-text'), { from: val('ah-jr-from'), to: val('ah-jr-to'), transport: val('ah-jr-transport'), stars: val('ah-jr-stars') }); if (jr.ok && jr.item) { jr.item.comment = journeyCharComment(jr.item); var _jl = listJourney(); _jl.forEach(function (x) { if (x.id === jr.item.id) x.comment = jr.item.comment; }); write(JOURNEY_KEY, _jl); TravelSyncAdapter.push(jr.item); } toast(jr.ok ? '手记已存（纯文字）。' : '请先写点文字。'); open('journey'); return; }
-  if (act === 'journey-del') { deleteJourney(el.getAttribute('data-id')); open('journey'); return; }
   if (act === 'mumble-add') { var mr = addMumble(val('ah-mumble-text'), 'mumble'); toast(mr.ok ? '嘟囔已记进碎碎念。' : '写不进去：' + (mr.reason || '')); open('mumble'); return; }
   if (act === 'decor-add') { var dr = logDecor('我', val('ah-decor-text')); toast(dr.ok ? '装修日记记了一笔。' : '请先写改了什么。'); open('mumble'); return; }
-  if (act === 'tool-run') {
-    var tool = el.getAttribute('data-tool');
-    var params = {};
-    if (tool === 'setSignature') params = { text: val('ah-tool-sig') };
-    if (tool === 'writeReviewMemory') params = { text: val('ah-tool-mem') };
-    if (tool === 'writeRoomNote') params = { room: '客厅', text: val('ah-tool-room') };
-    var tr = runTool(tool, params);
-    toast(tr.ok ? '工具已执行：' + tool : '工具被拒：' + (tr.reason || ''));
-    open('tools'); return;
-  }
   if (act === 'appearance-export') { downloadFile('外观包_' + dayStr() + '.json', JSON.stringify(exportAppearance(), null, 2)); toast('外观包已导出（不含 API Key）。'); return; }
   if (act === 'appearance-apply') {
     if (!_pendingAppearance) { toast('请先选择外观包 JSON 文件。'); return; }
@@ -1038,21 +755,18 @@ window.GroupAH = {
   keys: { model: MODEL_KEY, review: REVIEW_KEY, audit: AUDIT_KEY, toys: TOYS_KEY,
     journey: JOURNEY_KEY, watch: WATCH_KEY, decor: DECOR_KEY, transcripts: CALLTR_KEY,
     signature: SIG_KEY, roomNotes: ROOMNOTE_KEY, modelAudit: MODELAUDIT_KEY },
-  TOOL_NAMES: TOOL_NAMES,
   PROMISE_TEXT: PROMISE_TEXT,
-  getModelCfg: getModelCfg, saveModelCfg: saveModelCfg, clearModelKey: clearModelKey,
+  getModelCfg: getModelCfg,
   modelReady: modelReady, featureOn: featureOn, buildModelPayload: buildModelPayload,
-  callModel: callModel, testModelConnection: testModelConnection,
-  getReview: getReview, addToReview: addToReview, importGuichaoToReview: importGuichaoToReview,
-  reviewMemory: reviewMemory, recallMemories: recallMemories,
+  callModel: callModel,
+  getReview: getReview, addToReview: addToReview,
+  recallMemories: recallMemories,
   exportHome: exportHome, previewHomeImport: previewHomeImport, importHome: importHome,
-  runTool: runTool, auditTool: auditTool,
   listToys: listToys, addToy: addToy, deleteToy: deleteToy, playToy: playToy,
   startWhack: startWhack, stopWhack: stopWhack, hitWhack: hitWhack, _whack: _whack,
   extractLinks: extractLinks, listWatch: listWatch, addWatch: addWatch, processLink: processLink, onUserMessage: onUserMessage,
-  listJourney: listJourney, addJourney: addJourney, deleteJourney: deleteJourney, journeyStar: journeyStar, journeyCharComment: journeyCharComment, journeyBoardingHTML: journeyBoardingHTML, TravelSyncAdapter: TravelSyncAdapter,
   poke: poke, mumbleList: mumbleList, addMumble: addMumble, listDecor: listDecor, logDecor: logDecor,
-  callModeLabel: callModeLabel, callMode: callMode, onCallStart: onCallStart, onCallEnd: onCallEnd, listCallTranscripts: listCallTranscripts,
+  callModeLabel: callModeLabel, callMode: callMode, onCallStart: onCallStart, onCallEnd: onCallEnd,
   exportAppearance: exportAppearance, previewAppearance: previewAppearance, applyAppearance: applyAppearance,
   open: open, renderPage: renderPage
 };

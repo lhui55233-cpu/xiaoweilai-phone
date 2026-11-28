@@ -29,7 +29,7 @@ phone_wechat_store_v2（微信会话源）、phone_settings_v3（偏好迁移源
 安全模型（所有导出/导入/恢复统一走同一流程）：
 预览 diff（会改变什么）→ 先把当前状态归档进 phone_backups_v1 →
 再写 → 可撤销（撤销按钮把归档快照写回去；恢复操作先归档再写，永远有网兜）。
-设置页的原 import / exportPart / exportAll 入口由补丁包一层确认 + 归档，
+设置页的原 import / exportPart 入口由补丁包一层确认 + 归档，
 doImport / doExport 本体一字未动；角色卡导出（N 组 JSON / P 组 PNG）在
 安全中心的入口先归档再打开原有角色卡弹窗，文件下载仍走原流程。
 ══════════════════════════════════════════════════════════════════════════ */
@@ -200,7 +200,7 @@ function confirmImport(fn, opts) {
 opts = opts || {};
 var ok = true;
 if (!opts.autoConfirm) {
-try { ok = window.confirm('导入前先归档当前全部状态，导入出问题可以从「备份与安全中心」恢复。\n点「确定」先归档，再选择导入文件。');} catch (e) { ok = true;}
+try { ok = window.confirm('导入前先归档当前全部状态（自动归档一份作安全网）。\n点「确定」先归档，再选择导入文件。');} catch (e) { ok = true;}
 }
 if (!ok) return { ok: false, reason: 'cancelled'};
 var bk = archiveCurrent('导入前归档（全部）', 'phone');
@@ -286,7 +286,7 @@ return { ok: issues.length === 0, count: sessions.length, issues: issues};
 }
 function validateWxSessionsAtStartup() {
 var r = validateWxSessions();
-if (!r.ok) toast('微信会话检查发现 ' + r.issues.length + ' 个问题（数据未删除，详见备份与安全中心）：' + r.issues.slice(0, 2).map(function (x) { return x.problem;}).join('；'));
+if (!r.ok) toast('微信会话检查发现 ' + r.issues.length + ' 个问题（数据未删除）：' + r.issues.slice(0, 2).map(function (x) { return x.problem;}).join('；'));
 return r;
 }
 
@@ -618,16 +618,16 @@ overlay.id = 't-safe-center';
 overlay.style.cssText = 'position:fixed;inset:0;background:var(--st-paper,#fffdf8);z-index:99999;overflow:auto;font-family:inherit;color:var(--st-ink,#1e2748);';
 overlay.innerHTML =
 '<div style="position:sticky;top:0;background:var(--st-paper,#fffdf8);border-bottom:1px solid var(--st-ink-20,rgba(30,39,72,.2));padding:12px 16px;display:flex;justify-content:space-between;align-items:center;">' +
-'<div style="font-size:20px;font-weight:600;">备份与安全中心</div>' +
+'<div style="font-size:20px;font-weight:600;">安全中心</div>' +
 '<button onclick="window.SafeBackupT.closeCenter()" style="border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);border-radius:var(--st-radius-md,8px);padding:8px 12px;font-size:17px;">关闭</button></div>' +
 '<div style="display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap;border-bottom:1px solid var(--st-ink-08,rgba(30,39,72,.08));">' +
-['backup|备份与恢复', 'import|导入旧对话', 'memory|记忆与撤销', 'ns|命名空间', 'prefs|界面偏好', 'search|聊天搜索'].map(function (t) {
+['promise|数据承诺', 'import|导入旧对话', 'memory|记忆与撤销', 'ns|命名空间', 'prefs|界面偏好', 'search|聊天搜索'].map(function (t) {
 var parts = t.split('|');
-return '<button data-t-tab="' + parts[0] + '" onclick="window.SafeBackupT._ui.showTab(\'' + parts[0] + '\')" style="border:1px solid var(--st-silver,#bfc8e0);background:' + ((tab || 'backup') === parts[0]? 'var(--st-silver-light,#dce2f1);color:var(--st-ink,#1e2748)': 'var(--st-paper,#fffdf8)') + ';border-radius:var(--st-radius-md,8px);padding:8px 12px;font-size:17px;">' + parts[1] + '</button>';
+return '<button data-t-tab="' + parts[0] + '" onclick="window.SafeBackupT._ui.showTab(\'' + parts[0] + '\')" style="border:1px solid var(--st-silver,#bfc8e0);background:' + ((tab || 'promise') === parts[0]? 'var(--st-silver-light,#dce2f1);color:var(--st-ink,#1e2748)': 'var(--st-paper,#fffdf8)') + ';border-radius:var(--st-radius-md,8px);padding:8px 12px;font-size:17px;">' + parts[1] + '</button>';
 }).join('') + '</div>' +
 '<div id="t-center-body" style="padding:16px;"></div>';
 document.body.appendChild(overlay);
-showTab(tab || 'backup');
+showTab(tab || 'promise');
 }
 function closeCenter() { try { var el = document.getElementById('t-safe-center'); if (el) el.remove();} catch (e) {}}
 function centerBody() { return document.getElementById('t-center-body');}
@@ -636,32 +636,19 @@ var body = centerBody();
 if (!body) return;
 var btns = document.querySelectorAll('#t-safe-center [data-t-tab]');
 btns.forEach(function (b) { var on = b.getAttribute('data-t-tab') === name; b.style.background = on? 'var(--st-silver-light,#dce2f1)': 'var(--st-paper,#fffdf8)'; b.style.color = 'var(--st-ink,#1e2748)';});
-if (name === 'backup') body.innerHTML = renderBackupTab();
+if (name === 'promise') body.innerHTML = renderPromiseTab();
 else if (name === 'import') body.innerHTML = renderImportTab();
 else if (name === 'memory') body.innerHTML = renderMemoryTab();
 else if (name === 'ns') body.innerHTML = renderNsTab();
 else if (name === 'prefs') body.innerHTML = renderPrefsTab();
 else if (name === 'search') body.innerHTML = renderSearchTab();
 }
-function renderBackupTab() {
-var backs = listBackups().slice().reverse();
-var undos = listUndo().slice().reverse();
-var rows = backs.map(function (b) {
-return '<div class="t-backup-row" style="border:1px solid var(--st-ink-20,rgba(30,39,72,.2));border-radius:10px;padding:12px 16px;margin-bottom:8px;"><div style="font-size:13px;font-weight:600;">' + esc(b.label) + '</div><div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin:4px 0;">' + esc(b.time || '') + ' · 范围 ' + esc(b.scope) + ' · ' + (b.keys || []).length + ' 个键</div><div><button onclick="window.SafeBackupT._ui.doRestore(\'' + b.id + '\')" style="border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);border-radius:var(--st-radius-md,8px);padding:8px 12px;font-size:13px;">恢复这条（先归档当前状态）</button></div></div>';
-}).join('') || '<div style="color:var(--st-ink-60,rgba(30,39,72,.6));font-size:13px;">暂无备份归档。</div>';
-var urows = undos.map(function (u) {
-return '<div style="font-size:13px;padding:8px 0;border-bottom:1px solid var(--st-ink-08,rgba(30,39,72,.08));">' + esc(u.label) + ' · ' + esc(u.time || '') + ' <button onclick="window.SafeBackupT._ui.doUndo(\'' + u.id + '\')" style="border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);border-radius:var(--st-radius-md,8px);padding:8px 12px;font-size:13px;">撤销</button></div>';
-}).join('') || '<div style="color:var(--st-ink-60,rgba(30,39,72,.6));font-size:13px;">暂无可撤销的编辑。</div>';
-return '<div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));line-height:1.5;margin-bottom:12px;">安全模型：任何导出 / 导入 / 恢复都先展示会改变什么（预览 diff）→ 先把当前状态归档进备份区 → 再写 → 可撤销。恢复前一定先归档，永远有网兜。</div>' +
-'<div style="border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:12px 16px;margin-bottom:12px;background:var(--st-paper,#fffdf8);"><div style="font-size:17px;font-weight:600;margin-bottom:8px;">上下文用量</div>' + contextMeterHTML(null, 'card') + '<div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;line-height:1.5;">100% = 该压缩了；只按消息与记忆的条数估算，不读内容。点“压缩”先记一条请求（U 组压缩未合入，暂不真正压缩）。</div></div>' +
-'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">' +
-'<button onclick="window.SafeBackupT._ui.doExport(\'guichao\')" style="border:1px solid var(--st-ink,#1e2748);background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);border-radius:var(--st-radius-md,8px);padding:8px 16px;font-size:17px;">导出归巢（先归档）</button>' +
-'<button onclick="window.SafeBackupT._ui.doExport(\'phone\')" style="border:1px solid var(--st-ink,#1e2748);background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);border-radius:var(--st-radius-md,8px);padding:8px 16px;font-size:17px;">导出整机备份（先归档）</button>' +
-'<button onclick="window.SafeBackupT._ui.doArchiveNow()" style="border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);border-radius:var(--st-radius-md,8px);padding:8px 16px;font-size:17px;">只归档一次（不导出）</button>' +
-'<button onclick="window.SafeBackupT._ui.openCharCard()" style="border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);border-radius:var(--st-radius-md,8px);padding:8px 16px;font-size:17px;">导出角色卡（先归档，再开原导出弹窗）</button></div>' +
-'<div style="margin-bottom:12px;"><input id="t-backup-q" placeholder="搜索备份：标签 / 时间 / 范围，如 导出前归档" oninput="window.SafeBackupT._ui.filterBackups(this.value)" style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:var(--st-radius-md,8px);padding:8px 12px;font-size:17px;background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);" /></div>' +
-'<div style="font-size:17px;font-weight:600;margin-bottom:8px;">备份归档（phone_backups_v1，最多 ' + MAX_BACKUPS + ' 条）</div>' + rows +
-'<div style="font-size:17px;font-weight:600;margin:12px 0 8px;">可撤销的编辑</div>' + urows;
+function renderPromiseTab() {
+var txt = '';
+try { if (window.GroupAH && window.GroupAH.PROMISE_TEXT) txt = window.GroupAH.PROMISE_TEXT; } catch (e) {}
+if (!txt) return '<div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));">数据承诺暂不可用。</div>';
+return '<div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));line-height:1.5;margin-bottom:12px;">数据承诺：这台手机对你的数据的保证。原「模型连接与数据承诺」页的承诺卡片，现放在这里。</div>' +
+'<div style="border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:16px;background:var(--st-paper,#fffdf8);font-size:15px;line-height:1.7;">' + esc(txt).replace(/\n/g, '<br>') + '</div>';
 }
 function renderImportTab() {
 return '<div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));line-height:1.5;margin-bottom:12px;">旧对话导入（Pulse A9：先预览、再挑、再存）。支持 ChatGPT / Claude / Markdown / 纯文本四种导出：粘贴或上传文件后先解析出对话列表预览（标题、条数、日期），勾选要导入的，清洗掉明显的系统提示词和空消息后存档。导入的对话存进微信会话（新会话，标题标【导入】），同时归档进 char:imported_chats_v1，可关键词搜索。不用向量。</div>' +
@@ -755,58 +742,13 @@ return '<div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));line
 }
 var _ui = {
 showTab: showTab,
-filterBackups: function (q) { var needle = String(q || '').trim().toLowerCase(); var shown = 0; var rows = document.querySelectorAll('#t-safe-center .t-backup-row'); rows.forEach(function (r) { var hit = !needle || (r.textContent || '').toLowerCase().indexOf(needle) >= 0; r.style.display = hit ? '' : 'none'; if (hit) shown++; }); var empty = document.getElementById('t-backup-empty'); if (!empty) { var body = centerBody(); if (body) { empty = document.createElement('div'); empty.id = 't-backup-empty'; empty.style.cssText = 'color:var(--st-ink-60,rgba(30,39,72,.6));font-size:13px;'; empty.textContent = '没有匹配的备份，换个词试试。'; body.appendChild(empty); } } if (empty) empty.style.display = (!needle || shown) ? 'none' : ''; },
 filterNs: function (q) { var needle = String(q || '').trim().toLowerCase(); var shown = 0; var rows = document.querySelectorAll('#t-safe-center .t-ns-key'); rows.forEach(function (r) { var hit = !needle || (r.textContent || '').toLowerCase().indexOf(needle) >= 0; r.style.display = hit ? '' : 'none'; if (hit) shown++; }); var empty = document.getElementById('t-ns-empty'); if (!empty) { var body = centerBody(); if (body) { empty = document.createElement('div'); empty.id = 't-ns-empty'; empty.style.cssText = 'color:var(--st-ink-60,rgba(30,39,72,.6));font-size:13px;'; empty.textContent = '没有匹配的 key，换个词试试。'; body.appendChild(empty); } } if (empty) empty.style.display = (!needle || shown) ? 'none' : ''; },
-doArchiveNow: function () { var bk = archiveCurrent('手动归档（全部）', 'phone'); toast('已归档：' + bk.id + '，共 ' + bk.keys.length + ' 个键。'); showTab('backup');},
 /* GROUP-STEP0b: 改为 async——整机备份要 await XWLDB.exportDump；调用处（onclick）不依赖返回值。 */
-doExport: async function (scope) {
-var diff = previewDiff(scope);
-var ok = true;
-try { ok = window.confirm('导出预览：\n\n' + previewText(diff) + '\n点「确定」先归档，再下载导出文件。');} catch (e) { ok = true;}
-if (!ok) return;
-var bk = archiveCurrent('导出前归档（' + scope + '）', scope);
-var data = {};
-scopeKeys(scope).forEach(function (k) { if (k === '__xwl_idb_v1' || k === '__xwl_idb_note') return; /* GROUP-STEP0b: 备份块是导出时现算的，localStorage 里的旧值不带出（与 STEP0 同口径） */ if (isExcludedKey(k)) return; /* 安全修复：非 phone 范围（guichao/charcard/单键）不走 allKeys，这里再拦一道 */ var r = rawGet(k); if (r!= null) data[k] = r;});
-/* 安全修复：与设置页 js/00 doExport 同口径，导出前再过一遍 PhoneModel.sanitizeExportData（值里混进 key 字符串的整条删掉；未加载则只靠上面 isExcludedKey 兜底）。 */
-try { if (window.PhoneModel && window.PhoneModel.sanitizeExportData) data = window.PhoneModel.sanitizeExportData(data, scope); } catch (e) {}
-try {
-/* GROUP-STEP0b: 整机备份带上 IndexedDB（XWLDB 唯一底座）；归巢导出（guichao）不含整机数据。 */
-if (scope === 'phone' && window.XWLDB) {
-    try {
-        var _idb = await window.XWLDB.exportDump();
-        if (_idb) {
-            data['__xwl_idb_v1'] = _idb;
-            if (_idb.excluded && _idb.excluded.length) {
-                var _exNote = '本次备份排除了 IndexedDB 里的部分数据：' + _idb.excluded.map(function (e) { return (e.store === '*' ? 'IndexedDB' : e.store) + '（' + e.reason + '）'; }).join('；') + '。其余数据已正常备份。';
-                data['__xwl_idb_note'] = _exNote;
-                alert('备份提示：' + _exNote);
-            }
-        }
-    } catch (e) { /* GROUP-STEP0b: IndexedDB 导出失败也不中断整机备份 */ }
-}
-var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json'});
-var url = URL.createObjectURL(blob);
-var a = document.createElement('a'); a.href = url; a.download = 'safe_backup_' + scope + '_' + Date.now() + '.json';
-document.body.appendChild(a); a.click();
-setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url);}, 100);
-toast('已归档（' + bk.id + '）并开始下载导出文件。');
-} catch (e) { toast('导出失败，但归档已保存：' + bk.id);}
-showTab('backup');
-},
 openCharCard: function () {
 archiveCurrent('角色卡导出前归档', 'charcard');
 toast('已先归档角色卡相关数据，正在打开原有角色卡导出弹窗（JSON / PNG 下载仍走原流程）。');
 try { if (typeof WeChatAppEngine!== 'undefined' && WeChatAppEngine.otomeCharCardOpen) WeChatAppEngine.otomeCharCardOpen();} catch (e) {}
 },
-doRestore: function (id) {
-var ok = true;
-try { ok = window.confirm('恢复前会先把当前状态归档（永远有网兜），再写入这条备份。确定恢复吗？');} catch (e) { ok = true;}
-if (!ok) return;
-var r = restoreBackup(id);
-toast(r.ok? '已恢复，恢复前归档：' + r.netBackupId: '恢复失败：' + r.reason);
-showTab('backup');
-},
-doUndo: function (id) { var r = undoById(id); toast(r.ok? '已撤销：' + r.label: '撤销失败：' + r.reason); showTab('backup');},
 importPreview: function () {
 var fileInput = document.getElementById('t-import-file');
 var ta = document.getElementById('t-import-text');

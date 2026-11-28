@@ -371,7 +371,7 @@ const NavigationManager = (() => {
             catch (e) { dvOv.remove(); }
             return true;
         }
-        // [AT GROUP-AT-BACK-DEDUP] 备份与安全中心（T 组全屏浮层 #t-safe-center，挂在 body 下）：
+        // [AT GROUP-AT-BACK-DEDUP] 安全中心（T 组全屏浮层 #t-safe-center，挂在 body 下）：
         // 系统返回先关它，不直接最小化设置页把它晾在桌面上。
         const tSafe = document.getElementById('t-safe-center');
         if (tSafe) {
@@ -4098,23 +4098,17 @@ AppManager.register('settings', (() => {
             ${GROUP([
                 ROW(ICON('#30B0C7', I.imp), '导入数据', {act:'import'}),
                 ROW(ICON('#30B0C7', I.exp), '导出角色与记录', {act:'exportPart'}),
-                ROW(ICON('#30B0C7', I.exp), '导出全部数据 (备份)', {act:'exportAll'}),
                 ROW(ICON('var(--st-ink-60,rgba(30,39,72,.6))', I.summary), '关于本机', {act:'aboutPhone'}),
-ROW(ICON('#5856D6', I.summary), '备份与安全中心', {act:'safeCenter'}),
+ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
                 ROW(ICON('#30B0C7', I.exp), '记忆备份', {value: (() => { const _s = mbLoad(); return _s.enabled ? '自动备份开' : (mbHasToken() ? '已填 token，未开启' : '未设置'); })(), act:'membackup'}),
                 ROW(ICON('var(--st-danger,#7c2d2d)', I.trash), '清空所有数据', {danger:true, act:'clearAll'})
             ], '「清空所有数据」会清空本机全部 localStorage（含归巢记忆），不可恢复；微信「我」页的「清空缓存恢复出厂」只清本应用缓存键，两者范围不同。')}
             ${GROUP([
                 ROW(ICON('#30B0C7', I.exp), '整屋搬家', {act:'ah_home'}),
-                ROW(ICON('var(--st-ink,#1e2748)', I.api), '模型连接与数据承诺', {act:'ah_model'}),
-                ROW(ICON('#5856D6', I.summary), '记忆审阅', {act:'ah_memreview'}),
                 ROW(ICON('var(--st-ink,#1e2748)', I.ball), '玩具盒', {act:'ah_toys'}),
-                ROW(ICON('var(--st-ink,#1e2748)', I.msg), '一起看 · 待看', {act:'ah_watch'}),
-                ROW(ICON('var(--st-ink,#1e2748)', I.clock), '旅行手记', {act:'ah_journey'}),
                 ROW(ICON('#FF2D55', I.bubble), '碎碎念 · 装修日记', {act:'ah_mumble'}),
-                ROW(ICON('var(--st-ink,#1e2748)', I.voice), 'char 的手 · 白名单', {act:'ah_tools'}),
                 ROW(ICON('var(--st-ink,#1e2748)', I.wallpaper), '外观包', {act:'ah_appearance'})
-            ], '赴约借鉴（AH 组）：整屋搬家、模型连接与数据承诺、记忆审阅、玩具盒、待看、旅行手记、碎碎念、char 的手、外观包。')}
+            ], '赴约借鉴（AH 组）：整屋搬家、玩具盒、碎碎念、外观包。')}
             <div class="st-gap"></div>
         </div>`;
 
@@ -5848,7 +5842,6 @@ win.addEventListener('change', (e) => {
                 break;
             case 'import': if (window.SafeBackupT) window.SafeBackupT.confirmImport(function(){ doImport(); }); else doImport(); break;
             case 'exportPart': if (window.SafeBackupT) window.SafeBackupT.confirmExport('part', function(){ doExport('part'); }); else doExport('part'); break;
-            case 'exportAll': if (window.SafeBackupT) window.SafeBackupT.confirmExport('all', function(){ doExport('all'); }); else doExport('all'); break;
             case 'safeCenter': if (window.SafeBackupT) window.SafeBackupT.openCenter(); break;
             // ── 记忆备份（统一备份 · 设置 UI）：子页 + 开关 / 保存 / 清除 token / 立即备份 ──
             case 'membackup': {
@@ -8860,8 +8853,8 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('otome', '乙女游戏', this)">
                 <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path d="M8 11v4m-2-2h4m7-.5h.1m2 2h.1"/></svg></span><span class="wx-tab-label">乙女游戏</span>
             </div>
-            <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('me', '个人主页', this)">
-                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span><span class="wx-tab-label">个人主页</span>
+            <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('me', '旅行', this)">
+                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span><span class="wx-tab-label">旅行</span>
             </div>
         </div>
               <!-- 左侧抽屉（Muse 侧边栏）：仅 tab 页可开，聊天页内不开 -->
@@ -8871,7 +8864,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                       <div class="wx-avatar-wrapper" id="wx-side-avatar"></div>
                       <div style="min-width:0;flex:1;">
                           <div class="wx-side-profile-name" id="wx-side-name">我</div>
-                          <div class="wx-side-profile-id">查看个人主页 ›</div>
+                          <div class="wx-side-profile-id">查看旅行 ›</div>
                       </div>
                   </div>
                   <div class="wx-side-list">
@@ -10542,7 +10535,7 @@ const sBox = document.getElementById('wx-sessions-container');
       const mainHeader = document.getElementById('wx-main-header');
       const plusBtn = document.getElementById('wx-top-plus-btn');
       const pubBtn = document.getElementById('wx-top-publish-btn');
-      const titles = { sessions: '聊天', moments: '朋友圈', otome: '乙女游戏', me: '个人主页' };
+      const titles = { sessions: '聊天', moments: '朋友圈', otome: '乙女游戏', me: '旅行' };
       if (viewId === 'me') {
           if (mainHeader) mainHeader.style.display = 'none';
       } else {

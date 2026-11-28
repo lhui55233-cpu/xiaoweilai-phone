@@ -357,8 +357,7 @@ var rememberFile = function (sid, mid) {
     }
   } catch (e) { added = false; }
   if (!added) { toast('这条已经在待审里了'); }
-  else { toast('已放进候选记忆，去记忆审阅里确认'); }
-  try { if (window.GroupAH && window.GroupAH.open) window.GroupAH.open('memreview'); } catch (e) {}
+  else { toast('已放进候选记忆'); }
   return { ok: true, added: added, text: text };
 };
 
