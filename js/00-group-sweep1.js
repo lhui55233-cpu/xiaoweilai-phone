@@ -8052,54 +8052,6 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           .wx-native-btn:active { opacity: 0.8; transform: scale(0.98); }
           .wx-native-btn.wx-btn-danger { background: #ffffff; color: #ff3b30; border: 1px solid #ececef; }
           
-          .wx-api-card { padding: 15px 16px; background: #ffffff; border-bottom: 1px solid #ececef; display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: background 0.15s; }
-          .wx-api-card:active { background: #ececef; }
-          .wx-api-header-row { display: flex; justify-content: space-between; align-items: center; }
-          .wx-api-title { font-size: 16px; font-weight: 500; color: #25262a; }
-          .wx-api-status-pill { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
-          .wx-api-status-pill.connected { background: rgba(52,54,59,0.1); color: #34363b; }
-          .wx-api-status-pill.disconnected { background: rgba(255,59,48,0.1); color: #ff3b30; }
-          .wx-api-subtext { font-size: 12px; color: #8a8b91; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-          /* ───── 仿 SillyTavern 风格 API 编辑页 ───── */
-          .wx-api-edit-header { height: 90px; background: #DCEAD2;
-              display: flex; align-items: flex-end; padding: 0 16px 16px;
-              position: sticky; top: 0; z-index: 10; }
-          .wx-api-edit-back { width: 40px; cursor: pointer; }
-          .wx-api-edit-title { flex: 1; text-align: right; font-size: 24px;
-              font-weight: 700; color: #2a2a2a; }
-          .wx-api-edit-save { margin-left: 14px; font-size: 15px; color: #5a8c4a;
-              font-weight: 600; cursor: pointer; padding-bottom: 3px; }
-          .wx-api-edit-body { background: #EDF3E8; min-height: calc(100% - 90px);
-              padding: 18px 14px 40px; overflow-y: auto; box-sizing: border-box; }
-          .wx-st-card { background: #ffffff; border-radius: 16px;
-              padding: 18px 16px; margin-bottom: 16px; border: 1px solid transparent;
-              box-shadow: 0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 2px -1px oklch(0 0 0 / 0.06), 0 2px 4px 0 oklch(0 0 0 / 0.04); }
-          .wx-st-label { font-size: 17px; font-weight: 600; color: #333;
-              margin-bottom: 12px; }
-          .wx-st-input { width: 100%; box-sizing: border-box; padding: 13px 14px;
-              border: 1.5px solid #E0E0E0; border-radius: 10px; font-size: 15px;
-              color: #333; outline: none; background: #fff; }
-          .wx-st-input:focus { border-color: #8FBF6F; }
-          .wx-st-input::placeholder { color: #B0B0B0; }
-          .wx-st-select { width: 100%; box-sizing: border-box; padding: 13px 14px;
-              border: 1.5px solid #E0E0E0; border-radius: 10px; font-size: 15px;
-              color: #333; background: #F0F0F0; outline: none;
-              -webkit-appearance: none; appearance: none; }
-          .wx-st-row { display: flex; gap: 10px; align-items: stretch; }
-          .wx-st-row .wx-st-input { flex: 1; }
-          .wx-st-btn { background: #7FB85F; color: #fff; border: none;
-              border-radius: 10px; padding: 0 18px; font-size: 15px; font-weight: 600;
-              cursor: pointer; display: flex; align-items: center; gap: 5px;
-              white-space: nowrap; }
-          .wx-st-btn:active { background: #6FA84F; }
-          .wx-st-btn.gray { background: #B8B8B8; }
-          .wx-st-hint { font-size: 13px; color: #999; margin-top: 8px;
-              line-height: 1.5; }
-          .wx-st-danger { width: 100%; background: #fff; color: #FF3B30;
-              border: 1.5px solid #FFD0CD; border-radius: 12px; padding: 13px;
-              font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 4px; }
-          
           .wx-search-bar-wrap { padding: 10px 16px; background: #ffffff; border-bottom: 1px solid #ececef; position: sticky; top: 48px; z-index: 10; }
           .wx-search-box { background: #f7f7f8; border-radius: 18px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; color: #8a8b91; font-size: 14px; }
           .wx-search-box input { background: transparent; border: none; outline: none; color: #25262a; width: 100%; font-size: 14px; }
@@ -8843,16 +8795,6 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
   </div>
 
   <div class="wx-cell-group" style="background: #ffffff; border-top: 1px solid #e5e5e5; border-bottom: 1px solid #e5e5e5;">
-      <div class="wx-cell" onclick="AppManager.launch('settings'); setTimeout(()=>{ if(window.GlobalAPI) GlobalAPI.open(); }, 400)">
-          <div class="wx-cell-left" style="color: #333333;">
-              <div class="wx-cell-icon" style="color:#ff8e00;"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></div>
-              <span>API 设置</span>
-          </div>
-          <div class="wx-cell-right"><span id="wx-me-api-summary" style="font-size:11px;color:#999;">未连接</span><span class="wx-cell-arrow">›</span></div>
-      </div>
-  </div>
-
-  <div class="wx-cell-group" style="background: #ffffff; border-top: 1px solid #e5e5e5; border-bottom: 1px solid #e5e5e5;">
       <div class="wx-cell wx-cell-no-icon" style="padding: 14px 16px;">
           <div class="wx-cell-left" style="color: #333333; flex-direction: column; align-items: flex-start; gap: 3px;">
               <div style="display: flex; align-items: center; gap: 8px;">
@@ -9341,16 +9283,6 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                       </div>
                   </div>
               </div>
-              
-              <div class="wx-subpage-box wx-slide-right" id="wx-page-api">
-                  <div class="wx-header">
-                      ${wxBack("WeChatAppEngine.closeSubPage('api')", {label: '返回「我」'})}
-                      <div class="wx-header-title">API连接</div>
-                      <div class="wx-header-right" onclick="WeChatAppEngine.addNewApiProvider()">添加</div>
-                  </div>
-                  <div class="wx-scroll-view" style="padding-top:calc(48px + var(--sys-island-safe-top, 62px));" id="wx-api-providers-container"></div>
-              </div>
-              
               <div class="wx-subpage-box wx-slide-right" id="wx-page-words">
                   <div class="wx-header">
                       ${wxBack("WeChatAppEngine.closeSubPage('words')", {label: '返回「我」'})}
@@ -9393,10 +9325,6 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                           <div class="wx-cell" onclick="WeChatAppEngine.openSubPage('dataCenter')">
                               <div class="wx-cell-left"><div class="wx-cell-icon" style="background:#1e2748;color:#ffffff;"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-12M4.5 11.5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg></div><span>数据管道</span></div>
                               <div class="wx-cell-right"><span>导出/导入</span><span class="wx-cell-arrow">›</span></div>
-                          </div>
-                          <div class="wx-cell" onclick="WeChatAppEngine.openSubPage('api')">
-                              <div class="wx-cell-left"><div class="wx-cell-icon" style="background:#1e2748;color:#ffffff;"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v5m8-5v5M6 8h12v3a6 6 0 0 1-6 6v4m-3-10h6"/></svg></div><span>API连接</span></div>
-                              <div class="wx-cell-right"><span>模型节点</span><span class="wx-cell-arrow">›</span></div>
                           </div>
                           <div class="wx-cell" onclick="WeChatAppEngine.openSubPage('words')">
                               <div class="wx-cell-left"><div class="wx-cell-icon" style="background:#1e2748;color:#ffffff;"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></svg></div><span>离线字卡</span></div>
@@ -9550,18 +9478,6 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                       </div>
                   </div>
               </div>
-              
-              <div class="wx-subpage-box wx-slide-up" id="wx-page-api-edit">
-                  <div class="wx-api-edit-header">
-                      <div class="wx-api-edit-back" onclick="WeChatAppEngine.closeApiEditView()">
-                          <svg viewBox="0 0 24 24" width="26" fill="none" stroke="#3a3a3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                      </div>
-                      <div class="wx-api-edit-title">聊天API设置</div>
-                      <div class="wx-api-edit-save" onclick="WeChatAppEngine.saveApiConfig()">保存</div>
-                  </div>
-                  <div class="wx-api-edit-body" id="wx-api-edit-form-container"></div>
-              </div>
-              
               <div class="wx-view-box" id="wx-view-moments-page" style="z-index:3000;">
                   <div class="wx-header" style="background:transparent;border:none;">
                       ${wxBack("NavigationManager.back()", {extra: 'style="color:#ffffff;text-shadow:0 1px 2px #000000;"'})}
@@ -9900,7 +9816,6 @@ window.WeChatAppEngine = {
   callTimer: null,
   callSeconds: 0,
   activeProfileId: '',
-  activeEditingApiId: null,
   proactiveLoopTimer: null,
 
   // ══════ 人格状态机 ══════
@@ -10098,21 +10013,18 @@ window.WeChatAppEngine = {
       root.style.fontFamily = cfg.fontFamily + ', sans-serif';
       root.style.backgroundColor = '#ffffff';
       root.style.color = '#111111';
-      document.querySelectorAll('.wx-cell, .wx-cell-group, .wx-search-bar-wrap, .wx-api-card, .wx-card-item').forEach(el => {
+      document.querySelectorAll('.wx-cell, .wx-cell-group, .wx-search-bar-wrap, .wx-card-item').forEach(el => {
           el.style.backgroundColor = '#ffffff';
           el.style.color = '#25262a';
       });
       const mainHeader = document.getElementById('wx-main-header');
       if (mainHeader) mainHeader.style.background = '#ffffff';
       
-      document.querySelectorAll('.wx-header-title, .wx-api-title, .wx-card-title, .wx-me-nickname, .wx-session-name').forEach(el => {
+      document.querySelectorAll('.wx-header-title, .wx-card-title, .wx-me-nickname, .wx-session-name').forEach(el => {
           el.style.color = '#25262a';
       });
       document.querySelectorAll('.wx-me-header').forEach(el => el.style.backgroundColor = '#ffffff');
       
-      const connectedApisCount = store.apiConfigs.filter(a => a.status === 'connected').length;
-      const apiSumBox = document.getElementById('wx-me-api-summary');
-      if (apiSumBox) apiSumBox.innerText = `已连 ${connectedApisCount} 节点`;
       
       try { if (window.SafeBackupT) window.SafeBackupT.ensureWxSearchBox();} catch(e){}
 const sBox = document.getElementById('wx-sessions-container');
@@ -10429,7 +10341,6 @@ const sBox = document.getElementById('wx-sessions-container');
       if (dashFro && store) dashFro.innerText = '冻结余额: ' + (store.config.hideBalance ? '***' : store.accountMeta.frozenBalance);
       
       WeChatAppEngine.renderMomentsFeedSandbox();
-      WeChatAppEngine.renderApiConfigsList();
       WeChatAppEngine.renderWordBankCardsList();
       // GROUP-MERGEDIARY A3：旧日记渲染函数已删（旧 modal 改挂书架，见 openSubModal）。
       WeChatAppEngine.renderBannedPoolSandbox();
@@ -11416,202 +11327,6 @@ exitFullscreen: (e) => {
       });
   },
 
-  renderApiConfigsList: () => {
-      const container = document.getElementById('wx-api-providers-container');
-      const store = AppRegistry['wechat']?.wxStore;
-      if (!container || !store) return;
-      
-      container.innerHTML = store.apiConfigs.map(api => {
-          const statusText = api.status === 'connected' ? '<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></svg> 正常' : (api.status === 'unverified' ? '<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg> 未验证' : '<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg> 断开');
-          return `
-              <div class="wx-api-card" onclick="WeChatAppEngine.openApiEditView('${api.id}')">
-                  <div class="wx-api-header-row">
-                      <span class="wx-api-title">${api.name}</span>
-                      <span class="wx-api-status-pill ${api.status}">${statusText}</span>
-                  </div>
-                  <div class="wx-api-subtext">模型: ${api.model}</div>
-                  <div class="wx-api-subtext">信道: ${api.baseUrl}</div>
-              </div>
-          `;
-      }).join('') + `<div style="height:20px;"></div>`;
-  },
-  
-  addNewApiProvider: () => {
-      const store = AppRegistry['wechat']?.wxStore;
-      if (store) {
-          const newId = 'custom_' + Date.now();
-          store.apiConfigs.push({
-              id: newId, name: '外置通讯', status: 'disconnected', key: '', baseUrl: 'https://api.gateway.cn', model: 'custom-model'
-          });
-          WeChatAppEngine.renderUpdates();
-          WeChatAppEngine.openApiEditView(newId);
-      }
-  },
-  
-  openApiEditView: (apiId) => {
-      WeChatAppEngine.activeEditingApiId = apiId;
-      const store = AppRegistry['wechat']?.wxStore;
-      const target = store?.apiConfigs.find(a => a.id === apiId);
-      const view = document.getElementById('wx-page-api-edit');
-      const formBox = document.getElementById('wx-api-edit-form-container');
-      if (target && view && formBox) {
-          // 兼容旧数据：补默认字段
-          if (target.temperature === undefined) target.temperature = 1;
-          if (target.maxTokens === undefined) target.maxTokens = '';
-          formBox.innerHTML = `
-              <div class="wx-st-card">
-                  <div class="wx-st-label">API预设</div>
-                  <div class="wx-st-row">
-                      <select class="wx-st-select" id="wx-edit-api-name">
-                          <option>${target.name || '-- 手动配置或选择预设 --'}</option>
-                      </select>
-                  </div>
-              </div>
-
-              <div class="wx-st-card">
-                  <div class="wx-st-label">API密钥</div>
-                  <input type="password" class="wx-st-input" id="wx-edit-api-key"
-                      placeholder="输入聊天API密钥" value="${target.key || ''}">
-              </div>
-
-              <div class="wx-st-card">
-                  <div class="wx-st-label">API 基础地址 (Base URL)</div>
-                  <div class="wx-st-row">
-                      <input type="text" class="wx-st-input" id="wx-edit-api-baseurl"
-                          placeholder="例如: https://api.openai.com" value="${target.baseUrl || ''}">
-                      <button class="wx-st-btn" onclick="WeChatAppEngine.fetchApiModels('${apiId}')">
-                          <svg viewBox="0 0 24 24" width="16" fill="none" stroke="#fff" stroke-width="2.4"><path d="M21 2v6h-6M3 22v-6h6M21 8a9 9 0 0 0-15-3M3 16a9 9 0 0 0 15 3"/></svg>
-                          拉取
-                      </button>
-                  </div>
-              </div>
-
-              <div class="wx-st-card">
-                  <div class="wx-st-label">模型选择</div>
-                  <select class="wx-st-select" id="wx-edit-api-model">
-                      <option value="${target.model || ''}">${target.model || '-- 请先拉取模型 --'}</option>
-                  </select>
-              </div>
-
-              <div class="wx-st-card">
-                  <div class="wx-st-label">温度 (Temperature)</div>
-                  <input type="number" step="0.1" class="wx-st-input" id="wx-edit-api-temp"
-                      value="${target.temperature}">
-                  <div class="wx-st-hint">值越低越理性(0.2)，值越高越有创意(1.2)。日常聊天推荐 0.7-1.0。</div>
-              </div>
-
-              <div class="wx-st-card">
-                  <div class="wx-st-label">最大回复长度 (Max Tokens)</div>
-                  <input type="number" class="wx-st-input" id="wx-edit-api-maxtokens"
-                      placeholder="例如 2000 (留空则不限制)" value="${target.maxTokens || ''}">
-                  <div class="wx-st-hint">限制 AI 单次回复的字数。如果经常回复截断，请调大此值。</div>
-              </div>
-
-              <div class="wx-st-card" style="display:flex;gap:10px;">
-                  <button class="wx-st-btn" style="flex:1;justify-content:center;" onclick="WeChatAppEngine.testApiConnectionSimulation('${apiId}')">校验连接</button>
-              </div>
-
-              <button class="wx-st-danger" onclick="WeChatAppEngine.deleteCurrentApiProvider('${apiId}')">删除此通道</button>
-          `;
-          view.classList.add('wx-active');
-      }
-  },
-
-  // 拉取模型列表：真实请求 <Base URL>/models（Anthropic 原生协议节点不支持拉取）
-  fetchApiModels: (apiId) => {
-      const baseUrl = document.getElementById('wx-edit-api-baseurl')?.value?.trim();
-      const key = document.getElementById('wx-edit-api-key')?.value?.trim();
-      if (!baseUrl) { WeChatAppEngine.triggerToast('请先填写 Base URL'); return; }
-      if (!key) { WeChatAppEngine.triggerToast('请先填写 API 密钥'); return; }
-      if (/api\.anthropic\.com/.test(baseUrl)) { WeChatAppEngine.triggerToast('该节点是 Anthropic 原生协议，暂不支持拉取模型'); return; }
-      WeChatAppEngine.triggerToast('正在拉取模型...');
-      // 规范化 URL：补 /v1，拼 /models
-      let url = baseUrl.replace(/\/+$/, '');
-      if (/generativelanguage\.googleapis\.com/.test(url) && !url.includes('/openai')) url = url.replace(/\/v1beta.*$/, '') + '/v1beta/openai';
-      if (!/\/v\d+$/.test(url) && !url.includes('/models')) url += '/v1';
-      const modelsUrl = url + '/models';
-      fetch(modelsUrl, {
-          method: 'GET',
-          headers: { 'Authorization': 'Bearer ' + key }
-      })
-      .then(r => {
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          return r.json();
-      })
-      .then(data => {
-          const modelSelect = document.getElementById('wx-edit-api-model');
-          // 兼容 OpenAI 格式 {data:[{id}]} 和数组格式
-          let list = [];
-          if (Array.isArray(data.data)) list = data.data.map(m => m.id || m.name);
-          else if (Array.isArray(data)) list = data.map(m => m.id || m.name || m);
-          else if (Array.isArray(data.models)) list = data.models.map(m => m.id || m.name || m);
-          if (list.length && modelSelect) {
-              modelSelect.innerHTML = list.map(m => `<option value="${m}">${m}</option>`).join('');
-              WeChatAppEngine.triggerToast('拉取成功，共 ' + list.length + ' 个模型');
-          } else {
-              WeChatAppEngine.triggerToast('未获取到模型列表');
-          }
-      })
-      .catch(err => {
-          console.error('[拉取模型失败]', err);
-          WeChatAppEngine.triggerToast('拉取失败: ' + err.message);
-      });
-  },
-  
-  closeApiEditView: () => document.getElementById('wx-page-api-edit')?.classList.remove('wx-active'),
-  
-  saveApiConfig: () => {
-      const store = AppRegistry['wechat']?.wxStore;
-      const target = store?.apiConfigs.find(a => a.id === WeChatAppEngine.activeEditingApiId);
-      if (target) {
-          const nameInput = document.getElementById('wx-edit-api-name');
-          const keyInput = document.getElementById('wx-edit-api-key');
-          const baseurlInput = document.getElementById('wx-edit-api-baseurl');
-          const modelInput = document.getElementById('wx-edit-api-model');
-          const tempInput = document.getElementById('wx-edit-api-temp');
-          const maxTokInput = document.getElementById('wx-edit-api-maxtokens');
-          
-          target.name = nameInput?.value || target.name;
-          target.key = keyInput?.value || target.key;
-          target.baseUrl = baseurlInput?.value || target.baseUrl;
-          target.model = modelInput?.value || target.model;
-          if (tempInput) target.temperature = parseFloat(tempInput.value) || 1;
-          if (maxTokInput) target.maxTokens = maxTokInput.value || '';
-          target.status = 'unverified';   // 仅保存不等于已验证：改为“未验证”，用“校验连接”实测后才置为 connected
-          
-          WeChatAppEngine.renderUpdates();
-          WeChatAppEngine.closeApiEditView();
-          WeChatAppEngine.triggerToast('API 设置已保存');
-      }
-  },
-  
-  testApiConnectionSimulation: (apiId) => {
-      const store = AppRegistry['wechat']?.wxStore;
-      const target = store?.apiConfigs.find(a => a.id === apiId);
-      if (!target) return;
-      // 从表单读最新值
-      const baseUrl = document.getElementById('wx-edit-api-baseurl')?.value?.trim() || target.baseUrl;
-      const key = document.getElementById('wx-edit-api-key')?.value?.trim() || target.key;
-      const model = document.getElementById('wx-edit-api-model')?.value?.trim() || target.model;
-      if (!baseUrl || !key) { WeChatAppEngine.triggerToast('请先填写地址和密钥'); return; }
-      WeChatAppEngine.triggerToast('正在验证连接...');
-      // 发一条最小测试请求
-      WeChatAppEngine.callRealAI({ baseUrl, key, model }, [
-          { role: 'user', content: 'ping' }
-      ], 10)
-      .then(reply => {
-          target.status = 'connected';
-          target.baseUrl = baseUrl; target.key = key; target.model = model;
-          WeChatAppEngine.renderUpdates();
-          alert('连接成功！API 可正常使用。');
-      })
-      .catch(err => {
-          target.status = 'disconnected';
-          WeChatAppEngine.renderUpdates();
-          alert('连接失败：' + err.message + '\n\n请检查地址、密钥、模型名是否正确。');
-      });
-  },
-
   // ★ 真实 AI 调用核心（OpenAI 兼容格式）
   callRealAI: (cfg, messages, maxTokens) => {
       let url = (cfg.baseUrl || '').replace(/\/+$/, '');
@@ -11857,30 +11572,16 @@ exitFullscreen: (e) => {
       if (store.config.autoTranslate) WeChatAppEngine.renderUpdates();
   },
 
+  // 微信聊天只用设置APP 的 GlobalAPI（微信内不再配 API）
   getActiveApiConfig: () => {
-      // 优先：全局 API 配置（设置APP / 微信弹窗里配的）
       if (window.GlobalAPI && GlobalAPI.isConfigured()) {
           const g = GlobalAPI.getConfig();
           return { baseUrl:g.baseUrl, key:g.key, model:g.model,
                    temperature:g.temperature, maxTokens:g.maxTokens };
       }
-      // 回退：微信内 apiConfigs 里 connected 的
-      const store = AppRegistry['wechat']?.wxStore;
-      if (!store) return null;
-      const connected = store.apiConfigs.find(a => a.status === 'connected' && a.key && a.baseUrl);
-      return connected || null;
+      return null;
   },
 
-  deleteCurrentApiProvider: (apiId) => {
-      const store = AppRegistry['wechat']?.wxStore;
-      if (store) {
-          store.apiConfigs = store.apiConfigs.filter(a => a.id !== apiId);
-          WeChatAppEngine.renderUpdates();
-          WeChatAppEngine.closeApiEditView();
-          WeChatAppEngine.triggerToast('已卸载');
-      }
-  },
-  
   renderWordBankCardsList: () => {
       const container = document.getElementById('wx-wordbank-container');
       const store = AppRegistry['wechat']?.wxStore;
@@ -12178,7 +11879,7 @@ exitFullscreen: (e) => {
                       WeChatAppEngine.renderUpdates();
                       setTimeout(() => { const b = document.getElementById('wx-msg-stream-container'); if (b) b.scrollTop = b.scrollHeight; }, 20);
                   } else {
-                      // ★ [AG组] 模型优先：用户在「设置 → API 设置」配好并打开微信聊天时，用 PhoneModel 配置走同一条 executeRealAIReply / callRealAI 路径；否则走原有 GlobalAPI / 微信 apiConfigs
+                      // ★ [AG组] 模型优先：用户在「设置 → API 设置」配好并打开微信聊天时，用 PhoneModel 配置走同一条 executeRealAIReply / callRealAI 路径；否则走原有 GlobalAPI
  // [S组] 行为引擎决策表：先决定动作再决定说什么；reply 才走原有回复流程
  var _sd = null;
  try { _sd = window.CharSubject? window.CharSubject.decideForMessage(userText, { charName: curSess.name}): null;} catch(e){}
@@ -24491,20 +24192,13 @@ AppManager.register('cike', (() => {
         return `<div style="width:100%;height:100%;border-radius:50%;background:#d8c3b0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;">${ch}</div>`;
     };
 
-    // ── 取 API 配置：优先 GlobalAPI（设置APP），回退 wxStore.apiConfigs ──
+    // ── 取 API 配置：只用 GlobalAPI（设置APP，全局唯一真相来源）──
     const getApiCfg = () => {
-        // ① GlobalAPI（设置APP配置，全局唯一真相来源）
         try {
             if (window.GlobalAPI && GlobalAPI.isConfigured()) {
                 const g = GlobalAPI.getConfig();
                 if (g && g.baseUrl && g.key) return { baseUrl: g.baseUrl, key: g.key, model: g.model, maxTokens: g.maxTokens };
             }
-        } catch(e){}
-        // ② 回退：微信 connected apiConfig
-        try {
-            const cfgs = AppRegistry['wechat']?.wxStore?.apiConfigs || [];
-            const ok = cfgs.find(a => a.status === 'connected' && a.key && a.baseUrl);
-            if (ok) return { baseUrl: ok.baseUrl, key: ok.key, model: ok.model, maxTokens: ok.maxTokens };
         } catch(e){}
         return null;
     };
@@ -24528,7 +24222,7 @@ AppManager.register('cike', (() => {
             }
         } catch(e) {}
         // ② 兜底：直连 OpenAI 兼容 API
-        // [AG组] 接模型 · 日记：配好并打开时先走用户自己的模型（同一 /chat/completions 口子，沿用此刻的日记 system prompt）；失败则记一笔回落，继续走原有链路（自建后端 / GlobalAPI / 微信 apiConfigs），不改变原有行为
+        // [AG组] 接模型 · 日记：配好并打开时先走用户自己的模型（同一 /chat/completions 口子，沿用此刻的日记 system prompt）；失败则记一笔回落，继续走原有链路（自建后端 / GlobalAPI），不改变原有行为
         if (feature === 'diary' && typeof window !== 'undefined' && window.PhoneModel && window.PhoneModel.isEnabledFor && window.PhoneModel.isEnabledFor('diary')) {
             try {
                 const pmText = await window.PhoneModel.chatComplete([
@@ -27024,7 +26718,7 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
                         cikeCache[cacheKey] = text; saveCikeCache(); renderSub(modKey);
                     } catch(err) {
                         const msg = err?.message === 'NO_API'
-                            ? '尚未配置可用的 API。<br>请到「微信 → 我 → API 设置」中连接一个 API 后再来生成。'
+                            ? '尚未配置可用的 API。<br>请到「设置 → API 设置」中连接一个 API 后再来生成。'
                             : ('生成失败：' + (err?.message || '未知错误'));
                         area.innerHTML = `<div class="ck-sub-card"><div class="ck-gen-empty" style="color:#ef4444;">${msg}</div></div>
                             <div class="ck-btn-row"><div class="ck-btn ck-btn-main" id="ck-regen">重试</div></div>`;
@@ -27649,7 +27343,7 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
                             regenBtn.style.display=''; if(clearBtn) clearBtn.style.display='';
                         } else {
                             const noApi = err && err.message === 'NO_API';
-                            content.innerHTML = `<div style="padding:30px 20px;text-align:center;color:#ef4444;font-size:13px;line-height:2;">${noApi ? '尚未连接 API，无法 AI 生成，且手机里暂无可用的本地记录。' : '生成失败：' + (err.message||'未知错误')}<br><span style="color:#999;font-size:12px;">去「微信 → 我 → API设置」连接后点「重新生成」；<br>或先去微信添加好友、发消息、写信，产生记录后再回来查看。</span></div>`;
+                            content.innerHTML = `<div style="padding:30px 20px;text-align:center;color:#ef4444;font-size:13px;line-height:2;">${noApi ? '尚未连接 API，无法 AI 生成，且手机里暂无可用的本地记录。' : '生成失败：' + (err.message||'未知错误')}<br><span style="color:#999;font-size:12px;">去「设置 → API设置」连接后点「重新生成」；<br>或先去微信添加好友、发消息、写信，产生记录后再回来查看。</span></div>`;
                             genBtn.style.display='';
                         }
                     }
@@ -32044,7 +31738,6 @@ const FloatBall = (() => {
                     const cfg = GlobalAPI.getConfig();
                     cfg.model = m;
                     try { localStorage.setItem('global_api_config_v1', JSON.stringify(cfg)); } catch(err){}
-                    if (GlobalAPI.syncToWeChat) GlobalAPI.syncToWeChat();
                 }
                 panel.remove();
                 showToast('已切换模型：' + m);
@@ -32189,7 +31882,7 @@ const GlobalAPI = (() => {
         if (!config.features || typeof config.features !== 'object') config.features = Object.assign({}, DEFAULT_FEATURES);
     };
     const save = () => { try { localStorage.setItem(GKEY, JSON.stringify(config)); } catch (e) {} };
-    // 供 PhoneModel 等模块改配置：合并后保存并同步到微信 apiConfigs
+    // 供 PhoneModel 等模块改配置：合并后保存
     const setConfig = (patch) => {
         try {
             if (patch && typeof patch === 'object') {
@@ -32201,7 +31894,6 @@ const GlobalAPI = (() => {
             }
         } catch (e) {}
         save();
-        try { syncToWeChat(); } catch (e) {}
         return config;
     };
     // 一次性迁移：旧「接模型」配置（phone_model_cfg_v1 / phone_model_key_v1）
@@ -32595,7 +32287,6 @@ const GlobalAPI = (() => {
         config.maxTokens = g('ga-maxtok').value.trim();
         config.memoryCount = _mmRaw === '' ? 20 : parseInt(_mmRaw, 10);
         save();
-        syncToWeChat();
         showStatus('ok', _any ? '已保存，全局生效' : '已清空，回到模板模式');
         if (!_any) { setTimeout(() => modalEl.classList.remove('show'), 700); return; }
         // 保存成功后问一句要不要存为预设：起个名字，下次点一下就能直接用
@@ -32759,25 +32450,6 @@ const GlobalAPI = (() => {
         st.textContent = msg;
     };
 
-    // 同步全局配置到微信的 apiConfigs（让微信聊天真实可用）
-    const syncToWeChat = () => {
-        const store = (typeof AppRegistry !== 'undefined') && AppRegistry['wechat']?.wxStore;
-        if (!store) return;
-        let g = store.apiConfigs.find(a => a.id === 'global');
-        if (!g) {
-            g = { id:'global', name:'全局API' };
-            store.apiConfigs.unshift(g);
-        }
-        g.baseUrl = config.baseUrl;
-        g.key = config.key;
-        g.model = config.model;
-        g.temperature = config.temperature;
-        g.maxTokens = config.maxTokens;
-        g.status = (config.key && config.baseUrl) ? 'connected' : 'disconnected';
-        if (window.WeChatAppEngine && WeChatAppEngine.renderUpdates) {
-            try { WeChatAppEngine.renderUpdates(); } catch(e){}
-        }
-    };
 
     return {
         // 打开全局 API 设置（全屏子页面）
@@ -32790,7 +32462,6 @@ const GlobalAPI = (() => {
         getConfig: () => config,
         // 供其它模块直接取用
         isConfigured: () => !!(config.baseUrl && config.key),
-        syncToWeChat,
         setConfig: setConfig,
         saveConfig: () => save()
     };
@@ -32811,8 +32482,8 @@ window.GlobalAPI = GlobalAPI;
 //   · 不把 key 写进任何日志、错误提示、备份文件；错误只报状态码/分类（网络错误 / 401 未授权 /
 //     404 未找到），绝不贴响应体原文；本模块没有任何 console 输出；
 //   · 小说批注继续走它自己的 NovelStore 配置（novel_api_key / novel_base_url），不用这里的
-//     key；微信内 apiConfigs 原样保留——PhoneModel 配好并打开时优先于它们，未配 / 关闭时
-//     行为与原来完全一致。
+//     key；微信聊天只用这里的 GlobalAPI，不再读微信内 apiConfigs——PhoneModel 配好并打开时
+//     优先，未配 / 关闭时行为与原来完全一致。
 // S 组提示词检查器尚未合入：本模块的 lastCall()（最近一次调用状态）供其读取，在检查器里
 //   显示当前模式与模型名；未合入前，API 设置页的「模型连接」分区直接显示最近一次调用状态。
 // 不连真实账号：除用户自己填的 endpoint 外不连任何服务；不复制任何项目代码。
