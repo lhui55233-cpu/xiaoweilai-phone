@@ -7438,7 +7438,7 @@ AppManager.register('wechat', (() => {
           bgImage: '', 
           fontSize: 14,
           bubbleColorSelf: '#ececef', 
-          bubbleColorFriend: '#ffffff', 
+          bubbleColorFriend: '#ececef', 
           bubbleRadius: 4,
           glassIntensity: 20,
           dynamicBlur: false,
@@ -7769,6 +7769,22 @@ AppManager.register('wechat', (() => {
       }
       if (wxStore.accountMeta && wxStore.accountMeta.nickname === '小未来') {
           wxStore.accountMeta.nickname = '未来'; changed = true;
+      }
+      // 对方气泡默认色由白改浅灰：旧持久化存的是旧默认值 #ffffff 时跟进新默认（用户自己挑过的颜色不动）
+      if (wxStore.config && wxStore.config.bubbleColorFriend === '#ffffff') {
+          wxStore.config.bubbleColorFriend = '#ececef'; changed = true;
+      }
+      // 消息去重（按 id）：同一会话里 id 相同的消息只保留第一条，清理历史重复投递的残留
+      if (Array.isArray(wxStore.sessions)) {
+          wxStore.sessions.forEach(s => {
+              if (!s || !Array.isArray(s.messages)) return;
+              const _seen = new Set(); const _kept = [];
+              for (const m of s.messages) {
+                  if (m && m.id) { if (_seen.has(m.id)) { changed = true; continue; } _seen.add(m.id); }
+                  _kept.push(m);
+              }
+              if (_kept.length !== s.messages.length) s.messages = _kept;
+          });
       }
       return changed;
   };
@@ -8110,17 +8126,17 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           .wx-sender-nick { font-size: 13px; color: #8a8b91; padding: 0 4px; }
           
           .wx-bubble { padding: 9px 13px; font-size: var(--wx-bubble-font, 15px); line-height: 1.42; word-break: break-word; position: relative; box-shadow: none; box-sizing: border-box; }
-          /* 对方消息：Muse 式无气泡纯文本（白底白字，无尖角；尖角由气泡预设的 data-wx-bubble-tail 控制） */
+          /* 对方消息：浅灰圆角气泡，与 Muse 对话一致（尖角由气泡预设的 data-wx-bubble-tail 控制） */
           .wx-msg-row:not(.wx-self) .wx-bubble {
-              border-radius: 16px; background-color: var(--wx-bg-friend, #ffffff); color: #25262a;
-              box-shadow: none; padding: 9px 4px;
+              border-radius: 16px; background-color: var(--wx-bg-friend, #ececef); color: #25262a;
+              box-shadow: none; padding: 9px 13px;
           }
           .wx-msg-row:not(.wx-self) .wx-bubble-wrap { max-width: calc(100% - 56px); }
           .wx-msg-row:not(.wx-self) .wx-bubble::before {
               content: ''; position: absolute; left: -5px; top: 14.5px;
               width: 0; height: 0;
               border-style: solid; border-width: 5.5px 6px 5.5px 0;
-              border-color: transparent var(--wx-bg-friend, #ffffff) transparent transparent;
+              border-color: transparent var(--wx-bg-friend, #ececef) transparent transparent;
           }
           /* 自己气泡：浅灰 16px 圆角，无尖角（尖角由气泡预设的 data-wx-bubble-tail 控制） */
           .wx-msg-row.wx-self .wx-bubble {
@@ -10170,7 +10186,17 @@ const sBox = document.getElementById('wx-sessions-container');
           // 消息渲染上限：仅渲染最近80条，防DOM爆炸；点“查看更早消息”后按 _renderOffset 扩展示
           const MSG_RENDER_LIMIT = 80;
           const renderLimit = Math.max(MSG_RENDER_LIMIT, curSess._renderOffset || 0);
-          const renderMsgs = curSess.messages.slice(-renderLimit);
+          // 去重：同一会话里 id 相同，或发送者+长正文完全相同的消息只保留第一条
+          // （防梦境/主动消息重复投递后界面上出现两次；短消息不参与正文去重，避免误删正常重复）
+          const _seenMsgIds = new Set(); const _seenLongText = new Set();
+          const renderMsgs = curSess.messages.slice(-renderLimit).filter(m => {
+              if (m && m.id) { if (_seenMsgIds.has(m.id)) return false; _seenMsgIds.add(m.id); }
+              if (m && m.type === 'text' && typeof m.content === 'string' && m.content.length > 30) {
+                  const _k = (m.sender || '') + '|' + m.content;
+                  if (_seenLongText.has(_k)) return false; _seenLongText.add(_k);
+              }
+              return true;
+          });
           const hasOlder = curSess.messages.length > renderLimit;
           const olderHint = hasOlder
               ? `<div id="wx-load-older" onclick="WeChatAppEngine.loadOlderMessages()" style="text-align:center;padding:10px;font-size:12px;color:#34363b;cursor:pointer;">查看更早消息（${curSess.messages.length - renderLimit}条）</div>`
@@ -10355,7 +10381,7 @@ const sBox = document.getElementById('wx-sessions-container');
               const selfClass = isSelf ? 'wx-self' : '';
               const rowExtra = (m.type === 'transfer' ? ' wx-has-transfer' : '') + (m.ref ? ' wx-has-quote' : '') + (_trHTML ? ' wx-has-translation' : '');
               const senderAvatar = isSelf ? WeChatAppEngine.resolveAvatar('我') : (curSess.isGroup ? WeChatAppEngine.resolveAvatar(m.sender || curSess.name) : (curSess.avatarImg ? `<img src="${curSess.avatarImg}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : WeChatAppEngine._letterAvatar(m.sender || curSess.name)));
-              const nickBlock = (!isSelf) ? `<div class="wx-sender-nick">${m.sender}</div>` : '';
+              const nickBlock = (!isSelf && curSess.isGroup) ? `<div class="wx-sender-nick">${m.sender}</div>` : '';
               return `
                   <div class="wx-msg-row ${selfClass}${rowExtra}" data-mid="${m.id}">
                       <div class="wx-avatar-wrapper" style="width:40px;height:40px;font-size:20px;cursor:pointer;" onclick="WeChatAppEngine.openProfile('${isSelf ? store.accountMeta.nickname : m.sender}')" ondblclick="WeChatAppEngine.triggerPat('${curSess.id}','${m.sender}')">

@@ -105,7 +105,7 @@
 #wx-app-root .wx-send-btn{background-color:var(--wx-accent,#07c160) !important;}
 #wx-app-root .wx-native-btn{background-color:var(--wx-accent,#07c160) !important;}
 /* ── 气泡：以 [data-wx-bubble="…"] 为标记，独立于主题 ── */
-#wx-app-root[data-wx-bubble="muse"]{--wx-bubble-self-bg:#ececef;--wx-bubble-self-color:#25262a;--wx-bubble-friend-bg:#ffffff;--wx-bubble-friend-color:#25262a;--wx-bubble-radius:16px;}
+#wx-app-root[data-wx-bubble="muse"]{--wx-bubble-self-bg:#ececef;--wx-bubble-self-color:#25262a;--wx-bubble-friend-bg:#ececef;--wx-bubble-friend-color:#25262a;--wx-bubble-radius:16px;}
 #wx-app-root[data-wx-bubble="classic-green"]{--wx-bubble-self-bg:#95ec69;--wx-bubble-self-color:#000000;--wx-bubble-friend-bg:#ffffff;--wx-bubble-friend-color:#000000;--wx-bubble-radius:4px;}
 #wx-app-root[data-wx-bubble="guichao-grey"]{--wx-bubble-self-bg:#34363b;--wx-bubble-self-color:#ffffff;--wx-bubble-friend-bg:#f7f7f8;--wx-bubble-friend-color:#25262a;--wx-bubble-radius:12px;}
 #wx-app-root[data-wx-bubble="cream-yellow"]{--wx-bubble-self-bg:#f5c542;--wx-bubble-self-color:#4a3600;--wx-bubble-friend-bg:#fff8e7;--wx-bubble-friend-color:#3d3325;--wx-bubble-radius:14px;}
@@ -115,9 +115,9 @@
 #wx-app-root[data-wx-bubble="mint-green"]{--wx-bubble-self-bg:#6fcf9f;--wx-bubble-self-color:#123524;--wx-bubble-friend-bg:#eef7f0;--wx-bubble-friend-color:#2c4636;--wx-bubble-radius:10px;}
 #wx-app-root[data-wx-bubble="ink-black"]{--wx-bubble-self-bg:#111111;--wx-bubble-self-color:#ffffff;--wx-bubble-friend-bg:#555555;--wx-bubble-friend-color:#ffffff;--wx-bubble-radius:4px;}
 #wx-app-root .wx-msg-row.wx-self .wx-bubble{background-color:var(--wx-bubble-self-bg,#95ec69) !important;color:var(--wx-bubble-self-color,#000000) !important;border-radius:var(--wx-bubble-radius,4px) !important;}
-#wx-app-root .wx-msg-row:not(.wx-self) .wx-bubble{background-color:var(--wx-bubble-friend-bg,#ffffff) !important;color:var(--wx-bubble-friend-color,#000000) !important;border-radius:var(--wx-bubble-radius,4px) !important;}
+#wx-app-root .wx-msg-row:not(.wx-self) .wx-bubble{background-color:var(--wx-bubble-friend-bg,#ececef) !important;color:var(--wx-bubble-friend-color,#000000) !important;border-radius:var(--wx-bubble-radius,4px) !important;}
 #wx-app-root .wx-msg-row.wx-self .wx-bubble::before{border-color:transparent transparent transparent var(--wx-bubble-self-bg,#07c160) !important;}
-#wx-app-root .wx-msg-row:not(.wx-self) .wx-bubble::before{border-color:transparent var(--wx-bubble-friend-bg,#ffffff) transparent transparent !important;}
+#wx-app-root .wx-msg-row:not(.wx-self) .wx-bubble::before{border-color:transparent var(--wx-bubble-friend-bg,#ececef) transparent transparent !important;}
 #wx-app-root[data-wx-bubble-tail="0"] .wx-msg-row .wx-bubble::before{display:none !important;}
 /* 朋友圈评论气泡跟随聊天页气泡 */
 #wx-app-root .wx-feed-likes-comments{background-color:var(--wx-bubble-friend-bg,#f7f7f7) !important;color:var(--wx-bubble-friend-color,#1a1a1a) !important;border-radius:var(--wx-bubble-radius,5px) !important;border-color:var(--wx-line,#e5e5e5) !important;}

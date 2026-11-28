@@ -44,13 +44,15 @@ function proactiveAllowed() {
 try { var s = lsGet('phone_settings_v3', null); return!!(s && s.proactiveMsg === true);} catch (e) { return false;}
 }
 /* 微信消息投递：只写会话 store（与 worldstate_proactive 的 _dispatch 同款做法），不碰发送/回复逻辑 */
-function wxPush(name, text, kind) {
+function wxPush(name, text, kind, msgId) {
 var delivered = false;
 try {
 var store = (typeof AppRegistry!== 'undefined' && AppRegistry.wechat)? AppRegistry.wechat.wxStore: null;
 var sess = store && (store.sessions || []).find(function (s) { return s.name === name &&!s.isGroup;});
 if (sess) {
-sess.messages.push({ id: 'gm_' + Date.now(), sender: name, type: 'text', content: text, time: '刚刚'});
+// 幂等：带稳定 msgId 的投递（梦境）若同 id 消息已在会话里，直接视为已送达，不再重复写
+if (msgId && sess.messages.some(function (m) { return m && m.id === msgId; })) return true;
+sess.messages.push({ id: msgId || ('gm_' + Date.now()), sender: name, type: 'text', content: text, time: '刚刚'});
 sess.preview = text; sess.unread = (sess.unread || 0) + 1;
 try { if (typeof WeChatAppEngine!== 'undefined' && WeChatAppEngine.renderUpdates) WeChatAppEngine.renderUpdates();} catch (e) {}
 try { if (typeof MemoryCore!== 'undefined' && MemoryCore.write) MemoryCore.write({ source: name, content: text, layer: 'short', forceWeight: 0.4});} catch (e) {}
@@ -66,7 +68,8 @@ var ss = data.sessions || [];
 var s2 = ss.find(function (x) { return x.name === name &&!x.isGroup;});
 if (s2) {
 s2.messages = s2.messages || [];
-s2.messages.push({ id: 'gm_' + Date.now(), sender: name, type: 'text', content: text, time: '刚刚'});
+if (msgId && s2.messages.some(function (m) { return m && m.id === msgId; })) return true;
+s2.messages.push({ id: msgId || ('gm_' + Date.now()), sender: name, type: 'text', content: text, time: '刚刚'});
 s2.preview = text; s2.unread = (s2.unread || 0) + 1;
 localStorage.setItem('phone_wechat_store_v2', JSON.stringify(data));
 delivered = true;
@@ -177,7 +180,7 @@ var ds = dayStr(now);
 var d = ensureDream(ds);
 if (d.delivered) return { ok: false, reason: 'already-delivered'};
 if (window.GroupAZ && !window.GroupAZ.behaviorEnabled('morning')) return { ok: false, reason: 'az_morning_off', dream: d };
-var ok = wxPush(charName(), '早安。昨晚我做了一个梦：' + d.text, 'dream');
+var ok = wxPush(charName(), '早安。昨晚我做了一个梦：' + d.text, 'dream', 'gm_dream_' + ds);
 if (ok) {
 d.delivered = true; d.deliveredAt = Date.now();
 var list = dreamsLoad();
