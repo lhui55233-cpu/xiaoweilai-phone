@@ -17687,6 +17687,11 @@ const GW_CSS = '.gw-hidden{display:none!important}' +
 '@keyframes dp-lookaround{0%,100%{transform:translateX(0) rotate(0deg)}25%{transform:translateX(-4px) rotate(-3deg)}75%{transform:translateX(4px) rotate(3deg)}}' +
 '#desk-pet.dp-pounce .gm-pet-char,#desk-pet.dp-pounce .gw-skin-overlay{animation:dp-pounce .9s ease 2}' +
 '@keyframes dp-pounce{0%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-12px) scale(.98,1.04)}60%{transform:translateY(0) scale(1.1,.88)}100%{transform:translateY(0) scale(1,1)}}' +
+/* 打招呼 dp-greet：一次性 5.4s，五段拼成（立起来 0.9s / 两次点头舔 0.9s / 侧倾给爪停住 1.0s /
+   四次左右摇尾 1.4s / 拉长抬头看人定住 1.2s）。单张图拟合：没有独立尾巴/爪子/舌头，
+   只能用全身变形去“暗示”，不是真的抬爪、伸舌、摇尾。 */
+'#desk-pet.dp-greet .gm-pet-char,#desk-pet.dp-greet .gw-skin-overlay{animation:dp-greet 5.4s ease 1}' +
+'@keyframes dp-greet{0%{transform:translateY(0) scale(1,1)}8%{transform:translateY(-8px) scale(.98,1.1)}17%{transform:translateY(0) scale(1,1)}21%{transform:translateY(2px) scale(1.02,.98)}25%{transform:translateY(0) scale(1,1)}29%{transform:translateY(2px) scale(1.02,.98)}33%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-3px) rotate(5deg)}52%{transform:translateY(-3px) rotate(5deg)}57%{transform:translateY(0) rotate(0deg)}61%{transform:rotate(-4deg)}66%{transform:rotate(4deg)}71%{transform:rotate(-4deg)}76%{transform:rotate(4deg)}78%{transform:rotate(0deg)}83%{transform:translateY(-2px) scale(1,1.08)}95%{transform:translateY(-2px) scale(1,1.08)}100%{transform:translateY(0) scale(1,1)}}' +
 /* 桌宠语音指令麦克风：贴在桌宠左边的圆钮（宠物贴左缘时翻到右边），跟着宠物走；
    听着时红圈脉冲。转圈 dp-spin 是一次性动画（播完即摘，不进随机轮换）。 */
 '#gw-pet-mic{position:absolute;right:100%;margin-right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid rgba(15,20,25,.12);background:rgba(255,255,255,.92);color:#1d9bf0;cursor:pointer;z-index:5;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(15,20,25,.18);padding:0}' +
@@ -17844,7 +17849,8 @@ let _lastPetMode = '';
    walk（一次横穿）；step 是 walk 到图标 x + 跳 + 图标晃。权重原地 90、移动 10，
    宠物多在原地活动、少平移。全部挂在 50ms tickPet 里（时间戳比较，不新开
    interval、不用 setTimeout）。减弱动效时强制 idle。run/step 只在 petMode==='full'；
-   原地态任意模式。舔爪/理毛没做：静态图上 CSS 摆不出舔的动作。 */
+   原地态任意模式。舔爪/理毛没做：静态图上 CSS 摆不出舔的动作。
+   greet 是第 11 态，只走事件触发（回桌面打招呼），权重 0、不进随机轮换。 */
 let _dpState = 'idle';
 let _dpNextAt = 0;
 let _dpUntil = 0;
@@ -17852,9 +17858,11 @@ let _dpRunDir = 1;
 let _dpStepTarget = null;
 let _dpStepPhase = 0;
 let _dpStepX = 0;
-const _DP_STATES = ['happy', 'miss', 'sleep', 'doze', 'stretch', 'look', 'pounce', 'run', 'step'];
-const _DP_WEIGHTS = { happy: 15, miss: 12, sleep: 15, doze: 12, stretch: 12, look: 12, pounce: 12, run: 5, step: 5 };
-const _DP_DUR = { happy: 3000, miss: 4000, sleep: 8000, doze: 5000, stretch: 3500, look: 4500, pounce: 2000, run: 25000, step: 30000 };
+let _dpWasAway = false;
+let _dpLastGreetAt = 0;
+const _DP_STATES = ['happy', 'miss', 'sleep', 'doze', 'stretch', 'look', 'pounce', 'run', 'step', 'greet'];
+const _DP_WEIGHTS = { happy: 15, miss: 12, sleep: 15, doze: 12, stretch: 12, look: 12, pounce: 12, run: 5, step: 5, greet: 0 };
+const _DP_DUR = { happy: 3000, miss: 4000, sleep: 8000, doze: 5000, stretch: 3500, look: 4500, pounce: 2000, run: 25000, step: 30000, greet: 5400 };
 /* run/step 的时长是安全网（主出口是“到边”/“到图标”），不是定长：tickPet 的
    50ms 间隔在忙/弱机上会被拉长，petStep 按调用次数走（dt 固定 50），所以
    时长要留足余量——真机 50ms 时 run 约 1.5s 横穿、step 约 2.5s 走到图标，
@@ -18134,7 +18142,7 @@ const updatePetMonitor = () => {
   checkMonScreenOverlap();
 };
 /* ── 桌宠 10 状态机（dp-*）── */
-const _dpClearClasses = (el) => { if (!el) return; el.classList.remove('dp-happy', 'dp-miss', 'dp-sleep', 'dp-doze', 'dp-stretch', 'dp-look', 'dp-pounce', 'dp-run', 'dp-step', 'dp-spin'); };
+const _dpClearClasses = (el) => { if (!el) return; el.classList.remove('dp-happy', 'dp-miss', 'dp-sleep', 'dp-doze', 'dp-stretch', 'dp-look', 'dp-pounce', 'dp-greet', 'dp-run', 'dp-step', 'dp-spin'); };
 const _dpUnwobble = () => { if (_dpStepTarget) { try { _dpStepTarget.classList.remove('dp-wobble'); } catch (e) {} _dpStepTarget = null; } };
 const _dpIdleHold = (now) => { _dpState = 'idle'; _dpNextAt = now + 18000 + Math.random() * 22000; _dpUntil = 0; _dpStepPhase = 0; };
 const _dpExit = (now) => {
@@ -18181,6 +18189,7 @@ const _dpEnter = (state, now, g, prefs) => {
   if (state === 'stretch') { el.classList.add('dp-stretch'); return true; }
   if (state === 'look') { el.classList.add('dp-look'); return true; }
   if (state === 'pounce') { el.classList.add('dp-pounce'); return true; }
+  if (state === 'greet') { el.classList.add('dp-greet'); return true; }
   if (state === 'run') {
     _dpRunDir = (_pet.x > (g.minX + g.maxX) / 2) ? -1 : 1;
     _pet.mode = 'walk';
@@ -18248,13 +18257,13 @@ const dpTick = (now, g, prefs, rm) => {
 const tickPet = () => {
   const el = document.getElementById('desk-pet');
   if (!el || !_pet) return;
-  if (isLocked()) return;
-  try { if (document.hidden) return; } catch (e) {}
+  if (isLocked()) { _dpWasAway = true; return; }
+  try { if (document.hidden) { _dpWasAway = true; return; } } catch (e) {}
   // [GROUP-FIXAPPS] app 打开时桌面被整窗盖住、桌宠不可见：跳过本轮物理/渲染，回桌面下一 tick 即恢复。
   //   只省 tickPet 这一路；tickSecond（番茄钟 1 秒 tick）不动。
   //   注意：必须用 typeof SystemStore——SystemStore 是顶层 const，不在 window 上，
   //   写 window.SystemStore 守卫永远不触发（全文件 window.SystemStore = 0 处）。
-  try { if (typeof SystemStore !== 'undefined' && SystemStore && SystemStore.get('activeApp')) return; } catch (e) {}
+  try { if (typeof SystemStore !== 'undefined' && SystemStore && SystemStore.get('activeApp')) { _dpWasAway = true; return; } } catch (e) {}
   const prefs = loadPrefs();
   const petOn = petVisible();
   const desk = document.getElementById('gw-desk');
@@ -18290,6 +18299,16 @@ const tickPet = () => {
     else _pet.mode = 'seat';
   }
   if (_pet.mode === 'walk' && prefs.petMode !== 'walk-only' && Math.abs(_pet.x - _pet.seatX) < 8 && now > _walkUntil - 3000) _pet.mode = 'seat';
+  /* 回桌面打招呼：上一轮不在桌面（锁屏/切 app/页面隐藏），这一轮回来了，
+     且宠物可见、空闲、坐着、没开减弱动效、上次打招呼超过 60s，就打一次招呼。
+     首次打开页面不触发（_dpWasAway 初始 false，只有“离开过再回来”才触发）。 */
+  if (_dpWasAway) {
+    _dpWasAway = false;
+    if (petOn && !rm && _dpState === 'idle' && (_pet.mode === 'sit' || _pet.mode === 'seat') && now - _dpLastGreetAt > 60000) {
+      _dpLastGreetAt = now;
+      if (_dpEnter('greet', now, g, prefs)) { try { showBubble('你回来啦！'); } catch (e) {} }
+    }
+  }
   dpTick(now, g, prefs, rm);
   const next = petStep(_pet, 50, { reduced: rm, minX: g.minX, maxX: g.maxX, speed: (_dpState === 'run' ? 3.5 : (_dpState === 'step' && _dpStepPhase === 0 ? 2.0 : 0.6)) });
   _pet.x = next.x;
@@ -19219,7 +19238,7 @@ return {
       micVisible: () => { const b = document.getElementById('gw-pet-mic'); return !!(b && b.style.display !== 'none'); },
       start: () => _pvStart(), stop: () => { try { if (_pvRec) _pvRec.stop(); } catch (e) {} return true; } },
     dpTest: { state: () => _dpState, visible: () => petVisible(), adopted: () => petAdopted(), mode: () => _pet ? _pet.mode : null,
-      dbg: () => ({ until: _dpUntil, walkUntil: _walkUntil, nextAt: _dpNextAt, lastWanderAt: _lastWanderAt, x: _pet ? _pet.x : 0, seatX: _pet ? _pet.seatX : 0, weights: Object.assign({}, _DP_WEIGHTS) }),
+      dbg: () => ({ until: _dpUntil, walkUntil: _walkUntil, nextAt: _dpNextAt, lastWanderAt: _lastWanderAt, greetAt: _dpLastGreetAt, x: _pet ? _pet.x : 0, seatX: _pet ? _pet.seatX : 0, weights: Object.assign({}, _DP_WEIGHTS) }),
       trigger: (s) => { try { const now = Date.now(); const g = petGeom(); const prefs = loadPrefs(); if (_dpState !== 'idle') _dpExit(now); if (_DP_STATES.indexOf(s) < 0) return false; if (_pet && _pet.mode !== 'drag' && _pet.mode !== 'fall') _pet.mode = 'sit'; return _dpEnter(s, now, g, prefs); } catch (e) { return false; } } } }
 };
 })();
