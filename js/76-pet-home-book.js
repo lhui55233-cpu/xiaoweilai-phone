@@ -19,12 +19,12 @@
  * bath | balcony；片尾卡不记页，记回阳台）。
  * 家具全部是立在地面上的平面纸卡（第三折）：只有房间完全打开时才立起来，
  * 合上就躺平；墙、窗、书架、画都画进墙面 Canvas 纹理里（水彩纸纹生成器）。
- * 开场（照视频，无加载条、无缩放）：封面淡入 0.3s → 封面旋转打开 0.4s +
- * 房间升起 0.2s（两拍，共 0.6s）；打开后如记页在卧室之后，自动快翻到那间。
+ * 开场（照视频，无加载条、无缩放）：封面淡入 0.3s → 封面旋转打开 0.4s（linear）+
+ * 房间升起 0.55s（ease-out，两拍，共 0.95s，实测 1.20–2.17s）；打开后如记页在卧室之后，自动快翻到那间。
  * 翻页 1.1s（ease-in-out + 卷曲），页眉在约 55% 处切换；拖动跟手，松手按阈值
  * COMMIT_P 0.35 / 甩速 FLING_V 0.4 提交或弹回。底色按房间走，进阳台时浅绿网格 →
- * 深紫夜空 crossfade 0.6s（CSS transition）。冰箱/玻璃门灯是离散事件（各进一次），
- * 浴缸气泡随机闪烁（无固定周期），锅蒸汽是画上去的静态白烟，不做动画。
+ * 深紫夜空 crossfade 0.5s（CSS transition，实测 27.50–28.00s）。冰箱/玻璃门灯是离散事件（各进一次），
+ * 浴缸气泡随机闪烁 + 缓慢漂移（无固定周期），锅蒸汽是画上去的静态白烟，不做动画。
  * 减 motion：翻页/开场改瞬切，环境动画（呼吸/气泡/星星）静止。退出时清 rAF、
  * 清纹理、清 renderer。音效：翻页走 PetSfx.pageFlip()，点宠物走 PetSfx.poke()
  *（均守卫；配乐 bookMusic/bookStop 是后面的步骤，PetSfx 里还没有，本波不调）。 */
@@ -50,7 +50,7 @@ var HINTS = {
   endcard: '向右拖回阳台'
 };
 var TINT_COVER = '#E9E5DF';
-var OPEN_MS = 600, TURN_MS = 1100, CATCHUP_MS = 700;
+var OPEN_MS = 950, OPEN_COVER_MS = 400, OPEN_ROOM_MS = 550, TURN_MS = 1100, CATCHUP_MS = 700; /* 开场两拍：封面 0.4s linear + 房间 0.55s ease-out（实测开场 1.20–2.17s ≈ 0.97s） */
 var COMMIT_P = 0.35, FLING_V = 0.4, TAP_PX = 8, SWAP_F = 0.55;
 var BED = {
   wallL: '#C59990', wallR: '#CFAC98', floor: '#CB9E77', rug: '#CD8887',
@@ -161,11 +161,11 @@ function _ensureCss() {
   s.textContent =
     '.phb-overlay{position:fixed;inset:0;z-index:30000;overflow:hidden;background-color:#E9E5DF;' +
     'background-image:linear-gradient(rgba(60,50,40,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(60,50,40,.055) 1px,transparent 1px);' +
-    'background-size:28px 28px;transition:background-color .6s ease,opacity .3s ease;' +
+    'background-size:28px 28px;transition:background-color .5s ease,opacity .3s ease;' +
     'font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}' +
     '.phb-grid-night{position:absolute;inset:0;pointer-events:none;' +
     'background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);' +
-    'background-size:28px 28px;opacity:0;transition:opacity .6s ease;}' +
+    'background-size:28px 28px;opacity:0;transition:opacity .5s ease;}' +
     '.phb-stage{position:absolute;inset:0;}' +
     '.phb-stage canvas{display:block;width:100%;height:100%;touch-action:none;}' +
     '.phb-head{position:absolute;left:0;right:0;top:0;text-align:center;padding:20px 56px 0;pointer-events:none;transition:opacity .4s ease;}' +
@@ -187,15 +187,21 @@ function _ensureCss() {
     '.phb-load button{margin-top:14px;border:1px solid #e3ddd6;background:#fff;border-radius:999px;padding:8px 20px;font-size:14px;color:#5a4a52;}' +
     '.phb-endcard{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background-color:#2E2A4A;' +
     'background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px;' +
-    'opacity:0;pointer-events:none;transition:opacity .55s ease;}' +
+    'opacity:0;pointer-events:none;transition:opacity .9s ease;}' +
     '.phb-endcard.on{opacity:1;pointer-events:auto;}' +
+    '.phb-endcard svg,.phb-endcard h2,.phb-endcard .phb-ec-sub,.phb-endcard .phb-ec-line,.phb-endcard .phb-ec-pet{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease;}' +
+    '.phb-endcard.on svg,.phb-endcard.on h2{opacity:1;transform:none;transition-delay:.05s;}' +
+    '.phb-endcard.on .phb-ec-sub{opacity:1;transform:none;transition-delay:.2s;}' +
+    '.phb-endcard.on .phb-ec-line{opacity:1;transform:none;transition-delay:.35s;}' +
+    '.phb-endcard.on .phb-ec-pet{opacity:1;transform:none;transition-delay:.5s;}' +
     '.phb-endcard .phb-ec-star{position:absolute;color:rgba(255,248,238,.75);font-size:10px;}' +
     '.phb-endcard h2{font-family:Georgia,"Songti SC",serif;font-size:34px;color:#FFF8EE;font-weight:700;margin:18px 0 8px;}' +
     '.phb-endcard .phb-ec-sub{font-size:12px;letter-spacing:.3em;color:#B9B4D6;}' +
     '.phb-endcard .phb-ec-line{width:64px;height:1px;background:rgba(255,248,238,.4);margin:20px 0 14px;}' +
     '.phb-endcard .phb-ec-pet{font-size:15px;color:#E8C86A;line-height:1.8;}' +
     '.phb-diary-btn{position:absolute;bottom:24px;right:14px;height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;padding:0 16px;z-index:3;opacity:0;transition:opacity .4s ease;}' +
-    '.phb-diary{position:absolute;inset:0;z-index:6;background:#f3edde;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:70px 20px 44px;}' +
+    '.phb-diary{position:absolute;inset:0;z-index:6;background:#f3edde;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:70px 20px 44px;opacity:0;transition:opacity .3s ease;}' +
+    '.phb-diary.on{opacity:1;}' +
     '.phb-diary-close{position:absolute;top:14px;right:14px;height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;line-height:38px;text-align:center;padding:0 16px;z-index:2;}' +
     '.phb-diary-frame{position:relative;max-width:340px;margin:0 auto;background:#e7bd73;border:3px solid #8a6a3b;border-radius:12px;padding:10px;box-shadow:0 10px 24px rgba(90,70,40,.25);}' +
     '.phb-diary-frame:before{content:"";position:absolute;top:-26px;left:50%;width:10px;height:10px;margin-left:-5px;border:3px solid #8a6a3b;border-radius:50%;background:#f3edde;}' +
@@ -1096,7 +1102,7 @@ function _buildRoomBath() {
     var b = _mesh(new _three.CircleGeometry(0.008 + Math.random() * 0.006, 10), bm);
     b.position.set(bp[0], bp[1], 0.006);
     tub.pivot.add(b);
-    _bubbles.push({ mesh: b, mat: bm, next: 0, target: 0.85 });
+    _bubbles.push({ mesh: b, mat: bm, next: 0, target: 0.85, bx: bp[0], by: bp[1], ph: Math.random() * Math.PI * 2 });
   });
   var boatMat = _basic({ color: 0xFFFFFF, side: _three.DoubleSide });
   var boat = new _three.Group();
@@ -1117,7 +1123,7 @@ function _buildRoomBalcony() {
     _lambert({ map: _wallBackLTexBalc() }),
     _lambert({ map: _wallBackRTexBalc() }));
   _roomShow('balcony', _rugMesh(_rugTex(BALC.rug), 0.45, 0.32, 0.0, 0.05));
-  /* 玻璃门：纸卡（暗玻璃）+ 暖光面（0.5s 渐灭）。 */
+  /* 玻璃门：纸卡（暗玻璃）+ 暖光面（0.23s 渐灭，实测 30.60–30.83s）。 */
   var door = _card(0.32, 0.62, _furnitureTex('balcDoor'), -0.50, -0.15, _pose.book, 1);
   _roomData['balcony'].cards.push(door);
   _roomData['balcony'].show.push(door.outer);
@@ -1353,7 +1359,7 @@ function _applyRoom(stopIdx) {
   _bubbles.forEach(function (b) { b.mat.opacity = 0.4 + Math.random() * 0.6; b.next = 0; });
   _stars.forEach(function (s) { s.mat.opacity = 0.9; s.next = 0; });
 }
-/* 底色 + 夜色：落位时换（CSS 0.6s crossfade，照视频进阳台那一下）。 */
+/* 底色 + 夜色：落位时换（CSS 0.5s crossfade，实测 27.50–28.00s，照视频进阳台那一下）。 */
 function _applyTint(stopIdx) {
   if (!_overlay) return;
   _overlay.style.backgroundColor = _tintOfStop(stopIdx);
@@ -1370,10 +1376,13 @@ function _poseState() {
   }
   var t = _turn, f = t.f;
   if (t.mode === 'open') {
-    /* 两拍：封面先转 0.4s（前 2/3），房间再升 0.2s（后 1/3）。 */
+    /* 两拍（实测 1.20–2.17s）：封面先转 0.4s（前 400/950，linear，角速度均匀），房间再升
+     * 0.55s（后 550/950，cubic ease-out，快起慢收含轻微 settle）。主进度 f 在 _tick 里对
+     * open 模式取 linear，各拍自带缓动，不再双重 ease。 */
     var openF = (t.from === 0) ? f : (1 - f);
-    var coverE = easeIO(clamp01(openF / (2 / 3)));
-    var roomE = easeIO(clamp01((openF - 2 / 3) / (1 / 3)));
+    var coverFrac = OPEN_COVER_MS / OPEN_MS;
+    var coverE = clamp01(openF / coverFrac);
+    var roomE = 1 - Math.pow(1 - clamp01((openF - coverFrac) / (1 - coverFrac)), 3);
     st.openF = roomE;
     st.coverRot = Math.PI * coverE;
     st.coverY = lerp(0.06, -0.04, coverE);
@@ -1386,7 +1395,7 @@ function _poseState() {
     st.openF = o;
     st.bend = curlBend(f);
     st.flat = (1 - o) * Math.PI / 2;
-    st.leafRot = Math.PI * easeIO(f);
+    st.leafRot = Math.PI * f; /* 叶子跟主进度走（hermite/smoothstep 已是 ease-in-out），不再套 easeIO 双重缓动；实测 26% 处墙约 35°，双重 ease 只有约 11°，太慢。 */
     st.leafY = -0.04 + 0.10 * Math.sin(Math.PI * f);
     st.leafVis = f > 0.001 && f < 0.999;
     st.dispStop = f < SWAP_F ? t.from : t.to;
@@ -1452,7 +1461,7 @@ function _applyPose() {
     _diaryBtn.style.opacity = showDiary ? (st.openF * headOp).toFixed(2) : '0';
   }
   if (_hint && _hintApplied !== STOPS[st.headStop]) { _setHint(STOPS[st.headStop]); _hintApplied = STOPS[st.headStop]; }
-  /* 片尾卡：翻页中途（55% 处）开始淡入，CSS 0.55s crossfade。 */
+  /* 片尾卡：翻页中途（55% 处）开始淡入，CSS 0.9s crossfade + 元素 stagger（实测 34.97–35.92s）。 */
   if (_endCard) _endCard.classList.toggle('on', st.dispStop === 5);
 }
 function _petPose(now) {
@@ -1532,7 +1541,8 @@ function _tick(now) {
     var t = _turn, R = rf();
     var elapsed = now - t.t0;
     var dur = t.dur || TURN_MS;
-    if (R && R.hermiteRelease) t.f = clamp01(R.hermiteRelease(t.f0, t.v0 || 0, t.target, dur, elapsed));
+    if (t.mode === 'open') t.f = clamp01(elapsed / dur); /* 开场主进度 linear：封面 linear、房间 ease-out 各自定义，不再被 hermite/easeIO 双重缓动 */
+    else if (R && R.hermiteRelease) t.f = clamp01(R.hermiteRelease(t.f0, t.v0 || 0, t.target, dur, elapsed));
     else t.f = lerp(t.f0, t.target, easeIO(clamp01(elapsed / dur)));
     if (elapsed >= dur) { t.f = t.target; _settleTurn(); }
   }
@@ -1676,26 +1686,29 @@ function _ambientTick(now) {
   if (_fridge && _pose.fridgeHinge) {
     var e = now - _fridge.t0;
     if (_fridge.phase === 'open') {
-      var k = clamp01(e / 330);
+      var k = clamp01(e / 170); /* 实测 16.28–16.45s 约 170ms 快开（之前 330ms 太慢） */
       _pose.fridgeHinge.rotation.y = -1.9 * (1 - Math.pow(1 - k, 3)); /* ease-out */
       if (k >= 1) { _fridge.phase = 'hold'; _fridge.t0 = now; }
     } else if (_fridge.phase === 'hold') {
       _pose.fridgeHinge.rotation.y = -1.9;
-      if (e >= 1200) { _fridge.phase = 'close'; _fridge.t0 = now; }
+      if (e >= 1400) { _fridge.phase = 'close'; _fridge.t0 = now; } /* 实测开着约 1.38s */
     } else if (_fridge.phase === 'close') {
-      var k2 = clamp01(e / 200);
-      _pose.fridgeHinge.rotation.y = -1.9 * (1 - k2);
+      var k2 = clamp01(e / 250); /* 实测 17.83–18.08s 约 250ms，ease-out（先快后慢） */
+      _pose.fridgeHinge.rotation.y = -1.9 * Math.pow(1 - k2, 2);
       if (k2 >= 1) { _pose.fridgeHinge.rotation.y = 0; _fridge = null; }
     }
   }
   if (_door && _pose.doorLightMat) {
-    var k3 = clamp01((now - _door.t0) / 500);
+    var k3 = clamp01((now - _door.t0) / 230); /* 实测 30.60–30.83s 约 230ms 渐灭（之前 500ms 太慢） */
     _pose.doorLightMat.opacity = 1 - k3;
     if (k3 >= 1) _door = null;
   }
   if (_roomIdx === 3) {
     _bubbles.forEach(function (b) {
       if (now >= b.next) { b.mat.opacity = 0.2 + Math.random() * 0.8; b.next = now + 150 + Math.random() * 600; }
+      /* 气泡缓慢漂移（照视频：位置也在动，不只是透明度闪烁）。 */
+      b.mesh.position.x = b.bx + 0.008 * Math.sin(now / 3000 + b.ph);
+      b.mesh.position.y = b.by + 0.005 * Math.sin(now / 4200 + b.ph * 1.7);
     });
   }
   if (_roomIdx === 4) {
@@ -1779,9 +1792,14 @@ function _diaryEnsure() {
   _diaryWrite(list);
   return list;
 }
+function _diaryHide() {
+  if (!_diaryPanel) return;
+  _diaryPanel.classList.remove('on');
+  setTimeout(function () { if (_diaryPanel) _diaryPanel.style.display = 'none'; }, 300);
+}
 function _diaryOpen() {
   if (!_diaryPanel) return;
-  if (_diaryPanel.style.display !== 'none') { _diaryPanel.style.display = 'none'; return; }
+  if (_diaryPanel.style.display !== 'none') { _diaryHide(); return; }
   var list = _diaryEnsure();
   var name = _pet ? _pet.name : _catName();
   var img = _pet ? (_pet.img || '') : '';
@@ -1804,8 +1822,10 @@ function _diaryOpen() {
   html += '<div style="text-align:center;font-size:11px;color:#9a8f80;margin-top:14px;">每天自动写一行 · 只保存在本机</div>';
   _diaryPanel.innerHTML = html + '<button type="button" class="phb-diary-close">合上</button>';
   _diaryPanel.style.display = '';
+  void _diaryPanel.offsetWidth; /* 强制重排，让 opacity transition 跑起来 */
+  _diaryPanel.classList.add('on');
   var btn = _diaryPanel.querySelector('.phb-diary-close');
-  if (btn) btn.addEventListener('click', function () { _diaryPanel.style.display = 'none'; });
+  if (btn) btn.addEventListener('click', _diaryHide);
 }
 /* 测试用：直接跳到某页（不走翻页动画）。 */
 function _jumpTo(stop) {
