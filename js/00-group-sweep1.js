@@ -17805,8 +17805,8 @@ const GW_CSS = '.gw-hidden{display:none!important}' +
 '.gw-nest-btns button:active{opacity:.85}' +
 '.gw-shop-grid{display:flex;flex-wrap:wrap;gap:8px}' +
 '.gw-shop-item{flex:1 1 30%;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:8px;text-align:center;font-size:13px;color:var(--st-ink,#1e2748);background:var(--st-paper,#fffdf8)}' +
-'.gw-shop-item button{margin-top:6px;width:100%;border:0;border-radius:8px;padding:8px 4px;font-size:13px;cursor:pointer;background:var(--st-ink,#1e2748);color:var(--st-paper,#fffdf8)}' +
-'.gw-shop-item button:disabled{background:var(--st-paper-cool,#eef0f5);color:var(--st-ink-40,rgba(30,39,72,.4))}' +
+'#gw-shop-section .gw-shop-item button{margin-top:6px;width:100%;border:0;border-radius:8px;padding:8px 4px;font-size:13px;cursor:pointer;background:var(--st-ink,#1e2748);color:var(--st-paper,#fffdf8)}' +
+'#gw-shop-section .gw-shop-item button:disabled{background:var(--st-paper-cool,#eef0f5);color:var(--st-ink-40,rgba(30,39,72,.4))}' +
 '.gw-task-row{display:flex;gap:8px;align-items:center;padding:0;min-height:56px;border-bottom:1px solid var(--st-ink-08,rgba(30,39,72,.08));font-size:17px;color:var(--st-ink,#1e2748)}' +
 '.gw-task-row .t{flex:1}' +
 '.gw-task-row.done .t{text-decoration:line-through;color:#9a958f}' +
@@ -18845,6 +18845,33 @@ const barHTML = (label, val, color) => {
   const style = 'width:' + v + '%' + ((color && v >= 25) ? ';background:' + color : '');
   return '<div style="display:flex;justify-content:space-between;font-size:13px"><span>' + label + '</span><span>' + v + '</span></div><div class="gw-bar"><i class="' + cls + '" style="' + style + '"></i></div>';
 };
+/* 宠物商店 HTML（原番茄专注 shop 页签整段搬出，供宠物市场自己的商店子页用；
+   商品/价格/金币/衣柜/购买逻辑原样不动，只是换个地方卖）。 */
+const renderShopHTML = () => {
+  const cat = catLoad();
+  let h = '';
+  if (!cat) {
+    h += '<div class="gw-pomo-card">还没有猫，先领养。</div>';
+  } else {
+    const owned = cat.owned || [];
+    h += '<div class="gw-pomo-card"><div style="display:flex;justify-content:space-between"><span>金币：' + (cat.coins || 0) + '</span><span>Lv.' + (cat.level || 1) + ' · 经验 ' + (cat.xp || 0) + '/' + xpNeeded(cat.level || 1) + '</span></div>' +
+      '<div class="muted" style="margin-top:4px">里程碑礼物：Lv.6 皇冠、Lv.8 光环，升级自动送。</div></div>';
+    h += '<div class="gw-pomo-card" id="gw-shop-section"><div style="font-weight:700;margin-bottom:8px">商店</div><div class="gw-shop-grid">' +
+      SHOP.filter((x) => x.price > 0).map((x) => '<div class="gw-shop-item"><div style="font-size:22px">' + x.ico + '</div><div>' + esc(x.name) + '</div><div class="muted">' + x.price + ' 金币</div><button data-gw-buy="' + x.id + '" ' + (owned.includes(x.id) ? 'disabled>已拥有' : ((cat.coins || 0) < x.price ? 'disabled>金币不足' : '>购买')) + '</button></div>').join('') +
+      '<div class="gw-shop-item"><div style="font-size:22px"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2.5 6h19v3h-19Zm9.5 0v15m0-15c-5 0-6-4-3-4s3 4 3 4Zm0 0c5 0 6-4 3-4s-3 4-3 4Z"/></svg></div><div>全套套装</div><div class="muted">' + setPrice(cat) + ' 金币（八折，只对未拥有道具收费）</div><button data-gw-buy="set" ' + (setPrice(cat) <= 0 || (cat.coins || 0) < setPrice(cat) ? 'disabled>买不了' : '>购买套装') + '</button></div>' +
+      '</div></div>';
+    const slots = [['head', '头部'], ['eye', '眼部'], ['neck', '颈部'], ['hand', '手持']];
+    h += '<div class="gw-pomo-card" id="gw-wardrobe"><div style="font-weight:700;margin-bottom:8px">衣柜（四个槽位可同时穿戴，再点取下）</div>' +
+      slots.map((sl) => {
+        const cur = (cat.equipped || {})[sl[0]];
+        const items = SHOP.filter((x) => x.slot === sl[0] && owned.includes(x.id));
+        return '<div style="margin-top:8px"><div class="muted">' + sl[1] + '：' + (cur ? esc((shopById(cur) || {}).name || cur) + '（穿戴中）' : '空') + '</div><div class="gw-seg" style="margin-top:4px">' +
+          items.map((x) => '<button data-gw-equip="' + sl[0] + ':' + x.id + '" class="' + (cur === x.id ? 'on' : '') + '">' + x.ico + ' ' + esc(x.name) + '</button>').join('') + '</div></div>';
+      }).join('') +
+      '<div class="muted" style="margin-top:8px">背景 / 猫窝 / 皮肤在商店购买后自动生效（同一时间只用一个）。</div></div>';
+  }
+  return h;
+};
 const renderPomo = () => {
   const ov = document.getElementById('gw-pomo-overlay');
   if (!ov) return;
@@ -18857,8 +18884,7 @@ const renderPomo = () => {
   const st = focusStats(Date.now());
   const dur = pomoDurations();
   const cat = catLoad();
-  const catState = catStateOf();
-  const tabs = [['timer', '计时'], ['tasks', '<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg> 任务'], ['cat', '宠物市场'], ['shop', '商店']];
+  const tabs = [['timer', '计时'], ['tasks', '<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg> 任务']];
   let h = '<div class="gw-seg" style="margin-bottom:6px">' + tabs.map((t) => '<button data-gw-ptab="' + t[0] + '" class="' + (_pomoTab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
   if (_pomoTab === 'timer') {
     const total = active ? (s.minutes * 60000) : (dur[pomo.phase || 'focus'] * 60000);
@@ -18896,50 +18922,6 @@ const renderPomo = () => {
       '<button data-gw-task-pin="' + esc(it.id) + '">' + (it.pinned ? '取消置顶' : '置顶') + '</button>' +
       '<button data-gw-task-toggle="' + esc(it.id) + '">' + (it.done ? '恢复' : '完成') + '</button>' +
       '<button data-gw-task-del="' + esc(it.id) + '">删除</button></div>').join('') : '<div class="muted">还没有任务。</div>') + '</div>';
-  }
-  if (_pomoTab === 'cat') {
-    if (!cat) {
-      h += '<div class="gw-pomo-card">还没有猫。去乙游 3D 家里领养一只，猫会住在家里，番茄钟里就是它。<div style="margin-top:10px"><button data-gw-pomo="adopt" style="border:0;background:#3a1e14;color:#ffe9c9;border-radius:8px;padding:9px 14px;font-size:13px">领养一只猫</button></div></div>';
-    } else {
-      const acc = (cat.equipped || {});
-      const accIco = [acc.head ? (shopById(acc.head) || {}).ico : '', acc.eye ? (shopById(acc.eye) || {}).ico : '', acc.neck ? (shopById(acc.neck) || {}).ico : '', acc.hand ? (shopById(acc.hand) || {}).ico : ''].filter(Boolean).join('');
-      const nestGreet = (cat.satiety !== undefined && (cat.satiety || 0) < 25) ? '猫饿了，快喂它一点吃的吧。' : (cat.sleeping ? '猫睡着了，别吵醒它。' : '今天也要好好相处哦。');
-      h += '<div style="font-size:20px;font-weight:700">宠物市场</div>' +
-        '<div class="muted" style="margin:2px 0 10px">本机宠物 · 摸摸 / 喂食 / 玩耍</div>' +
-        '<div class="gw-pomo-card" style="text-align:center"><canvas id="gw-nest-canvas" class="gw-nest-canvas" width="13" height="13" aria-label="橘猫"></canvas>' +
-        '<div style="font-size:20px;font-weight:700;margin-top:8px">' + esc(cat.name || '阿橘') + '</div>' +
-        '<div class="muted" style="margin-top:2px">' + esc(nestGreet) + '</div>' +
-        '<div class="muted" style="margin-top:2px">' + esc(catState.label) + ' · Lv.' + (cat.level || 1) + ' · 金币 ' + (cat.coins || 0) + (accIco ? ' · ' + accIco : '') + '</div>' +
-        '<div class="muted">经验 ' + (cat.xp || 0) + ' / ' + xpNeeded(cat.level || 1) + ' · 专注每分钟赚 3 金币</div></div>';
-      h += '<div class="gw-pomo-card">' + barHTML('饱腹', cat.satiety, '#E8A04C') + barHTML('心情', cat.mood, '#E87A9B') + barHTML('亲密度', cat.bond, '#D98A9E') +
-        '<div class="muted">属性低于 25 变琥珀色、低于 10 变红闪烁；饥饿（&lt;25）或疲惫（&lt;20）时心情掉得更快；精力满自动醒来。亲密度靠摸摸和玩耍涨，会随时间慢慢下降。</div>' +
-        '<div class="gw-nest-btns"><button data-gw-pomo="pat">摸摸</button><button data-gw-pomo="feed">喂食 · 10 金币</button><button data-gw-pomo="play">玩耍 · 8 金币</button><button data-gw-pomo="market">宠物市场</button></div>' +
-        '<div style="display:flex;gap:8px;margin-top:8px"><input id="gw-cat-name" class="gw-input" value="' + esc(cat.name || '') + '" maxlength="20" placeholder="给猫改名（最多 20 字）"><button data-gw-pomo="rename" style="border:0;background:#3a1e14;color:#ffe9c9;border-radius:8px;padding:9px 14px;font-size:13px">改名</button></div>' +
-        '<div class="muted" style="margin-top:8px">' + esc(charName()) + '：' + esc(charCatComment(cat) || '猫今天状态不错。') + '</div></div>';
-      h += '<div class="gw-pomo-card"><div class="muted">宠物市场是本机宠物：状态只存在这台手机里，饱腹、心情和亲密度会随时间慢慢下降，记得回来看看它。</div></div>';
-    }
-  }
-  if (_pomoTab === 'shop') {
-    if (!cat) {
-      h += '<div class="gw-pomo-card">还没有猫，先领养。</div>';
-    } else {
-      const owned = cat.owned || [];
-      h += '<div class="gw-pomo-card"><div style="display:flex;justify-content:space-between"><span>金币：' + (cat.coins || 0) + '</span><span>Lv.' + (cat.level || 1) + ' · 经验 ' + (cat.xp || 0) + '/' + xpNeeded(cat.level || 1) + '</span></div>' +
-        '<div class="muted" style="margin-top:4px">里程碑礼物：Lv.6 皇冠、Lv.8 光环，升级自动送。</div></div>';
-      h += '<div class="gw-pomo-card" id="gw-shop-section"><div style="font-weight:700;margin-bottom:8px">商店</div><div class="gw-shop-grid">' +
-        SHOP.filter((x) => x.price > 0).map((x) => '<div class="gw-shop-item"><div style="font-size:22px">' + x.ico + '</div><div>' + esc(x.name) + '</div><div class="muted">' + x.price + ' 金币</div><button data-gw-buy="' + x.id + '" ' + (owned.includes(x.id) ? 'disabled>已拥有' : ((cat.coins || 0) < x.price ? 'disabled>金币不足' : '>购买')) + '</button></div>').join('') +
-        '<div class="gw-shop-item"><div style="font-size:22px"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2.5 6h19v3h-19Zm9.5 0v15m0-15c-5 0-6-4-3-4s3 4 3 4Zm0 0c5 0 6-4 3-4s-3 4-3 4Z"/></svg></div><div>全套套装</div><div class="muted">' + setPrice(cat) + ' 金币（八折，只对未拥有道具收费）</div><button data-gw-buy="set" ' + (setPrice(cat) <= 0 || (cat.coins || 0) < setPrice(cat) ? 'disabled>买不了' : '>购买套装') + '</button></div>' +
-        '</div></div>';
-      const slots = [['head', '头部'], ['eye', '眼部'], ['neck', '颈部'], ['hand', '手持']];
-      h += '<div class="gw-pomo-card" id="gw-wardrobe"><div style="font-weight:700;margin-bottom:8px">衣柜（四个槽位可同时穿戴，再点取下）</div>' +
-        slots.map((sl) => {
-          const cur = (cat.equipped || {})[sl[0]];
-          const items = SHOP.filter((x) => x.slot === sl[0] && owned.includes(x.id));
-          return '<div style="margin-top:8px"><div class="muted">' + sl[1] + '：' + (cur ? esc((shopById(cur) || {}).name || cur) + '（穿戴中）' : '空') + '</div><div class="gw-seg" style="margin-top:4px">' +
-            items.map((x) => '<button data-gw-equip="' + sl[0] + ':' + x.id + '" class="' + (cur === x.id ? 'on' : '') + '">' + x.ico + ' ' + esc(x.name) + '</button>').join('') + '</div></div>';
-        }).join('') +
-        '<div class="muted" style="margin-top:8px">背景 / 猫窝 / 皮肤在商店购买后自动生效（同一时间只用一个）。</div></div>';
-    }
   }
   body.innerHTML = h;
   // 宠物市场：像素猫画在 canvas 上（复用 FIX-2 的 GroupFIX2.SKINS.cat）。
@@ -19099,7 +19081,7 @@ const togglePomoFullscreen = () => {
 /* 深链：传页签时直接开 overlay（AppManager 的 pomodoro 应用是 js/66 计时器，
    没有猫/商店页签）；不传时走老路。 */
 const openPomodoro = (tab) => {
-  const deepTab = (tab === 'timer' || tab === 'tasks' || tab === 'cat' || tab === 'shop') ? tab : '';
+  const deepTab = (tab === 'timer' || tab === 'tasks') ? tab : '';
   if (!deepTab) {
     try {
       if (typeof AppManager !== 'undefined' && AppManager && typeof AppManager.launch === 'function') {
@@ -19226,7 +19208,7 @@ return {
   widgetMove: widgetMove, widgetResize: widgetResize, widgetSetSize: widgetSetSize, renderWidgets: renderWidgets,
   memoryToday: memoryToday, petStep: petStep, showBubble: showBubble, petSay: petSay, petCutoutImg: petCutoutImg,
   renderWidgetStoreHTML: renderWidgetStoreHTML, openWidgetStore: openWidgetStore,
-  openPomodoro: openPomodoro, closePomodoro: closePomodoro, renderPomo: renderPomo,
+  openPomodoro: openPomodoro, closePomodoro: closePomodoro, renderPomo: renderPomo, shopHTML: renderShopHTML,
   chimeNotes: chimeNotes, chime: chime, ambientStart: ambientStart, ambientStop: ambientStop, _audioCtx: _audioCtx,
   tickSecond: tickSecond, tickPet: tickPet, initDesktop: initDesktop, buildPetLayer: buildPetLayer,
   _pure: { petStep: petStep, catTick: catTick, streakFromDays: streakFromDays, last7Days: last7Days, xpNeeded: xpNeeded, pomoRemaining: pomoRemaining, nextPhaseAfter: nextPhaseAfter, bubbleLine: bubbleLine, charActivity: charActivity,

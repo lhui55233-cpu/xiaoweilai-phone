@@ -2685,10 +2685,17 @@ GD._gdApp = gdApp;
            一个子页（带返回），不再把列表、设置、3D 全叠在主视图下面滚动。 */
         if (_catosView === 'adopt') return subHead('领养') + marketHTML();
         if (_catosView === 'mypet') return subHead('设置') + settingsHTML() + market3DHTML();
+        if (_catosView === 'shop') return subHead('商店') + shopHTML();
         return html;
     };
     /* item 8：子页头——返回键（44px 点按区 + 24px 字形，与本批第 7 项的
        返回键标准一致）+ 子页标题；点返回回到拓麻歌子主视图，不退桌面。 */
+    /* 宠物商店子页——渲染走 GroupW.shopHTML（原番茄专注 shop 页签整段搬出）；
+       商品/价格/金币/衣柜/购买逻辑都在 GroupW 里原样不动，这里只负责展示。 */
+    var shopHTML = function () {
+        try { if (window.GroupW && GroupW.shopHTML) return GroupW.shopHTML(); } catch (e) {}
+        return '<div class="gd-empty">商店打不开，稍后再试。</div>';
+    };
     var subHead = function (title) {
         return '<div style="display:flex;align-items:center;gap:4px;margin:2px 0 12px;">'
             + '<button type="button" data-catos-back aria-label="返回" style="width:44px;height:44px;min-width:44px;padding:0;background:transparent;border:none;font-size:24px;line-height:1;color:#2b2a28;cursor:pointer;">‹</button>'
@@ -3019,7 +3026,29 @@ GD._gdApp = gdApp;
                 try { app._refresh(); } catch (e) {}
             };
         });
-        /* 拓麻歌子按钮列：领养 / 设置是子页；换装 / 商店进番茄钟商店页；
+        /* 宠物商店：购买/穿戴走 GroupW 的 catBuy/catEquip（商品/价格/金币/衣柜逻辑不动），买完重刷本页。 */
+        win.querySelectorAll('[data-gw-buy]').forEach(function (btn) {
+            btn.onclick = function () {
+                try { if (window.GroupW && GroupW.catBuy) GroupW.catBuy(btn.getAttribute('data-gw-buy')); } catch (e) {}
+                try { app._refresh(); } catch (e) {}
+            };
+        });
+        win.querySelectorAll('[data-gw-equip]').forEach(function (btn) {
+            btn.onclick = function () {
+                try {
+                    var parts = (btn.getAttribute('data-gw-equip') || '').split(':');
+                    var slot = parts[0], id = parts[1];
+                    if (window.GroupW && GroupW.catEquip) {
+                        var d = null;
+                        try { d = sharedLoad(); } catch (e2) {}
+                        if (d && (d.equipped || {})[slot] === id) GroupW.catEquip(slot, null);
+                        else GroupW.catEquip(slot, id);
+                    }
+                } catch (e) {}
+                try { app._refresh(); } catch (e) {}
+            };
+        });
+        /* 拓麻歌子按钮列：领养 / 设置 / 商店是子页；换装进商店子页并滚到衣柜；
            宠物的家打开立体书（全屏视图）。 */
         win.querySelectorAll('[data-nav]').forEach(function (btn) {
             btn.onclick = function () {
@@ -3031,12 +3060,10 @@ GD._gdApp = gdApp;
                     _catosView = 'mypet';
                     try { app._refresh(); } catch (e) {}
                 } else if (nav === 'wardrobe' || nav === 'shop') {
-                    var opened = false;
-                    try { if (window.GroupW && GroupW.openPomodoro) opened = !!GroupW.openPomodoro('shop'); } catch (e) {}
-                    if (opened) {
-                        var anchor = document.getElementById(nav === 'wardrobe' ? 'gw-wardrobe' : 'gw-shop-section');
-                        if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }
+                    _catosView = 'shop';
+                    try { app._refresh(); } catch (e) {}
+                    var anchor = document.getElementById(nav === 'wardrobe' ? 'gw-wardrobe' : 'gw-shop-section');
+                    if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 } else if (nav === 'home') {
                     if (window.PetHomeBook && PetHomeBook.open) { try { PetHomeBook.open({ device: win.querySelector('#gd-tam-wrap'), screen: win.querySelector('#gd-tam-screen') }); } catch (e) {} }
                     else { bubble = '宠物的家还在做'; try { app._refresh(); } catch (e) {} }
