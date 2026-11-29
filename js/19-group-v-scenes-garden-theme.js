@@ -243,6 +243,28 @@ var coverBg = function (t) {
   var a = (t && t.c2) || '#34363b', b = cs[1] || a, c = cs[2] || a;
   return 'linear-gradient(165deg,' + a + ' 0%,' + b + ' 55%,' + c + ' 100%)';
 };
+/* 迷你桌面预览（2026-11-30）：封面不再是纯色渐变 + 圆 + 底带，改画一个缩小桌面——
+   壁纸（主题自己的 coverBg 渐变）+ 状态栏（9:41 + 电池）+ 3×4 应用图标 + Dock，
+   全部用该主题的 colors 调色板循环取色，12 张卡各不相同；图标内白字形 3 种轮换。
+   详情页大封面共用同一份画法。 */
+var _cfDeskHTML = function (t) {
+  var cs = (t && t.colors) || [];
+  var pal = [];
+  var i;
+  for (i = 0; i < 5; i++) pal.push(cs[i] || (t && t.c2) || '#34363b');
+  var icon = function (k) {
+    var g = k % 3 === 1 ? ' gv-cf-ico-sq' : (k % 3 === 2 ? ' gv-cf-ico-ring' : '');
+    return '<i class="gv-cf-ico' + g + '" style="background:' + pal[k % pal.length] + '"><b></b></i>';
+  };
+  var grid = '';
+  for (i = 0; i < 12; i++) grid += '<span class="gv-cf-cell">' + icon(i) + '<em></em></span>';
+  var dock = '';
+  for (i = 0; i < 4; i++) dock += icon(12 + i);
+  return '<div class="gv-cf-art" style="background:' + coverBg(t) + ';">'
+    + '<div class="gv-cf-status"><span>9:41</span><i class="gv-cf-batt"><b></b></i></div>'
+    + '<div class="gv-cf-grid">' + grid + '</div>'
+    + '<div class="gv-cf-dock">' + dock + '</div></div>';
+};
 var _cfCoverStyle = function (i, p) {
   var rel = i - p, ax = Math.abs(rel), s = rel < 0 ? -1 : 1;
   var x = ax <= 1 ? rel * 74 : s * (74 + 30 * (ax - 1));
@@ -251,9 +273,8 @@ var _cfCoverStyle = function (i, p) {
 };
 var _cfCoverHTML = function (t, i, p) {
   var st = _cfCoverStyle(i, p);
-  var cs = t.colors || [];
   return '<div class="gv-cf-cover" data-cf-i="' + i + '" role="button" tabindex="0" aria-label="' + esc(t.name) + '" style="transform:' + st.transform + ';z-index:' + st.z + '" onclick="window.GroupV.cfTap(' + i + ')">'
-    + '<div class="gv-cf-art" style="background:' + coverBg(t) + ';"><i class="gv-cf-sun" style="background:' + t.c1 + '"></i><i class="gv-cf-band" style="background:' + (cs[3] || t.c2) + '"></i></div>'
+    + _cfDeskHTML(t)
     + '<div class="gv-cf-wash" style="opacity:' + st.wash.toFixed(2) + '"></div></div>';
 };
 var cfRender = function () {
@@ -378,7 +399,7 @@ var openThemeDetail = function (id) {
     return '<button type="button" class="gv-cf-color' + (on ? ' gv-cf-color-on' : '') + '" style="background:' + c + '" title="' + c + '" aria-pressed="' + on + '" onclick="window.GroupV.setThemeColor(\'' + t.id + '\',\'' + c + '\');window.GroupV.openThemeDetail(\'' + t.id + '\')"></button>';
   }).join('');
   det.innerHTML = '<div style="display:flex;align-items:center;gap:8px;"><button type="button" class="ot-btn ot-btn-ghost" onclick="window.GroupV.closeThemeDetail()" aria-label="主题">‹</button></div>'
-    + '<div style="display:flex;justify-content:center;margin-top:12px;"><div class="gv-cf-cover gv-cf-cover-big"><div class="gv-cf-art" style="background:' + coverBg(t) + ';"><i class="gv-cf-sun" style="background:' + t.c1 + '"></i><i class="gv-cf-band" style="background:' + (cs[3] || t.c2) + '"></i></div></div></div>'
+    + '<div style="display:flex;justify-content:center;margin-top:12px;"><div class="gv-cf-cover gv-cf-cover-big">' + _cfDeskHTML(t) + '</div></div>'
     + '<div style="text-align:center;font-weight:700;font-size:17px;margin-top:10px;">' + esc(t.name) + '</div>'
     + '<div class="ot-muted" style="text-align:center;">' + esc(t.desc) + '</div>'
     + '<div style="font-weight:600;font-size:15px;margin:16px 0 8px;">配色（5 种）</div>'
@@ -996,8 +1017,19 @@ var GV_CSS = [
   '.gv-cf-stage{position:relative;height:420px;margin-top:14px;perspective:900px;touch-action:pan-y;overflow:hidden;}',
   '.gv-cf-cover{position:absolute;left:50%;top:8px;width:132px;height:198px;margin-left:-66px;border-radius:14px;overflow:hidden;cursor:pointer;box-shadow:0 10px 24px rgba(23,23,23,.22);will-change:transform;-webkit-box-reflect:below 6px linear-gradient(rgba(255,255,255,.22),transparent 75%);background:#fff;}',
   '.gv-cf-art{position:absolute;inset:0;}',
-  '.gv-cf-sun{position:absolute;top:18px;left:50%;width:44px;height:44px;margin-left:-22px;border-radius:50%;opacity:.92;display:block;}',
-  '.gv-cf-band{position:absolute;left:0;right:0;bottom:0;height:34px;opacity:.85;display:block;}',
+  '.gv-cf-status{position:absolute;top:0;left:0;right:0;height:18px;display:flex;justify-content:space-between;align-items:center;padding:5px 9px 0;box-sizing:border-box;color:#fff;font-size:8px;font-weight:700;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.25);}',
+  '.gv-cf-batt{width:13px;height:7px;border:1px solid rgba(255,255,255,.9);border-radius:2px;position:relative;display:block;box-sizing:border-box;}',
+  '.gv-cf-batt b{position:absolute;left:1px;top:1px;bottom:1px;right:3px;background:#fff;border-radius:1px;display:block;}',
+  '.gv-cf-grid{position:absolute;top:26px;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:space-between;padding:0 11px;box-sizing:border-box;}',
+  '.gv-cf-cell{width:22px;margin-bottom:10px;text-align:center;}',
+  '.gv-cf-ico{display:block;width:22px;height:22px;border-radius:6px;position:relative;box-shadow:0 1px 3px rgba(0,0,0,.18),inset 0 0 0 1px rgba(255,255,255,.22);}',
+  '.gv-cf-ico b{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;background:rgba(255,255,255,.92);border-radius:50%;display:block;}',
+  '.gv-cf-ico-sq b{border-radius:2px;}',
+  '.gv-cf-ico-ring b{background:transparent;border:1.5px solid rgba(255,255,255,.92);box-sizing:border-box;}',
+  '.gv-cf-cell em{display:block;width:14px;height:2px;margin:4px auto 0;background:rgba(255,255,255,.55);border-radius:1px;}',
+  '.gv-cf-dock{position:absolute;left:8px;right:8px;bottom:8px;height:32px;background:rgba(255,255,255,.28);border-radius:10px;display:flex;align-items:center;justify-content:space-evenly;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);}',
+  '.gv-cf-dock .gv-cf-ico{width:20px;height:20px;border-radius:5px;}',
+  '.gv-cf-dock .gv-cf-ico b{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;}',
   '.gv-cf-wash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;}',
   '.gv-cf-title{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-weight:700;font-size:17px;color:#171717;transition:opacity .18s ease;}',
   '.gv-cf-dots{display:flex;gap:6px;justify-content:center;margin-top:10px;}',
