@@ -7945,13 +7945,13 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
              运行时由渲染代码换真值（resolveAvatar / 会话名 / 昵称）。 */
           #wx-view-chat-detail { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; background-color: var(--wx-chat-bg, #ffffff); }
           /* §2 顶栏：absolute 盖住消息流顶部（IG fix 2026-11-29：in-flow 时毛玻璃没东西可糊，改回 absolute；消息区 padding-top 151px 顶开顶栏高度，消息上滑从顶栏下过、被 blur 糊掉） */
-          #wx-view-chat-detail .wx-header { position: absolute; top: 0; left: 0; right: 0; width: 100%; height: auto; min-height: 0; max-height: none; box-sizing: border-box; padding: 68px 14px 10px 12px; --wx-bg-page: rgba(255,255,255,0.7); background-color: rgba(255,255,255,0.7); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); mask-image: linear-gradient(to bottom, #000 93%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, #000 93%, transparent 100%); z-index: 100; }
+          #wx-view-chat-detail .wx-header { position: absolute; top: 0; left: 0; right: 0; width: 100%; height: auto; min-height: 0; max-height: none; box-sizing: border-box; padding: 53px 14px 9px 12px; --wx-bg-page: rgba(255,255,255,0.7); background-color: rgba(255,255,255,0.7); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); mask-image: linear-gradient(to bottom, #000 93%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, #000 93%, transparent 100%); z-index: 100; }
           /* IG fix 2026-11-29：顶栏毛玻璃之前是假的。顶栏在文档流里（position:relative），消息在独立滚动容器里、永远滑不到顶栏下面，backdrop-filter 没东西可糊，看着就是白条。改成 absolute 盖住消息流顶部，消息上滑时从顶栏下面过、被 blur 糊掉，才是真毛玻璃。消息流 padding-top 顶开顶栏高度（151px），首条消息不被盖住。 */
           #wx-view-chat-detail .wx-msg-stream { padding-top: 151px; }
           #wx-view-chat-detail .wx-header-left { position: relative; width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #f0f0f0; border-radius: 50%; }
           #wx-view-chat-detail .wx-header-left::after { content: ""; display: block; width: 16px; height: 16px; border-left: 2px solid #111111; border-bottom: 2px solid #111111; transform: rotate(45deg); }
           #wx-view-chat-detail .wx-header-left .wx-back-glyph { display: none; }
-          #wx-view-chat-detail .wx-header-title { position: static; left: auto; top: auto; transform: none; flex: 1 1 auto; width: auto; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 16.5px; font-weight: 500; color: #25262a !important; line-height: 1.2; cursor: pointer; }
+          #wx-view-chat-detail .wx-header-title { position: static; left: auto; top: auto; transform: none; flex: 1 1 auto; width: auto; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 16.5px; font-weight: 500; color: #25262a !important; line-height: 1.2; cursor: pointer; }
           #wx-view-chat-detail .wx-header-title::after { display: none; }
           #wx-view-chat-detail .wx-header-title.wx-typing-title::after { display: none; }
           #wx-view-chat-detail #wx-chat-more-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; background: #f0f0f0; border-radius: 50%; flex-shrink: 0; }
@@ -7963,9 +7963,11 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
              直接写颜色的规则留作后备（css/20、css/37 不在时才生效）。输入框没有变量可走，
              只能用高特异性 !important 顶掉 css/37 的锁定（见 .wx-textarea 规则）。 */
           #wx-view-chat-detail { --wx-bubble-self-bg: #0095f6; --wx-bubble-self-color: #ffffff; --wx-bubble-friend-bg: #f0f0f0; --wx-bubble-friend-color: #262626; --wx-bubble-radius: 22px; }
-          #wx-view-chat-detail .wx-chat-avatar { width: 40px; height: 40px; }
+          #wx-view-chat-detail .wx-chat-avatar { width: 38px; height: 38px; }
           #wx-view-chat-detail .wx-ig-namepill { display: flex; align-items: center; gap: 5px; background: #f0f0f0; border-radius: 999px; padding: 4px 12px; font-size: 15px; font-weight: 600; color: #262626; line-height: 1.25; max-width: 100%; }
           #wx-view-chat-detail .wx-ig-namepill #wx-chat-title-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+          #wx-view-chat-detail .wx-ig-thought { font-size: 12px; font-weight: 400; line-height: 1.25; color: #8a8a8e; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+          #wx-view-chat-detail .wx-header-title.wx-is-group .wx-ig-thought { display: none; }
           #wx-view-chat-detail .wx-ig-verified { display: flex; flex-shrink: 0; }
           #wx-view-chat-detail .wx-header-title.wx-is-group .wx-ig-verified { display: none; }
           #wx-view-chat-detail .wx-bubble-wrap { max-width: 70%; }
@@ -8355,7 +8357,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
               <div class="wx-subpage-box wx-slide-right" id="wx-view-chat-detail">
                   <div class="wx-header" style="background:rgba(255,255,255,0.7);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);">
                       ${wxBack("WeChatAppEngine.closeChatDetail()", {label: '返回聊天'})}
-                      <div class="wx-header-title" id="wx-chat-title" onclick="WeChatAppEngine.openChatInfo()"><div class="wx-chat-avatar" id="wx-chat-avatar" onclick="event.stopPropagation();WeChatAppEngine.openProfileFromChat()"></div><span class="wx-ig-namepill"><span id="wx-chat-title-name">详情</span><span class="wx-ig-verified"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0095f6"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></div>
+                      <div class="wx-header-title" id="wx-chat-title" onclick="WeChatAppEngine.openChatInfo()"><div class="wx-chat-avatar" id="wx-chat-avatar" onclick="event.stopPropagation();WeChatAppEngine.openProfileFromChat()"></div><span class="wx-ig-namepill"><span id="wx-chat-title-name">详情</span><span class="wx-ig-verified"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0095f6"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="wx-ig-thought" id="wx-chat-thought"></span></div>
                       <div class="wx-header-right" id="wx-chat-more-btn" onclick="WeChatAppEngine.toggleChatMoreMenu(event)" style="display:flex;align-items:center;" aria-haspopup="true" aria-expanded="false">
                           <svg viewBox="0 0 24 24" width="22" height="22" fill="#25262a"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
                       </div>
@@ -9545,6 +9547,7 @@ const sBox = document.getElementById('wx-sessions-container');
               // Muse 的 Agent 位：顶栏联系人头像（点头像开联系人选择器）
               const _av = document.getElementById('wx-chat-avatar');
               if (_av) _av.innerHTML = (curSess.isGroup && window.GroupBR) ? window.GroupBR.groupAvatarHTML(curSess) : (curSess.avatarImg ? `<img src="${curSess.avatarImg}">` : WeChatAppEngine._letterAvatar(curSess.name));
+              WeChatAppEngine._wxCharThought(curSess);
           }
           
           const invBtn = document.getElementById('wx-invite-btn');
@@ -9871,6 +9874,30 @@ const sBox = document.getElementById('wx-sessions-container');
       row.innerHTML = '<div class="wx-bubble-wrap"><div class="wx-bubble wx-typing-bubble"><span></span><span></span><span></span></div></div>';
       stream.appendChild(row);
       stream.scrollTop = stream.scrollHeight;
+  },
+  // Char 想法行：顶栏名字下面一行短句（角色心里话），8 秒轮换一则。
+  // 只给有 persona 的 1:1 角色聊天显示；群聊 CSS 隐藏。renderUpdates 里设名字时同步刷新。
+  _wxThoughts: ['想抱抱你', '嗯……真是可爱', '今天也要好好相处哦', '有你在就很安心', '想和你多说说话', '你一来，我就开心了', '想偷偷看你一眼', '和你在一起，时间都变慢了'],
+  _wxThoughtIdx: 0,
+  _wxThoughtTimer: null,
+  _wxCharThought: (sess) => {
+      const el = document.getElementById('wx-chat-thought');
+      if (!el) return;
+      const show = !!(sess && !sess.isGroup && sess.persona);
+      el.style.display = show ? '' : 'none';
+      if (!show) return;
+      el.textContent = WeChatAppEngine._wxThoughts[WeChatAppEngine._wxThoughtIdx % WeChatAppEngine._wxThoughts.length];
+      if (!WeChatAppEngine._wxThoughtTimer) {
+          WeChatAppEngine._wxThoughtTimer = setInterval(() => {
+              const store = AppRegistry['wechat']?.wxStore;
+              const cur = store?.sessions.find(s => s.id === store?.currentChatId);
+              if (!document.getElementById('wx-view-chat-detail')?.classList.contains('wx-active')) return;
+              if (!cur || cur.isGroup || !cur.persona) return;
+              WeChatAppEngine._wxThoughtIdx++;
+              const t = document.getElementById('wx-chat-thought');
+              if (t) t.textContent = WeChatAppEngine._wxThoughts[WeChatAppEngine._wxThoughtIdx % WeChatAppEngine._wxThoughts.length];
+          }, 8000);
+      }
   },
   renderBannedPoolSandbox: () => {
       const store = AppRegistry['wechat']?.wxStore;
