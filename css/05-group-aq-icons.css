@@ -265,8 +265,10 @@
    另排除番茄卡片（xwl-pomo-card）与诊断卡片（ib-diag-card）：这两张卡片已按设置重构
    新基准在 css/41 / css/30 里重做（圆角 10px、1px 银蓝边框、无阴影），实测本条
    !important 会把它们盖回 11px 圆角 + 阴影（jsdom 实测），故在此排除；其他 app 的
-   卡片仍走本条规则，不受影响。 */
-.sys-app-window [class*="card"]:not([class*="cover"]):not([class*="theme"]):not([class*="style"]):not([class*="title"]):not([class*="pomo-card"]):not([class*="ib-diag-card"]){
+   卡片仍走本条规则，不受影响。
+   另排除微信卡包 CardFolder（wx-cf-*）：银行卡面底色是内容本身（深蓝 #1e2748），
+   实测本条 !important 会把卡面盖成白色、白字看不见，故在此排除。 */
+.sys-app-window [class*="card"]:not([class*="cover"]):not([class*="theme"]):not([class*="style"]):not([class*="title"]):not([class*="pomo-card"]):not([class*="ib-diag-card"]):not([class*="wx-cf-"]){
   background:#ffffff !important;
   border:1px solid #ececef !important;
   border-radius:11px !important;

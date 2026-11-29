@@ -6855,6 +6855,10 @@ AppManager.register('wechat', (() => {
       "『久等了。』他低沉沙哑的声音伴随着指尖微拢落在终端边缘。没有任何多余的言语，两人的默契早已跨越了时间的洪流，修长手指轻轻点开未知的IF线缓缓铺开..."
   ];
 
+  // [CARD-WALLET] 默认银行卡：用户要求卡包默认一张（2026-11-29）。id/尾号避开 F1a 清洗的
+  // 种子卡（card_1/8862、card_2/0911），bg 避开会被改写的 #8b0000，否则下次加载会被洗掉。
+  const WX_DEFAULT_BANK_CARD = { id: 'card_icbc_default', bankName: '中国工商银行', cardType: '储蓄卡', tailNum: '6222', bg: '#1e2748' };
+
   const wxStore = {
       currentChatId: 'chat_xiaozhushou',
       currentView: 'sessions', 
@@ -6915,7 +6919,7 @@ AppManager.register('wechat', (() => {
           sysVersion: 'v5.0-Ultimate',
           updateLog: '系统全栈对齐：持久化沙盒管线构建完毕，多智能体语流无缝映射中枢全开。',
           centerName: 'AI伴随OS深度遥测中心',
-          bankCards: [],
+          bankCards: [{ ...WX_DEFAULT_BANK_CARD }],
           transactions: [],
           assetTrend: [],
           osStatus: {
@@ -7146,6 +7150,9 @@ AppManager.register('wechat', (() => {
           const kept = meta.bankCards.filter(c => !((c.id === 'card_1' && c.tailNum === '8862') || (c.id === 'card_2' && c.tailNum === '0911')));
           if (kept.length !== meta.bankCards.length) { meta.bankCards = kept; changed = true; }
           meta.bankCards.forEach(c => { if (c.bg === '#8b0000') { c.bg = '#1e2748'; changed = true; } });
+          // [CARD-WALLET] 卡包默认一张：旧持久化里 bankCards 是空数组时补一张工商银行默认卡（用户要求），
+          // 补完写回；以后用户自己加了卡就不再补。id/尾号与上方清洗的种子卡不重合，不会被洗掉。
+          if (meta.bankCards.length === 0) { meta.bankCards.push({ ...WX_DEFAULT_BANK_CARD }); changed = true; }
       }
       if (Array.isArray(meta.transactions)) {
           const kept = meta.transactions.filter(t => !/^tx_[1-6]$/.test(t.id || ''));
@@ -8209,7 +8216,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
       <div class="wx-cell" onclick="WeChatAppEngine.openSubPage('walletSandbox')" style="border-bottom: 1px solid #e5e5e5;">
           <div class="wx-cell-left" style="color: #333333;">
               <div class="wx-cell-icon" style="color:#34363b;"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg></div>
-              <span>支付</span>
+              <span>支付与卡包</span>
           </div>
           <div class="wx-cell-right"><span class="wx-cell-arrow">›</span></div>
       </div>
@@ -8234,13 +8241,6 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           <div class="wx-cell-left" style="color: #333333;">
               <div class="wx-cell-icon" style="color:#10aeff;"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></div>
               <span>相册</span>
-          </div>
-          <div class="wx-cell-right"><span class="wx-cell-arrow">›</span></div>
-      </div>
-      <div class="wx-cell" onclick="WeChatAppEngine.openCardPack()" style="border-bottom: 1px solid #e5e5e5;">
-          <div class="wx-cell-left" style="color: #333333;">
-              <div class="wx-cell-icon" style="color:#34363b;"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></div>
-              <span>卡包</span>
           </div>
           <div class="wx-cell-right"><span class="wx-cell-arrow">›</span></div>
       </div>
@@ -8684,7 +8684,11 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                           </div>
                           <div style="margin-top:8px;font-size:11px;color:#999;line-height:1.5;">模拟钱包 · 仅本机记账，非真实资金；余额只随真实转账 / 红包变动。</div>
                       </div>
-                      
+
+                      <!-- [CARD-WALLET] 卡包：CardFolder 卡套（beui 设计参考翻成原生），点一下卡从套里托出来 -->
+                      <div style="padding:14px 16px 2px;font-size:13px;color:#888;">卡包</div>
+                      <div id="wx-cardfolder-list" style="padding:2px 16px 6px;">${WeChatAppEngine._cardFolderListHTML(wxStore.accountMeta.bankCards || [])}</div>
+
                       <div class="wx-pure-css-chart">
                           <div class="wx-chart-title">近期资产走势图</div>
                           <div class="wx-chart-bars">
@@ -8700,7 +8704,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                       <div class="wx-cell-group">
                           <div class="wx-cell wx-cell-no-icon" onclick="WeChatAppEngine.manageBankCardsSandbox()">
                               <div class="wx-cell-left"><span>银行卡管理</span></div>
-                              <div class="wx-cell-right"><span>已绑 ${wxStore.accountMeta.bankCards.length} 张</span><span class="wx-cell-arrow">›</span></div>
+                              <div class="wx-cell-right"><span id="wx-bankcard-count">已绑 ${wxStore.accountMeta.bankCards.length} 张</span><span class="wx-cell-arrow">›</span></div>
                           </div>
                           <div class="wx-cell wx-cell-no-icon">
                               <div class="wx-cell-left"><span>隐藏金额</span></div>
@@ -9816,7 +9820,15 @@ const sBox = document.getElementById('wx-sessions-container');
       if (dashBal && store) dashBal.innerText = '可用余额: ' + (store.config.hideBalance ? '***' : store.accountMeta.balance);
       const dashFro = document.getElementById('wx-dashboard-frozen');
       if (dashFro && store) dashFro.innerText = '冻结余额: ' + (store.config.hideBalance ? '***' : store.accountMeta.frozenBalance);
-      
+
+      // [CARD-WALLET] 卡包实时刷新：walletSandbox 模板只在挂载时渲染一次，银行卡增减后需同步卡套列表与已绑张数
+      try {
+          const cfList = document.getElementById('wx-cardfolder-list');
+          if (cfList) cfList.innerHTML = WeChatAppEngine._cardFolderListHTML(store.accountMeta.bankCards || []);
+          const cfCount = document.getElementById('wx-bankcard-count');
+          if (cfCount) cfCount.innerText = '已绑 ' + (store.accountMeta.bankCards || []).length + ' 张';
+      } catch(e){}
+
       WeChatAppEngine.renderMomentsFeedSandbox();
       WeChatAppEngine.renderWordBankCardsList();
       // GROUP-MERGEDIARY A3：旧日记渲染函数已删（旧 modal 改挂书架，见 openSubModal）。
@@ -14248,10 +14260,36 @@ handleImgUpload: (input) => {
       WeChatAppEngine.triggerToast('已删除');
   },
   openMyAlbum: () => { WeChatAppEngine.openMomentsPage('我的'); },
-  openCardPack: () => {
-      const store = AppRegistry['wechat']?.wxStore;
-      const cards = (store?.accountMeta?.bankCards || []).map(c => `<div style="background:${c.bg || '#1e2748'};color:#fff;border-radius:12px;padding:16px;margin-bottom:10px;"><div style="font-size:16px;font-weight:600;">${c.bankName}${c.cardType ? ' · ' + c.cardType : ''}</div><div style="font-size:13px;opacity:.85;margin-top:8px;">•••• •••• •••• ${c.tailNum}</div></div>`).join('');
-      WeChatAppEngine._openDiscoverOverlay('卡包', (cards || '<div style="font-size:13px;color:#888;">暂无银行卡</div>') + '<div style="font-size:12px;color:#888;margin-top:8px;">优惠券：暂无可用优惠券</div>');
+  openCardPack: () => { WeChatAppEngine.openSubPage('walletSandbox'); },
+  // ── 卡包 CardFolder（beui 设计参考翻成原生）：卡横放在缝线卡套里，只露出上沿；
+  // 点一下卡从套里托出来、卡套压成底边一条缝，再点收回。只显示已有字段，不编卡号。
+  _cardFolderHTML: (c) => {
+      const bg = (c && c.bg) || '#1e2748';
+      const name = (c && c.bankName) || '中国工商银行';
+      const type = (c && c.cardType) || '储蓄卡';
+      const tail = (c && c.tailNum) || '6222';
+      const holder = (typeof AppRegistry !== 'undefined' && AppRegistry['wechat'] && AppRegistry['wechat'].wxStore && AppRegistry['wechat'].wxStore.accountMeta && AppRegistry['wechat'].wxStore.accountMeta.nickname) || '未来';
+      return `<div class="wx-cf" data-wx-cf>
+          <div class="wx-cf-stage" onclick="WeChatAppEngine.toggleCardFolder(this)" role="button" aria-expanded="false">
+              <div class="wx-cf-card" style="background:${bg};">
+                  <div class="wx-cf-card-top"><span>${name}</span><span class="wx-cf-card-type">${type}</span></div>
+                  <div class="wx-cf-card-num">•••• •••• •••• ${tail}</div>
+                  <div class="wx-cf-card-foot"><span>持卡人 ${holder}</span></div>
+              </div>
+              <div class="wx-cf-pocket"><span class="wx-cf-pocket-tab"></span><span class="wx-cf-pocket-hint">点一下把卡托出来</span></div>
+          </div>
+      </div>`;
+  },
+  _cardFolderListHTML: (cards) => {
+      const list = (cards || []);
+      if (!list.length) return '<div style="font-size:13px;color:#888;text-align:center;padding:18px 0;">暂无银行卡<br>在下方“银行卡管理”里添加</div>';
+      return list.map(c => WeChatAppEngine._cardFolderHTML(c)).join('');
+  },
+  toggleCardFolder: (stage) => {
+      const wrap = stage && stage.closest ? stage.closest('[data-wx-cf]') : null;
+      if (!wrap) return;
+      const open = wrap.classList.toggle('wx-cf-open');
+      stage.setAttribute('aria-expanded', open ? 'true' : 'false');
   },
   openStickersPage: () => {
       const store = AppRegistry['wechat']?.wxStore;
