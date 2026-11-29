@@ -8289,8 +8289,8 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('moments', '朋友圈', this)">
                 <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg></span><span class="wx-tab-label">朋友圈</span>
             </div>
-            <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('otome', '乙女游戏', this)">
-                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path d="M8 11v4m-2-2h4m7-.5h.1m2 2h.1"/></svg></span><span class="wx-tab-label">乙女游戏</span>
+            <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('otome', '模拟器', this)">
+                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path d="M8 11v4m-2-2h4m7-.5h.1m2 2h.1"/></svg></span><span class="wx-tab-label">模拟器</span>
             </div>
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('me', '旅行', this)">
                 <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span><span class="wx-tab-label">旅行</span>
@@ -9976,7 +9976,7 @@ const sBox = document.getElementById('wx-sessions-container');
       const mainHeader = document.getElementById('wx-main-header');
       const plusBtn = document.getElementById('wx-top-plus-btn');
       const pubBtn = document.getElementById('wx-top-publish-btn');
-      const titles = { sessions: '聊天', moments: '朋友圈', otome: '乙女游戏', me: '旅行' };
+      const titles = { sessions: '聊天', moments: '朋友圈', otome: '模拟器', me: '旅行' };
       if (viewId === 'me') {
           if (mainHeader) mainHeader.style.display = 'none';
       } else {
@@ -12167,7 +12167,7 @@ sysPrompt += `\n
       const store = AppRegistry['wechat']?.wxStore;
       if (!store) return;
       WeChatAppEngine._pickerMode = mode || 'chat';
-      const titles = { chat: '选择联系人', otome: '选择乙女游戏角色', diary: '选择日记对象', play: '选择一起玩的对象' };
+      const titles = { chat: '选择联系人', otome: '选择模拟器角色', diary: '选择日记对象', play: '选择一起玩的对象' };
       const t = document.getElementById('wx-picker-title');
       if (t) t.innerText = titles[WeChatAppEngine._pickerMode] || titles.chat;
       const inp = document.getElementById('wx-picker-search');
