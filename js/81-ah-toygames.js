@@ -474,6 +474,184 @@ else init();
   GAMES.push({ id: 'mario', name: '超级玛丽', desc: '五条猫猫横版过关，蛋糕变大', mount: mountMario });
 })();
 
+/* ── 2. 你画我猜：用户画、角色猜 ── */
+(function () {
+  var WORDS = [
+    { w: '猫', wrong: ['是只小老虎？', '嗯……一团毛线？', '是兔子？不对，耳朵不对……'] },
+    { w: '太阳', wrong: ['煎鸡蛋？', '是向日葵？', '向日葵不对……是太阳？'] },
+    { w: '雨伞', wrong: ['蘑菇？', '是降落伞？', '降落伞不对……是雨伞！'] },
+    { w: '蛋糕', wrong: ['是帽子？', '汉堡？', '汉堡不对……是蛋糕！'] },
+    { w: '房子', wrong: ['盒子？', '是城堡？', '城堡不对……是房子！'] },
+    { w: '花', wrong: ['是太阳？', '棒棒糖？', '棒棒糖不对……是花！'] },
+    { w: '鱼', wrong: ['是香蕉？', '小船？', '小船不对……是鱼！'] },
+    { w: '月亮', wrong: ['是香蕉？', '是小船？', '小船不对……是月亮！'] },
+    { w: '汽车', wrong: ['是房子？', '盒子在跑？', '盒子不对……是汽车！'] },
+    { w: '书', wrong: ['是砖头？', '盒子？', '盒子不对……是书！'] },
+    { w: '爱心', wrong: ['是桃子？', '屁股？', '屁股不对……是爱心！'] },
+    { w: '树', wrong: ['是棒棒糖？', '雨伞？', '雨伞不对……是树！'] }
+  ];
+  var COLORS = ['#1e2748', '#e84393', '#e84118', '#0097e6', '#00b894', '#fbc531'];
+  var ROUND_SECONDS = 60;
+
+  function mountDraw(stage, ctx) {
+    stage.innerHTML =
+      '<p class="atg-word" id="atg-d-word"></p>'
+      + '<div class="atg-stage"><canvas id="atg-d-cv" class="atg-draw-cv" width="360" height="260"></canvas></div>'
+      + '<div class="atg-palette" id="atg-d-palette"></div>'
+      + '<div class="atg-row"><button type="button" class="atg-btn" id="atg-d-clear">清画板</button>'
+      + '<button type="button" class="atg-btn" id="atg-d-thin">细笔</button>'
+      + '<button type="button" class="atg-btn" id="atg-d-thick">粗笔</button>'
+      + '<button type="button" class="atg-btn" id="atg-d-newword">换词</button>'
+      + '<span class="atg-status" id="atg-d-time" style="margin:0 0 0 auto;"></span></div>'
+      + '<div class="atg-log" id="atg-d-log"></div>'
+      + '<div class="atg-row"><button type="button" class="atg-btn atg-btn-pri" id="atg-d-again" style="display:none">再来一局</button></div>'
+      + '<div class="atg-note">你在画板上画出这个词，他会来猜。画得多、画得像，他猜得越快。</div>';
+    var cv = document.getElementById('atg-d-cv');
+    var g = cv.getContext('2d');
+    var elWord = document.getElementById('atg-d-word');
+    var elTime = document.getElementById('atg-d-time');
+    var elLog = document.getElementById('atg-d-log');
+    var elAgain = document.getElementById('atg-d-again');
+    var elPalette = document.getElementById('atg-d-palette');
+
+    var S = null;
+    var timerId = null, guessTimeout = null, typingTimeout = null;
+    var color = COLORS[0], brush = 4, drawing = false, last = null, guessing = false;
+
+    function pickWord(except) {
+      var pool = WORDS.filter(function (x) { return !except || x.w !== except.w; });
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    function newRound() {
+      clearTimeout(guessTimeout); clearTimeout(typingTimeout);
+      guessing = false;
+      if (S) S.word = pickWord(S.word);
+      else S = { word: pickWord(null), strokes: 0, guesses: 0, won: false, over: false, timeLeft: ROUND_SECONDS, elapsed: 0, wins: 0 };
+      S.strokes = 0; S.guesses = 0; S.won = false; S.over = false; S.timeLeft = ROUND_SECONDS; S.elapsed = 0;
+      g.clearRect(0, 0, cv.width, cv.height);
+      elLog.innerHTML = '';
+      elAgain.style.display = 'none';
+      elWord.innerHTML = '你要画的是：<b>' + esc(S.word.w) + '</b>（别说出来）';
+      updateTime();
+      scheduleGuess();
+    }
+    function updateTime() { elTime.textContent = '还剩 ' + S.timeLeft + ' 秒'; }
+    function addBubble(who, text, cls) {
+      var d = document.createElement('div');
+      d.className = 'atg-bubble' + (cls ? ' ' + cls : '');
+      d.innerHTML = '<small>' + esc(who) + '</small>' + esc(text);
+      elLog.appendChild(d);
+      return d;
+    }
+    function scheduleGuess() {
+      clearTimeout(guessTimeout);
+      guessTimeout = setTimeout(function () { fireGuess(); }, S.guesses === 0 ? 6000 : 8000);
+    }
+    function fireGuess() {
+      if (!S || S.over || S.won || guessing) return;
+      guessing = true;
+      var typing = addBubble(ctx.char, '……', '');
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(function () {
+        guessing = false;
+        if (!S || S.over || S.won) return;
+        var w = S.word;
+        if (S.guesses < w.wrong.length) {
+          typing.innerHTML = '<small>' + esc(ctx.char) + '</small>' + esc(w.wrong[S.guesses]);
+          S.guesses++;
+          scheduleGuess();
+        } else {
+          typing.innerHTML = '<small>' + esc(ctx.char) + '</small>' + esc('啊！是' + w.w + '！我猜对啦！');
+          typing.classList.add('atg-win');
+          winRound();
+        }
+      }, 1000);
+    }
+    function winRound() {
+      if (!S || S.over) return;
+      S.won = true; S.over = true; S.wins++;
+      stopTimer();
+      addBubble('系统', '猜对啦！用时 ' + S.elapsed + ' 秒 · 共猜对 ' + S.wins + ' 次', 'atg-win');
+      elAgain.style.display = '';
+    }
+    function loseRound() {
+      if (!S || S.over) return;
+      S.over = true;
+      stopTimer();
+      addBubble(ctx.char, '时间到……词是「' + S.word.w + '」呀，下次画慢点告诉我。', '');
+      elAgain.style.display = '';
+    }
+    function startTimer() {
+      stopTimer();
+      timerId = setInterval(function () {
+        if (!S || S.over) return;
+        S.timeLeft--; S.elapsed++;
+        updateTime();
+        if (S.guesses === 0 && !guessing && (S.elapsed >= 6 || S.strokes >= 5)) { clearTimeout(guessTimeout); fireGuess(); }
+        if (S.timeLeft <= 0) loseRound();
+      }, 1000);
+    }
+    function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+    function pos(e) {
+      var r = cv.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height };
+    }
+    function onDown(e) {
+      e.preventDefault();
+      if (!S || S.over) return;
+      drawing = true; last = pos(e);
+      S.strokes++;
+      g.beginPath(); g.moveTo(last.x, last.y);
+      g.strokeStyle = color; g.lineWidth = brush; g.lineCap = 'round'; g.lineJoin = 'round';
+    }
+    function onMove(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      var p = pos(e);
+      g.beginPath(); g.moveTo(last.x, last.y); g.lineTo(p.x, p.y);
+      g.strokeStyle = color; g.lineWidth = brush; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.stroke();
+      last = p;
+    }
+    function onUp() { drawing = false; last = null; }
+    cv.addEventListener('pointerdown', onDown);
+    cv.addEventListener('pointermove', onMove);
+    cv.addEventListener('pointerup', onUp);
+    cv.addEventListener('pointerleave', onUp);
+    cv.addEventListener('pointercancel', onUp);
+    elPalette.innerHTML = '<span class="atg-sw-label">颜色</span>' + COLORS.map(function (c, i) {
+      return '<button type="button" class="atg-sw' + (i === 0 ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '" aria-label="颜色"></button>';
+    }).join('');
+    elPalette.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-c]') : null;
+      if (!b) return;
+      color = b.getAttribute('data-c');
+      Array.prototype.forEach.call(elPalette.querySelectorAll('.atg-sw'), function (s) { s.classList.toggle('on', s === b); });
+    });
+    document.getElementById('atg-d-clear').addEventListener('click', function () { g.clearRect(0, 0, cv.width, cv.height); });
+    document.getElementById('atg-d-thin').addEventListener('click', function () { brush = 3; });
+    document.getElementById('atg-d-thick').addEventListener('click', function () { brush = 9; });
+    document.getElementById('atg-d-newword').addEventListener('click', function () { newRound(); });
+    elAgain.addEventListener('click', function () { newRound(); });
+
+    newRound();
+    startTimer();
+    window.__atgDraw = {
+      state: function () { return S ? { word: S.word.w, strokes: S.strokes, guesses: S.guesses, won: S.won, over: S.over, timeLeft: S.timeLeft, wins: S.wins } : null; },
+      nextGuess: function () { clearTimeout(guessTimeout); fireGuess(); }
+    };
+    return {
+      stop: function () {
+        stopTimer();
+        clearTimeout(guessTimeout); clearTimeout(typingTimeout);
+        try { delete window.__atgDraw; } catch (e) { window.__atgDraw = undefined; }
+      },
+      getState: function () { try { return window.__atgDraw ? window.__atgDraw.state() : null; } catch (e) { return null; } }
+    };
+  }
+  GAMES.push({ id: 'draw', name: '你画我猜', desc: '你画画，他来猜', mount: mountDraw });
+})();
+
 window.AhToyGames = {
   version: MARK,
   cardsHTML: cardsHTML,
