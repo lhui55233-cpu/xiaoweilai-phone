@@ -226,6 +226,7 @@ var GD_CSS = '<style>'
 + '.gd-root[data-gd="sms"] .ba-sms-bigimg{max-width:100%;max-height:60vh;border-radius:12px;display:block;margin:0 auto;}'
 + '/* X app：X 自有品牌色（白/黑/#1d9bf0），不套 GD 暖纸壳；深色纯黑 #000。 */'
 + '.gd-root[data-gd="x"] .gd-head{display:none;}'
++ '.gd-root[data-gd="catos"] .gd-title{display:none;}' /* 宠物市场壳头标题已去，空标题行折叠，只留返回键 */
 + '.gd-root[data-gd="x"]{background:#fff;color:#0f1419;}'
 + '.gd-root[data-gd="x"] .gd-body{padding:var(--sys-island-safe-top,62px) 0 30px;}'
 + '.x-top{position:sticky;top:var(--sys-island-safe-top,62px);z-index:6;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #eff3f4;}'
@@ -3065,7 +3066,7 @@ GD._gdApp = gdApp;
             };
         });
     };
-    app = gdApp('catos', '宠物市场', '本机宠物 · 摸摸 / 喂食 / 玩耍', '', renderBody, bindBody);
+    app = gdApp('catos', '', '', '', renderBody, bindBody);
     GD.catosApp = app;
     /* GROUP-PET-MERGE：程序化入口——打开 catos 并切到指定视图。
        R3-STEP6：设置首页“桌宠设置”行与主题美化“桌宠”行已删，站内暂无调用方；保留供外部调用。
