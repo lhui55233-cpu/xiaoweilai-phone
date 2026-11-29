@@ -2487,8 +2487,8 @@ GD._gdApp = gdApp;
     /* 屏幕菜单：三个圆钮改导航（左=上一个，右=下一个，中=确认），喂食/玩耍/摸摸收进屏幕菜单。
        _tamMenu 只放内存（不持久化），renderBody 按它画屏幕；app._refresh() 重渲染时它还在。
        效果口径不变：喂食 饱腹+25/亲密度+2，玩耍 心情+12/饱腹-5/亲密度+2，摸摸走 GroupW.catPat。 */
-    var _tamMenu = null; /* null=宠物画面；{view:'menu',sel} 主菜单；{view:'feed-ing',sel} 选食材；{view:'feed-bowl',sel,ing} 选碗；{view:'serve',ing,bowl} 端上桌 */
-    var TAM_MENU_MAIN = ['喂食', '玩耍', '摸摸', '返回'];
+    var _tamMenu = null; /* null=宠物画面；{view:'menu',sel} 主菜单；{view:'feed-ing',sel} 选食材；{view:'feed-bowl',sel,ing} 选碗；{view:'serve',ing,bowl} 端上桌；{view:'rename'} 屏内改名 */
+    var TAM_MENU_MAIN = ['喂食', '玩耍', '摸摸', '改名', '返回'];
     var TAM_MENU_ING = ['牛奶', '面包', '蛋糕', '取消'];
     var TAM_MENU_BOWL = ['陶瓷碗', '小鱼盘', '高脚杯', '取消'];
     var tamDoPat = function (d) {
@@ -2501,9 +2501,40 @@ GD._gdApp = gdApp;
     };
     var tamDoFeed = function (d) { d.satiety = Math.min(100, d.satiety + 25); d.affection = Math.min(100, d.affection + 2); bubble = '好吃！喵呜～'; save(d); return d; };
     var tamDoPlay = function (d) { d.mood = Math.min(100, d.mood + 12); d.satiety = Math.max(0, d.satiety - 5); d.affection = Math.min(100, d.affection + 2); bubble = '毛线球最好玩了！'; save(d); return d; };
-    var tamNav = function (act) {
+    var tamNav = function (act, win) {
         if (!_tamMenu) { _tamMenu = { view: 'menu', sel: 0 }; try { app._refresh(); } catch (e) {} return; }
         if (_tamMenu.view === 'serve') { _tamMenu = null; try { app._refresh(); } catch (e) {} return; }
+        /* 改名做到屏幕里（TINA 2026-11-29：机子下面的输入框 + 改名按钮拿掉）：
+           菜单第 4 项“改名”进改名视图；输好名字按中间钮保存（写共享猫 + 按
+           petSkin 记 custom name，书封面/屏幕名跟着走），左右钮回菜单不保存；
+           空名字也回菜单（不保存、不清原名）。 */
+        if (_tamMenu.view === 'rename') {
+            var renamedName = '';
+            if (act === 'nav-ok') {
+                var inp = null;
+                try { inp = (win || document).querySelector('#gd-tam-rename-input'); } catch (e) {}
+                var nm = ((inp || {}).value || '').trim();
+                if (nm) {
+                    var d = load();
+                    d.name = nm.slice(0, 20);
+                    renamedName = d.name;
+                    bubble = '我有新名字啦：' + d.name;
+                    /* item 8c：改名记给当前这只宠物（按 petSkin 分开存），换宠物不串名；d.name 照旧写共享猫。 */
+                    try { if (window.GroupPET && GroupPET.setPetCustomName) GroupPET.setPetCustomName(d.name); } catch (e) {}
+                    save(d);
+                    _tamMenu = null;
+                } else { _tamMenu = { view: 'menu', sel: 3 }; }
+            } else { _tamMenu = { view: 'menu', sel: 3 }; }
+            try { app._refresh(); } catch (e) {}
+            /* GROUP-HANDWRITE：改名后新名字在屏幕上自己写一遍（与旧的机下改名一致）。 */
+            if (renamedName) {
+                try {
+                    var nameEl = (win || document).querySelector('#gd-cat-name-text');
+                    if (nameEl && window.GroupHandwrite) GroupHandwrite.write(nameEl, renamedName);
+                } catch (e) {}
+            }
+            return;
+        }
         var items = _tamMenu.view === 'menu' ? TAM_MENU_MAIN : (_tamMenu.view === 'feed-ing' ? TAM_MENU_ING : TAM_MENU_BOWL);
         if (act === 'nav-prev') { _tamMenu.sel = (_tamMenu.sel + items.length - 1) % items.length; }
         else if (act === 'nav-next') { _tamMenu.sel = (_tamMenu.sel + 1) % items.length; }
@@ -2513,6 +2544,7 @@ GD._gdApp = gdApp;
                 if (choice === '喂食') _tamMenu = { view: 'feed-ing', sel: 0 };
                 else if (choice === '玩耍') { tamDoPlay(load()); _tamMenu = null; }
                 else if (choice === '摸摸') { tamDoPat(load()); _tamMenu = null; }
+                else if (choice === '改名') _tamMenu = { view: 'rename', sel: 0 };
                 else _tamMenu = null;
             } else if (_tamMenu.view === 'feed-ing') {
                 if (choice === '取消') _tamMenu = null;
@@ -2698,13 +2730,20 @@ GD._gdApp = gdApp;
                 + '</div>';
             return '<div style="display:flex;flex-direction:column;height:100%;">' + statusTop
                 + '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
-                + '<canvas id="gd-cat-canvas" width="13" height="13" style="width:76px;height:76px;image-rendering:pixelated;margin:0 auto;display:block;" aria-label="橘猫"></canvas>'
-                + '<img id="gd-cat-img" alt="" style="width:76px;height:76px;object-fit:contain;margin:0 auto;display:none;background:transparent;">'
+                + '<canvas id="gd-cat-canvas" width="13" height="13" style="width:60px;height:60px;image-rendering:pixelated;margin:0 auto;display:block;" aria-label="橘猫"></canvas>'
+                + '<img id="gd-cat-img" alt="" style="width:60px;height:60px;object-fit:contain;margin:0 auto;display:none;background:transparent;">'
                 + '<div id="gd-cat-face-missing" style="display:none;font-size:12px;color:#5f6b7a;margin-top:8px;">猫的图片暂时画不出来，饱腹 / 心情 / 亲密度数字仍是真的。</div>'
-                + '<div id="gd-cat-name-text" style="font-size:15px;font-weight:600;margin-top:5px;">' + esc(displayName) + '</div>'
-                + '<div style="font-size:13px;color:#8a8580;margin-top:3px;">' + status + '</div>'
-                + (bubble ? '<div style="display:inline-block;background:#fff;border:1px solid #f0e6dc;border-radius:14px;padding:5px 12px;font-size:12px;margin-top:8px;box-shadow:0 4px 14px rgba(90,75,60,.08);">' + esc(bubble) + '</div>' : '')
+                + '<div id="gd-cat-name-text" style="font-size:15px;font-weight:600;margin-top:4px;">' + esc(displayName) + '</div>'
+                /* 气泡出现时问候行让位（两者都是宠物在说话，只留一个，屏幕定高才装得下）。 */
+                + (bubble ? '' : '<div style="font-size:13px;color:#8a8580;margin-top:2px;">' + status + '</div>')
+                + (bubble ? '<div style="display:inline-block;background:#fff;border:1px solid #f0e6dc;border-radius:14px;padding:5px 12px;font-size:12px;margin-top:6px;box-shadow:0 4px 14px rgba(90,75,60,.08);">' + esc(bubble) + '</div>' : '')
                 + '</div></div>';
+        }
+        if (_tamMenu.view === 'rename') {
+            return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;">'
+                + '<div style="font-size:12px;color:#a08a90;margin-bottom:8px;">给宠物改名</div>'
+                + '<input id="gd-tam-rename-input" value="' + esc(displayName) + '" maxlength="20" style="width:100%;max-width:170px;box-sizing:border-box;text-align:center;font-size:15px;font-weight:600;color:#2b2a28;background:#fff;border:1px solid #eec3cd;border-radius:10px;padding:7px 10px;outline:none;font-family:inherit;">'
+                + '<div style="font-size:11px;color:#a08a90;margin-top:10px;">输好名字按中间钮保存 · 左右钮返回</div></div>';
         }
         if (_tamMenu.view === 'serve') {
             return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;">'
@@ -2717,12 +2756,12 @@ GD._gdApp = gdApp;
         var items = _tamMenu.view === 'menu' ? TAM_MENU_MAIN : (_tamMenu.view === 'feed-ing' ? TAM_MENU_ING : TAM_MENU_BOWL);
         var rows = items.map(function (it, i) {
             var on = i === _tamMenu.sel;
-            return '<div style="font-size:15px;' + (on ? 'background:#fdeef1;color:#7a3b47;font-weight:600;' : 'color:#5a4a52;') + 'padding:7px 10px;border-radius:10px;text-align:left;"><span style="display:inline-block;width:15px;">' + (on ? '▶' : '') + '</span>' + esc(it) + '</div>';
+            return '<div style="font-size:14px;' + (on ? 'background:#fdeef1;color:#7a3b47;font-weight:600;' : 'color:#5a4a52;') + 'padding:4px 10px;border-radius:10px;text-align:left;"><span style="display:inline-block;width:15px;">' + (on ? '▶' : '') + '</span>' + esc(it) + '</div>';
         }).join('');
         /* 屏幕定高后菜单在固定高度里垂直居中（不再把机子撑高）。 */
         return '<div style="display:flex;flex-direction:column;justify-content:center;height:100%;">'
-            + '<div style="font-size:12px;color:#a08a90;margin-bottom:6px;">' + title + '</div>' + rows
-            + '<div style="font-size:11px;color:#a08a90;margin-top:10px;">◀ ▶ 选 · 中间钮确认</div></div>';
+            + '<div style="font-size:12px;color:#a08a90;margin-bottom:3px;">' + title + '</div>' + rows
+            + '<div style="font-size:11px;color:#a08a90;margin-top:6px;">◀ ▶ 选 · 中间钮确认</div></div>';
     };
     var renderBody = function () {
         var d = load();
@@ -2752,48 +2791,56 @@ GD._gdApp = gdApp;
         /* item 8a：页内“宠物市场”大标题删掉——壳头（gdApp 标题）已经是宠物市场，
            再写一遍是重复。副标题留着。 */
         /* 拓麻歌子建模重绘（TINA 2026-11-29：三张图并排比对后重绘，粉色真机为主）：
-           机身更圆更矮胖（高/宽约 1.1）+ 亮面塑料加深（高光加大、盖子缝加粗加深、
+           圆身更圆更矮胖（高/宽约 1.1）+ 亮面塑料加深（高光加大、盖子缝加粗加深、
            边缘与底部阴影加重、左侧加一道侧光）；机身爱心 11 颗（深粉为主，更明显）；
            右上角爱心天线；右侧金属链子（金属环 + 链节 + 粉蝴蝶结 + 小猫 + 爱心挂件）；
            屏幕银色金属边框（更深的金属灰渐变 + 内外深色线 + 5px）+ 半调圆点滤镜 +
            右下角小猫摆件；左 / 中钮之间一颗小粉爱心；三个圆钮改成真机小白圆钮（无字）。
-           纯 CSS/SVG；翅膀不要；书、卡带、喂食流程、状态条不动。 */
+           纯 CSS/SVG；翅膀不要；书、卡带、喂食流程、状态条不动。
+           圆身第二轮（TINA 2026-11-29 17:24：要圆圆的、做大一点、改名进屏幕）：
+           机子 270×292（高/宽 1.08，390 视口下居中最大宽，右缘离导航卡 6px），
+           屏幕 230×208 圆角 24，宠物图 60px，改名进屏幕菜单（喂食/玩耍/摸摸/改名/返回），
+           机子下面的输入框 + 改名按钮拿掉；气泡出现时问候行让位。 */
         /* 真机细节：机身散落爱心——深粉为主，位置避开屏幕和圆钮；
-           底部三颗用 bottom 定位，机身高度随气泡变化也不会压到圆钮。 */
+           圆身 270×292：屏幕占 x 20–250、y 18–226，圆钮在 y 238–274，
+           爱心只放露出来的粉色机身上（顶沿、左右窄边、底部两侧）。 */
         var tamBodyHearts = [
-            ['left:64px;top:12px', 14, '#d14d6e', -12],
-            ['right:64px;top:14px', 13, '#d14d6e', 10],
-            ['left:26px;top:24px', 12, '#ef8ba6', -8],
-            ['right:28px;top:26px', 12, '#f6b8c6', 8],
-            ['left:5px;top:108px', 14, '#d14d6e', -6],
-            ['left:7px;top:188px', 12, '#ef8ba6', 12],
-            ['right:5px;top:100px', 13, '#d14d6e', 6],
-            ['right:7px;top:182px', 12, '#f6b8c6', -10],
-            ['left:24px;bottom:12px', 14, '#d14d6e', -8],
-            ['right:24px;bottom:14px', 13, '#d14d6e', 10],
-            ['left:64px;bottom:10px', 12, '#ef8ba6', 6]
+            ['left:36px;top:4px', 12, '#d14d6e', -12],
+            ['right:64px;top:6px', 12, '#d14d6e', 10],
+            ['left:4px;top:60px', 12, '#ef8ba6', -8],
+            ['left:4px;top:120px', 13, '#d14d6e', 8],
+            ['left:4px;top:180px', 12, '#f6b8c6', -6],
+            ['right:4px;top:30px', 12, '#d14d6e', 6],
+            ['right:4px;top:180px', 12, '#ef8ba6', -10],
+            ['left:20px;bottom:14px', 13, '#d14d6e', -8],
+            ['right:20px;bottom:14px', 13, '#d14d6e', 10],
+            ['left:60px;bottom:10px', 12, '#ef8ba6', 6],
+            ['right:60px;bottom:10px', 12, '#f6b8c6', -6]
         ].map(function (h) {
             return '<div style="position:absolute;' + h[0] + ';width:' + h[1] + 'px;height:' + h[1] + 'px;pointer-events:none;opacity:.95;transform:rotate(' + h[3] + 'deg);" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;" fill="' + h[2] + '"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>';
         }).join('');
         var html = '<div style="position:relative;">'
-            + '<div style="max-width:252px;margin:0 auto;">'
+            + '<div style="max-width:270px;margin:0 auto;">'
             + '<div id="gd-tam-wrap" style="position:relative;">'
-            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:300px;margin:14px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:150px 150px 130px 130px/180px 180px 150px 150px;padding:34px 28px 38px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
-            + '<div style="position:absolute;top:10px;left:50%;width:170px;height:50px;margin-left:-85px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
+            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:270px;margin:14px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:135px 135px 122px 122px/146px 146px 132px 132px;padding:18px 20px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
+            + '<div style="position:absolute;top:10px;left:50%;width:190px;height:46px;margin-left:-95px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
             + '<div style="position:absolute;top:18px;left:50%;width:60px;height:20px;margin-left:-30px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
             + '<div style="position:absolute;left:6px;top:64px;width:52px;height:96px;background:radial-gradient(ellipse at center,rgba(255,255,255,.5),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
-            + '<div style="position:absolute;top:4px;left:50%;width:140px;height:26px;margin-left:-70px;pointer-events:none;" aria-hidden="true"><svg viewBox="0 0 140 26" style="width:140px;height:26px;display:block;" fill="none" stroke="rgba(90,50,60,.6)" stroke-width="3.5" stroke-linecap="round"><path d="M4 22 Q70 -4 136 22"/></svg></div>'
+            + '<div style="position:absolute;top:2px;left:50%;width:150px;height:16px;margin-left:-75px;pointer-events:none;" aria-hidden="true"><svg viewBox="0 0 150 16" style="width:150px;height:16px;display:block;" fill="none" stroke="rgba(90,50,60,.6)" stroke-width="3" stroke-linecap="round"><path d="M4 14 Q75 -2 146 14"/></svg></div>'
             + '<div style="position:absolute;top:-14px;right:30px;width:26px;height:34px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:11px;top:12px;width:3px;height:18px;background:#e5a3b1;border-radius:2px;transform:rotate(10deg);transform-origin:bottom center;"></div><svg viewBox="0 0 24 24" style="position:absolute;left:2px;top:0;width:22px;height:22px;filter:drop-shadow(0 2px 2px rgba(190,120,130,.35));" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
             + '<div style="position:absolute;right:2px;top:64px;width:20px;height:100px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:5px;top:0;width:10px;height:10px;border:2px solid #aab0b8;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2f3f5,#c6cad1);box-shadow:0 1px 2px rgba(90,95,105,.4);"></div><div style="position:absolute;left:5px;top:10px;width:9px;height:11px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:6px;top:19px;width:9px;height:11px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:5px;top:28px;width:9px;height:11px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:6px;top:37px;width:9px;height:11px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:1px;top:50px;width:18px;height:12px;"><svg viewBox="0 0 18 12" style="width:18px;height:12px;display:block;" fill="#f2a0b2" stroke="#e87a95" stroke-width="0.8"><path d="M9 6 L1 1 L3 11 Z"/><path d="M9 6 L17 1 L15 11 Z"/><circle cx="9" cy="6" r="2" fill="#e87a95" stroke="none"/></svg></div><div style="position:absolute;left:1px;top:64px;width:18px;height:17px;"><svg viewBox="0 0 22 20" style="width:18px;height:17px;display:block;" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/></svg></div><div style="position:absolute;left:4px;top:84px;width:12px;height:12px;transform:rotate(10deg);"><svg viewBox="0 0 24 24" style="width:12px;height:12px;display:block;" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div></div>'
             + tamBodyHearts
-            + '<div style="width:12px;height:12px;border:2px solid #e0a7b2;border-radius:50%;margin:0 auto 12px;"></div>'
-            /* 屏幕定高 244px（border-box）：所有视图机子尺寸完全一致。244 = 最满的宠物画面（顶上状态条 38 + 宠物/名/状态行 129 + 气泡 38）+ 内边距/边框 28 + 约 11px 余量；菜单（189）和端上桌（114）都在固定高度里居中。 */
-            + '<div id="gd-tam-screen" style="position:relative;box-sizing:border-box;height:244px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 32%),linear-gradient(#fffdf4,#fffdf4) padding-box,linear-gradient(135deg,#e8eaed 0%,#9aa0ab 22%,#dfe2e6 40%,#7d838e 62%,#c6cad1 82%,#878d98 100%) border-box;border:5px solid transparent;border-radius:20px;padding:10px 8px 8px;box-shadow:0 0 0 1px #6e737d,0 0 0 5px rgba(233,164,181,.5),0 5px 12px rgba(120,70,80,.4),inset 0 0 0 1px rgba(90,95,105,.55),inset 1px 1px 0 rgba(255,255,255,.7),inset 0 4px 12px rgba(120,70,80,.35),inset 0 -1px 0 rgba(255,255,255,.6);">'
+            /* 圆身定高（TINA 2026-11-29：要圆圆的、做大一点）：机子 270×292（高/宽 1.08），
+               屏幕 230×208（border-box，圆角 24）。292 = 顶垫 18 + 屏幕 208 + 圆钮行 48 + 底垫 18；
+               屏内内容高 182（208 − 边框 10 − 内边距 16），最满的两档是五项菜单约 176 和带两行
+               气泡的宠物画面 167（气泡出现时问候行让位），都有余量；其余视图都在固定高度里居中。
+               270 是 390 视口下居中能放的最大宽（机子右缘 330，右边导航卡左缘 336，留 6px）。 */
+            + '<div id="gd-tam-screen" style="position:relative;box-sizing:border-box;height:208px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 32%),linear-gradient(#fffdf4,#fffdf4) padding-box,linear-gradient(135deg,#e8eaed 0%,#9aa0ab 22%,#dfe2e6 40%,#7d838e 62%,#c6cad1 82%,#878d98 100%) border-box;border:5px solid transparent;border-radius:24px;padding:8px;box-shadow:0 0 0 1px #6e737d,0 0 0 5px rgba(233,164,181,.5),0 5px 12px rgba(120,70,80,.4),inset 0 0 0 1px rgba(90,95,105,.55),inset 1px 1px 0 rgba(255,255,255,.7),inset 0 4px 12px rgba(120,70,80,.35),inset 0 -1px 0 rgba(255,255,255,.6);">'
             + tamScreenInner(displayName, status, d, coins)
-            + '<div style="position:absolute;inset:0;border-radius:15px;pointer-events:none;background-image:radial-gradient(rgba(120,80,90,.12) 1px,transparent 1.4px);background-size:5px 5px;"></div>'
+            + '<div style="position:absolute;inset:0;border-radius:19px;pointer-events:none;background-image:radial-gradient(rgba(120,80,90,.12) 1px,transparent 1.4px);background-size:5px 5px;"></div>'
             + '<div style="position:absolute;right:-9px;bottom:-9px;width:24px;height:24px;pointer-events:none;z-index:2;transform:rotate(8deg);" aria-hidden="true"><svg viewBox="0 0 22 20" style="width:24px;height:24px;display:block;filter:drop-shadow(0 1px 2px rgba(120,70,80,.3));" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/><circle cx="8" cy="10.5" r="1" fill="#7a3b47" stroke="none"/><circle cx="14" cy="10.5" r="1" fill="#7a3b47" stroke="none"/></svg></div>'
             + '</div>'
-            + '<div style="position:relative;display:flex;gap:18px;justify-content:center;margin-top:16px;">'
+            + '<div style="position:relative;display:flex;gap:18px;justify-content:center;margin-top:12px;">'
             + '<div style="position:absolute;left:calc(50% - 32px);top:13px;width:10px;height:10px;pointer-events:none;opacity:.9;" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:10px;height:10px;display:block;" fill="#e87a95"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
             + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-prev" style="' + tamBtn + '" aria-label="上一个" title="上一个"><svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;" fill="none" stroke="#9aa0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19"/></svg></button></div>'
             + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-ok" style="' + tamBtn + '" aria-label="确认" title="确认"><svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;" fill="none" stroke="#e87a95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7"/></svg></button></div>'
@@ -2802,8 +2849,6 @@ GD._gdApp = gdApp;
             + '<div id="gd-tam-slot" style="position:relative;z-index:1;height:30px;margin-top:-8px;"><div style="position:absolute;top:0;left:50%;width:78px;height:7px;margin-left:-39px;background:#d89aa7;border-radius:0 0 6px 6px;"></div></div>'
             + '</div>'
             + '<div style="font-size:12px;color:#9a958f;line-height:1.6;margin-top:8px;">本机宠物 · 状态只存在这台手机里，记得回来看看它。</div>'
-            /* 状态条已进屏幕顶上（金币/饱腹/心情/亲密度），机子下面只留说明 + 改名。 */
-            + '<div style="display:flex;gap:8px;margin-top:12px;"><input class="gd-input" id="gd-cat-name" value="' + esc(displayName) + '" maxlength="20" style="flex:1;"><button class="gd-btn-ghost" data-act="rename">改名</button></div>'
             + '</div>'
             + '<div style="position:absolute;right:0;top:6px;display:flex;flex-direction:column;gap:6px;width:38px;">'
             + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="adopt" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:13px;height:13px;" fill="currentColor" stroke="none"><circle cx="7.2" cy="9" r="1.7"/><circle cx="12" cy="6.8" r="1.7"/><circle cx="16.8" cy="9" r="1.7"/><path d="M12 12.2c-3 0-5.2 2.1-5.2 4.2 0 1.6 1.3 2.6 2.7 2.6 1 0 1.6-.5 2.5-.5s1.5.5 2.5.5c1.4 0 2.7-1 2.7-2.6 0-2.1-2.2-4.2-5.2-4.2z"/></svg>领养</button></div>'
@@ -3208,23 +3253,14 @@ GD._gdApp = gdApp;
         win.querySelectorAll('[data-act]').forEach(function (btn) {
             btn.onclick = function () {
                 var act = btn.getAttribute('data-act');
-                /* 三个圆钮是导航（左/确认/右），走屏幕菜单（tamNav）；效果口径见 tamDoPat/tamDoFeed/tamDoPlay。 */
-                if (act === 'nav-prev' || act === 'nav-next' || act === 'nav-ok') { tamNav(act); return; }
-                var d = load();
-                var renamedName = '';
-                if (act === 'rename') { var nm = ((win.querySelector('#gd-cat-name') || {}).value || '').trim(); if (nm) { d.name = nm.slice(0, 20); renamedName = d.name; bubble = '我有新名字啦：' + d.name; /* item 8c：改名记给当前这只宠物（按 petSkin 分开存），换宠物不串名；d.name 照旧写共享猫，别的读猫名的地方不受影响。 */ try { if (window.GroupPET && GroupPET.setPetCustomName) GroupPET.setPetCustomName(d.name); } catch (e) {} } }
-                save(d);
-                app._refresh();
-                /* GROUP-HANDWRITE：改名后，新名字在状态卡上自己写一遍（蓝墨、中号笔、
-                   带笔尖、常速；没笔画数据的字淡入；GroupHandwrite 不在时保持静态字）。 */
-                if (renamedName) {
-                    try {
-                        var nameEl = win.querySelector('#gd-cat-name-text');
-                        if (nameEl && window.GroupHandwrite) GroupHandwrite.write(nameEl, renamedName);
-                    } catch (e) {}
-                }
+                /* 三个圆钮是导航（左/确认/右），走屏幕菜单（tamNav，改名也在菜单里）；效果口径见 tamDoPat/tamDoFeed/tamDoPlay。机子下面的改名输入框已拿掉，旧的 data-act="rename" 分支随之删掉。 */
+                if (act === 'nav-prev' || act === 'nav-next' || act === 'nav-ok') { tamNav(act, win); return; }
             };
         });
+        /* 改名视图打开时把光标放进屏内输入框（还在点按手势里，键盘能弹出来）；输完按中间钮保存。 */
+        if (_tamMenu && _tamMenu.view === 'rename') {
+            try { var ri = win.querySelector('#gd-tam-rename-input'); if (ri) { ri.focus(); try { ri.setSelectionRange(ri.value.length, ri.value.length); } catch (e2) {} } } catch (e) {}
+        }
     };
     app = gdApp('catos', '', '', '', renderBody, bindBody);
     GD.catosApp = app;
