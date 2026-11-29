@@ -3197,7 +3197,20 @@ GD._gdApp = gdApp;
         }
     };
     var app;
+    /* 领养页闪一下：三张图片宠物（五条猫猫/杰杰狸/金子）是 <img>，进领养子页时才现下载、首绘图位是空的，下载完才跳出来。打开市场时预加载一次进缓存，点领养时图已在，首绘即完整。bindBody 每次刷新都跑，flag 只让它预加载一次；holders 留住 Image 对象，免得还没下完就被回收。 */
+    var _petImgPreloaded = false;
+    var _petImgPreloadHolders = [];
     var bindBody = function (win) {
+        if (!_petImgPreloaded) {
+            _petImgPreloaded = true;
+            try {
+                if (window.GroupPET && GroupPET.MARKET) {
+                    GroupPET.MARKET.forEach(function (m) {
+                        if (m.img) { var im = new Image(); im.src = m.img; _petImgPreloadHolders.push(im); }
+                    });
+                }
+            } catch (e) {}
+        }
         drawFace(win);
         paintMarket(win);
         wireMarket(win);
