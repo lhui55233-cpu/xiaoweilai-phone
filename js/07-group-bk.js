@@ -2680,6 +2680,11 @@ GD._gdApp = gdApp;
             try { prefs = JSON.parse(localStorage.getItem('phone_ui_prefs_v1') || '{}') || {}; } catch (e) {}
             /* 像素脸（原有逻辑，原样抽出）：图片皮肤加载失败时也走这里回落。 */
             var paintPixel = function () {
+                /* 夜里睡觉的闭眼：画 idle 行之前先做行变换（TamGolden103.sleepRows，
+                   眼位按 js/57 各帧核实过；校验不通过原样返回，不改帧）。图片皮肤
+                   走 <img> 分支，像素改不了，只靠躺下 + Z + 暗屏表达睡觉。 */
+                var _tamSleep = !!(window.TamGolden103 && TamGolden103.isNight(new Date()));
+                var _rowsFor = function (rows, k) { return (_tamSleep && window.TamGolden103 && TamGolden103.sleepRows) ? TamGolden103.sleepRows(rows, k) : rows; };
                 var ok = false;
                 /* GROUP-PET-MERGE：状态卡的脸就是当前领养的模型（不是永远橘猫）；
                    没领养过（petSkin 缺省 / default）仍是橘猫。 */
@@ -2689,7 +2694,7 @@ GD._gdApp = gdApp;
                     if (prefs.petSkin && prefs.petSkin !== 'default' && prefs.petSkin !== 'cutout'
                         && window.GroupFIX2 && GroupFIX2.skinKeyForPetSkin) key = GroupFIX2.skinKeyForPetSkin(prefs.petSkin);
                     if (sk && sk[key] && sk[key].frames && sk[key].frames.idle) {
-                        ok = paintRows(cv, sk[key].frames.idle, sk[key].palette || CAT_FALLBACK_PALETTE, sk[key].w, sk[key].h);
+                        ok = paintRows(cv, _rowsFor(sk[key].frames.idle, key), sk[key].palette || CAT_FALLBACK_PALETTE, sk[key].w, sk[key].h);
                         if (ok) {
                             var nm = '';
                             try { if (window.GroupPET && GroupPET.MARKET) GroupPET.MARKET.forEach(function (m) { if (m.skin === prefs.petSkin) nm = m.name; }); } catch (e) {}
@@ -2703,10 +2708,10 @@ GD._gdApp = gdApp;
                 if (!ok) {
                     try {
                         var sk2 = (window.GroupFIX2 && window.GroupFIX2.SKINS && window.GroupFIX2.SKINS.cat) || null;
-                        if (sk2 && sk2.frames && sk2.frames.idle) ok = paintRows(cv, sk2.frames.idle, sk2.palette || CAT_FALLBACK_PALETTE, sk2.w, sk2.h);
+                        if (sk2 && sk2.frames && sk2.frames.idle) ok = paintRows(cv, _rowsFor(sk2.frames.idle, 'cat'), sk2.palette || CAT_FALLBACK_PALETTE, sk2.w, sk2.h);
                     } catch (e) {}
                 }
-                if (!ok) ok = paintRows(cv, CAT_FALLBACK_ROWS, CAT_FALLBACK_PALETTE, 13, 13);
+                if (!ok) ok = paintRows(cv, _rowsFor(CAT_FALLBACK_ROWS, 'cat'), CAT_FALLBACK_PALETTE, 13, 13);
                 /* canvas 画不出来（例如无 2d 上下文）也不回落 emoji 脸，只显示一行诚实说明。 */
                 if (!ok) { var em = win.querySelector('#gd-cat-face-missing'); if (em) em.style.display = ''; }
                 return ok;
@@ -2742,6 +2747,11 @@ GD._gdApp = gdApp;
         if (!_tamMenu) {
             /* 屏里名字只闪一下就消失（卡带下面已有名字）：进视图/改名后的时间窗口内才渲染，
                动画走完收到 max-height:0 + visibility:hidden，不留空位；窗口外不渲染。 */
+            /* 黄金时刻 #103 + 夜里睡觉：夜里（22:00–06:00，与桌宠同一窗口）
+               宠物睡觉——状态行改文案，气泡不出现（睡着了不说话）；闭眼画在
+               drawFace 的行变换里，躺下 + Z 由 .tam103-sleeping 的 CSS 做。
+               data-tam103-day-status 存白天文案，tick 翻回白天时恢复用。 */
+            var _tamSleeping = !!(window.TamGolden103 && TamGolden103.isNight(new Date()));
             var _nameMode = (Date.now() < _tamNameRenameUntil) ? 'rename' : ((Date.now() < _tamNameFlashUntil) ? 'flash' : null);
             var _nameHtml = _nameMode ? '<div id="gd-cat-name-text" style="font-size:17px;font-weight:600;margin-top:4px;max-height:24px;overflow:hidden;animation:' + (_nameMode === 'rename' ? 'gdTamNameRename 5.5s ease forwards' : 'gdTamNameFlash 2.8s ease forwards') + ';">' + esc(displayName) + '</div>' : '';
             /* 状态条进屏幕顶上：饱腹/心情/亲密度三条细条 + 右上角金币（照视频里屏幕顶部三状态条）；宠物在剩余空间里居中。 */
@@ -2756,25 +2766,28 @@ GD._gdApp = gdApp;
                 + '</div>'
                 + '<div style="flex:none;display:flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" style="width:15px;height:15px;display:block;" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f7c948" stroke="#d99a00" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="#d99a00" stroke-width="1.2"/></svg><span style="font-size:13px;font-weight:700;color:#8a6d1f;">' + coins + '</span></div>'
                 + '</div>';
-            return '<div style="display:flex;flex-direction:column;height:100%;">' + statusTop
+            return '<div style="display:flex;flex-direction:column;height:100%;position:relative;z-index:1;">' + statusTop
                 + '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
+                + '<div class="tam103-pet" id="gd-tam-pet" style="position:relative;">'
+                + '<div class="tam103-cast" aria-hidden="true"></div>'
                 + '<canvas id="gd-cat-canvas" width="13" height="13" style="width:72px;height:72px;image-rendering:pixelated;margin:0 auto;display:block;" aria-label="橘猫"></canvas>'
                 + '<img id="gd-cat-img" alt="" style="width:72px;height:72px;object-fit:contain;margin:0 auto;display:none;background:transparent;">'
+                + '</div>'
                 + '<div id="gd-cat-face-missing" style="display:none;font-size:12px;color:#5f6b7a;margin-top:8px;">猫的图片暂时画不出来，饱腹 / 心情 / 亲密度数字仍是真的。</div>'
                 + _nameHtml
-                /* 气泡出现时问候行让位（两者都是宠物在说话，只留一个，屏幕定高才装得下）。 */
-                + (bubble ? '' : '<div style="font-size:14px;color:#8a8580;margin-top:2px;">' + status + '</div>')
-                + (bubble ? '<div style="display:inline-block;background:#fff;border:1px solid #f0e6dc;border-radius:14px;padding:6px 14px;font-size:13px;margin-top:6px;box-shadow:0 4px 14px rgba(90,75,60,.08);">' + esc(bubble) + '</div>' : '')
+                /* 气泡出现时问候行让位（两者都是宠物在说话，只留一个，屏幕定高才装得下）。夜里睡着了不说话，气泡不出现，状态行改睡着文案。 */
+                + ((!bubble || _tamSleeping) ? '<div id="gd-tam-status-line" data-tam103-day-status="' + esc(status) + '" style="font-size:14px;color:#8a8580;margin-top:2px;">' + (_tamSleeping ? '睡着了，Z z z…' : status) + '</div>' : '')
+                + ((bubble && !_tamSleeping) ? '<div style="display:inline-block;background:#fff;border:1px solid #f0e6dc;border-radius:14px;padding:6px 14px;font-size:13px;margin-top:6px;box-shadow:0 4px 14px rgba(90,75,60,.08);">' + esc(bubble) + '</div>' : '')
                 + '</div></div>';
         }
         if (_tamMenu.view === 'rename') {
-            return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;">'
+            return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;position:relative;z-index:1;">'
                 + '<div style="font-size:13px;color:#a08a90;margin-bottom:8px;">给宠物改名</div>'
                 + '<input id="gd-tam-rename-input" value="' + esc(displayName) + '" maxlength="20" style="width:100%;max-width:170px;box-sizing:border-box;text-align:center;font-size:16px;font-weight:600;color:#2b2a28;background:#fff;border:1px solid #eec3cd;border-radius:10px;padding:8px 10px;outline:none;font-family:inherit;">'
                 + '<div style="font-size:12px;color:#a08a90;margin-top:10px;">输好名字按中间钮保存 · 左右钮返回</div></div>';
         }
         if (_tamMenu.view === 'serve') {
-            return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;">'
+            return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;position:relative;z-index:1;">'
                 + '<div style="font-size:18px;font-weight:600;">做好端给 ' + esc(displayName) + ' 喵！</div>'
                 + '<div style="font-size:17px;color:#7a3b47;margin-top:10px;">「微风奢华猫饭」</div>'
                 + '<div style="font-size:13px;color:#8a8580;margin-top:6px;">' + esc(_tamMenu.ing) + ' · ' + esc(_tamMenu.bowl) + '</div>'
@@ -2787,7 +2800,7 @@ GD._gdApp = gdApp;
             return '<div style="font-size:14px;' + (on ? 'background:#fdeef1;color:#7a3b47;font-weight:600;' : 'color:#5a4a52;') + 'padding:3px 10px;border-radius:10px;text-align:left;"><span style="display:inline-block;width:15px;">' + (on ? '▶' : '') + '</span>' + esc(it) + '</div>';
         }).join('');
         /* 屏幕定高后菜单在固定高度里垂直居中（不再把机子撑高）。 */
-        return '<div style="display:flex;flex-direction:column;justify-content:center;height:100%;">'
+        return '<div style="display:flex;flex-direction:column;justify-content:center;height:100%;position:relative;z-index:1;">'
             + '<div style="font-size:12px;color:#a08a90;margin-bottom:2px;">' + title + '</div>' + rows
             + '<div style="font-size:11px;color:#a08a90;margin-top:4px;">◀ ▶ 选 · 中间钮确认</div></div>';
     };
@@ -2878,7 +2891,8 @@ GD._gdApp = gdApp;
             + tamBodyHearts
             + '<div id="gd-tam-screen" style="position:relative;box-sizing:border-box;width:100%;height:230px;filter:drop-shadow(0 4px 8px rgba(120,70,80,.28));">'
             + '<svg viewBox="0 0 230 230" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;" aria-hidden="true"><defs><linearGradient id="tamBezelGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f4f6"/><stop offset=".45" stop-color="#d3d7dc"/><stop offset="1" stop-color="#a8adb6"/></linearGradient></defs><path fill="url(#tamBezelGrad)" fill-rule="evenodd" d="M22 0H109L115 6 121 0H208A22 22 0 0 1 230 22V208A22 22 0 0 1 208 230H121L115 224 109 230H22A22 22 0 0 1 0 208V22A22 22 0 0 1 22 0ZM22 12H208A12 12 0 0 1 218 22V208A12 12 0 0 1 208 218H22A12 12 0 0 1 12 208V22A12 12 0 0 1 22 12Z"/><path d="M22 12H208A12 12 0 0 1 218 22V208A12 12 0 0 1 208 218H22A12 12 0 0 1 12 208V22A12 12 0 0 1 22 12Z" fill="none" stroke="#8a8f99" stroke-width="1"/><path d="M22 0H109L115 6 121 0H208A22 22 0 0 1 230 22V208A22 22 0 0 1 208 230H121L115 224 109 230H22A22 22 0 0 1 0 208V22A22 22 0 0 1 22 0Z" fill="none" stroke="rgba(90,95,105,.45)" stroke-width="1"/></svg>'
-            + '<div style="position:absolute;left:12px;top:12px;width:206px;height:206px;box-sizing:border-box;border-radius:12px;overflow:hidden;background:linear-gradient(#fffdf4,#fffdf4);padding:8px;">'
+            + '<div id="gd-tam-screen-inner" style="position:absolute;left:12px;top:12px;width:206px;height:206px;box-sizing:border-box;border-radius:12px;overflow:hidden;background:linear-gradient(#fffdf4,#fffdf4);padding:8px;">'
+            + (window.TamGolden103 ? TamGolden103.layerHTML() : '')
             + tamScreenInner(displayName, status, d, coins)
             + '</div>'
             + '<div style="position:absolute;right:-8px;bottom:-8px;width:32px;height:32px;pointer-events:none;z-index:2;transform:rotate(8deg);" aria-hidden="true"><svg viewBox="0 0 22 20" style="width:32px;height:32px;display:block;filter:drop-shadow(0 1px 2px rgba(120,70,80,.3));" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/><circle cx="8" cy="10.5" r="1" fill="#7a3b47" stroke="none"/><circle cx="14" cy="10.5" r="1" fill="#7a3b47" stroke="none"/></svg></div>'
@@ -3246,6 +3260,29 @@ GD._gdApp = gdApp;
     /* 领养页闪一下：三张图片宠物（五条猫猫/杰杰狸/金子）是 <img>，进领养子页时才现下载、首绘图位是空的，下载完才跳出来。打开市场时预加载一次进缓存，点领养时图已在，首绘即完整。bindBody 每次刷新都跑，flag 只让它预加载一次；holders 留住 Image 对象，免得还没下完就被回收。 */
     var _petImgPreloaded = false;
     var _petImgPreloadHolders = [];
+    var _tam103Timer = null;
+    var _tam103Win = null;
+    var _tam103TickStart = function (win) {
+        _tam103Win = win; /* 每次 bindBody 都更新：关掉重进会换窗口元素，tick 跟最新的走 */
+        if (_tam103Timer) return;
+        var tick = function () {
+            try {
+                var w = _tam103Win;
+                if (!w || !w.isConnected) return;
+                var inner = w.querySelector('#gd-tam-screen-inner');
+                if (!inner || !window.TamGolden103) return;
+                var r = TamGolden103.applyTo(inner, new Date());
+                if (r && r.sleepingChanged) {
+                    drawFace(w); /* 睡眠翻转：重画脸（闭眼/睁眼行变换） */
+                    var st = w.querySelector('#gd-tam-status-line');
+                    if (st) st.textContent = r.sleeping ? '睡着了，Z z z…' : (st.getAttribute('data-tam103-day-status') || st.textContent);
+                }
+            } catch (e) {}
+        };
+        _tam103Timer = setInterval(tick, 60000);
+        /* 供 smoke 测试手动触发（改了 mock 时间后直接调，不用等 60s）。 */
+        try { if (window.TamGolden103) window.TamGolden103._tickCatos = tick; } catch (e) {}
+    };
     var bindBody = function (win) {
         if (!_petImgPreloaded) {
             _petImgPreloaded = true;
@@ -3258,6 +3295,11 @@ GD._gdApp = gdApp;
             } catch (e) {}
         }
         drawFace(win);
+        /* 黄金时刻 #103 + 夜里睡觉：进视图先按真实时间上一次光，之后 60s tick
+           只改屏幕内层的 phase/class/CSS 变量，不整页重渲染（rename 输入不丢
+           焦点）；睡眠翻转时重画一次脸（闭眼行变换），状态行文案也跟着翻。 */
+        try { if (window.TamGolden103) TamGolden103.applyInitial(win); } catch (e) {}
+        _tam103TickStart(win);
         paintMarket(win);
         wireMarket(win);
         paintCartridge(win, _cartAnimateNext);
