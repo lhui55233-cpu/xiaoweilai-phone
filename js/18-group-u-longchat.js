@@ -522,6 +522,8 @@ function injectStyle() {
     '.wxu-compressed.wxu-expanded .wxu-compact-label{display:none;}',
     '.wxu-set-gear{font-size:18px;cursor:pointer;padding:6px;color:#000;flex-shrink:0;margin-left:auto;}',
     '.wxu-variant-trigger{flex-shrink:0;font-size:12px;color:#07c160;border:1px solid #07c160;border-radius:12px;padding:4px 8px;cursor:pointer;background:#fff;}',
+    '#wx-panel-tool .wxu-variant-trigger{border:none;background:transparent;padding:0;border-radius:0;font-size:12px;color:#666;display:flex;flex-direction:column;align-items:center;cursor:pointer;flex-shrink:0;}',
+    '#wx-panel-tool .wxu-variant-trigger .wx-tool-ico svg{width:26px;height:26px;}',
     '.wxu-variant-bar{display:none;align-items:center;gap:6px;padding:8px 10px;background:#fff;border-top:1px solid #e5e5e5;font-size:13px;}',
     '.wxu-variant-bar button{border:1px solid #ddd;background:#f7f7f7;border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer;flex-shrink:0;}',
     '.wxu-variant-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#333;}',
@@ -626,13 +628,15 @@ function injectChatButtons() {
     more.parentNode.insertBefore(b, more);
   }
   var inputBar = detail.querySelector('.wx-input-bar');
-  if (inputBar && !$('wxu-variant-btn')) {
+  // Instagram：变体按钮从输入行移进 + 号面板（功能不变，样式按面板格子走）
+  var toolGrid = document.querySelector('#wx-panel-tool > div');
+  if (toolGrid && !$('wxu-variant-btn')) {
     var vb = document.createElement('div');
     vb.id = 'wxu-variant-btn';
     vb.className = 'wxu-variant-trigger';
-    vb.innerHTML = WXU_SPARK_SVG + ' 变体';
+    vb.innerHTML = '<div class="wx-tool-ico" style="width:64px;height:64px;background:#ffffff;border-radius:16px;display:flex;justify-content:center;align-items:center;margin-bottom:7px;color:#07c160;">' + WXU_SPARK_SVG + '</div><span class="wx-tool-lab" style="font-size:12px;color:#666666;">变体</span>';
     vb.setAttribute('onclick', 'WxLongChat.onVariantButton()');
-    inputBar.appendChild(vb);
+    toolGrid.appendChild(vb);
   }
   if (!$('wxu-variant-bar')) {
     var vbar = document.createElement('div');
