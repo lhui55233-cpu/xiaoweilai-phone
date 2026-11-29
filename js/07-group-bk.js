@@ -2571,19 +2571,25 @@ GD._gdApp = gdApp;
     var migrateOnce = function () {
         try {
             var legacy = store.get(KEY, null);
-            if (!legacy || typeof legacy !== 'object' || legacy[MERGED_FLAG]) return;
+            if (!legacy || typeof legacy !== 'object') return;
             var shared = sharedLoad();
             if (shared) {
-                var b = Math.max(shared.bond || 0, legacy.affection || 0);
-                if (b !== (shared.bond || 0)) { shared.bond = b; sharedSave(shared); }
-            } else if (window.GroupW && GroupW.catSave && GroupW.catTick) {
+                if (!legacy[MERGED_FLAG]) {
+                    var b = Math.max(shared.bond || 0, legacy.affection || 0);
+                    if (b !== (shared.bond || 0)) { shared.bond = b; sharedSave(shared); }
+                    legacy[MERGED_FLAG] = true;
+                    try { store.set(KEY, legacy); } catch (e) {}
+                }
+                return;
+            }
+            /* 共享猫缺失：按本机猫数值重建（哪怕之前某次失败已把 flag 打上，也视为未迁移、重试；flag 只在 catSave 成功并经 sharedLoad 复核后才打）。 */
+            if (window.GroupW && GroupW.catSave && GroupW.catTick) {
                 var now = Date.now();
                 var fresh = { name: (legacy.name || '阿橘'), satiety: (legacy.satiety == null ? 70 : legacy.satiety), mood: (legacy.mood == null ? 70 : legacy.mood), bond: (legacy.affection || 0), energy: 60, coins: 0, xp: 0, level: 1, owned: [], equipped: {}, sleeping: false, adoptedAt: now, lastTick: (legacy.lastSeen || now) };
                 try { var ticked = GroupW.catTick(fresh, now); if (ticked) fresh = ticked; } catch (e) {}
                 GroupW.catSave(fresh);
+                if (sharedLoad()) { legacy[MERGED_FLAG] = true; try { store.set(KEY, legacy); } catch (e) {} }
             }
-            legacy[MERGED_FLAG] = true;
-            try { store.set(KEY, legacy); } catch (e) {}
         } catch (e) {}
     };
     /* 读猫：共享猫优先（读时跑一次共享衰减）；GroupW 不在时退回旧的本机逻辑 */
@@ -2887,7 +2893,7 @@ GD._gdApp = gdApp;
     var _homeHandle = null;
     var _shelfHandle = null;
     var marketHTML = function () {
-        if (!window.GroupPET || !GroupPET.MARKET) return '';
+        if (!window.GroupPET || !GroupPET.MARKET) return '<div class="gd-card" style="margin-top:12px;font-size:13px;color:#8a8580;">领养页没加载出来，刷新一下页面再进。</div>';
         var cur = '';
         try { cur = String((JSON.parse(localStorage.getItem('phone_ui_prefs_v1') || '{}') || {}).petSkin || ''); } catch (e) {}
         var cards = GroupPET.MARKET.map(function (m) {
