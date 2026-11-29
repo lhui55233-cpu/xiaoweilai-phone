@@ -1661,6 +1661,136 @@ else init();
   GAMES.push({ id: 'truth', name: '真心话大冒险', desc: '情侣向，抽一张卡', mount: mountTruth });
 })();
 
+/* ── 7. 记忆翻牌：8 对牌，翻两张配对 ── */
+(function () {
+  var FACES = [
+    { name: '爱心', color: '#e84393', svg: '<svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 21 C5 15 2 11 2 7.5 C2 4.5 4.5 2.5 7 2.5 C9 2.5 11 4 12 6 C13 4 15 2.5 17 2.5 C19.5 2.5 22 4.5 22 7.5 C22 11 19 15 12 21Z" fill="#e84393"/></svg>' },
+    { name: '星星', color: '#f5b90a', svg: '<svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 2 L14.6 8.6 L21.5 9 L16.5 13.4 L18.2 20.2 L12 16.6 L5.8 20.2 L7.5 13.4 L2.5 9 L9.4 8.6Z" fill="#f5b90a"/></svg>' },
+    { name: '月亮', color: '#7c5cd6', svg: '<svg viewBox="0 0 24 24" width="34" height="34"><path d="M20 13.5 A8.5 8.5 0 1 1 10.5 4 A7 7 0 0 0 20 13.5Z" fill="#7c5cd6"/></svg>' },
+    { name: '小鱼', color: '#3498db', svg: '<svg viewBox="0 0 24 24" width="34" height="34"><path d="M2 12 C6 6 12 6 16 12 C12 18 6 18 2 12Z" fill="#3498db"/><path d="M16 12 L22 8 L22 16Z" fill="#3498db"/><circle cx="7" cy="11" r="1.4" fill="#fff"/></svg>' },
+    { name: '蛋糕', color: '#e67e22', svg: '<svg viewBox="0 0 24 24" width="34" height="34"><rect x="4" y="12" width="16" height="8" rx="2" fill="#e67e22"/><rect x="4" y="9" width="16" height="4" rx="1.5" fill="#f5b7b1"/><rect x="11" y="3" width="2" height="6" fill="#f5b90a"/><circle cx="12" cy="2.4" r="1.2" fill="#f39c12"/></svg>' },
+    { name: '花朵', color: '#27ae60', svg: '<svg viewBox="0 0 24 24" width="34" height="34"><circle cx="12" cy="12" r="3.4" fill="#f5b90a"/><circle cx="12" cy="5.4" r="3" fill="#e84393"/><circle cx="12" cy="18.6" r="3" fill="#e84393"/><circle cx="5.4" cy="12" r="3" fill="#e84393"/><circle cx="18.6" cy="12" r="3" fill="#e84393"/></svg>' },
+    { name: '猫咪', color: '#1e2748', svg: '<svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 8 L4 3 L9 5.5 C10 4.6 11 4 12 4 C13 4 14 4.6 15 5.5 L20 3 L19 8 C20.5 9.8 21 12 20 14.5 C19 17.5 15.8 20 12 20 C8.2 20 5 17.5 4 14.5 C3 12 3.5 9.8 5 8Z" fill="#1e2748"/><circle cx="9" cy="12" r="1.2" fill="#fff"/><circle cx="15" cy="12" r="1.2" fill="#fff"/></svg>' },
+    { name: '音符', color: '#e74c3c', svg: '<svg viewBox="0 0 24 24" width="34" height="34"><path d="M9 18.5 A3 3 0 1 1 6 15.5 A3 3 0 0 1 9 18.5Z" fill="#e74c3c"/><path d="M9 15.5 L9 4 L19 2.5 L19 13.5" stroke="#e74c3c" stroke-width="2.4" fill="none"/><path d="M19 13.5 A3 3 0 1 1 16 10.5" fill="#e74c3c"/></svg>' }
+  ];
+  function shuffledDeck() {
+    var d = [];
+    for (var i = 0; i < 8; i++) { d.push(i); d.push(i); }
+    for (var j = d.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = d[j]; d[j] = d[k]; d[k] = t; }
+    return d;
+  }
+  function fmtTime(sec) { var m = Math.floor(sec / 60), s = sec % 60; return m + '分' + (s < 10 ? '0' : '') + s + '秒'; }
+  function mountMemory(stage, ctx) {
+    stage.innerHTML =
+      '<div class="atg-xq-wrap"><p class="atg-status" id="atg-m-status">翻两张牌，找一样的</p>'
+      + '<div class="atg-mem-grid" id="atg-m-grid"></div>'
+      + '<div class="atg-ludo-row"><span class="atg-status" id="atg-m-time" style="margin:0;">用时 0分00秒</span>'
+      + '<span class="atg-status" id="atg-m-moves" style="margin:0;">步数 0</span></div>'
+      + '<div class="atg-row"><button type="button" class="atg-btn" id="atg-m-new">重新洗牌</button></div>'
+      + '<div class="atg-note">8 对牌，点两张翻开，一样就留下、不一样翻回去。</div></div>';
+    var gridEl = document.getElementById('atg-m-grid');
+    var elStatus = document.getElementById('atg-m-status');
+    var elTime = document.getElementById('atg-m-time');
+    var elMoves = document.getElementById('atg-m-moves');
+    var wrap = stage.querySelector('.atg-xq-wrap');
+
+    var S = null, timer = null, flipBackTimer = null;
+    function newGame(deck) {
+      clearInterval(timer); clearTimeout(flipBackTimer);
+      var ov = wrap.querySelector('.atg-overlay'); if (ov) ov.remove();
+      S = { deck: deck || shuffledDeck(), matched: {}, open: [], moves: 0, seconds: 0, started: false, lock: false, over: false, result: '' };
+      render();
+      elTime.textContent = '用时 0分00秒';
+      elMoves.textContent = '步数 0';
+      elStatus.textContent = '翻两张牌，找一样的';
+    }
+    function render() {
+      gridEl.innerHTML = '';
+      S.deck.forEach(function (face, i) {
+        var c = document.createElement('div');
+        c.className = 'atg-mem-card' + ((S.open.indexOf(i) >= 0 || S.matched[i]) ? ' atg-flipped' : '') + (S.matched[i] ? ' atg-matched' : '');
+        c.setAttribute('data-mem', String(i));
+        c.innerHTML = '<div class="atg-mem-inner">'
+          + '<div class="atg-mem-face atg-mem-back">?</div>'
+          + '<div class="atg-mem-face atg-mem-front" title="' + esc(FACES[face].name) + '">' + FACES[face].svg + '</div></div>';
+        gridEl.appendChild(c);
+      });
+    }
+    function tick() {
+      if (!S || S.over) return;
+      S.seconds++;
+      elTime.textContent = '用时 ' + fmtTime(S.seconds);
+    }
+    function flip(i) {
+      if (!S || S.over || S.lock || S.open.indexOf(i) >= 0 || S.matched[i]) return false;
+      if (!S.started) { S.started = true; timer = setInterval(tick, 1000); }
+      S.open.push(i);
+      render();
+      if (S.open.length === 2) {
+        S.moves++;
+        elMoves.textContent = '步数 ' + S.moves;
+        var a = S.open[0], b = S.open[1];
+        if (S.deck[a] === S.deck[b]) {
+          S.matched[a] = true; S.matched[b] = true;
+          S.open = [];
+          var matchedCount = Object.keys(S.matched).length;
+          elStatus.textContent = '配对成功！已找到 ' + (matchedCount / 2) + ' / 8 对';
+          render();
+          if (matchedCount === 16) endGame();
+        } else {
+          S.lock = true;
+          elStatus.textContent = '不一样，再试一次';
+          clearTimeout(flipBackTimer);
+          flipBackTimer = setTimeout(function () {
+            S.open = [];
+            S.lock = false;
+            render();
+          }, 800);
+        }
+      }
+      return true;
+    }
+    function endGame() {
+      S.over = true;
+      clearInterval(timer);
+      S.result = '通关！用时 ' + fmtTime(S.seconds) + '，共 ' + S.moves + ' 步';
+      elStatus.textContent = S.result;
+      var d = document.createElement('div');
+      d.className = 'atg-overlay';
+      d.innerHTML = '<b>通关！</b><p>' + esc('用时 ' + fmtTime(S.seconds) + ' · 共 ' + S.moves + ' 步') + '</p>'
+        + '<div><button type="button" class="atg-btn atg-btn-pri" id="atg-m-again">再来一局</button>'
+        + '<button type="button" class="atg-btn" data-atg-act="back">返回玩具盒</button></div>';
+      wrap.appendChild(d);
+      document.getElementById('atg-m-again').addEventListener('click', function () { newGame(); });
+    }
+    gridEl.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-mem]') : null;
+      if (!t) return;
+      flip(parseInt(t.getAttribute('data-mem'), 10));
+    });
+    document.getElementById('atg-m-new').addEventListener('click', function () { newGame(); });
+
+    newGame();
+    window.__atgMemory = {
+      state: function () {
+        if (!S) return null;
+        return { moves: S.moves, matched: Object.keys(S.matched).length / 2, seconds: S.seconds, over: S.over, result: S.result, open: S.open.length, total: 16 };
+      },
+      flip: function (i) { return flip(i); },
+      setBoard: function (deck) { newGame(deck.slice()); return true; },
+      peek: function () { return S ? S.deck.slice() : null; }
+    };
+    return {
+      stop: function () {
+        clearInterval(timer); clearTimeout(flipBackTimer);
+        try { delete window.__atgMemory; } catch (e) { window.__atgMemory = undefined; }
+      },
+      getState: function () { try { return window.__atgMemory ? window.__atgMemory.state() : null; } catch (e) { return null; } }
+    };
+  }
+  GAMES.push({ id: 'memory', name: '记忆翻牌', desc: '翻牌配对，8 对', mount: mountMemory });
+})();
+
 window.AhToyGames = {
   version: MARK,
   cardsHTML: cardsHTML,
