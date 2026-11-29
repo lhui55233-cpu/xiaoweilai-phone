@@ -195,11 +195,11 @@ class World {
         // [REF-ALIGNED] Same formula as character-ocean (world.ts:141):
         // ~206px on a 390px phone. Supersedes the v2 0.46 value (~180px)
         // per TINA's "按开源的改".
-        // [FIG2-FEEL] Narrow-screen ×0.5 removed, ×0.75 instead: ×0.5 shrank
-        // phone sharks to ~103px, but 图2 (4997) 的大鱼占屏高约 26%（390px
-        // 屏上约 206px），鱼太小、存在感弱。×1.0（206px）又太满（dark<200
-        // 7.96% vs 图2 4.02%），×0.75（~154px）居中。
-        const baseLength = clamp(minSide * 0.44, 170, 430) * 1.2 * (minSide < 600 ? 0.75 : 1);
+        // [FIG2-SIZE] Narrow-screen shrink removed entirely: ×0.75 gave ~154px
+        // but 用户说大小不对，图2 (4997) 的大鱼占屏高约 26%（390px 屏上约
+        // 206px）。×1.0 = ~206px，按图2尺寸来；显密显暗用鱼色/提亮补偿，
+        // 不把鱼缩回去。
+        const baseLength = clamp(minSide * 0.44, 170, 430) * 1.2;
         const sharkCount = this.sharkSpecs.length;
         this.sharks = [];
         for (let i = 0; i < sharkCount; i++) {
@@ -1067,7 +1067,7 @@ class AsciiRenderer {
         this.rows = 0;
         this.fontFamily = "ui-monospace, Menlo, monospace";
         this.mode = "ascii";
-        this.pal = { bg: "#ffffff", light: false, fish: "128,131,135", fishScale: 1 };
+        this.pal = { bg: "#ffffff", light: false, fish: "142,145,149", fishScale: 1 };
         this.dotKind = new Uint8Array(0); // 0 none, 1 blue, 2 green, 3 red, 4 pale
         this.dotPhase = new Float32Array(0);
         this.dotFreq = new Float32Array(0);
@@ -1106,9 +1106,9 @@ class AsciiRenderer {
         this.frameId = 0;
         /** Fish cells bucketed by brightness, so each bucket is one fillStyle. */
         this.fishBuckets = FISH_ALPHAS.map(() => []);
-        // [PALE 图2] Default small-fish colour is pale grey (128,131,135),
+        // [PALE 图2] Default small-fish colour is pale grey (142,145,149),
         // matching pal.fish — light like the reference, seen through water.
-        this.fishStyles = FISH_ALPHAS.map((a) => `rgba(128,131,135,${a})`);
+        this.fishStyles = FISH_ALPHAS.map((a) => `rgba(142,145,149,${a})`);
         const ctx = canvas.getContext("2d", { alpha: false });
         if (!ctx)
             throw new Error("2D canvas unavailable");
@@ -1997,7 +1997,7 @@ class AsciiRenderer {
                 continue;
             const col = i % cols;
             const row = (i / cols) | 0;
-            ctx.fillStyle = this.mode === "type" ? (this.pal.light ? `rgba(128,131,135,${Math.min(1, h).toFixed(2)})` : `rgba(210,231,239,${Math.min(1, h).toFixed(2)})`)
+            ctx.fillStyle = this.mode === "type" ? (this.pal.light ? `rgba(142,145,149,${Math.min(1, h).toFixed(2)})` : `rgba(210,231,239,${Math.min(1, h).toFixed(2)})`)
                 : h > 0.5 ? `rgba(255,120,60,${h.toFixed(2)})` : `rgba(220,40,40,${(h * 1.6).toFixed(2)})`;
             ctx.fillText(h > 0.6 ? "*" : "·", col * cw + cw / 2, row * ch + ch / 2 + 1);
         }
@@ -2241,10 +2241,10 @@ var FISH_BG_PRESETS = [
     { id: "#0b3d5c", name: "深海蓝" }
 ];
 /* Fish colours for the pale through-water 图2 look (white bg + light fish).
-   Light bg uses pale grey rgba(128,131,135,α); dark bg uses the light foam
+   Light bg uses pale grey rgba(142,145,149,α); dark bg uses the light foam
    rgba(139,182,196,α*0.85). FISH_INK / FISH_FOAM below are the contrast
    probes for picking light vs dark bg in fishPaletteFor. */
-var FISH_INK = { r: 128, g: 131, b: 135 };
+var FISH_INK = { r: 142, g: 145, b: 149 };
 var FISH_FOAM = { r: 139, g: 182, b: 196 };
 
 function fishHexRgb(hex) {
@@ -2275,7 +2275,7 @@ function fishPaletteFor(bg) {
     return {
         bg: bg,
         light: false,
-        fish: lightBg ? "128,131,135" : "139,182,196",
+        fish: lightBg ? "142,145,149" : "139,182,196",
         fishScale: lightBg ? 1 : 0.85
     };
 }
@@ -2413,7 +2413,7 @@ var FISH_WATER_FS =
     "    + texture2D(uTex, ruv + vec2(0.0, ftx.y)).rgb * 0.15\n" +
     "    + texture2D(uTex, ruv - vec2(0.0, ftx.y)).rgb * 0.15;\n" +
     "  float flum = dot(col, vec3(0.299, 0.587, 0.114));\n" +
-    "  float flift = uPale * 0.55 * (1.0 - smoothstep(0.05, 0.9, flum));\n" +
+    "  float flift = uPale * 0.62 * (1.0 - smoothstep(0.05, 0.9, flum));\n" +
     "  col = mix(col, vec3(1.0), flift);\n" +
     "  float depth = uDepth * (0.6 + 0.8 * suv.y);\n" +
     "  col *= exp(-vec3(0.0, 0.0, 0.0) * depth);\n" +

@@ -53,8 +53,9 @@
     ctx.lineCap='round';
     for(var i=0;i<drops.length;i++){var p=drops[i];
       /* [FISH-RAIN] 白底上 screen 混合 + 淡色雨丝 = 完全看不见（白底 screen 出白）。
-         鱼壁纸改用正常混合 + 偏深蓝灰雨丝 + 提亮透明度，雨才看得见。 */
-      if(isFish)ctx.strokeStyle='rgba(148,170,194,'+Math.min(.65,p.a*2.2).toFixed(3)+')';
+         335d02c 的深蓝灰 (148,170,194)×2.2 又太深，用户说色号不对。
+         改淡蓝灰 (192,207,221)×1.5：淡到接近图2、肉眼仍看得见。 */
+      if(isFish)ctx.strokeStyle='rgba(192,207,221,'+Math.min(.42,p.a*1.5).toFixed(3)+')';
       else ctx.strokeStyle='rgba(218,232,239,'+p.a+')';
       ctx.lineWidth=p.w;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.drift*.12,p.y+p.len);ctx.stroke();}
   }
