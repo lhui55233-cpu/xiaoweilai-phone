@@ -1,0 +1,22 @@
+/* AH-TOYGAMES · 玩具盒内置小游戏（css/44）====================================================
+   前缀 atg-。挂在微信玩具盒（GroupAH.open('toys')）下，与 js/81-ah-toygames.js 配对。
+   打地鼠与导入玩具的样式仍在 js/24 的 AH_CSS 里，这里不动。
+   ========================================================================================== */
+.atg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px;}
+.atg-card{background:var(--st-paper,#fffdf8);border:1px solid var(--st-ink-20,rgba(30,39,72,.2));border-radius:var(--st-radius-lg,10px);padding:12px;cursor:pointer;text-align:left;font-size:17px;line-height:1.4;color:var(--st-ink,#1e2748);}
+.atg-card:active{background:var(--st-silver-light,#dce2f1);}
+.atg-card-ico{width:40px;height:40px;border-radius:12px;background:var(--st-paper-cool,#eef0f5);display:flex;align-items:center;justify-content:center;margin-bottom:8px;}
+.atg-card b{display:block;font-size:16px;}
+.atg-card span{display:block;font-size:12px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:2px;}
+.atg-game{padding:0 16px 16px;}
+.atg-top{display:flex;align-items:center;gap:8px;margin:2px 0 10px;}
+.atg-back{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.atg-title{font-size:17px;font-weight:700;color:var(--st-ink,#1e2748);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.atg-status{font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin:0 0 8px;line-height:1.5;}
+.atg-btn{display:inline-block;padding:8px 16px;border-radius:var(--st-radius-md,8px);border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);font-size:16px;cursor:pointer;margin:2px 4px 2px 0;}
+.atg-btn-pri{border-color:var(--st-ink,#1e2748);}
+.atg-btn:disabled{opacity:.45;cursor:default;}
+.atg-stage{position:relative;border:1px solid var(--st-ink-20,rgba(30,39,72,.2));border-radius:var(--st-radius-lg,10px);background:#fff;overflow:hidden;}
+.atg-note{font-size:12px;color:var(--st-ink-40,rgba(30,39,72,.4));margin-top:8px;line-height:1.5;}
+.atg-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;}
+.atg-canvas{display:block;width:100%;height:auto;touch-action:none;}

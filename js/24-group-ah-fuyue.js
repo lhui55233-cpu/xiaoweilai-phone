@@ -601,6 +601,7 @@ function renderPage(page) {
       + '<div class="ah-card"><b>打地鼠</b> · 得分 <span id="ah-whack-score">0</span> · 剩余 <span id="ah-whack-time">30</span> 秒'
       + '<div class="ah-whack">' + grid + '</div>'
       + '<button class="ah-btn ah-btn-pri" data-ah-act="toy-whack-start">开始一局（30 秒）</button><span id="ah-whack-end" style="color:var(--st-ink-60,rgba(30,39,72,.6));"></span></div>'
+      + (window.AhToyGames ? window.AhToyGames.cardsHTML() : '')
       + '<div class="ah-card"><b>导入单文件 HTML 小游戏</b><br>只接受单文件 HTML，不含任何外链（脚本/图片/地址）；在 <code>sandbox="allow-scripts"</code> 的 iframe 里跑，无网络、不给 allow-same-origin。<br>'
       + '<label class="ah-filelabel">选择 HTML 文件<input type="file" id="ah-toy-file" accept=".html,.htm"></label></div>'
       + (toys.length ? toys.map(function (t) {
