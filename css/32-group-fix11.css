@@ -20,3 +20,12 @@
 .fix11-local-note{margin-top:6px;font-size:11px;line-height:1.6;color:#9aa9be}
 .fix11-local-empty{margin-top:8px;font-size:12px;color:#9aa9be}
 .fix11-local-row{display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid #e3e9f2}
+
+/* FIX11 光盘豁免（2026-11-29）：播放时光盘必须转，不受静谧模式 / 系统减动效的封杀。
+   只豁免 .echo-record 这一处，且只在 .is-playing（真在播）时生效；其他动效（辉光/均衡条/唱臂过渡）仍按原规则封杀。
+   须用 !important：被豁免的三条原规则本身就是 !important（css/30 body.quiet * / body.quiet .echo-record / 两处 reduced-motion），
+   不用 !important 压不过；本块不新增任何其他 !important。 */
+body.quiet .ins-echo.is-playing .echo-record{animation-duration:8s !important;animation-iteration-count:infinite !important;animation-play-state:running !important}
+@media (prefers-reduced-motion: reduce){
+  .ins-echo.is-playing .echo-record{animation:echo-spin 8s linear infinite !important;animation-play-state:running !important}
+}
