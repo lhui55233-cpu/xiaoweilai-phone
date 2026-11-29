@@ -2744,8 +2744,8 @@ GD._gdApp = gdApp;
                 + '</div>';
             return '<div style="display:flex;flex-direction:column;height:100%;">' + statusTop
                 + '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
-                + '<canvas id="gd-cat-canvas" width="13" height="13" style="width:90px;height:90px;image-rendering:pixelated;margin:0 auto;display:block;" aria-label="橘猫"></canvas>'
-                + '<img id="gd-cat-img" alt="" style="width:90px;height:90px;object-fit:contain;margin:0 auto;display:none;background:transparent;">'
+                + '<canvas id="gd-cat-canvas" width="13" height="13" style="width:72px;height:72px;image-rendering:pixelated;margin:0 auto;display:block;" aria-label="橘猫"></canvas>'
+                + '<img id="gd-cat-img" alt="" style="width:72px;height:72px;object-fit:contain;margin:0 auto;display:none;background:transparent;">'
                 + '<div id="gd-cat-face-missing" style="display:none;font-size:12px;color:#5f6b7a;margin-top:8px;">猫的图片暂时画不出来，饱腹 / 心情 / 亲密度数字仍是真的。</div>'
                 + _nameHtml
                 /* 气泡出现时问候行让位（两者都是宠物在说话，只留一个，屏幕定高才装得下）。 */
@@ -2756,7 +2756,7 @@ GD._gdApp = gdApp;
         if (_tamMenu.view === 'rename') {
             return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;">'
                 + '<div style="font-size:13px;color:#a08a90;margin-bottom:8px;">给宠物改名</div>'
-                + '<input id="gd-tam-rename-input" value="' + esc(displayName) + '" maxlength="20" style="width:100%;max-width:220px;box-sizing:border-box;text-align:center;font-size:17px;font-weight:600;color:#2b2a28;background:#fff;border:1px solid #eec3cd;border-radius:10px;padding:9px 12px;outline:none;font-family:inherit;">'
+                + '<input id="gd-tam-rename-input" value="' + esc(displayName) + '" maxlength="20" style="width:100%;max-width:170px;box-sizing:border-box;text-align:center;font-size:16px;font-weight:600;color:#2b2a28;background:#fff;border:1px solid #eec3cd;border-radius:10px;padding:8px 10px;outline:none;font-family:inherit;">'
                 + '<div style="font-size:12px;color:#a08a90;margin-top:10px;">输好名字按中间钮保存 · 左右钮返回</div></div>';
         }
         if (_tamMenu.view === 'serve') {
@@ -2770,12 +2770,12 @@ GD._gdApp = gdApp;
         var items = _tamMenu.view === 'menu' ? TAM_MENU_MAIN : (_tamMenu.view === 'feed-ing' ? TAM_MENU_ING : TAM_MENU_BOWL);
         var rows = items.map(function (it, i) {
             var on = i === _tamMenu.sel;
-            return '<div style="font-size:16px;' + (on ? 'background:#fdeef1;color:#7a3b47;font-weight:600;' : 'color:#5a4a52;') + 'padding:6px 12px;border-radius:10px;text-align:left;"><span style="display:inline-block;width:15px;">' + (on ? '▶' : '') + '</span>' + esc(it) + '</div>';
+            return '<div style="font-size:14px;' + (on ? 'background:#fdeef1;color:#7a3b47;font-weight:600;' : 'color:#5a4a52;') + 'padding:3px 10px;border-radius:10px;text-align:left;"><span style="display:inline-block;width:15px;">' + (on ? '▶' : '') + '</span>' + esc(it) + '</div>';
         }).join('');
         /* 屏幕定高后菜单在固定高度里垂直居中（不再把机子撑高）。 */
         return '<div style="display:flex;flex-direction:column;justify-content:center;height:100%;">'
-            + '<div style="font-size:13px;color:#a08a90;margin-bottom:3px;">' + title + '</div>' + rows
-            + '<div style="font-size:12px;color:#a08a90;margin-top:6px;">◀ ▶ 选 · 中间钮确认</div></div>';
+            + '<div style="font-size:12px;color:#a08a90;margin-bottom:2px;">' + title + '</div>' + rows
+            + '<div style="font-size:11px;color:#a08a90;margin-top:4px;">◀ ▶ 选 · 中间钮确认</div></div>';
     };
     var renderBody = function () {
         /* 屏里名字只在刚进主视图时闪一下：子页回来算进；应用重开（旧机身 DOM 已不在）也算进；
@@ -2799,11 +2799,12 @@ GD._gdApp = gdApp;
            只留透明底 + 字形，不再跟圆角较劲。 */
         /* 拓麻歌子 1:1 重做（TINA 2026-11-29 21:20：照粉色真机照片 4974_15_domb.jpg 一比一改，
            取代 20:30“机子再做大、屏不变”——屏按真机改成大方形）：
-           机子 340×372（高/宽 1.09，圆胖蛋身，不再是 340×425 瘦高蛋），390 视口下居中；
-           屏幕 296×296 大方形（border-box），银色金属边框改真机造型（SVG 画：上下沿中央
-           各一个浅尖角缺口 + 内圈细深线），占机身大部分；宠物图 90px，圆钮改真机小白圆钮 36px；
-           372 = 顶垫 16 + 屏幕 296 + 钮行 48（间距 12 + 钮 36）+ 底垫 12。
-           屏内内容高 256（296 − 边框 24 − 内边距 16），五项菜单约 214、带气泡的宠物画面约 153，
+           机子 340×372（高/宽 1.09，圆胖蛋身），390 视口下居中；
+           屏幕 230×230 方形（border-box），银色金属边框改真机造型（SVG 画：上下沿中央
+           各一个浅尖角缺口 + 内圈细深线），占机身约 68% 宽、62% 高，粉身包住屏幕；
+           宠物图 72px，圆钮真机小白圆钮 36px；
+           372 = 顶垫 54 + 屏幕 230 + 钮行 48（间距 12 + 钮 36）+ 底垫 40。
+           屏内内容高 190（230 − 边框 24 − 内边距 16），五项菜单约 162、带气泡的宠物画面约 149，
            都在固定高度里垂直居中，机子尺寸各视图一致。
            机身：亮面塑料（左上高光 + 右下加深 + 内嵌光影）+ 盖子缝 + 11 颗爱心
            （深粉为主，只放露出来的机身：顶沿、左右窄边、底部两侧，避开屏幕、圆钮、
@@ -2828,7 +2829,7 @@ GD._gdApp = gdApp;
             return '<svg ' + s + '><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
         };
         /* 机身爱心 11 颗（圆胖身 340×372）：只放露出来的粉色机身（顶沿、左右窄边、底部两侧），
-           避开屏幕（x 22–318、y 16–312）、圆钮（y 324–360、x 119–271）、
+           避开屏幕（x 55–285、y 54–284）、圆钮（y 296–332、x 94–246）、
            天线（左上 x 24–54、y -14–24）、链子（右侧 y 56–176）。 */
         var tamBodyHearts = [
             ['left:96px;top:1px', 13, '#d14d6e', -12],
@@ -2848,7 +2849,7 @@ GD._gdApp = gdApp;
         var html = '<div style="position:relative;">'
             + '<div style="max-width:340px;margin:0 auto;">'
             + '<div id="gd-tam-wrap" style="position:relative;">'
-            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:340px;margin:14px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:170px 170px 160px 160px/186px 186px 174px 174px;padding:16px 22px 12px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
+            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:340px;margin:14px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:170px 170px 160px 160px/186px 186px 174px 174px;padding:54px 55px 40px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
             + '<style>@keyframes gdTamNameFlash{0%{opacity:0;max-height:24px;margin-top:4px}12%{opacity:1;max-height:24px;margin-top:4px}68%{opacity:1;max-height:24px;margin-top:4px}100%{opacity:0;visibility:hidden;max-height:0;margin-top:0}}@keyframes gdTamNameRename{0%{opacity:1;max-height:24px;margin-top:4px}70%{opacity:1;max-height:24px;margin-top:4px}100%{opacity:0;visibility:hidden;max-height:0;margin-top:0}}</style>'
             + '<div style="position:absolute;top:8px;left:50%;width:200px;height:44px;margin-left:-100px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
             + '<div style="position:absolute;top:14px;left:50%;width:70px;height:20px;margin-left:-35px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
@@ -2857,11 +2858,11 @@ GD._gdApp = gdApp;
             + '<div style="position:absolute;top:-14px;left:24px;width:30px;height:38px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:13px;top:14px;width:3px;height:20px;background:#e5a3b1;border-radius:2px;transform:rotate(-10deg);transform-origin:bottom center;"></div><svg viewBox="0 0 24 24" style="position:absolute;left:3px;top:0;width:24px;height:24px;filter:drop-shadow(0 2px 2px rgba(190,120,130,.35));" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
             + '<div style="position:absolute;right:2px;top:56px;width:24px;height:120px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:6px;top:0;width:12px;height:12px;border:2px solid #aab0b8;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2f3f5,#c6cad1);box-shadow:0 1px 2px rgba(90,95,105,.4);"></div><div style="position:absolute;left:6px;top:12px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:7px;top:24px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:6px;top:36px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:7px;top:48px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:2px;top:62px;width:20px;height:14px;"><svg viewBox="0 0 18 12" style="width:20px;height:14px;display:block;" fill="#f2a0b2" stroke="#e87a95" stroke-width="0.8"><path d="M9 6 L1 1 L3 11 Z"/><path d="M9 6 L17 1 L15 11 Z"/><circle cx="9" cy="6" r="2" fill="#e87a95" stroke="none"/></svg></div><div style="position:absolute;left:2px;top:78px;width:20px;height:19px;"><svg viewBox="0 0 22 20" style="width:20px;height:19px;display:block;" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/></svg></div><div style="position:absolute;left:5px;top:100px;width:14px;height:14px;transform:rotate(10deg);"><svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div></div>'
             + tamBodyHearts
-            + '<div id="gd-tam-screen" style="position:relative;box-sizing:border-box;width:100%;height:296px;filter:drop-shadow(0 5px 10px rgba(120,70,80,.35));">'
-            + '<svg viewBox="0 0 296 296" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;" aria-hidden="true"><defs><linearGradient id="tamBezelGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8eaed"/><stop offset=".22" stop-color="#9aa0ab"/><stop offset=".4" stop-color="#dfe2e6"/><stop offset=".62" stop-color="#7d838e"/><stop offset=".82" stop-color="#c6cad1"/><stop offset="1" stop-color="#878d98"/></linearGradient></defs><path fill="url(#tamBezelGrad)" fill-rule="evenodd" d="M28 0H140L148 8 156 0H268A28 28 0 0 1 296 28V268A28 28 0 0 1 268 296H156L148 288 140 296H28A28 28 0 0 1 0 268V28A28 28 0 0 1 28 0ZM28 12H268A16 16 0 0 1 284 28V268A16 16 0 0 1 268 284H28A16 16 0 0 1 12 268V28A16 16 0 0 1 28 12Z"/><path d="M28 12H268A16 16 0 0 1 284 28V268A16 16 0 0 1 268 284H28A16 16 0 0 1 12 268V28A16 16 0 0 1 28 12Z" fill="none" stroke="#6e737d" stroke-width="1"/><path d="M28 0H140L148 8 156 0H268A28 28 0 0 1 296 28V268A28 28 0 0 1 268 296H156L148 288 140 296H28A28 28 0 0 1 0 268V28A28 28 0 0 1 28 0Z" fill="none" stroke="rgba(90,95,105,.45)" stroke-width="1"/></svg>'
-            + '<div style="position:absolute;left:12px;top:12px;width:272px;height:272px;box-sizing:border-box;border-radius:16px;overflow:hidden;background:linear-gradient(#fffdf4,#fffdf4);padding:8px;">'
+            + '<div id="gd-tam-screen" style="position:relative;box-sizing:border-box;width:100%;height:230px;filter:drop-shadow(0 5px 10px rgba(120,70,80,.35));">'
+            + '<svg viewBox="0 0 230 230" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;" aria-hidden="true"><defs><linearGradient id="tamBezelGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8eaed"/><stop offset=".22" stop-color="#9aa0ab"/><stop offset=".4" stop-color="#dfe2e6"/><stop offset=".62" stop-color="#7d838e"/><stop offset=".82" stop-color="#c6cad1"/><stop offset="1" stop-color="#878d98"/></linearGradient></defs><path fill="url(#tamBezelGrad)" fill-rule="evenodd" d="M22 0H109L115 6 121 0H208A22 22 0 0 1 230 22V208A22 22 0 0 1 208 230H121L115 224 109 230H22A22 22 0 0 1 0 208V22A22 22 0 0 1 22 0ZM22 12H208A12 12 0 0 1 218 22V208A12 12 0 0 1 208 218H22A12 12 0 0 1 12 208V22A12 12 0 0 1 22 12Z"/><path d="M22 12H208A12 12 0 0 1 218 22V208A12 12 0 0 1 208 218H22A12 12 0 0 1 12 208V22A12 12 0 0 1 22 12Z" fill="none" stroke="#6e737d" stroke-width="1"/><path d="M22 0H109L115 6 121 0H208A22 22 0 0 1 230 22V208A22 22 0 0 1 208 230H121L115 224 109 230H22A22 22 0 0 1 0 208V22A22 22 0 0 1 22 0Z" fill="none" stroke="rgba(90,95,105,.45)" stroke-width="1"/></svg>'
+            + '<div style="position:absolute;left:12px;top:12px;width:206px;height:206px;box-sizing:border-box;border-radius:12px;overflow:hidden;background:linear-gradient(#fffdf4,#fffdf4);padding:8px;">'
             + tamScreenInner(displayName, status, d, coins)
-            + '<div style="position:absolute;inset:0;border-radius:16px;pointer-events:none;background-image:radial-gradient(rgba(120,80,90,.12) 1px,transparent 1.4px);background-size:5px 5px;"></div>'
+            + '<div style="position:absolute;inset:0;border-radius:12px;pointer-events:none;background-image:radial-gradient(rgba(120,80,90,.12) 1px,transparent 1.4px);background-size:5px 5px;"></div>'
             + '</div>'
             + '<div style="position:absolute;right:-8px;bottom:-8px;width:32px;height:32px;pointer-events:none;z-index:2;transform:rotate(8deg);" aria-hidden="true"><svg viewBox="0 0 22 20" style="width:32px;height:32px;display:block;filter:drop-shadow(0 1px 2px rgba(120,70,80,.3));" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/><circle cx="8" cy="10.5" r="1" fill="#7a3b47" stroke="none"/><circle cx="14" cy="10.5" r="1" fill="#7a3b47" stroke="none"/></svg></div>'
             + '</div>'
