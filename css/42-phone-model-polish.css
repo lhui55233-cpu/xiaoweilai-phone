@@ -315,6 +315,12 @@
   line-height: 1;
   transform: translateY(-2px);
 }
+/* ── Motion #053 下拉（Shohei Ohtaki）：打开 0.25s easeOutCubic，chevron 转 180°，打开时字段边框 2px 蓝色，
+ * 选项高亮浅蓝。列表本身是 #051 底页（不从字段下落），所以只套字段/chevron/选项三处。 */
+.wx-model-picker-trigger .wx-model-picker-chevron svg { transition: transform .25s cubic-bezier(.215,.61,.355,1); }
+.wx-model-picker-trigger[aria-expanded="true"] .wx-model-picker-chevron svg { transform: rotate(180deg); }
+#wx-page-api-edit .wx-model-picker-trigger[aria-expanded="true"] { border: 2px solid #1f5ae8; background: #fff; }
+#wx-api-model-picker .fb-model-option:hover { background: #e8f0fe; }
 #wx-api-model-picker {
   position: absolute !important;
   inset: 0 !important;
@@ -336,7 +342,7 @@
 #wx-api-model-picker .wx-model-picker-option[aria-selected="true"] {
   color: #147a5a;
   font-weight: 600;
-  background: #f5faf8;
+  background: #e8f0fe;
 }
 #wx-api-model-picker .wx-model-picker-check {
   width: 20px;

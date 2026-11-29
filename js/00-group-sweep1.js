@@ -681,10 +681,8 @@ const SysDialog = (() => {
         const st = document.createElement('style');
         st.id = 'sys-dialog-style';
         st.textContent = `
-            .sd-mask { position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,0.40); display: flex; align-items: center; justify-content: center; padding: 28px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
-            .sd-mask.sd-show { opacity: 1; pointer-events: auto; }
-            .sd-box { width: 100%; max-width: 320px; background: #ffffff; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 16px rgba(23,23,23,.12); transform: scale(0.96); transition: transform 0.2s ease; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; }
-            .sd-mask.sd-show .sd-box { transform: scale(1); }
+            .sd-mask { position: fixed; inset: 0; z-index: 100000; background: rgba(18,20,28,.42); display: flex; align-items: center; justify-content: center; padding: 28px; }
+            .sd-box { width: 100%; max-width: 320px; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(18,20,28,.25); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; }
             .sd-content { padding: 20px; }
             .sd-title { font-size: 17px; font-weight: 600; color: #171717; margin: 0 0 8px; }
             .sd-msg { font-size: 16px; color: #525252; line-height: 1.5; margin: 0; }
@@ -702,14 +700,15 @@ const SysDialog = (() => {
 
     const mount = () => {
         const m = document.createElement('div');
-        m.className = 'sd-mask';
+        m.className = 'sd-mask m049-scrim-in';
         document.body.appendChild(m);
-        requestAnimationFrame(() => m.classList.add('sd-show'));
         return m;
     };
+    /* #049：关闭走 Modal049.closeAnimated（窗口 scale 1→.9 + 透明度、遮罩 .42→0，0.28s easeInOutCubic），结束再移除节点。 */
     const unmount = (m) => {
-        m.classList.remove('sd-show');
-        setTimeout(() => m.remove(), 220);
+        var box = m.querySelector('.sd-box');
+        if (window.Modal049 && box) window.Modal049.closeAnimated(box, m, function () { m.remove(); });
+        else { m.classList.remove('sd-show'); setTimeout(() => m.remove(), 220); }
     };
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -717,7 +716,7 @@ const SysDialog = (() => {
         alert(msg, opts = {}) {
             return new Promise(resolve => {
                 const m = mount();
-                m.innerHTML = `<div class="sd-box"><div class="sd-content"><div class="sd-title">${esc(opts.title || '提示')}</div><div class="sd-msg">${esc(msg)}</div></div><div class="sd-actions"><button class="sd-btn sd-primary">${esc(opts.ok || '好')}</button></div></div>`;
+                m.innerHTML = `<div class="sd-box m049-win"><div class="sd-content"><div class="sd-title">${esc(opts.title || '提示')}</div><div class="sd-msg">${esc(msg)}</div></div><div class="sd-actions"><button class="sd-btn sd-primary">${esc(opts.ok || '好')}</button></div></div>`;
                 m.querySelector('.sd-btn').onclick = () => { unmount(m); resolve(true); };
             });
         },
@@ -725,7 +724,7 @@ const SysDialog = (() => {
             return new Promise(resolve => {
                 const m = mount();
                 const danger = opts.danger ? ' sd-danger' : '';
-                m.innerHTML = `<div class="sd-box"><div class="sd-content"><div class="sd-title">${esc(opts.title || '确认')}</div><div class="sd-msg">${esc(msg)}</div></div><div class="sd-actions"><button class="sd-btn">${esc(opts.cancel || '取消')}</button><button class="sd-btn sd-primary${danger}">${esc(opts.ok || '确定')}</button></div></div>`;
+                m.innerHTML = `<div class="sd-box m049-win"><div class="sd-content"><div class="sd-title">${esc(opts.title || '确认')}</div><div class="sd-msg">${esc(msg)}</div></div><div class="sd-actions"><button class="sd-btn">${esc(opts.cancel || '取消')}</button><button class="sd-btn sd-primary${danger}">${esc(opts.ok || '确定')}</button></div></div>`;
                 const [b1, b2] = m.querySelectorAll('.sd-btn');
                 b1.onclick = () => { unmount(m); resolve(false); };
                 b2.onclick = () => { unmount(m); resolve(true); };
@@ -734,7 +733,7 @@ const SysDialog = (() => {
         prompt(msg, defaultVal = '', opts = {}) {
             return new Promise(resolve => {
                 const m = mount();
-                m.innerHTML = `<div class="sd-box"><div class="sd-content"><div class="sd-title">${esc(opts.title || '请输入')}</div>${msg?`<div class="sd-msg">${esc(msg)}</div>`:''}<input type="${opts.type||'text'}" class="sd-input" value="${esc(defaultVal)}" placeholder="${esc(opts.placeholder||'')}" ${opts.maxlength?`maxlength="${opts.maxlength}"`:''} /></div><div class="sd-actions"><button class="sd-btn">${esc(opts.cancel || '取消')}</button><button class="sd-btn sd-primary">${esc(opts.ok || '确定')}</button></div></div>`;
+                m.innerHTML = `<div class="sd-box m049-win"><div class="sd-content"><div class="sd-title">${esc(opts.title || '请输入')}</div>${msg?`<div class="sd-msg">${esc(msg)}</div>`:''}<input type="${opts.type||'text'}" class="sd-input" value="${esc(defaultVal)}" placeholder="${esc(opts.placeholder||'')}" ${opts.maxlength?`maxlength="${opts.maxlength}"`:''} /></div><div class="sd-actions"><button class="sd-btn">${esc(opts.cancel || '取消')}</button><button class="sd-btn sd-primary">${esc(opts.ok || '确定')}</button></div></div>`;
                 const inp = m.querySelector('.sd-input');
                 const [b1, b2] = m.querySelectorAll('.sd-btn');
                 setTimeout(() => { inp.focus(); inp.select(); }, 60);
@@ -5625,11 +5624,10 @@ AppManager.register('beautify', (() => {
            .b-widget-viewport { width: 100%; aspect-ratio: 1 / 1; background: var(--st-paper,#ffffff); border-radius: 10px; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; overflow: hidden; border: 1px solid var(--st-silver-light,#f4f4f4); box-sizing: border-box; transition: transform 180ms ease-out; }
            .b-widget-viewport:active { transform: scale(0.96); }
            .b-widget-desc { font-size: 13px; font-weight: 500; color: var(--st-ink-60,rgba(23,23,23,.6)); margin-top: 8px; text-align: center; }
-           /* 高级浮动编辑弹窗规范 */
-           .b-modal-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.40); z-index: 5000; display: none; align-items: center; justify-content: center; animation: bModalFade 180ms ease-out; }
+           /* 高级浮动编辑弹窗规范 · #049：遮罩 rgba(18,20,28) .42、窗口 scale .9→1 0.32s easeOutCubic、圆角 12、阴影 0 8px 24px rgba(18,20,28,.25)；关闭走 Modal049.closeAnimated */
+           .b-modal-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(18,20,28,.42); z-index: 5000; display: none; align-items: center; justify-content: center; }
            .b-modal-overlay.active { display: flex; }
-           .b-modal-window { width: 90%; max-height: 85%; background: var(--st-paper,#ffffff); border-radius: 14px; padding: 20px; border: 1px solid var(--st-silver-light,#f4f4f4); box-shadow: var(--st-shadow-float,0 4px 16px rgba(23,23,23,.12)); display: flex; flex-direction: column; overflow-y: auto; box-sizing: border-box; }
-           @keyframes bModalFade { from { opacity: 0; } to { opacity: 1; } }
+           .b-modal-window { width: 90%; max-height: 85%; background: var(--st-paper,#ffffff); border-radius: 12px; padding: 20px; border: 1px solid var(--st-silver-light,#f4f4f4); box-shadow: 0 8px 24px rgba(18,20,28,.25); display: flex; flex-direction: column; overflow-y: auto; box-sizing: border-box; }
            .b-hidden-hub { display: none; }
            @media (prefers-reduced-motion: reduce) { .b-page-view, .b-modal-overlay { animation: none; } }
        </style>
@@ -6120,8 +6118,8 @@ AppManager.register('beautify', (() => {
        </div>
    </div>
 
-           <div id="b-widget-modal" class="b-modal-overlay">
-               <div class="b-modal-window">
+           <div id="b-widget-modal" class="b-modal-overlay m049-scrim-in">
+               <div class="b-modal-window m049-win">
                    <div class="b-card-title" style="margin-bottom:12px;text-align:center;color:var(--st-ink,#1e2748);font-size:17px;">高定小组件装配车间</div>
                    
                    <div class="b-card-title" style="margin-bottom:6px;">外壳/主色泽调节</div>
@@ -6562,7 +6560,11 @@ AppManager.register('beautify', (() => {
                closeWidgetModal: () => {
                    BStore.activeWidgetEdit = null;
                    const modalDom = winDom.querySelector('#b-widget-modal');
-                   if (modalDom) modalDom.classList.remove('active');
+                   if (!modalDom) return;
+                   /* #049：关闭 0.28s easeInOutCubic，播完再摘 .active（display:none 会直接掐掉动画）。 */
+                   const win = modalDom.querySelector('.b-modal-window');
+                   if (window.Modal049 && win) window.Modal049.closeAnimated(win, modalDom, function () { modalDom.classList.remove('active'); });
+                   else modalDom.classList.remove('active');
                },
 
                // 弹窗内部参数实时绑定更新
@@ -7850,8 +7852,10 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           .wx-prof-action-btn:active { background: #f5f5f5; }
           .wx-prop-val { color: var(--wx-theme-color, #34363b); font-weight: 500; }
           
-          .wx-toast { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.9); background: rgba(20,20,20,0.85); color: #ffffff; padding: 12px 24px; border-radius: 6px; font-size: 14px; z-index: 9999; display: none; align-items: center; gap: 8px; transition: all 0.2s; }
-          .wx-toast.wx-active { display: flex; transform: translate(-50%, -50%) scale(1); }
+          .wx-toast { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #26282c; color: #ffffff; padding: 12px 24px; border-radius: 10px; font-size: 14px; z-index: 9999; display: none; align-items: center; gap: 8px; overflow: hidden; --m056-from: translate(-50%, -50%) translateY(240px); --m056-to: translate(-50%, -50%); }
+          .wx-toast.wx-active { display: flex; animation: m056-in .35s cubic-bezier(.215,.61,.355,1) both; }
+          .wx-toast.wx-active .m056-bar { animation: m056-bar 1.8s linear both; }
+          .wx-toast.m056-out { display: flex; }
           
           .wechat-arc-menu { position: absolute; top: 48px; right: 10px; width: 170px; background: rgba(240,240,240,0.95); backdrop-filter: blur(15px); border: 1px solid #ececef; border-radius: 17px; padding: 10px; box-shadow: 0 0 0 1px oklch(0 0 0 / 0.06), 0 4px 8px -2px oklch(0 0 0 / 0.08), 0 12px 24px -6px oklch(0 0 0 / 0.10); display: none; flex-direction: column; gap: 8px; z-index: 5000; }
           .wechat-arc-menu.wx-active { display: flex; animation: wxFadeIn 0.15s; }
@@ -8147,6 +8151,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
               <div class="wx-toast" id="wx-global-toast">
                   <span id="wx-toast-icon"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg></span>
                   <span id="wx-toast-text">设置完毕</span>
+                  <span class="m056-bar" aria-hidden="true"></span>
               </div>
               
               <div class="wx-context-menu" id="wx-ctx-menu">
@@ -10026,14 +10031,28 @@ const sBox = document.getElementById('wx-sessions-container');
         return WeChatAppEngine._letterAvatar(nameOrId || '?');
   },
 
+  /* #056：240px 滑入 0.35s easeOutCubic、3px 时间条 1.8s 线性缩短、退出 0.35s easeInOutCubic。
+   * 可见 1.8s（与时间条同长），再播退出动画；重复触发重计时间、重播时间条。 */
   triggerToast: (text) => {
       const toast = document.getElementById('wx-global-toast');
       const textNode = document.getElementById('wx-toast-text');
-      if (toast && textNode) {
-          textNode.innerText = text;
-          toast.classList.add('wx-active');
-          setTimeout(() => toast.classList.remove('wx-active'), 1200);
-      }
+      if (!toast || !textNode) return;
+      if (toast.__m056Timer) { clearTimeout(toast.__m056Timer); toast.__m056Timer = null; }
+      if (toast.__m056ExitTimer) { clearTimeout(toast.__m056ExitTimer); toast.__m056ExitTimer = null; }
+      toast.classList.remove('m056-out');
+      void toast.offsetWidth;
+      textNode.innerText = text;
+      toast.classList.add('wx-active');
+      var bar = toast.querySelector('.m056-bar');
+      if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
+      var showMs = (window.Toast056 && Toast056.SHOW_MS) || 1800;
+      toast.__m056Timer = setTimeout(function () {
+          toast.__m056Timer = null;
+          /* 先摘 .wx-active 再播退出：两个 animation 同争 transform/opacity，留一个才播得动。 */
+          toast.classList.remove('wx-active');
+          if (window.Toast056) Toast056.exit(toast, function () {});
+          else toast.classList.remove('wx-active');
+      }, showMs);
   },
   
   openSubPage: (pageId) => {
@@ -23239,9 +23258,10 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
         .ck-gen-text { font-size:14.5px; line-height:2; color:#1e2748; white-space:pre-wrap; }
         .ck-gen-empty { text-align:center; color:#5c6884; font-size:13px; padding:36px 10px; line-height:1.8; }
         .ck-loading { text-align:center; padding:40px 10px; color:#1e2748; }
-        .ck-spin { width:30px; height:30px; margin:0 auto 14px;
-            border:3px solid rgba(30,39,72,0.2); border-top-color:#1e2748;
-            border-radius:50%; animation:ckspin 0.8s linear infinite; }
+        /* #070：30px 内联圈与主加载器同形——淡底 + 蓝色 243° 圆弧（圆头）、1.3 转/秒；SVG 用 data URI 内联。 */
+        .ck-spin { width:30px; height:30px; margin:0 auto 14px; border-radius:50%;
+            background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'><circle cx='15' cy='15' r='12' fill='none' stroke='rgba(30,39,72,0.15)' stroke-width='3'/><circle cx='15' cy='15' r='12' fill='none' stroke='%231f5ae8' stroke-width='3' stroke-linecap='round' stroke-dasharray='50.9 75.4' transform='rotate(-90 15 15)'/></svg>") center/contain no-repeat;
+            animation:ckspin 0.769s linear infinite; }
         @keyframes ckspin { to { transform:rotate(360deg); } }
         .ck-btn-row { display:flex; gap:10px; margin-top:18px; }
         .ck-btn { flex:1; text-align:center; padding:13px 0; border-radius:20px;
@@ -25413,7 +25433,7 @@ AppManager.register('TarotDivine', (() => {
      .tarot-modal-overlay {
        position: absolute;
        top: 0; left: 0; width: 100%; height: 100%;
-       background: rgba(0,0,0,0.45);
+       background: rgba(18,20,28,.42);
        backdrop-filter: blur(5px);
        display: flex;
        justify-content: center;
@@ -25425,8 +25445,9 @@ AppManager.register('TarotDivine', (() => {
        width: 80%;
        max-width: 300px;
        padding: 25px;
-       border-radius: 16px;
+       border-radius: 12px;
        border: 1px solid var(--app-accent);
+       box-shadow: 0 8px 24px rgba(18,20,28,.25);
        text-align: center;
      }
      .tarot-modal h3 { color: var(--app-text); margin-bottom: 15px; font-size: 18px; }
@@ -25759,8 +25780,8 @@ AppManager.register('TarotDivine', (() => {
      .tarot-ax-result-stats { width: 100%; text-align: center; color: var(--app-muted); font-size: 12px; margin-top: 6px; }
      .tarot-ax-meaning-btn { background: transparent; border: 1px solid var(--app-accent); color: var(--app-accent); border-radius: 12px; font-size: 11px; padding: 3px 10px; cursor: pointer; font-family: inherit; }
      /* 牌义弹窗 (A42): 只有 ✕ 关闭, 无自动关闭 */
-     .tarot-ax-modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.45); z-index: 300; display: flex; align-items: center; justify-content: center; padding: 20px; }
-     .tarot-ax-modal { position: relative; width: 100%; max-width: 320px; max-height: 85%; overflow-y: auto; background: var(--app-card); border: 1px solid rgba(212,175,55,.5); border-radius: 14px; padding: 18px; color: var(--app-text); font-size: 13px; line-height: 1.7; }
+     .tarot-ax-modal-overlay { position: absolute; inset: 0; background: rgba(18,20,28,.42); z-index: 300; display: flex; align-items: center; justify-content: center; padding: 20px; }
+     .tarot-ax-modal { position: relative; width: 100%; max-width: 320px; max-height: 85%; overflow-y: auto; background: var(--app-card); border: 1px solid rgba(212,175,55,.5); border-radius: 12px; box-shadow: 0 8px 24px rgba(18,20,28,.25); padding: 18px; color: var(--app-text); font-size: 13px; line-height: 1.7; }
      .tarot-ax-modal h3 { color: var(--app-text); font-size: 18px; margin-bottom: 4px; }
      .tarot-ax-modal-close { position: absolute; top: 10px; right: 12px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--app-surface); color: var(--app-text); cursor: pointer; }
      .tarot-ax-modal-face { width: 110px; height: 170px; margin: 10px auto; }
@@ -26514,14 +26535,14 @@ AppManager.register('TarotDivine', (() => {
     const ensureTarotConsent = (onOk) => {
       if (tarotAxHasConsent()) { onOk(); return; }
       const overlay = document.createElement('div');
-      overlay.className = 'tarot-modal-overlay';
-      overlay.innerHTML = '<div class="tarot-modal"><h3>开始之前，先说清楚</h3>'
+      overlay.className = 'tarot-modal-overlay m049-scrim-in';
+      overlay.innerHTML = '<div class="tarot-modal m049-win"><h3>开始之前，先说清楚</h3>'
         + '<p style="color:var(--app-muted);font-size:13px;line-height:1.7;text-align:left;">占卜在你的手机本地进行：问题、牌面与解读只保存在本机，不会上传，也不会发给别人。没有接模型时只有本地牌义，没有 AI 解读。</p>'
         + '<button class="tarot-primary-btn" id="tarot-consent-ok" style="width:100%;padding:10px;margin-top:14px;">我明白了，开始占卜</button>'
         + '<button class="tarot-btn" id="tarot-consent-no" style="width:100%;margin-top:8px;">再想想</button></div>';
       wrapper.appendChild(overlay);
-      overlay.querySelector('#tarot-consent-ok').onclick = () => { tarotAxSaveConsent(); wrapper.removeChild(overlay); onOk(); };
-      overlay.querySelector('#tarot-consent-no').onclick = () => { wrapper.removeChild(overlay); };
+      overlay.querySelector('#tarot-consent-ok').onclick = () => { tarotAxSaveConsent(); if (window.Modal049) window.Modal049.closeOverlay(overlay, '.tarot-modal', function () { wrapper.removeChild(overlay); onOk(); }); else { wrapper.removeChild(overlay); onOk(); } };
+      overlay.querySelector('#tarot-consent-no').onclick = () => { if (window.Modal049) window.Modal049.closeOverlay(overlay, '.tarot-modal', function () { wrapper.removeChild(overlay); }); else wrapper.removeChild(overlay); };
     };
 
     // 主界面渲染 (图1)
@@ -26616,9 +26637,9 @@ AppManager.register('TarotDivine', (() => {
      // 提问弹窗
      const openAskModal = () => {
        const overlay = document.createElement('div');
-       overlay.className = 'tarot-modal-overlay';
+       overlay.className = 'tarot-modal-overlay m049-scrim-in';
        overlay.innerHTML = `
-         <div class="tarot-modal">
+         <div class="tarot-modal m049-win">
            <h3>设定占卜连结</h3>
            <select id="tarot-target-select">
              <option value="自己" ${state.target==='自己'?'selected':''}>提问对象: 自己</option>
@@ -26633,8 +26654,8 @@ AppManager.register('TarotDivine', (() => {
        overlay.querySelector('#tarot-confirm-btn').onclick = () => {
          state.target = overlay.querySelector('#tarot-target-select').value;
          state.question = overlay.querySelector('#tarot-question-input').value;
-         wrapper.removeChild(overlay);
-         updateView();
+         if (window.Modal049) window.Modal049.closeOverlay(overlay, '.tarot-modal', function () { wrapper.removeChild(overlay); updateView(); });
+         else { wrapper.removeChild(overlay); updateView(); }
        };
      };
 
@@ -27472,8 +27493,8 @@ wrapper.appendChild(screen);
        const d = tarotAxCardData(card);
        const rev = !!opts.reversed;
        const overlay = document.createElement('div');
-       overlay.className = 'tarot-ax-modal-overlay';
-       overlay.innerHTML = '<div class="tarot-ax-modal">'
+       overlay.className = 'tarot-ax-modal-overlay m049-scrim-in';
+       overlay.innerHTML = '<div class="tarot-ax-modal m049-win">'
          + '<div class="tarot-ax-modal-close"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></div>'
          + '<h3>' + card.name + (rev ? '（逆位）' : '') + '</h3>'
          + '<p class="tarot-ax-modal-sub">' + (opts.title || '') + ' ' + card.type + (d.element ? ' · ' + d.element + '元素' : '') + (d.planet ? ' · ' + d.planet : '') + '</p>'
@@ -27485,8 +27506,8 @@ wrapper.appendChild(screen);
          + '<p><b>阴影面：</b>' + d.shadow + '</p>'
          + '<p class="tarot-ax-modal-desc">' + card.desc + '</p>'
          + '</div>';
-       overlay.querySelector('.tarot-ax-modal-close').onclick = () => { wrapper.removeChild(overlay); };
-       overlay.onclick = (e) => { if (e.target === overlay) wrapper.removeChild(overlay); };
+       overlay.querySelector('.tarot-ax-modal-close').onclick = () => { if (window.Modal049) window.Modal049.closeOverlay(overlay, '.tarot-ax-modal', function () { wrapper.removeChild(overlay); }); else wrapper.removeChild(overlay); };
+       overlay.onclick = (e) => { if (e.target === overlay) { if (window.Modal049) window.Modal049.closeOverlay(overlay, '.tarot-ax-modal', function () { wrapper.removeChild(overlay); }); else wrapper.removeChild(overlay); } };
        wrapper.appendChild(overlay);
        return overlay;
      };
@@ -29214,6 +29235,8 @@ const GlobalAPI = (() => {
         .ga-select-wrap .wx-model-picker-field { flex:1; display:flex; min-width:0; }
         .ga-select-wrap .wx-model-picker-field > select { position:absolute !important; width:1px !important; height:1px !important; overflow:hidden !important; clip:rect(0 0 0 0) !important; border:0 !important; }
         .ga-page .wx-model-picker-trigger { flex:1; display:flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0; background:transparent; border:none; padding:0; font-size:17px; color:var(--st-ink,#171717); font-family:inherit; cursor:pointer; text-align:right; }
+        /* #053：打开时字段 2px 蓝色（无边框触发器用同色描边环，不占布局）；chevron 旋转见 css/42 通用规则。 */
+        .ga-page .wx-model-picker-trigger[aria-expanded="true"] { box-shadow: 0 0 0 2px #1f5ae8; border-radius: 8px; }
         .ga-page .wx-model-picker-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .ga-page .wx-model-picker-chevron { color:var(--st-ink-40,rgba(23,23,23,.4)); flex-shrink:0; }
         .ga-select-wrap:has(.wx-model-picker-field)::after { display:none; }

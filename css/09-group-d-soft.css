@@ -125,12 +125,17 @@
   -webkit-backdrop-filter:blur(10px) !important;
 }
 
-/* ── 7. 系统弹窗 / 崩溃提示：更圆更轻 ── */
-#sys-modal-container .sys-crash-dialog,
+/* ── 7. 系统弹窗 / 崩溃提示：#049 弹窗规范（圆角 12、阴影 blur 24 y8 alpha .25）──
+ * 注意顺序：下面通用 [class*="dialog"] 规则与本条同特异性、同 !important，后写的赢，
+ * 所以崩溃弹窗这条必须放在通用规则之后。 */
 #sys-shell [class*="sys-dialog"],
 #sys-shell [class*="dialog"]{
   border-radius:20px !important;
   box-shadow:0 12px 32px rgba(60,50,40,.14) !important;
+}
+#sys-modal-container .sys-crash-dialog{
+  border-radius:12px !important;
+  box-shadow:0 8px 24px rgba(18,20,28,.25) !important;
 }
 
 /* ── 8. 桌面小组件与悬浮球：描边更淡 ── */

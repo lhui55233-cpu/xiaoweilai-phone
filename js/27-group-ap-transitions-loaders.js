@@ -311,13 +311,15 @@ function themeRipple() {
 }
 /* [R3-S8a] 主题切换圆心扩散改为 AppTheme.onApplied hook：只在主题真的变了时扩散；
    注册在 init() 里，不再替换 AppTheme.apply（旧 wrapTheme 已删）。 */
-/* ── 加载：同一时间只跑一个；超约 2 秒才上追逐圆点；超时移除；切页就停 ── */
+/* ── 加载：Motion #070 ── 白遮罩 .78 0.15s 线性淡入；圈 r26 w6 + 蓝色 243° 圆弧（圆头）1.3 转/秒；
+ * 完成变蓝圆 r28 + 白勾 .7→1 easeOutCubic；全部 0.25s 线性淡出。同一时间只跑一个；超时移除；切页就停。
+ * 2 秒后追逐圆点已删：#070 只有圈一种形态，追逐圆点只留给输入中三点（gc-typing）。 */
 var LOADER_COPIES = ['正在思考…', '正在写…', '快好了…'];
-var _loader = null, _loaderChaseTimer = null, _loaderCopyTimer = null, _loaderTimeout = null, _copyIdx = 0;
+var _loader = null, _loaderCopyTimer = null, _loaderTimeout = null, _loaderDoneTimer = null, _copyIdx = 0;
 function _clearLoaderTimers() {
-    if (_loaderChaseTimer) { clearTimeout(_loaderChaseTimer); _loaderChaseTimer = null; }
     if (_loaderCopyTimer) { clearInterval(_loaderCopyTimer); _loaderCopyTimer = null; }
     if (_loaderTimeout) { clearTimeout(_loaderTimeout); _loaderTimeout = null; }
+    if (_loaderDoneTimer) { clearTimeout(_loaderDoneTimer); _loaderDoneTimer = null; }
 }
 function showLoader(host, opts) {
     opts = opts || {};
@@ -327,7 +329,7 @@ function showLoader(host, opts) {
     box.className = 'gc-loader';
     box.setAttribute('role', 'status');
     box.setAttribute('data-gc-loader', '1');
-    box.innerHTML = '<div class="gc-ring" aria-hidden="true"></div><div class="gc-loader-copy"></div>';
+    box.innerHTML = '<div class="gc-ring" aria-hidden="true"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(23,23,23,.08)" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="#1f5ae8" stroke-width="6" stroke-linecap="round" stroke-dasharray="110.3 163.4" transform="rotate(-90 32 32)"/></svg></div><div class="gc-loader-copy"></div>';
     var copyEl = box.querySelector('.gc-loader-copy');
     _copyIdx = 0;
     var setCopy = function (t) { if (copyEl) copyEl.textContent = t; };
@@ -339,26 +341,36 @@ function showLoader(host, opts) {
         _copyIdx = (_copyIdx + 1) % LOADER_COPIES.length;
         setCopy(LOADER_COPIES[_copyIdx]);
     }, 2500);
-    _loaderChaseTimer = setTimeout(function () {
-        if (!_loader) return;
-        var ring = box.querySelector('.gc-ring');
-        if (ring) {
-            var ch = document.createElement('div');
-            ch.className = 'gc-chase';
-            ch.setAttribute('aria-hidden', 'true');
-            ch.innerHTML = '<i></i><i></i><i></i><i></i><i></i>';
-            ring.parentNode.replaceChild(ch, ring);
-        }
-    }, 2000);
     _loaderTimeout = setTimeout(function () { hideLoader(); }, opts.timeoutMs || 15000);
     return _loader;
 }
+/* #070 完成态：圈换成蓝圆 r28 + 白勾（.7→1 easeOutCubic），0.7s 后整层 0.25s 线性淡出并移除。 */
+function loaderDone() {
+    if (!_loader || !_loader.el) return false;
+    _clearLoaderTimers();
+    var box = _loader.el;
+    var ring = box.querySelector('.gc-ring');
+    if (ring) {
+        var done = document.createElement('div');
+        done.className = 'gc-done';
+        done.setAttribute('aria-hidden', 'true');
+        done.innerHTML = '<svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true"><circle cx="28" cy="28" r="28" fill="#1f5ae8"/><path d="M17 29.5l7.5 7.5L39 22" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        ring.parentNode.replaceChild(done, ring);
+    }
+    if (_loader.copyEl) _loader.copyEl.textContent = '';
+    _loaderDoneTimer = setTimeout(function () { hideLoader(); }, 700);
+    return true;
+}
 function hideLoader() {
     _clearLoaderTimers();
-    if (_loader && _loader.el && _loader.el.parentNode) {
-        try { _loader.el.parentNode.removeChild(_loader.el); } catch (e) {}
-    }
+    var cur = _loader;
     _loader = null;
+    if (!cur || !cur.el || !cur.el.parentNode) return;
+    var el = cur.el;
+    if (reduced()) { try { el.parentNode.removeChild(el); } catch (e) {} return; }
+    /* #070：全部 0.25s 线性淡出再移除。 */
+    el.classList.add('gc-loader-out');
+    setTimeout(function () { try { if (el.parentNode) el.parentNode.removeChild(el); } catch (e) {} }, 250);
 }
 function setLoaderCopy(t) { if (_loader && _loader.copyEl) _loader.copyEl.textContent = t; }
 function loaderActive() { return !!_loader; }
@@ -511,7 +523,7 @@ else init();
 window.GCTrans = {
     DUR: DUR, DUR_FAST: DUR_FAST, LOADER_COPIES: LOADER_COPIES,
     reduced: reduced, isAnimating: isAnimating, afterAnim: afterAnim,
-    showLoader: showLoader, hideLoader: hideLoader, setLoaderCopy: setLoaderCopy, loaderActive: loaderActive,
+    showLoader: showLoader, hideLoader: hideLoader, loaderDone: loaderDone, setLoaderCopy: setLoaderCopy, loaderActive: loaderActive,
     showTyping: showTyping, hideTyping: hideTyping, hideAllTyping: hideAllTyping,
     skeleton: skeleton, replaceSkeleton: replaceSkeleton,
     flipNumber: flipNumber, watchFlip: watchFlip,

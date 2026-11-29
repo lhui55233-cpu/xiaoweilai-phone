@@ -419,7 +419,8 @@ var GD_CSS = '<style>'
 + '.x-fab-dm{position:fixed;right:16px;bottom:108px;z-index:7;width:56px;height:56px;border-radius:50%;border:0;background:#1d9bf0;color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(29,155,240,.45);display:flex;align-items:center;justify-content:center;}'
 + '.x-fab-dm svg{width:26px;height:26px;}'
 + '.x-fab-dm:active{transform:scale(.94);}'
-+ '.x-toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:90;background:rgba(0,0,0,.85);color:#fff;font-size:14px;line-height:1.5;border-radius:999px;padding:10px 18px;max-width:82vw;text-align:center;pointer-events:none;}'
++ '.x-toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:90;background:#26282c;color:#fff;font-size:14px;line-height:1.5;border-radius:10px;padding:10px 18px;max-width:82vw;text-align:center;pointer-events:none;overflow:hidden;--m056-from:translateX(-50%) translateY(240px);--m056-to:translateX(-50%);animation:m056-in .35s cubic-bezier(.215,.61,.355,1) both;}'
++ '.x-toast .m056-bar{animation:m056-bar 1.8s linear both;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"],html[data-theme-resolved="dark"] .gd-root[data-gd="x"]{background:#000;color:#e7e9ea;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-top,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-top{background:rgba(0,0,0,.85);border-bottom-color:#2f3336;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-tab,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-tab{color:#71767b;}'
@@ -1514,8 +1515,20 @@ GD._gdApp = gdApp;
             var t = document.createElement('div');
             t.className = 'x-toast';
             t.textContent = msg;
+            var bar = document.createElement('span');
+            bar.className = 'm056-bar';
+            bar.setAttribute('aria-hidden', 'true');
+            t.appendChild(bar);
             document.body.appendChild(t);
-            _toastTimer = setTimeout(function () { try { t.remove(); } catch (e) {} _toastTimer = null; }, 2600);
+            /* #056：可见 1.8s（与时间条同长），再播 0.35s 退出动画后移除。 */
+            var showMs = (window.Toast056 && Toast056.SHOW_MS) || 1800;
+            _toastTimer = setTimeout(function () {
+                _toastTimer = null;
+                try {
+                    if (window.Toast056) window.Toast056.exit(t, function () { try { t.remove(); } catch (e) {} });
+                    else t.remove();
+                } catch (e) {}
+            }, showMs);
         } catch (e) {}
     };
     /* 侧边抽屉（真机截图 4919）：头像+名字+@handle+关注数，菜单进个人资料或如实提示未开放。 */

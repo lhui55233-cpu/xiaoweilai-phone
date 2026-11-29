@@ -137,8 +137,11 @@ html[data-theme-resolved="light"] .al-theme-toggle .al-ico-moon, html:not([data-
   max-width: 430px; max-height: 86vh; overflow-y: auto; padding: 16px; box-sizing: border-box; }
 #al-toast-wrap { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 10003;
   display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
-.al-toast { background: var(--al-fg); color: var(--al-bg); border-radius: 999px; padding: 8px 14px;
-  font-size: 13px; max-width: 86vw; box-sizing: border-box; animation: al-fade-in .2s ease both; }
+.al-toast { background: #26282c; color: #fff; border-radius: 10px; padding: 8px 14px; position: relative; overflow: hidden;
+  font-size: 13px; max-width: 86vw; box-sizing: border-box;
+  --m056-from: translateY(240px); --m056-to: translateY(0);
+  animation: m056-in .35s cubic-bezier(.215,.61,.355,1) both; }
+.al-toast .m056-bar { animation: m056-bar 1.8s linear both; }
 .al-toast[data-state="success"] { box-shadow: inset 3px 0 0 var(--al-success); }
 .al-toast[data-state="error"] { box-shadow: inset 3px 0 0 var(--al-danger); }
 .al-toast[data-state="warning"] { box-shadow: inset 3px 0 0 var(--al-muted); }
@@ -180,6 +183,31 @@ html[data-theme-resolved="light"] .al-theme-toggle .al-ico-moon, html:not([data-
 .bs051-scrim { animation: bs051-scrim-in .4s cubic-bezier(.215,.61,.355,1) both; }
 .bs051-scrim-out { background-color: rgba(18,20,28,0) !important; transition: background-color .4s cubic-bezier(.645,.045,.355,1); }
 @media (prefers-reduced-motion: reduce) { .bs051, .bs051-scrim { animation: none; } }
+/* ── Motion #049 弹窗共享层（Shohei Ohtaki）：遮罩 rgba(18,20,28) 透明度 .42、窗口 scale .9+.1·a + 透明度 a、
+ * 打开 0.32s easeOutCubic、关闭 0.28s easeInOutCubic、圆角 12、阴影 blur 24 y8 alpha .25。
+ * 各弹窗只改两处接入：窗口加 .m049-win、遮罩加 .m049-scrim-in；关闭走 Modal049.closeAnimated（js/80）。 */
+@keyframes m049-win-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
+@keyframes m049-win-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.9); } }
+@keyframes m049-scrim-in { from { background-color: rgba(18,20,28,0); } to { background-color: rgba(18,20,28,.42); } }
+@keyframes m049-scrim-out { from { background-color: rgba(18,20,28,.42); } to { background-color: rgba(18,20,28,0); } }
+.m049-win { animation: m049-win-in .32s cubic-bezier(.215,.61,.355,1) both; border-radius: 12px; box-shadow: 0 8px 24px rgba(18,20,28,.25); }
+.m049-win-out { animation: m049-win-out .28s cubic-bezier(.645,.045,.355,1) both; }
+.m049-scrim-in { animation: m049-scrim-in .32s cubic-bezier(.215,.61,.355,1) both; }
+.m049-scrim-out { animation: m049-scrim-out .28s cubic-bezier(.645,.045,.355,1) both; }
+@media (prefers-reduced-motion: reduce) { .m049-win, .m049-win-out, .m049-scrim-in, .m049-scrim-out { animation: none; } }
+/* ── Motion #056 Toast 共享层（Shohei Ohtaki）：Toast #26282c、圆角 10、240px 滑入 0.35s easeOutCubic、
+ * 3px 时间条 1.8s 线性缩短、退出 0.35s easeInOutCubic。滑入方向由每处自己的 --m056-from/--m056-to 定
+ * （居中 Toast 带 translate(-50%,-50%)，底部 Toast 只 translateY）。时间条是 .m056-bar 子元素。 */
+@keyframes m056-in { from { opacity: 0; transform: var(--m056-from); } to { opacity: 1; transform: var(--m056-to); } }
+@keyframes m056-out { from { opacity: 1; transform: var(--m056-to); } to { opacity: 0; transform: var(--m056-from); } }
+@keyframes m056-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.m056-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.65);
+  transform-origin: left center; border-radius: 0 0 10px 10px; pointer-events: none; }
+.m056-out { animation: m056-out .35s cubic-bezier(.645,.045,.355,1) both; }
+/* 退出必须盖过各 Toast 自己的入场 animation（x-toast 的入场写在运行时注入的 <style> 里，层叠顺序在后）：用双类提特异性。 */
+.al-toast.m056-out, .x-toast.m056-out, .wx-toast.m056-out { animation: m056-out .35s cubic-bezier(.645,.045,.355,1) both; }
+.m056-out .m056-bar { display: none; }
+@media (prefers-reduced-motion: reduce) { .m056-out { animation: none; } }
 .al-action-panel { background: var(--al-bg); border: var(--al-bw) solid var(--al-border); border-radius: var(--al-radius);
   box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 6px; }
 .al-dragging { transform: scale(1.08); opacity: .6; z-index: 5; }
@@ -205,9 +233,10 @@ html[data-theme-resolved="light"] .al-theme-toggle .al-ico-moon, html:not([data-
   border-radius: 999px; padding: 3px 10px; font-size: 12px; margin-left: 8px; cursor: pointer; }
 /* ── 24. 异步加载态（接模型测试连接按钮的行为层）── */
 @keyframes al-spin { to { transform: rotate(360deg); } }
-.al-spinner { display: inline-block; width: 12px; height: 12px; vertical-align: -2px;
-  border: 2px solid var(--al-border); border-top-color: var(--al-focus); border-radius: 50%;
-  animation: al-spin .7s linear infinite; }
+/* #070：12px 内联圈与主加载器同形——淡底 + 蓝色 243° 圆弧（圆头）、1.3 转/秒；SVG 用 data URI 内联。 */
+.al-spinner { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; border-radius: 50%;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><circle cx='6' cy='6' r='4' fill='none' stroke='rgba(52,54,59,0.14)' stroke-width='2'/><circle cx='6' cy='6' r='4' fill='none' stroke='%231f5ae8' stroke-width='2' stroke-linecap='round' stroke-dasharray='17 25.2' transform='rotate(-90 6 6)'/></svg>") center/contain no-repeat;
+  animation: al-spin .769s linear infinite; }
 [data-state="loading"] .al-spinner { display: inline-block; }
 /* ── 25. 开关、分段控制器、星级（星级只作显示，不改数值）── */
 .al-switch { width: 56px; height: 26px; border-radius: 999px; background: #d9d7d5; border: 0; position: relative;

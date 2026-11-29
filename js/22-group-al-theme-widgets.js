@@ -113,8 +113,19 @@ function ALToast(type, msg) {
     el.setAttribute('data-state', t);
     el.setAttribute('role', 'status');
     el.textContent = String(msg == null ? '' : msg);
+    var bar = document.createElement('span');
+    bar.className = 'm056-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    el.appendChild(bar);
     wrap.appendChild(el);
-    setTimeout(function () { try { el.remove(); } catch (e) {} }, 2600);
+    /* #056：可见 1.8s（与时间条同长），再播 0.35s 退出动画后移除。 */
+    var showMs = (window.Toast056 && Toast056.SHOW_MS) || 1800;
+    setTimeout(function () {
+      try {
+        if (window.Toast056) window.Toast056.exit(el, function () { try { el.remove(); } catch (e) {} });
+        else el.remove();
+      } catch (e) {}
+    }, showMs);
     return el;
   } catch (e) { try { alert(msg); } catch (e2) {} return null; }
 }
