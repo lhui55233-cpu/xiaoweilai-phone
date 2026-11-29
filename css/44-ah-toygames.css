@@ -44,3 +44,12 @@
 .atg-bubble.atg-win{background:#e8f7ee;}
 .atg-bubble small{display:block;font-size:11px;color:var(--st-ink-40,rgba(30,39,72,.4));margin-bottom:2px;}
 .atg-bubble.atg-me small{color:rgba(255,255,255,.75);}
+/* ── 下象棋 ── */
+.atg-xq-wrap{position:relative;}
+.atg-xq-board{position:relative;margin:0 auto;background:#f6e3b8;border:1px solid #b08d3e;border-radius:6px;}
+.atg-xq-piece{position:absolute;border-radius:50%;background:#fffdf8;border:2px solid;display:flex;align-items:center;justify-content:center;font-weight:700;font-family:"Songti SC","Noto Serif CJK SC",serif;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.25);z-index:2;}
+.atg-xq-piece.atg-red{color:#c0392b;border-color:#c0392b;}
+.atg-xq-piece.atg-black{color:#1e2748;border-color:#1e2748;}
+.atg-xq-piece.atg-sel{box-shadow:0 0 0 3px #f5b90a,0 1px 3px rgba(0,0,0,.25);}
+.atg-xq-hint{position:absolute;border-radius:50%;background:rgba(30,39,72,.35);pointer-events:none;z-index:1;}
+.atg-xq-mark{position:absolute;border:2px solid rgba(245,185,10,.9);border-radius:50%;pointer-events:none;z-index:1;}

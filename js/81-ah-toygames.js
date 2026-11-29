@@ -652,6 +652,376 @@ else init();
   GAMES.push({ id: 'draw', name: '你画我猜', desc: '你画画，他来猜', mount: mountDraw });
 })();
 
+/* ── 3. 下象棋：中国象棋，角色当对手 ── */
+(function () {
+  var VAL = { K: 100000, R: 600, N: 280, C: 300, B: 130, A: 130, P: 70 };
+  var CHAR = { K: ['帥', '將'], A: ['仕', '士'], B: ['相', '象'], N: ['馬', '馬'], R: ['車', '車'], C: ['炮', '砲'], P: ['兵', '卒'] };
+  function isRed(p) { return !!p && p === p.toUpperCase(); }
+  function colorOf(p) { return isRed(p) ? 'red' : 'black'; }
+  function other(c) { return c === 'red' ? 'black' : 'red'; }
+  function inPalace(r, c, color) {
+    if (c < 3 || c > 5) return false;
+    return color === 'red' ? (r >= 7 && r <= 9) : (r >= 0 && r <= 2);
+  }
+  function initialBoard() {
+    var b = [];
+    for (var i = 0; i < 10; i++) { b.push([null, null, null, null, null, null, null, null, null]); }
+    var back = ['R', 'N', 'B', 'A', 'K', 'A', 'B', 'N', 'R'];
+    for (var j = 0; j < 9; j++) { b[0][j] = back[j].toLowerCase(); b[9][j] = back[j]; }
+    b[2][1] = 'c'; b[2][7] = 'c'; b[7][1] = 'C'; b[7][7] = 'C';
+    [0, 2, 4, 6, 8].forEach(function (x) { b[3][x] = 'p'; b[6][x] = 'P'; });
+    return b;
+  }
+  function cloneBoard(b) { return b.map(function (row) { return row.slice(); }); }
+  function findGeneral(b, color) {
+    for (var i = 0; i < 10; i++) for (var j = 0; j < 9; j++) { var p = b[i][j]; if (p && p.toUpperCase() === 'K' && colorOf(p) === color) return { r: i, c: j }; }
+    return null;
+  }
+  function pseudoMoves(b, r, c) {
+    var p = b[r][c]; if (!p) return [];
+    var me = colorOf(p), type = p.toUpperCase();
+    var out = [];
+    function tryAdd(nr, nc) {
+      if (nr < 0 || nr > 9 || nc < 0 || nc > 8) return;
+      var t = b[nr][nc];
+      if (!t || colorOf(t) !== me) out.push({ fr: r, fc: c, tr: nr, tc: nc, piece: p, captured: t || null });
+    }
+    function ray(dr, dc, cannon) {
+      var screens = 0, nr = r + dr, nc = c + dc;
+      while (nr >= 0 && nr <= 9 && nc >= 0 && nc <= 8) {
+        var t = b[nr][nc];
+        if (!cannon) {
+          if (!t) out.push({ fr: r, fc: c, tr: nr, tc: nc, piece: p, captured: null });
+          else { if (colorOf(t) !== me) out.push({ fr: r, fc: c, tr: nr, tc: nc, piece: p, captured: t }); break; }
+        } else {
+          if (!t) { if (screens === 0) out.push({ fr: r, fc: c, tr: nr, tc: nc, piece: p, captured: null }); }
+          else if (screens === 0) screens = 1;
+          else { if (colorOf(t) !== me) out.push({ fr: r, fc: c, tr: nr, tc: nc, piece: p, captured: t }); break; }
+        }
+        nr += dr; nc += dc;
+      }
+    }
+    if (type === 'K') {
+      [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (d) { var nr = r + d[0], nc = c + d[1]; if (inPalace(nr, nc, me)) tryAdd(nr, nc); });
+      var dir = me === 'red' ? -1 : 1, nr = r + dir;
+      while (nr >= 0 && nr <= 9) { var t = b[nr][c]; if (t) { if (t.toUpperCase() === 'K' && colorOf(t) !== me) out.push({ fr: r, fc: c, tr: nr, tc: c, piece: p, captured: t }); break; } nr += dir; }
+    } else if (type === 'A') {
+      [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (d) { var nr = r + d[0], nc = c + d[1]; if (inPalace(nr, nc, me)) tryAdd(nr, nc); });
+    } else if (type === 'B') {
+      [[-2, -2], [-2, 2], [2, -2], [2, 2]].forEach(function (d) {
+        var nr = r + d[0], nc = c + d[1];
+        if (nr < 0 || nr > 9 || nc < 0 || nc > 8) return;
+        if (me === 'red' && nr < 5) return;
+        if (me === 'black' && nr > 4) return;
+        if (b[r + d[0] / 2][c + d[1] / 2]) return;
+        tryAdd(nr, nc);
+      });
+    } else if (type === 'N') {
+      [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]].forEach(function (d) {
+        var nr = r + d[0], nc = c + d[1];
+        if (nr < 0 || nr > 9 || nc < 0 || nc > 8) return;
+        var legR = r + (Math.abs(d[0]) === 2 ? d[0] / 2 : 0), legC = c + (Math.abs(d[1]) === 2 ? d[1] / 2 : 0);
+        if (b[legR][legC]) return;
+        tryAdd(nr, nc);
+      });
+    } else if (type === 'R') { ray(-1, 0); ray(1, 0); ray(0, -1); ray(0, 1); }
+    else if (type === 'C') { ray(-1, 0, true); ray(1, 0, true); ray(0, -1, true); ray(0, 1, true); }
+    else if (type === 'P') {
+      var fwd = me === 'red' ? -1 : 1;
+      tryAdd(r + fwd, c);
+      var crossed = me === 'red' ? (r <= 4) : (r >= 5);
+      if (crossed) { tryAdd(r, c - 1); tryAdd(r, c + 1); }
+    }
+    return out;
+  }
+  function applyMove(b, m) {
+    var nb = cloneBoard(b);
+    nb[m.tr][m.tc] = nb[m.fr][m.fc];
+    nb[m.fr][m.fc] = null;
+    return nb;
+  }
+  function isAttacked(b, r, c, byColor) {
+    for (var i = 0; i < 10; i++) for (var j = 0; j < 9; j++) {
+      var p = b[i][j];
+      if (!p || colorOf(p) !== byColor) continue;
+      var ms = pseudoMoves(b, i, j);
+      for (var k = 0; k < ms.length; k++) if (ms[k].tr === r && ms[k].tc === c) return true;
+    }
+    return false;
+  }
+  function inCheck(b, color) {
+    var g = findGeneral(b, color);
+    return !!g && isAttacked(b, g.r, g.c, other(color));
+  }
+  function legalMoves(b, color) {
+    var out = [];
+    for (var i = 0; i < 10; i++) for (var j = 0; j < 9; j++) {
+      var p = b[i][j];
+      if (!p || colorOf(p) !== color) continue;
+      pseudoMoves(b, i, j).forEach(function (m) {
+        var nb = applyMove(b, m);
+        var g = findGeneral(nb, color);
+        if (g && !isAttacked(nb, g.r, g.c, other(color))) out.push(m);
+      });
+    }
+    return out;
+  }
+  function evaluate(b, forColor) {
+    var s = 0;
+    for (var i = 0; i < 10; i++) for (var j = 0; j < 9; j++) {
+      var p = b[i][j]; if (!p) continue;
+      var v = VAL[p.toUpperCase()];
+      if (p.toUpperCase() === 'P') { var crossed = isRed(p) ? (i <= 4) : (i >= 5); v = crossed ? 120 : 70; }
+      s += (colorOf(p) === forColor ? v : -v);
+    }
+    return s;
+  }
+  function aiPick(b) {
+    var moves = legalMoves(b, 'black');
+    if (!moves.length) return null;
+    var best = null, bestScore = -Infinity;
+    moves.forEach(function (m) {
+      var nb = applyMove(b, m);
+      var sc = evaluate(nb, 'black') + Math.random() * 8;
+      if (inCheck(nb, 'red')) sc += 25;
+      if (sc > bestScore) { bestScore = sc; best = m; }
+    });
+    return best;
+  }
+  function moveText(m, color) {
+    var file = color === 'red' ? (9 - m.fc) : (m.fc + 1);
+    var tfile = color === 'red' ? (9 - m.tc) : (m.tc + 1);
+    var rank = color === 'red' ? (10 - m.fr) : (m.fr + 1);
+    var trank = color === 'red' ? (10 - m.tr) : (m.tr + 1);
+    return CHAR[m.piece.toUpperCase()][color === 'red' ? 0 : 1] + ' ' + file + '路' + rank + '线→' + tfile + '路' + trank + '线';
+  }
+
+  function mountXiangqi(stage, ctx) {
+    var cell = 36, pad = 18;
+    stage.innerHTML =
+      '<div class="atg-xq-wrap"><p class="atg-status" id="atg-x-status">轮到你走（红方在下）</p>'
+      + '<div class="atg-xq-board" id="atg-x-board"></div>'
+      + '<div class="atg-row"><button type="button" class="atg-btn" id="atg-x-undo">悔棋</button>'
+      + '<button type="button" class="atg-btn" id="atg-x-resign">认输</button>'
+      + '<button type="button" class="atg-btn" id="atg-x-new">重新开局</button></div>'
+      + '<div class="atg-note" id="atg-x-log">点自己的棋子，再点要走到的位置。</div></div>';
+    var boardEl = document.getElementById('atg-x-board');
+    var elStatus = document.getElementById('atg-x-status');
+    var elLog = document.getElementById('atg-x-log');
+    var wrap = stage.querySelector('.atg-xq-wrap');
+
+    var S = null, aiTimer = null;
+    function boardSVG() {
+      var W = 8 * cell + pad * 2, H = 9 * cell + pad * 2;
+      function X(c) { return pad + c * cell; }
+      function Y(r) { return pad + r * cell; }
+      var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
+      s += '<rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" fill="none" stroke="#8a6d3b" stroke-width="1.5"/>';
+      var L = '#8a6d3b';
+      for (var r = 0; r < 10; r++) s += '<line x1="' + X(0) + '" y1="' + Y(r) + '" x2="' + X(8) + '" y2="' + Y(r) + '" stroke="' + L + '" stroke-width="1"/>';
+      for (var c = 0; c < 9; c++) {
+        if (c === 0 || c === 8) s += '<line x1="' + X(c) + '" y1="' + Y(0) + '" x2="' + X(c) + '" y2="' + Y(9) + '" stroke="' + L + '" stroke-width="1"/>';
+        else {
+          s += '<line x1="' + X(c) + '" y1="' + Y(0) + '" x2="' + X(c) + '" y2="' + Y(4) + '" stroke="' + L + '" stroke-width="1"/>';
+          s += '<line x1="' + X(c) + '" y1="' + Y(5) + '" x2="' + X(c) + '" y2="' + Y(9) + '" stroke="' + L + '" stroke-width="1"/>';
+        }
+      }
+      [[3, 0, 5, 2], [5, 0, 3, 2], [3, 7, 5, 9], [5, 7, 3, 9]].forEach(function (d) {
+        s += '<line x1="' + X(d[0]) + '" y1="' + Y(d[1]) + '" x2="' + X(d[2]) + '" y2="' + Y(d[3]) + '" stroke="' + L + '" stroke-width="1"/>';
+      });
+      // 兵炮位角标
+      var marks = [[1, 2], [7, 2], [1, 7], [7, 7], [0, 3], [2, 3], [4, 3], [6, 3], [8, 3], [0, 6], [2, 6], [4, 6], [6, 6], [8, 6]];
+      marks.forEach(function (m) {
+        var x = X(m[0]), y = Y(m[1]), g = 4, l = 7;
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) {
+          if (m[0] === 0 && d[0] < 0) return;
+          if (m[0] === 8 && d[0] > 0) return;
+          s += '<path d="M' + (x + d[0] * g) + ' ' + (y + d[1] * (g + l)) + ' L' + (x + d[0] * g) + ' ' + (y + d[1] * g) + ' L' + (x + d[0] * (g + l)) + ' ' + (y + d[1] * g) + '" fill="none" stroke="' + L + '" stroke-width="1"/>';
+        });
+      });
+      s += '<text x="' + X(1.5) + '" y="' + (Y(4) + cell / 2 + 7) + '" font-size="19" fill="#8a6d3b" font-family="serif">楚 河</text>';
+      s += '<text x="' + X(5.5) + '" y="' + (Y(4) + cell / 2 + 7) + '" font-size="19" fill="#8a6d3b" font-family="serif">漢 界</text>';
+      return s + '</svg>';
+    }
+    function newGame() {
+      clearTimeout(aiTimer);
+      var ov = wrap.querySelector('.atg-overlay'); if (ov) ov.remove();
+      S = { board: initialBoard(), turn: 'red', selected: null, selMoves: [], history: [], over: false, result: '', lastMove: null, wins: 0, losses: 0 };
+      fitBoard();
+      render();
+      setStatus('轮到你走（红方在下）');
+    }
+    function fitBoard() {
+      var w = stage.clientWidth || 358;
+      cell = Math.max(30, Math.min(40, Math.floor((w - 40) / 8)));
+      pad = Math.round(cell / 2);
+      boardEl.style.width = (8 * cell + pad * 2) + 'px';
+      boardEl.style.height = (9 * cell + pad * 2) + 'px';
+    }
+    function setStatus(t) { elStatus.textContent = t; }
+    function render() {
+      boardEl.innerHTML = boardSVG();
+      if (S.lastMove) {
+        [[S.lastMove.fr, S.lastMove.fc], [S.lastMove.tr, S.lastMove.tc]].forEach(function (pt) {
+          var mk = document.createElement('div');
+          mk.className = 'atg-xq-mark';
+          mk.style.width = (cell * 0.9) + 'px'; mk.style.height = (cell * 0.9) + 'px';
+          mk.style.margin = (-cell * 0.45) + 'px 0 0 ' + (-cell * 0.45) + 'px';
+          mk.style.left = (pad + pt[1] * cell) + 'px'; mk.style.top = (pad + pt[0] * cell) + 'px';
+          boardEl.appendChild(mk);
+        });
+      }
+      if (S.selected) {
+        S.selMoves.forEach(function (m) {
+          var h = document.createElement('div');
+          h.className = 'atg-xq-hint';
+          h.style.width = '12px'; h.style.height = '12px';
+          h.style.left = (pad + m.tc * cell) + 'px'; h.style.top = (pad + m.tr * cell) + 'px';
+          boardEl.appendChild(h);
+        });
+      }
+      var size = Math.round(cell * 0.88);
+      for (var r = 0; r < 10; r++) for (var c = 0; c < 9; c++) {
+        var p = S.board[r][c]; if (!p) continue;
+        var d = document.createElement('div');
+        var red = isRed(p);
+        d.className = 'atg-xq-piece ' + (red ? 'atg-red' : 'atg-black') + ((S.selected && S.selected.r === r && S.selected.c === c) ? ' atg-sel' : '');
+        d.style.width = size + 'px'; d.style.height = size + 'px';
+        d.style.margin = (-size / 2) + 'px 0 0 ' + (-size / 2) + 'px';
+        d.style.left = (pad + c * cell) + 'px'; d.style.top = (pad + r * cell) + 'px';
+        d.style.fontSize = Math.round(size * 0.58) + 'px';
+        d.textContent = CHAR[p.toUpperCase()][red ? 0 : 1];
+        boardEl.appendChild(d);
+      }
+    }
+    function doMove(m, byUser) {
+      S.history.push({ board: cloneBoard(S.board), move: m });
+      S.board = applyMove(S.board, m);
+      S.lastMove = m;
+      S.selected = null; S.selMoves = [];
+      var mover = colorOf(m.piece);
+      elLog.textContent = (mover === 'red' ? '你：' : ctx.char + '：') + moveText(m, mover);
+      var opp = other(mover);
+      var oppGen = findGeneral(S.board, opp);
+      if (!oppGen) return endGame(mover, '将帅被吃');
+      var oppMoves = legalMoves(S.board, opp);
+      if (!oppMoves.length) {
+        if (inCheck(S.board, opp)) return endGame(mover, '将死');
+        return endGame(mover, '困毙');
+      }
+      S.turn = opp;
+      if (inCheck(S.board, opp)) setStatus(opp === 'red' ? '将军！轮到你走' : '将军！他思考中…');
+      else setStatus(opp === 'red' ? '轮到你走' : '他思考中…');
+      render();
+      if (opp === 'black' && !S.over) {
+        clearTimeout(aiTimer);
+        aiTimer = setTimeout(function () {
+          if (!S || S.over || S.turn !== 'black') return;
+          var am = aiPick(S.board);
+          if (!am) { endGame('red', '对方无棋可走'); return; }
+          doMove(am, false);
+        }, 700);
+      }
+    }
+    function endGame(winner, how) {
+      S.over = true;
+      clearTimeout(aiTimer);
+      var youWin = winner === 'red';
+      if (youWin) S.wins++; else S.losses++;
+      S.result = (youWin ? '你赢了' : '他赢了') + '（' + how + '）· 战绩 ' + S.wins + ' 胜 ' + S.losses + ' 负';
+      setStatus(S.result);
+      render();
+      var d = document.createElement('div');
+      d.className = 'atg-overlay';
+      d.innerHTML = '<b>' + esc(youWin ? '你赢了' : '他赢了') + '</b><p>' + esc(how + ' · 战绩 ' + S.wins + ' 胜 ' + S.losses + ' 负') + '</p>'
+        + '<div><button type="button" class="atg-btn atg-btn-pri" id="atg-x-again">再来一局</button>'
+        + '<button type="button" class="atg-btn" data-atg-act="back">返回玩具盒</button></div>';
+      wrap.appendChild(d);
+      document.getElementById('atg-x-again').addEventListener('click', function () { newGame(); });
+    }
+    function boardPoint(e) {
+      var r = boardEl.getBoundingClientRect();
+      var x = (e.clientX - r.left) * (boardEl.offsetWidth / r.width);
+      var y = (e.clientY - r.top) * (boardEl.offsetHeight / r.height);
+      var c = Math.round((x - pad) / cell), rr = Math.round((y - pad) / cell);
+      if (c < 0 || c > 8 || rr < 0 || rr > 9) return null;
+      if (Math.abs(x - (pad + c * cell)) > cell * 0.45 || Math.abs(y - (pad + rr * cell)) > cell * 0.45) return null;
+      return { r: rr, c: c };
+    }
+    boardEl.addEventListener('click', function (e) {
+      if (!S || S.over || S.turn !== 'red') return;
+      var pt = boardPoint(e);
+      if (!pt) return;
+      var p = S.board[pt.r][pt.c];
+      if (S.selected) {
+        var dest = null;
+        S.selMoves.forEach(function (m) { if (m.tr === pt.r && m.tc === pt.c) dest = m; });
+        if (dest) { doMove(dest, true); return; }
+      }
+      if (p && colorOf(p) === 'red') {
+        S.selected = pt;
+        S.selMoves = legalMoves(S.board, 'red').filter(function (m) { return m.fr === pt.r && m.fc === pt.c; });
+        render();
+      } else { S.selected = null; S.selMoves = []; render(); }
+    });
+    document.getElementById('atg-x-undo').addEventListener('click', function () {
+      if (!S || S.over || S.turn !== 'red' || S.history.length < 2) return;
+      clearTimeout(aiTimer);
+      var ov = wrap.querySelector('.atg-overlay'); if (ov) ov.remove();
+      var target = S.history[S.history.length - 2].board;
+      S.history.length = S.history.length - 2;
+      S.board = cloneBoard(target);
+      S.turn = 'red'; S.selected = null; S.selMoves = []; S.lastMove = null; S.over = false;
+      setStatus('已悔棋，轮到你走');
+      render();
+    });
+    document.getElementById('atg-x-resign').addEventListener('click', function () {
+      if (!S || S.over) return;
+      endGame('black', '你认输了');
+    });
+    document.getElementById('atg-x-new').addEventListener('click', function () { newGame(); });
+
+    newGame();
+    function countPieces(b) { var n = 0; b.forEach(function (row) { row.forEach(function (p) { if (p) n++; }); }); return n; }
+    window.__atgXq = {
+      state: function () {
+        if (!S) return null;
+        var red = 0, black = 0;
+        S.board.forEach(function (row) { row.forEach(function (p) { if (!p) return; if (isRed(p)) red++; else black++; }); });
+        return { turn: S.turn, pieces: red + black, red: red, black: black, over: S.over, result: S.result, history: S.history.length, check: inCheck(S.board, S.turn) ? S.turn : null };
+      },
+      move: function (fr, fc, tr, tc) {
+        if (!S || S.over || S.turn !== 'red') return false;
+        var ms = legalMoves(S.board, 'red');
+        var m = null;
+        ms.forEach(function (x) { if (x.fr === fr && x.fc === fc && x.tr === tr && x.tc === tc) m = x; });
+        if (!m) return false;
+        doMove(m, true);
+        return true;
+      },
+      legal: function (r, c) { if (!S) return []; return legalMoves(S.board, 'red').filter(function (m) { return m.fr === r && m.fc === c; }).map(function (m) { return [m.tr, m.tc]; }); },
+      setBoard: function (pieces, turn) {
+        clearTimeout(aiTimer);
+        var b = [];
+        for (var i = 0; i < 10; i++) b.push([null, null, null, null, null, null, null, null, null, null].slice(0, 9));
+        pieces.forEach(function (pc) { b[pc[1]][pc[2]] = pc[0]; });
+        S.board = b; S.turn = turn || 'red'; S.history = []; S.selected = null; S.selMoves = []; S.lastMove = null; S.over = false; S.result = '';
+        render();
+        setStatus('轮到你走');
+        return true;
+      }
+    };
+    return {
+      stop: function () {
+        clearTimeout(aiTimer);
+        try { delete window.__atgXq; } catch (e) { window.__atgXq = undefined; }
+      },
+      getState: function () { try { return window.__atgXq ? window.__atgXq.state() : null; } catch (e) { return null; } }
+    };
+  }
+  GAMES.push({ id: 'xiangqi', name: '下象棋', desc: '和他下一盘中国象棋', mount: mountXiangqi });
+})();
+
 window.AhToyGames = {
   version: MARK,
   cardsHTML: cardsHTML,
