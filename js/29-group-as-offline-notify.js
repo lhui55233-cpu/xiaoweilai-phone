@@ -606,10 +606,10 @@ function injectCSS() {
     '.as-lock-time{font-size:12px;color:rgba(255,255,255,.75);flex-shrink:0;}',
     '.as-lock-text{flex:1;font-size:13px;color:#fff;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
     '.as-lock-go{color:rgba(255,255,255,.7);}',
-    '.as-switch{width:44px;height:24px;border-radius:999px;background:var(--st-silver,#bfc8e0);position:relative;transition:background 180ms ease-out;flex-shrink:0;}',
-    '.as-switch.on{background:var(--st-silver,#bfc8e0);}',
-    '.as-knob{width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:left 180ms ease-out;box-shadow:0 1px 3px rgba(30,39,72,.25);}',
-    '.as-switch.on .as-knob{left:20px;background:var(--st-ink,#1e2748);}',
+    '.as-switch{width:56px;height:26px;border-radius:999px;background:#d9d7d5;position:relative;transition:background .2s cubic-bezier(.215,.61,.355,1);flex-shrink:0;}',
+    '.as-switch.on{background:#1f5ae8;}',
+    '.as-knob{width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:3px;left:3px;transition:transform .2s cubic-bezier(.215,.61,.355,1);box-shadow:0 1px 3px rgba(30,39,72,.25);}',
+    '.as-switch.on .as-knob{transform:translateX(30px);}',
     '.sc-notif-card.sc-notif-unread{box-shadow:inset 3px 0 0 #ff3b30;}',
     '.sc-notif-note{font-size:12px;color:rgba(255,255,255,.65);text-align:center;padding:6px 18px 18px;line-height:1.6;}'
   ].join('\n');
