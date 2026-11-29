@@ -676,7 +676,7 @@ GD._gdApp = gdApp;
     var LOG_KEY = 'phone_call_log_v1';
     var loadLog = function () { var a = store.get(LOG_KEY, []); return Array.isArray(a) ? a : []; };
     var saveLog = function (a) { store.set(LOG_KEY, a); };
-    var tab = 'keypad'; var dial = ''; var callState = null; var callTimer = null;
+    var tab = 'keypad'; var dial = ''; var callState = null; var callTimer = null; var bhKeypadPage = 0; /* 拨号键盘当前页：0=第1页1-6，1=第2页7-9星0井 */
     var bhMuted = false; var bhSpeaker = false; var bhInKeypad = false; var bhInCallDial = '';
     var recQ = '';
     var fmtMD = function (ts) { try { var d = new Date(ts); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; } catch (e) { return ''; } };
@@ -717,12 +717,10 @@ GD._gdApp = gdApp;
     var renderBody = function () {
         var html = '';
         var tabbar = '<div class="bh-bottombar"><div class="bh-tabbar">'
-            + '<div class="bh-tab' + (tab === 'favorites' ? ' on' : '') + '" data-tab="favorites"><span class="bh-tab-ic">' + icSvg('star',16) + '</span>个人收藏</div>'
             + '<div class="bh-tab' + (tab === 'recents' ? ' on' : '') + '" data-tab="recents"><span class="bh-tab-ic">' + icSvg('clock',16) + '</span>最近通话</div>'
             + '<div class="bh-tab' + (tab === 'contacts' ? ' on' : '') + '" data-tab="contacts"><span class="bh-tab-ic">' + icSvg('person',16) + '</span>通讯录</div>'
-            + '<div class="bh-tab' + (tab === 'keypad' ? ' on' : '') + '" data-tab="keypad"><span class="bh-tab-ic">' + icSvg('grid',16) + '</span>拨号键盘</div>'
-            + '<div class="bh-tab' + (tab === 'voicemail' ? ' on' : '') + '" data-tab="voicemail"><span class="bh-tab-ic">' + icSvg('radio',16) + '</span>语音留言</div></div>'
-            + (tab === 'keypad' ? '<div class="bh-setbar"><span class="bh-setbar-pill" data-act="bh-ringtone">电话拨号设置</span></div>' : '') + '</div>';
+            + '<div class="bh-tab' + (tab === 'keypad' ? ' on' : '') + '" data-tab="keypad"><span class="bh-tab-ic">' + icSvg('grid',16) + '</span>拨号键盘</div></div>'
+            + '</div>';
         if (callState) {
             html += '<div class="bh-incall">'
                 + '<div class="bh-incall-av">' + esc((callState.name || '?')[0]) + '</div>'
@@ -739,21 +737,15 @@ GD._gdApp = gdApp;
                 + '<button class="bh-end" data-act="hangup" aria-label="结束通话"><span class="bh-end-ic">' + icSvg('phone',18) + '</span></button></div>';
             return html;
         }
-        if (tab === 'favorites') {
-            var favNames = (window.GroupBH && window.GroupBH.listFavorites) ? window.GroupBH.listFavorites() : [];
-            var favList = allContacts().filter(function (c) { return favNames.indexOf(c.name) !== -1; });
-            if (!favList.length) { html += '<div class="gd-empty">还没有个人收藏<br><span style="font-size:12px;">去通讯录点星标收藏一个人，这里会置顶显示。</span></div>'; }
-            favList.forEach(function (c) {
-                html += '<div class="bh-flat-row" data-act="call-contact" data-name="' + esc(c.name) + '" data-num="' + esc(c.number || c.name) + '">'
-                    + '<div class="bh-flat-av">' + (c.avatarImg ? '<img src="' + esc(c.avatarImg) + '">' : esc(c.avatar)) + '</div>'
-                    + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;">' + esc(c.name) + '</div>'
-                    + '<div style="font-size:12px;color:#5f6b7a;">个人收藏 · ' + esc(c.manual ? '手动添加' : (c.preview || '微信联系人')) + '</div></div>'
-                    + '<span style="font-size:20px;color:#FF9500;">' + icSvg('star',18) + '</span></div>';
-            });
-        } else if (tab === 'keypad') {
+        if (tab === 'keypad') {
             var keys = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['*', ''], ['0', '+'], ['#', '']];
+            /* 拨号键盘分页（TINA 2026-11-29）：一页两行——第 1 页 1–6，第 2 页 7–9、*、0、#；
+               号码显示与拨打/删除不分页，两页都可见可用。翻页：点圆点/箭头，或左右滑动。 */
+            var _pageKeys = bhKeypadPage === 1 ? keys.slice(6) : keys.slice(0, 6);
+            var _dot = function (p) { return '<span data-bh-page="' + p + '" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 4px;cursor:pointer;background:' + (bhKeypadPage === p ? '#007AFF' : '#d1d1d6') + ';"></span>'; };
             html += '<div style="text-align:center;font-size:30px;font-weight:300;letter-spacing:3px;min-height:56px;margin-top:24px;">' + esc(dial || ' ') + '</div>'
-                + '<div class="gd-keypad">' + keys.map(function (k) { return '<div class="gd-key" data-key="' + k[0] + '">' + k[0] + (k[1] ? '<small>' + k[1] + '</small>' : '') + '</div>'; }).join('') + '</div>'
+                + '<div class="gd-keypad" id="bh-keypad-grid">' + _pageKeys.map(function (k) { return '<div class="gd-key" data-key="' + k[0] + '">' + k[0] + (k[1] ? '<small>' + k[1] + '</small>' : '') + '</div>'; }).join('') + '</div>'
+                + '<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px;color:#8E8E93;"><span data-bh-page="prev" style="font-size:20px;cursor:pointer;padding:4px 8px;">‹</span>' + _dot(0) + _dot(1) + '<span data-bh-page="next" style="font-size:20px;cursor:pointer;padding:4px 8px;">›</span></div>'
                 + '<div class="bh-dial-actions"><button class="bh-call-btn" data-act="call" aria-label="拨打">' + icSvg('phone',26) + '</button>'
                 + '<button class="bh-del-btn" data-act="backspace" aria-label="删除">' + icSvg('backspace',20) + '</button></div>';
         } else if (tab === 'contacts') {
@@ -765,22 +757,8 @@ GD._gdApp = gdApp;
                     + '<div class="bh-flat-av">' + (c.avatarImg ? '<img src="' + esc(c.avatarImg) + '">' : esc(c.avatar)) + '</div>'
                     + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;">' + esc(c.name) + '</div>'
                     + '<div style="font-size:12px;color:#5f6b7a;">' + esc(c.manual ? '手动添加' : (c.preview || '微信联系人')) + '</div></div>'
-                    + '<span style="font-size:20px;color:#FF9500;cursor:pointer;" data-act="fav-toggle" data-name="' + esc(c.name) + '">' + ((window.GroupBH && window.GroupBH.isFavorite(c.name)) ? icSvg('star',18) : icSvg('starO',18)) + '</span><span style="font-size:20px;color:#34a853;">' + icSvg('phone',18) + '</span><span style="font-size:20px;color:#007AFF;cursor:pointer;" data-act="sms-recents" data-name="' + esc(c.name) + '" data-num="' + esc(c.number || c.name) + '">' + icSvg('msgPlus',18) + '</span></div>';
+                    + '<span style="font-size:20px;color:#34a853;">' + icSvg('phone',18) + '</span><span style="font-size:20px;color:#007AFF;cursor:pointer;" data-act="sms-recents" data-name="' + esc(c.name) + '" data-num="' + esc(c.number || c.name) + '">' + icSvg('msgPlus',18) + '</span></div>';
             });
-        } else if (tab === 'voicemail') {
-            var vms = (window.GroupBH && window.GroupBH.listVoicemail) ? window.GroupBH.listVoicemail() : [];
-            html += '<div class="gd-label" style="margin-top:6px;">语音留言</div>';
-            html += '<button class="gd-btn-ghost" data-act="vm-record" style="width:100%;">' + ((window.GroupBH && window.GroupBH.isRecording && window.GroupBH.isRecording()) ? icSvg('stop',12) + ' 停止并保存' : icSvg('rec',12) + ' 录一段留言') + '</button>';
-            html += '<div class="gd-note">来电未接时，对方没有留下语音，这里只会显示“未接来电 · 未留语音”。你也可以录一段自己的留言，存在本机，可播放、可删除。</div>';
-            if (!vms.length) { html += '<div class="gd-empty">还没有语音留言<br><span style="font-size:12px;">点上面录一段，或等一通未接来电。</span></div>'; }
-            vms.forEach(function (v) {
-                html += '<div class="bh-flat-row"><div class="bh-flat-av">' + esc((v.from || '?')[0]) + '</div>'
-                    + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;">' + esc(v.from) + '</div>'
-                    + '<div style="font-size:12px;color:#5f6b7a;">' + esc(v.label) + ' · ' + fmtDT(v.time) + (v.dur ? ' · ' + esc(v.dur) : '') + '</div></div>'
-                    + (v.audio ? '<button class="gd-btn-ghost" data-act="vm-play" data-id="' + esc(v.id) + '" style="padding:8px 12px;font-size:13px;">' + icSvg('play',12) + ' 播放</button>' : '')
-                    + (v.kind === 'rec' ? '<button class="gd-btn-ghost" data-act="vm-del" data-id="' + esc(v.id) + '" style="padding:8px 12px;font-size:13px;">删除</button>' : '') + '</div>';
-            });
-            html += '<div class="gd-note">录音存在本机（phone_voicemail_v1），随整屋备份走；单个录音超过 2MB 不保存。</div>';
         } else {
             var logs = loadLog();
             html += '<div class="bh-search">' + icSvg('search',16) + '<input id="bh-rec-q" placeholder="搜索" value="' + esc(recQ) + '"></div>';
@@ -813,7 +791,33 @@ GD._gdApp = gdApp;
     };
     var app;
     var bindBody = function (win) {
-        win.querySelectorAll('[data-tab]').forEach(function (t) { t.onclick = function () { tab = t.getAttribute('data-tab'); app._refresh(); }; });
+        win.querySelectorAll('[data-tab]').forEach(function (t) { t.onclick = function () { tab = t.getAttribute('data-tab'); bhKeypadPage = 0; app._refresh(); }; });
+        /* 拨号键盘翻页：点圆点/箭头，或在键盘区左右滑动（横向 >30px 且主导方向是横向才翻页，点按数字键不受影响）。 */
+        win.querySelectorAll('[data-bh-page]').forEach(function (el) {
+            el.onclick = function () {
+                var v = el.getAttribute('data-bh-page');
+                if (v === 'prev') bhKeypadPage = Math.max(0, bhKeypadPage - 1);
+                else if (v === 'next') bhKeypadPage = Math.min(1, bhKeypadPage + 1);
+                else bhKeypadPage = (v === '1') ? 1 : 0;
+                app._refresh();
+            };
+        });
+        var _kg = win.querySelector('#bh-keypad-grid');
+        if (_kg) {
+            var _sx = null, _sy = null;
+            _kg.addEventListener('touchstart', function (ev) { try { var t = ev.touches[0]; _sx = t.clientX; _sy = t.clientY; } catch (e) {} }, { passive: true });
+            _kg.addEventListener('touchend', function (ev) {
+                try {
+                    if (_sx === null) return;
+                    var t = ev.changedTouches[0]; var dx = t.clientX - _sx, dy = t.clientY - _sy;
+                    if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                        bhKeypadPage = dx < 0 ? Math.min(1, bhKeypadPage + 1) : Math.max(0, bhKeypadPage - 1);
+                        app._refresh();
+                    }
+                } catch (e) {}
+                _sx = null; _sy = null;
+            }, { passive: true });
+        }
         var rq = win.querySelector('#bh-rec-q');
         if (rq) { rq.oninput = function () { recQ = rq.value || ''; app._refresh(); var n = win.querySelector('#bh-rec-q'); if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) {} } }; }
         win.querySelectorAll('[data-key]').forEach(function (k) { k.onclick = function () { dial += k.getAttribute('data-key'); app._refresh(); }; });
@@ -834,7 +838,6 @@ GD._gdApp = gdApp;
                     var arr = manualContacts(); arr.push({ id: uid(), name: nm.trim(), number: nb.trim() || nm.trim() }); store.set('phone_manual_contacts_v1', arr); app._refresh();
                 }
                 else if (act === 'clear-log') { saveLog([]); app._refresh(); }
-                else if (act === 'fav-toggle') { if (ev) ev.stopPropagation(); if (window.GroupBH) window.GroupBH.toggleFavorite(btn.getAttribute('data-name')); app._refresh(); }
                 else if (act === 'sms-recents') { if (ev) ev.stopPropagation(); var _nm = btn.getAttribute('data-name'), _nb = btn.getAttribute('data-num'); var _ths = []; try { _ths = store.get('phone_sms_v1', []); } catch (e) {} if (!Array.isArray(_ths)) _ths = []; if (!_ths.some(function (x) { return x.name === _nm; })) { _ths.unshift({ id: uid(), name: _nm, number: _nb, messages: [] }); try { store.set('phone_sms_v1', _ths); } catch (e) {} } try { if (typeof AppManager !== 'undefined' && AppManager.launch) AppManager.launch('sms'); } catch (e) {} }
                 else if (act === 'bh-ringtone') { /* F2：直接进铃声子页，不再多一步 alert。设置行自带 data-act="bhRingtone"，点它即开子页；行没找到就停在设置首页（用户可再点“电话铃声”）。 */
                     try { if (typeof AppManager !== 'undefined' && AppManager.launch) AppManager.launch('settings'); } catch (e) {}
@@ -848,14 +851,11 @@ GD._gdApp = gdApp;
                 else if (act === 'bh-mute') { bhMuted = !bhMuted; var _n = win.querySelector('#bh-call-note'); if (_n) _n.textContent = bhMuted ? '已静音' : ''; app._refresh(); }
                 else if (act === 'bh-speaker') { bhSpeaker = !bhSpeaker; var _n2 = win.querySelector('#bh-call-note'); if (_n2) _n2.textContent = bhSpeaker ? '免提已开' : ''; app._refresh(); }
                 else if (act === 'bh-inkeypad') { bhInKeypad = !bhInKeypad; app._refresh(); }
-                else if (act === 'vm-play') { if (window.GroupBH) window.GroupBH.playVoicemail(btn.getAttribute('data-id')); }
-                else if (act === 'vm-del') { if (window.GroupBH) { var _r = window.GroupBH.deleteVoicemail(btn.getAttribute('data-id')); if (!_r.ok) alert('未接来电记录请去“最近通话”里清空'); app._refresh(); } }
-                else if (act === 'vm-record') { if (window.GroupBH) { if (window.GroupBH.isRecording()) { window.GroupBH.stopRecording(); } else { window.GroupBH.startRecording(function (st) { if (st && st.started) { app._refresh(); return; } if (st && st.ok) { alert('录音已保存到语音留言'); } else { alert('录音失败：' + (st && st.reason === 'no-recorder' ? '本机不支持录音' : (st && st.reason === 'too-big' ? '录音超过 2MB，未保存' : '未获得麦克风权限'))); } app._refresh(); }); setTimeout(function () { app._refresh(); }, 800); } } }
                 else if (act === 'ao-test-call') { if (window.GroupAO) window.GroupAO.testIncomingCall('checkin'); }
             };
         });
     };
-    app = gdApp('phone', '电话', '个人收藏 · 最近通话 · 通讯录 · 拨号键盘 · 语音留言', '', renderBody, bindBody);
+    app = gdApp('phone', '电话', '最近通话 · 通讯录 · 拨号键盘', '', renderBody, bindBody);
     GD.phoneApp = app;
     try { if (typeof AppManager !== 'undefined') AppManager.register('phone', app); } catch (e) {}
 })();
@@ -2488,6 +2488,9 @@ GD._gdApp = gdApp;
        _tamMenu 只放内存（不持久化），renderBody 按它画屏幕；app._refresh() 重渲染时它还在。
        效果口径不变：喂食 饱腹+25/亲密度+2，玩耍 心情+12/饱腹-5/亲密度+2，摸摸走 GroupW.catPat。 */
     var _tamMenu = null; /* null=宠物画面；{view:'menu',sel} 主菜单；{view:'feed-ing',sel} 选食材；{view:'feed-bowl',sel,ing} 选碗；{view:'serve',ing,bowl} 端上桌；{view:'rename'} 屏内改名 */
+    var _tamNameFlashUntil = 0; /* 屏里名字只闪一下：刚进主视图时记一个 2.6s 窗口，窗口内每次渲染都带名字（进视图常伴一次以上渲染，一次性标记会被第二遍渲染吃掉）；窗口外不渲染。 */
+    var _tamNameRenameUntil = 0; /* 改名后同理，窗口 6s（留出手写名字的时间），随后名字淡出消失。卡带下面已有名字，不常驻。 */
+    var _tamPrevCatosView = null; /* 上一次渲染的 catos 视图，用来判断是不是刚进主视图。 */
     var TAM_MENU_MAIN = ['喂食', '玩耍', '摸摸', '改名', '返回'];
     var TAM_MENU_ING = ['牛奶', '面包', '蛋糕', '取消'];
     var TAM_MENU_BOWL = ['陶瓷碗', '小鱼盘', '高脚杯', '取消'];
@@ -2523,6 +2526,7 @@ GD._gdApp = gdApp;
                     try { if (window.GroupPET && GroupPET.setPetCustomName) GroupPET.setPetCustomName(d.name); } catch (e) {}
                     save(d);
                     _tamMenu = null;
+                    _tamNameRenameUntil = Date.now() + 6000; /* 改名后新名字在屏里写一遍再淡出（手写进 #gd-cat-name-text）。 */
                 } else { _tamMenu = { view: 'menu', sel: 3 }; }
             } else { _tamMenu = { view: 'menu', sel: 3 }; }
             try { app._refresh(); } catch (e) {}
@@ -2722,6 +2726,10 @@ GD._gdApp = gdApp;
     /* 屏幕内容：宠物画面或菜单画面（_tamMenu）。菜单样式走机身粉色；当前项淡粉底 + ▶。 */
     var tamScreenInner = function (displayName, status, d, coins) {
         if (!_tamMenu) {
+            /* 屏里名字只闪一下就消失（卡带下面已有名字）：进视图/改名后的时间窗口内才渲染，
+               动画走完收到 max-height:0 + visibility:hidden，不留空位；窗口外不渲染。 */
+            var _nameMode = (Date.now() < _tamNameRenameUntil) ? 'rename' : ((Date.now() < _tamNameFlashUntil) ? 'flash' : null);
+            var _nameHtml = _nameMode ? '<div id="gd-cat-name-text" style="font-size:17px;font-weight:600;margin-top:4px;max-height:24px;overflow:hidden;animation:' + (_nameMode === 'rename' ? 'gdTamNameRename 5.5s ease forwards' : 'gdTamNameFlash 2.8s ease forwards') + ';">' + esc(displayName) + '</div>' : '';
             /* 状态条进屏幕顶上：饱腹/心情/亲密度三条细条 + 右上角金币（照视频里屏幕顶部三状态条）；宠物在剩余空间里居中。 */
             var barRow = function (label, pct, color) {
                 return '<div style="display:flex;align-items:center;gap:4px;height:11px;"><span style="font-size:10px;line-height:11px;color:#9a958f;width:32px;flex:none;text-align:left;">' + label + '</span><span style="flex:1;height:5px;background:rgba(120,70,80,.12);border-radius:2px;overflow:hidden;display:block;"><i style="display:block;height:100%;width:' + Math.max(0, Math.min(100, pct)) + '%;background:' + color + ';border-radius:2px;"></i></span></div>';
@@ -2739,7 +2747,7 @@ GD._gdApp = gdApp;
                 + '<canvas id="gd-cat-canvas" width="13" height="13" style="width:90px;height:90px;image-rendering:pixelated;margin:0 auto;display:block;" aria-label="橘猫"></canvas>'
                 + '<img id="gd-cat-img" alt="" style="width:90px;height:90px;object-fit:contain;margin:0 auto;display:none;background:transparent;">'
                 + '<div id="gd-cat-face-missing" style="display:none;font-size:12px;color:#5f6b7a;margin-top:8px;">猫的图片暂时画不出来，饱腹 / 心情 / 亲密度数字仍是真的。</div>'
-                + '<div id="gd-cat-name-text" style="font-size:17px;font-weight:600;margin-top:4px;">' + esc(displayName) + '</div>'
+                + _nameHtml
                 /* 气泡出现时问候行让位（两者都是宠物在说话，只留一个，屏幕定高才装得下）。 */
                 + (bubble ? '' : '<div style="font-size:14px;color:#8a8580;margin-top:2px;">' + status + '</div>')
                 + (bubble ? '<div style="display:inline-block;background:#fff;border:1px solid #f0e6dc;border-radius:14px;padding:6px 14px;font-size:13px;margin-top:6px;box-shadow:0 4px 14px rgba(90,75,60,.08);">' + esc(bubble) + '</div>' : '')
@@ -2770,6 +2778,11 @@ GD._gdApp = gdApp;
             + '<div style="font-size:12px;color:#a08a90;margin-top:6px;">◀ ▶ 选 · 中间钮确认</div></div>';
     };
     var renderBody = function () {
+        /* 屏里名字只在刚进主视图时闪一下：子页回来算进；应用重开（旧机身 DOM 已不在）也算进；
+           主视图内刷新（喂食/玩耍/开关菜单）不算，名字不再出现。 */
+        var _tamIsMain = (_catosView !== 'adopt' && _catosView !== 'mypet' && _catosView !== 'shop');
+        try { if (_tamIsMain && (_tamPrevCatosView !== 'main' || !document.querySelector('#gd-tam-device'))) _tamNameFlashUntil = Date.now() + 2600; } catch (e) {}
+        _tamPrevCatosView = _catosView;
         var d = load();
         var coins = 0;
         try { var sc = sharedLoad(); if (sc) coins = sc.coins || 0; } catch (e) {}
@@ -2784,22 +2797,23 @@ GD._gdApp = gdApp;
            元素强上 border-radius:16px !important，内联 50% 会被吃掉；所以圆形象由
            外层 div 来画（div 不在那条规则里，类名里也不能带 btn），里面的 button
            只留透明底 + 字形，不再跟圆角较劲。 */
-        /* 拓麻歌子重做（TINA 2026-11-29 20:05：放正中间、尺寸高大一点）：
-           旧版 270×292 圆身（高/宽 1.08）被右边五键竖排挤到一边、下面大片空白，
-           本轮干净重写：五键挪到机子下面横排，机子放正中间、放大加高成蛋形。
-           机子 340×425（高/宽 1.25，照粉色真机蛋形），390 视口下居中（中心 x=195），
-           屏幕 296×327（border-box，圆角 28），宠物图 90px，圆钮 44px；
-           425 = 顶垫 20 + 屏幕 327 + 钮行 58（间距 14 + 钮 44）+ 底垫 20。
-           屏内内容高 297（327 − 边框 10 − 内边距 20），最满的五项菜单约 214、
-           带气泡的宠物画面约 153，都在固定高度里垂直居中，机子尺寸各视图一致。
+        /* 拓麻歌子 1:1 重做（TINA 2026-11-29 21:20：照粉色真机照片 4974_15_domb.jpg 一比一改，
+           取代 20:30“机子再做大、屏不变”——屏按真机改成大方形）：
+           机子 340×372（高/宽 1.09，圆胖蛋身，不再是 340×425 瘦高蛋），390 视口下居中；
+           屏幕 296×296 大方形（border-box），银色金属边框改真机造型（SVG 画：上下沿中央
+           各一个浅尖角缺口 + 内圈细深线），占机身大部分；宠物图 90px，圆钮改真机小白圆钮 36px；
+           372 = 顶垫 16 + 屏幕 296 + 钮行 48（间距 12 + 钮 36）+ 底垫 12。
+           屏内内容高 256（296 − 边框 24 − 内边距 16），五项菜单约 214、带气泡的宠物画面约 153，
+           都在固定高度里垂直居中，机子尺寸各视图一致。
            机身：亮面塑料（左上高光 + 右下加深 + 内嵌光影）+ 盖子缝 + 11 颗爱心
            （深粉为主，只放露出来的机身：顶沿、左右窄边、底部两侧，避开屏幕、圆钮、
-           天线、链子）；右上角爱心天线；右侧金属链子（环 + 链节 + 粉蝴蝶结 + 小猫 +
-           爱心）；屏幕银色金属边框 5px + 半调圆点滤镜 + 右下角小猫摆件；左/中钮之间
-           一颗小粉爱心；卡带（小猫）在按钮下面。纯 CSS/SVG；翅膀不要。
-           图标按 better-ui icons.md：一套描边图标，currentColor，stroke-width 2
-           （24 格画在 20px 上，渲染约 1.7px，配 12px 字），20px 按渲染尺寸画简化形。 */
-        var tamWrap = 'width:44px;height:44px;border-radius:50%;background:radial-gradient(rgba(120,125,135,.14) 1px,transparent 1.4px) 0 0/5px 5px,radial-gradient(circle at 35% 30%,#ffffff 0%,#f2f3f5 55%,#d9dce0 100%);border:1px solid #b9bec7;box-shadow:0 2px 0 #a8adb6,0 4px 8px rgba(120,70,80,.28),inset 0 1px 2px rgba(255,255,255,.9),inset 0 -2px 3px rgba(120,125,135,.25);';
+           天线、链子）；左上爱心天线（照真机在左）；右侧金属链子（环 + 链节 + 粉蝴蝶结 +
+           小猫 + 爱心）；屏幕半调圆点滤镜 + 右下角小猫摆件；左/中钮之间一颗小粉爱心；
+           卡带（小猫）在按钮下面。纯 CSS/SVG；翅膀不要。
+           屏里名字只闪一下（_tamNameFlashUntil/_tamNameRenameUntil 时间窗口）：刚进主视图 /
+           改名后出现，随后淡出消失，卡带下面已有名字。图标按 better-ui icons.md：一套描边图标，currentColor，
+           stroke-width 2（24 格画在 20px 上，渲染约 1.7px，配 12px 字），20px 按渲染尺寸画简化形。 */
+        var tamWrap = 'width:36px;height:36px;border-radius:50%;background:radial-gradient(rgba(120,125,135,.14) 1px,transparent 1.4px) 0 0/4px 4px,radial-gradient(circle at 35% 30%,#ffffff 0%,#f2f3f5 55%,#d9dce0 100%);border:1px solid #b9bec7;box-shadow:0 2px 0 #a8adb6,0 3px 6px rgba(120,70,80,.28),inset 0 1px 2px rgba(255,255,255,.9),inset 0 -2px 3px rgba(120,125,135,.25);';
         var tamBtn = 'width:100%;height:100%;padding:0;background:transparent;border:none;display:flex;align-items:center;justify-content:center;';
         var navCard = 'flex:1;background:rgba(253,238,241,.72);border:1px solid #eec3cd;border-radius:12px;box-shadow:0 1px 3px rgba(190,120,130,.12);';
         var navBtn = 'width:100%;background:transparent;border:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 7px;font-size:12px;color:#7a3b47;white-space:nowrap;';
@@ -2813,45 +2827,49 @@ GD._gdApp = gdApp;
             if (kind === 'book') return '<svg ' + s + '><path d="M5 3.5A1.5 1.5 0 0 0 3.5 5v15c0 .8.9 1.3 1.6.9L12 17.5l6.9 3.4c.7.4 1.6-.1 1.6-.9V5A1.5 1.5 0 0 0 19 3.5H5z"/><path d="M12 4.5v13"/></svg>';
             return '<svg ' + s + '><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
         };
-        /* 机身爱心 11 颗：只放露出来的粉色机身（顶沿、左右窄边、底部两侧），
-           避开屏幕（x 22–318、y 20–347）、圆钮（y 361–405、x 86–254）、
-           天线（右上 x 274–304）、链子（右侧 y 80–200）。 */
+        /* 机身爱心 11 颗（圆胖身 340×372）：只放露出来的粉色机身（顶沿、左右窄边、底部两侧），
+           避开屏幕（x 22–318、y 16–312）、圆钮（y 324–360、x 119–271）、
+           天线（左上 x 24–54、y -14–24）、链子（右侧 y 56–176）。 */
         var tamBodyHearts = [
-            ['left:44px;top:5px', 13, '#d14d6e', -12],
-            ['right:6px;top:34px', 13, '#d14d6e', 6],
-            ['left:6px;top:76px', 13, '#ef8ba6', -8],
-            ['left:6px;top:160px', 14, '#d14d6e', 8],
-            ['left:6px;top:250px', 13, '#f6b8c6', -6],
-            ['right:6px;top:240px', 13, '#d14d6e', 6],
-            ['right:6px;top:310px', 13, '#ef8ba6', -10],
-            ['left:30px;bottom:10px', 14, '#d14d6e', -8],
-            ['right:30px;bottom:10px', 14, '#d14d6e', 10],
-            ['left:60px;bottom:6px', 13, '#ef8ba6', 6],
-            ['right:60px;bottom:6px', 13, '#f6b8c6', -6]
+            ['left:96px;top:1px', 13, '#d14d6e', -12],
+            ['left:150px;top:0px', 13, '#ef8ba6', 6],
+            ['left:4px;top:48px', 13, '#d14d6e', -8],
+            ['left:4px;top:130px', 14, '#ef8ba6', 8],
+            ['left:4px;top:215px', 13, '#f6b8c6', -6],
+            ['right:4px;top:190px', 13, '#d14d6e', 6],
+            ['right:4px;top:250px', 13, '#ef8ba6', -10],
+            ['left:22px;bottom:1px', 14, '#d14d6e', -8],
+            ['right:22px;bottom:1px', 14, '#d14d6e', 10],
+            ['left:52px;bottom:0px', 13, '#ef8ba6', 6],
+            ['right:52px;bottom:0px', 13, '#f6b8c6', -6]
         ].map(function (h) {
             return '<div style="position:absolute;' + h[0] + ';width:' + h[1] + 'px;height:' + h[1] + 'px;pointer-events:none;opacity:.95;transform:rotate(' + h[3] + 'deg);" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;" fill="' + h[2] + '"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>';
         }).join('');
         var html = '<div style="position:relative;">'
             + '<div style="max-width:340px;margin:0 auto;">'
             + '<div id="gd-tam-wrap" style="position:relative;">'
-            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:340px;margin:14px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:170px 170px 152px 152px/212px 212px 192px 192px;padding:20px 22px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
-            + '<div style="position:absolute;top:12px;left:50%;width:240px;height:56px;margin-left:-120px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
-            + '<div style="position:absolute;top:20px;left:50%;width:80px;height:24px;margin-left:-40px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
-            + '<div style="position:absolute;left:8px;top:80px;width:66px;height:120px;background:radial-gradient(ellipse at center,rgba(255,255,255,.5),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
-            + '<div style="position:absolute;top:2px;left:50%;width:190px;height:18px;margin-left:-95px;pointer-events:none;" aria-hidden="true"><svg viewBox="0 0 190 18" style="width:190px;height:18px;display:block;" fill="none" stroke="rgba(90,50,60,.6)" stroke-width="3" stroke-linecap="round"><path d="M4 16 Q95 -2 186 16"/></svg></div>'
-            + '<div style="position:absolute;top:-16px;right:36px;width:30px;height:38px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:13px;top:14px;width:3px;height:20px;background:#e5a3b1;border-radius:2px;transform:rotate(10deg);transform-origin:bottom center;"></div><svg viewBox="0 0 24 24" style="position:absolute;left:3px;top:0;width:24px;height:24px;filter:drop-shadow(0 2px 2px rgba(190,120,130,.35));" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
-            + '<div style="position:absolute;right:4px;top:80px;width:24px;height:120px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:6px;top:0;width:12px;height:12px;border:2px solid #aab0b8;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2f3f5,#c6cad1);box-shadow:0 1px 2px rgba(90,95,105,.4);"></div><div style="position:absolute;left:6px;top:12px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:7px;top:24px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:6px;top:36px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:7px;top:48px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:2px;top:62px;width:20px;height:14px;"><svg viewBox="0 0 18 12" style="width:20px;height:14px;display:block;" fill="#f2a0b2" stroke="#e87a95" stroke-width="0.8"><path d="M9 6 L1 1 L3 11 Z"/><path d="M9 6 L17 1 L15 11 Z"/><circle cx="9" cy="6" r="2" fill="#e87a95" stroke="none"/></svg></div><div style="position:absolute;left:2px;top:78px;width:20px;height:19px;"><svg viewBox="0 0 22 20" style="width:20px;height:19px;display:block;" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/></svg></div><div style="position:absolute;left:5px;top:100px;width:14px;height:14px;transform:rotate(10deg);"><svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div></div>'
+            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:340px;margin:14px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:170px 170px 160px 160px/186px 186px 174px 174px;padding:16px 22px 12px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
+            + '<style>@keyframes gdTamNameFlash{0%{opacity:0;max-height:24px;margin-top:4px}12%{opacity:1;max-height:24px;margin-top:4px}68%{opacity:1;max-height:24px;margin-top:4px}100%{opacity:0;visibility:hidden;max-height:0;margin-top:0}}@keyframes gdTamNameRename{0%{opacity:1;max-height:24px;margin-top:4px}70%{opacity:1;max-height:24px;margin-top:4px}100%{opacity:0;visibility:hidden;max-height:0;margin-top:0}}</style>'
+            + '<div style="position:absolute;top:8px;left:50%;width:200px;height:44px;margin-left:-100px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
+            + '<div style="position:absolute;top:14px;left:50%;width:70px;height:20px;margin-left:-35px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
+            + '<div style="position:absolute;left:6px;top:70px;width:50px;height:90px;background:radial-gradient(ellipse at center,rgba(255,255,255,.5),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
+            + '<div style="position:absolute;top:0px;left:50%;width:170px;height:12px;margin-left:-85px;pointer-events:none;" aria-hidden="true"><svg viewBox="0 0 170 12" style="width:170px;height:12px;display:block;" fill="none" stroke="rgba(90,50,60,.6)" stroke-width="3" stroke-linecap="round"><path d="M4 11 Q85 -2 166 11"/></svg></div>'
+            + '<div style="position:absolute;top:-14px;left:24px;width:30px;height:38px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:13px;top:14px;width:3px;height:20px;background:#e5a3b1;border-radius:2px;transform:rotate(-10deg);transform-origin:bottom center;"></div><svg viewBox="0 0 24 24" style="position:absolute;left:3px;top:0;width:24px;height:24px;filter:drop-shadow(0 2px 2px rgba(190,120,130,.35));" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
+            + '<div style="position:absolute;right:2px;top:56px;width:24px;height:120px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:6px;top:0;width:12px;height:12px;border:2px solid #aab0b8;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2f3f5,#c6cad1);box-shadow:0 1px 2px rgba(90,95,105,.4);"></div><div style="position:absolute;left:6px;top:12px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:7px;top:24px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:6px;top:36px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:7px;top:48px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:2px;top:62px;width:20px;height:14px;"><svg viewBox="0 0 18 12" style="width:20px;height:14px;display:block;" fill="#f2a0b2" stroke="#e87a95" stroke-width="0.8"><path d="M9 6 L1 1 L3 11 Z"/><path d="M9 6 L17 1 L15 11 Z"/><circle cx="9" cy="6" r="2" fill="#e87a95" stroke="none"/></svg></div><div style="position:absolute;left:2px;top:78px;width:20px;height:19px;"><svg viewBox="0 0 22 20" style="width:20px;height:19px;display:block;" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/></svg></div><div style="position:absolute;left:5px;top:100px;width:14px;height:14px;transform:rotate(10deg);"><svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div></div>'
             + tamBodyHearts
-            + '<div id="gd-tam-screen" style="position:relative;box-sizing:border-box;height:327px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 32%),linear-gradient(#fffdf4,#fffdf4) padding-box,linear-gradient(135deg,#e8eaed 0%,#9aa0ab 22%,#dfe2e6 40%,#7d838e 62%,#c6cad1 82%,#878d98 100%) border-box;border:5px solid transparent;border-radius:28px;padding:10px;box-shadow:0 0 0 1px #6e737d,0 0 0 5px rgba(233,164,181,.5),0 5px 12px rgba(120,70,80,.4),inset 0 0 0 1px rgba(90,95,105,.55),inset 1px 1px 0 rgba(255,255,255,.7),inset 0 4px 12px rgba(120,70,80,.35),inset 0 -1px 0 rgba(255,255,255,.6);">'
+            + '<div id="gd-tam-screen" style="position:relative;box-sizing:border-box;width:100%;height:296px;filter:drop-shadow(0 5px 10px rgba(120,70,80,.35));">'
+            + '<svg viewBox="0 0 296 296" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;" aria-hidden="true"><defs><linearGradient id="tamBezelGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8eaed"/><stop offset=".22" stop-color="#9aa0ab"/><stop offset=".4" stop-color="#dfe2e6"/><stop offset=".62" stop-color="#7d838e"/><stop offset=".82" stop-color="#c6cad1"/><stop offset="1" stop-color="#878d98"/></linearGradient></defs><path fill="url(#tamBezelGrad)" fill-rule="evenodd" d="M28 0H140L148 8 156 0H268A28 28 0 0 1 296 28V268A28 28 0 0 1 268 296H156L148 288 140 296H28A28 28 0 0 1 0 268V28A28 28 0 0 1 28 0ZM28 12H268A16 16 0 0 1 284 28V268A16 16 0 0 1 268 284H28A16 16 0 0 1 12 268V28A16 16 0 0 1 28 12Z"/><path d="M28 12H268A16 16 0 0 1 284 28V268A16 16 0 0 1 268 284H28A16 16 0 0 1 12 268V28A16 16 0 0 1 28 12Z" fill="none" stroke="#6e737d" stroke-width="1"/><path d="M28 0H140L148 8 156 0H268A28 28 0 0 1 296 28V268A28 28 0 0 1 268 296H156L148 288 140 296H28A28 28 0 0 1 0 268V28A28 28 0 0 1 28 0Z" fill="none" stroke="rgba(90,95,105,.45)" stroke-width="1"/></svg>'
+            + '<div style="position:absolute;left:12px;top:12px;width:272px;height:272px;box-sizing:border-box;border-radius:16px;overflow:hidden;background:linear-gradient(#fffdf4,#fffdf4);padding:8px;">'
             + tamScreenInner(displayName, status, d, coins)
-            + '<div style="position:absolute;inset:0;border-radius:23px;pointer-events:none;background-image:radial-gradient(rgba(120,80,90,.12) 1px,transparent 1.4px);background-size:5px 5px;"></div>'
-            + '<div style="position:absolute;right:-10px;bottom:-10px;width:28px;height:28px;pointer-events:none;z-index:2;transform:rotate(8deg);" aria-hidden="true"><svg viewBox="0 0 22 20" style="width:28px;height:28px;display:block;filter:drop-shadow(0 1px 2px rgba(120,70,80,.3));" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/><circle cx="8" cy="10.5" r="1" fill="#7a3b47" stroke="none"/><circle cx="14" cy="10.5" r="1" fill="#7a3b47" stroke="none"/></svg></div>'
+            + '<div style="position:absolute;inset:0;border-radius:16px;pointer-events:none;background-image:radial-gradient(rgba(120,80,90,.12) 1px,transparent 1.4px);background-size:5px 5px;"></div>'
             + '</div>'
-            + '<div style="position:relative;display:flex;gap:18px;justify-content:center;margin-top:14px;">'
-            + '<div style="position:absolute;left:calc(50% - 32px);top:16px;width:12px;height:12px;pointer-events:none;opacity:.9;" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:12px;height:12px;display:block;" fill="#e87a95"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
-            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-prev" style="' + tamBtn + '" aria-label="上一个" title="上一个"><svg viewBox="0 0 24 24" style="width:20px;height:20px;display:block;" fill="none" stroke="#9aa0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19"/></svg></button></div>'
-            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-ok" style="' + tamBtn + '" aria-label="确认" title="确认"><svg viewBox="0 0 24 24" style="width:20px;height:20px;display:block;" fill="none" stroke="#e87a95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7"/></svg></button></div>'
-            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-next" style="' + tamBtn + '" aria-label="下一个" title="下一个"><svg viewBox="0 0 24 24" style="width:20px;height:20px;display:block;" fill="none" stroke="#9aa0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 L16 12 L9 19"/></svg></button></div></div>'
+            + '<div style="position:absolute;right:-8px;bottom:-8px;width:32px;height:32px;pointer-events:none;z-index:2;transform:rotate(8deg);" aria-hidden="true"><svg viewBox="0 0 22 20" style="width:32px;height:32px;display:block;filter:drop-shadow(0 1px 2px rgba(120,70,80,.3));" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/><circle cx="8" cy="10.5" r="1" fill="#7a3b47" stroke="none"/><circle cx="14" cy="10.5" r="1" fill="#7a3b47" stroke="none"/></svg></div>'
+            + '</div>'
+            + '<div style="position:relative;display:flex;gap:22px;justify-content:center;margin-top:12px;">'
+            + '<div style="position:absolute;left:calc(50% - 35px);top:12px;width:11px;height:11px;pointer-events:none;opacity:.9;" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:11px;height:11px;display:block;" fill="#e87a95"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
+            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-prev" style="' + tamBtn + '" aria-label="上一个" title="上一个"><svg viewBox="0 0 24 24" style="width:16px;height:16px;display:block;" fill="none" stroke="#9aa0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19"/></svg></button></div>'
+            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-ok" style="' + tamBtn + '" aria-label="确认" title="确认"><svg viewBox="0 0 24 24" style="width:16px;height:16px;display:block;" fill="none" stroke="#e87a95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7"/></svg></button></div>'
+            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-next" style="' + tamBtn + '" aria-label="下一个" title="下一个"><svg viewBox="0 0 24 24" style="width:16px;height:16px;display:block;" fill="none" stroke="#9aa0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 L16 12 L9 19"/></svg></button></div></div>'
             + '</div>'
             + '<div id="gd-tam-slot" style="position:relative;z-index:1;height:30px;margin-top:-8px;"><div style="position:absolute;top:0;left:50%;width:78px;height:7px;margin-left:-39px;background:#d89aa7;border-radius:0 0 6px 6px;"></div></div>'
             + '</div>'
