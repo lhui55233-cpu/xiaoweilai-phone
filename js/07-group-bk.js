@@ -2724,7 +2724,7 @@ GD._gdApp = gdApp;
         if (!_tamMenu) {
             /* 状态条进屏幕顶上：饱腹/心情/亲密度三条细条 + 右上角金币（照视频里屏幕顶部三状态条）；宠物在剩余空间里居中。 */
             var barRow = function (label, pct, color) {
-                return '<div style="display:flex;align-items:center;gap:4px;height:10px;"><span style="font-size:9px;line-height:10px;color:#9a958f;width:28px;flex:none;text-align:left;">' + label + '</span><span style="flex:1;height:4px;background:rgba(120,70,80,.12);border-radius:2px;overflow:hidden;display:block;"><i style="display:block;height:100%;width:' + Math.max(0, Math.min(100, pct)) + '%;background:' + color + ';border-radius:2px;"></i></span></div>';
+                return '<div style="display:flex;align-items:center;gap:4px;height:11px;"><span style="font-size:10px;line-height:11px;color:#9a958f;width:32px;flex:none;text-align:left;">' + label + '</span><span style="flex:1;height:5px;background:rgba(120,70,80,.12);border-radius:2px;overflow:hidden;display:block;"><i style="display:block;height:100%;width:' + Math.max(0, Math.min(100, pct)) + '%;background:' + color + ';border-radius:2px;"></i></span></div>';
             };
             var statusTop = '<div style="display:flex;align-items:center;gap:8px;width:100%;margin-bottom:4px;">'
                 + '<div style="flex:1;display:flex;flex-direction:column;gap:2px;">'
@@ -2732,42 +2732,42 @@ GD._gdApp = gdApp;
                 + barRow('心情', d.mood, '#e78fb3')
                 + barRow('亲密度', d.affection, '#9db98a')
                 + '</div>'
-                + '<div style="flex:none;display:flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" style="width:13px;height:13px;display:block;" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f7c948" stroke="#d99a00" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="#d99a00" stroke-width="1.2"/></svg><span style="font-size:11px;font-weight:700;color:#8a6d1f;">' + coins + '</span></div>'
+                + '<div style="flex:none;display:flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" style="width:15px;height:15px;display:block;" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f7c948" stroke="#d99a00" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="#d99a00" stroke-width="1.2"/></svg><span style="font-size:13px;font-weight:700;color:#8a6d1f;">' + coins + '</span></div>'
                 + '</div>';
             return '<div style="display:flex;flex-direction:column;height:100%;">' + statusTop
                 + '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
-                + '<canvas id="gd-cat-canvas" width="13" height="13" style="width:60px;height:60px;image-rendering:pixelated;margin:0 auto;display:block;" aria-label="橘猫"></canvas>'
-                + '<img id="gd-cat-img" alt="" style="width:60px;height:60px;object-fit:contain;margin:0 auto;display:none;background:transparent;">'
+                + '<canvas id="gd-cat-canvas" width="13" height="13" style="width:90px;height:90px;image-rendering:pixelated;margin:0 auto;display:block;" aria-label="橘猫"></canvas>'
+                + '<img id="gd-cat-img" alt="" style="width:90px;height:90px;object-fit:contain;margin:0 auto;display:none;background:transparent;">'
                 + '<div id="gd-cat-face-missing" style="display:none;font-size:12px;color:#5f6b7a;margin-top:8px;">猫的图片暂时画不出来，饱腹 / 心情 / 亲密度数字仍是真的。</div>'
-                + '<div id="gd-cat-name-text" style="font-size:15px;font-weight:600;margin-top:4px;">' + esc(displayName) + '</div>'
+                + '<div id="gd-cat-name-text" style="font-size:17px;font-weight:600;margin-top:4px;">' + esc(displayName) + '</div>'
                 /* 气泡出现时问候行让位（两者都是宠物在说话，只留一个，屏幕定高才装得下）。 */
-                + (bubble ? '' : '<div style="font-size:13px;color:#8a8580;margin-top:2px;">' + status + '</div>')
-                + (bubble ? '<div style="display:inline-block;background:#fff;border:1px solid #f0e6dc;border-radius:14px;padding:5px 12px;font-size:12px;margin-top:6px;box-shadow:0 4px 14px rgba(90,75,60,.08);">' + esc(bubble) + '</div>' : '')
+                + (bubble ? '' : '<div style="font-size:14px;color:#8a8580;margin-top:2px;">' + status + '</div>')
+                + (bubble ? '<div style="display:inline-block;background:#fff;border:1px solid #f0e6dc;border-radius:14px;padding:6px 14px;font-size:13px;margin-top:6px;box-shadow:0 4px 14px rgba(90,75,60,.08);">' + esc(bubble) + '</div>' : '')
                 + '</div></div>';
         }
         if (_tamMenu.view === 'rename') {
             return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;">'
-                + '<div style="font-size:12px;color:#a08a90;margin-bottom:8px;">给宠物改名</div>'
-                + '<input id="gd-tam-rename-input" value="' + esc(displayName) + '" maxlength="20" style="width:100%;max-width:170px;box-sizing:border-box;text-align:center;font-size:15px;font-weight:600;color:#2b2a28;background:#fff;border:1px solid #eec3cd;border-radius:10px;padding:7px 10px;outline:none;font-family:inherit;">'
-                + '<div style="font-size:11px;color:#a08a90;margin-top:10px;">输好名字按中间钮保存 · 左右钮返回</div></div>';
+                + '<div style="font-size:13px;color:#a08a90;margin-bottom:8px;">给宠物改名</div>'
+                + '<input id="gd-tam-rename-input" value="' + esc(displayName) + '" maxlength="20" style="width:100%;max-width:220px;box-sizing:border-box;text-align:center;font-size:17px;font-weight:600;color:#2b2a28;background:#fff;border:1px solid #eec3cd;border-radius:10px;padding:9px 12px;outline:none;font-family:inherit;">'
+                + '<div style="font-size:12px;color:#a08a90;margin-top:10px;">输好名字按中间钮保存 · 左右钮返回</div></div>';
         }
         if (_tamMenu.view === 'serve') {
             return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;">'
-                + '<div style="font-size:16px;font-weight:600;">做好端给 ' + esc(displayName) + ' 喵！</div>'
-                + '<div style="font-size:15px;color:#7a3b47;margin-top:10px;">「微风奢华猫饭」</div>'
-                + '<div style="font-size:12px;color:#8a8580;margin-top:6px;">' + esc(_tamMenu.ing) + ' · ' + esc(_tamMenu.bowl) + '</div>'
-                + '<div style="font-size:11px;color:#a08a90;margin-top:14px;">按任意钮回宠物画面</div></div>';
+                + '<div style="font-size:18px;font-weight:600;">做好端给 ' + esc(displayName) + ' 喵！</div>'
+                + '<div style="font-size:17px;color:#7a3b47;margin-top:10px;">「微风奢华猫饭」</div>'
+                + '<div style="font-size:13px;color:#8a8580;margin-top:6px;">' + esc(_tamMenu.ing) + ' · ' + esc(_tamMenu.bowl) + '</div>'
+                + '<div style="font-size:12px;color:#a08a90;margin-top:14px;">按任意钮回宠物画面</div></div>';
         }
         var title = _tamMenu.view === 'menu' ? '菜单' : (_tamMenu.view === 'feed-ing' ? '选食材' : '选一个心仪的猫碗');
         var items = _tamMenu.view === 'menu' ? TAM_MENU_MAIN : (_tamMenu.view === 'feed-ing' ? TAM_MENU_ING : TAM_MENU_BOWL);
         var rows = items.map(function (it, i) {
             var on = i === _tamMenu.sel;
-            return '<div style="font-size:14px;' + (on ? 'background:#fdeef1;color:#7a3b47;font-weight:600;' : 'color:#5a4a52;') + 'padding:4px 10px;border-radius:10px;text-align:left;"><span style="display:inline-block;width:15px;">' + (on ? '▶' : '') + '</span>' + esc(it) + '</div>';
+            return '<div style="font-size:16px;' + (on ? 'background:#fdeef1;color:#7a3b47;font-weight:600;' : 'color:#5a4a52;') + 'padding:6px 12px;border-radius:10px;text-align:left;"><span style="display:inline-block;width:15px;">' + (on ? '▶' : '') + '</span>' + esc(it) + '</div>';
         }).join('');
         /* 屏幕定高后菜单在固定高度里垂直居中（不再把机子撑高）。 */
         return '<div style="display:flex;flex-direction:column;justify-content:center;height:100%;">'
-            + '<div style="font-size:12px;color:#a08a90;margin-bottom:3px;">' + title + '</div>' + rows
-            + '<div style="font-size:11px;color:#a08a90;margin-top:6px;">◀ ▶ 选 · 中间钮确认</div></div>';
+            + '<div style="font-size:13px;color:#a08a90;margin-bottom:3px;">' + title + '</div>' + rows
+            + '<div style="font-size:12px;color:#a08a90;margin-top:6px;">◀ ▶ 选 · 中间钮确认</div></div>';
     };
     var renderBody = function () {
         var d = load();
@@ -2784,84 +2784,85 @@ GD._gdApp = gdApp;
            元素强上 border-radius:16px !important，内联 50% 会被吃掉；所以圆形象由
            外层 div 来画（div 不在那条规则里，类名里也不能带 btn），里面的 button
            只留透明底 + 字形，不再跟圆角较劲。 */
-        /* item 8b：拓麻歌子立体化（照 pocketfolio 粉色机参考，纯 CSS）——
-           机身：左上径向高光 + 右下加深 + 柔和投影 + 内嵌上下光影，做出弧面
-           塑料感；屏幕：加厚边框做机框 + 外侧凹槽影 + 更深的内阴影 + 顶部
-           反光层，屏幕陷进机身里。圆钮：2026-11-29 重绘改成真机小白圆钮
-           （无字，36px 白色 + 细密圆点纹理 + 灰边 + 底座影），功能与顺序
-           不变（左摸摸 / 中喂食 / 右玩耍，data-act 不动）。 */
-        var tamWrap = 'width:36px;height:36px;border-radius:50%;background:radial-gradient(rgba(120,125,135,.14) 1px,transparent 1.4px) 0 0/4px 4px,radial-gradient(circle at 35% 30%,#ffffff 0%,#f2f3f5 55%,#d9dce0 100%);border:1px solid #b9bec7;box-shadow:0 2px 0 #a8adb6,0 4px 8px rgba(120,70,80,.28),inset 0 1px 2px rgba(255,255,255,.9),inset 0 -2px 3px rgba(120,125,135,.25);';
+        /* 拓麻歌子重做（TINA 2026-11-29 20:05：放正中间、尺寸高大一点）：
+           旧版 270×292 圆身（高/宽 1.08）被右边五键竖排挤到一边、下面大片空白，
+           本轮干净重写：五键挪到机子下面横排，机子放正中间、放大加高成蛋形。
+           机子 340×425（高/宽 1.25，照粉色真机蛋形），390 视口下居中（中心 x=195），
+           屏幕 296×327（border-box，圆角 28），宠物图 90px，圆钮 44px；
+           425 = 顶垫 20 + 屏幕 327 + 钮行 58（间距 14 + 钮 44）+ 底垫 20。
+           屏内内容高 297（327 − 边框 10 − 内边距 20），最满的五项菜单约 214、
+           带气泡的宠物画面约 153，都在固定高度里垂直居中，机子尺寸各视图一致。
+           机身：亮面塑料（左上高光 + 右下加深 + 内嵌光影）+ 盖子缝 + 11 颗爱心
+           （深粉为主，只放露出来的机身：顶沿、左右窄边、底部两侧，避开屏幕、圆钮、
+           天线、链子）；右上角爱心天线；右侧金属链子（环 + 链节 + 粉蝴蝶结 + 小猫 +
+           爱心）；屏幕银色金属边框 5px + 半调圆点滤镜 + 右下角小猫摆件；左/中钮之间
+           一颗小粉爱心；卡带（小猫）在按钮下面。纯 CSS/SVG；翅膀不要。
+           图标按 better-ui icons.md：一套描边图标，currentColor，stroke-width 2
+           （24 格画在 20px 上，渲染约 1.7px，配 12px 字），20px 按渲染尺寸画简化形。 */
+        var tamWrap = 'width:44px;height:44px;border-radius:50%;background:radial-gradient(rgba(120,125,135,.14) 1px,transparent 1.4px) 0 0/5px 5px,radial-gradient(circle at 35% 30%,#ffffff 0%,#f2f3f5 55%,#d9dce0 100%);border:1px solid #b9bec7;box-shadow:0 2px 0 #a8adb6,0 4px 8px rgba(120,70,80,.28),inset 0 1px 2px rgba(255,255,255,.9),inset 0 -2px 3px rgba(120,125,135,.25);';
         var tamBtn = 'width:100%;height:100%;padding:0;background:transparent;border:none;display:flex;align-items:center;justify-content:center;';
-        var navCard = 'background:rgba(253,238,241,.72);border:1px solid #eec3cd;border-radius:10px;box-shadow:0 1px 3px rgba(190,120,130,.12);';
-        var navBtn = 'width:100%;background:transparent;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0 4px;font-size:8px;color:#7a3b47;white-space:nowrap;';
-        /* item 8a：页内“宠物市场”大标题删掉——壳头（gdApp 标题）已经是宠物市场，
-           再写一遍是重复。副标题留着。 */
-        /* 拓麻歌子建模重绘（TINA 2026-11-29：三张图并排比对后重绘，粉色真机为主）：
-           圆身更圆更矮胖（高/宽约 1.1）+ 亮面塑料加深（高光加大、盖子缝加粗加深、
-           边缘与底部阴影加重、左侧加一道侧光）；机身爱心 11 颗（深粉为主，更明显）；
-           右上角爱心天线；右侧金属链子（金属环 + 链节 + 粉蝴蝶结 + 小猫 + 爱心挂件）；
-           屏幕银色金属边框（更深的金属灰渐变 + 内外深色线 + 5px）+ 半调圆点滤镜 +
-           右下角小猫摆件；左 / 中钮之间一颗小粉爱心；三个圆钮改成真机小白圆钮（无字）。
-           纯 CSS/SVG；翅膀不要；书、卡带、喂食流程、状态条不动。
-           圆身第二轮（TINA 2026-11-29 17:24：要圆圆的、做大一点、改名进屏幕）：
-           机子 270×292（高/宽 1.08，390 视口下居中最大宽，右缘离导航卡 6px），
-           屏幕 230×208 圆角 24，宠物图 60px，改名进屏幕菜单（喂食/玩耍/摸摸/改名/返回），
-           机子下面的输入框 + 改名按钮拿掉；气泡出现时问候行让位。 */
-        /* 真机细节：机身散落爱心——深粉为主，位置避开屏幕和圆钮；
-           圆身 270×292：屏幕占 x 20–250、y 18–226，圆钮在 y 238–274，
-           爱心只放露出来的粉色机身上（顶沿、左右窄边、底部两侧）。 */
+        var navCard = 'flex:1;background:rgba(253,238,241,.72);border:1px solid #eec3cd;border-radius:12px;box-shadow:0 1px 3px rgba(190,120,130,.12);';
+        var navBtn = 'width:100%;background:transparent;border:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 7px;font-size:12px;color:#7a3b47;white-space:nowrap;';
+        /* 五键图标（better-ui icons.md：一套描边、currentColor、stroke 2px、20px 简化形）：
+           领养=爪子、换装=短衫、商店=礼盒、宠物的家=书、设置=爱心；与文字同色 #7a3b47。 */
+        var navIcon = function (kind) {
+            var s = 'class="xwl-ui-vector" viewBox="0 0 24 24" style="width:20px;height:20px;display:block;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+            if (kind === 'paw') return '<svg ' + s + '><circle cx="7.5" cy="8.5" r="1.7"/><circle cx="12" cy="6.8" r="1.7"/><circle cx="16.5" cy="8.5" r="1.7"/><path d="M12 12.5c-3.2 0-5.5 2.3-5.5 4.6 0 1.7 1.4 2.7 2.8 2.7 1 0 1.7-.5 2.7-.5s1.7.5 2.7.5c1.4 0 2.8-1 2.8-2.7 0-2.3-2.3-4.6-5.5-4.6z"/></svg>';
+            if (kind === 'shirt') return '<svg ' + s + '><path d="M8.5 4 4 6.8 5.6 11l2-.9V20h8.8v-9.9l2 .9L20 6.8 15.5 4c-.6 1.4-1.9 2.2-3.5 2.2S9.1 5.4 8.5 4z"/></svg>';
+            if (kind === 'gift') return '<svg ' + s + '><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2.5 6h19v3h-19z"/><path d="M12 6v15"/><path d="M12 6c-5 0-6-4-3-4s3 4 3 4z"/><path d="M12 6c5 0 6-4 3-4s-3 4-3 4z"/></svg>';
+            if (kind === 'book') return '<svg ' + s + '><path d="M5 3.5A1.5 1.5 0 0 0 3.5 5v15c0 .8.9 1.3 1.6.9L12 17.5l6.9 3.4c.7.4 1.6-.1 1.6-.9V5A1.5 1.5 0 0 0 19 3.5H5z"/><path d="M12 4.5v13"/></svg>';
+            return '<svg ' + s + '><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+        };
+        /* 机身爱心 11 颗：只放露出来的粉色机身（顶沿、左右窄边、底部两侧），
+           避开屏幕（x 22–318、y 20–347）、圆钮（y 361–405、x 86–254）、
+           天线（右上 x 274–304）、链子（右侧 y 80–200）。 */
         var tamBodyHearts = [
-            ['left:36px;top:4px', 12, '#d14d6e', -12],
-            ['right:64px;top:6px', 12, '#d14d6e', 10],
-            ['left:4px;top:60px', 12, '#ef8ba6', -8],
-            ['left:4px;top:120px', 13, '#d14d6e', 8],
-            ['left:4px;top:180px', 12, '#f6b8c6', -6],
-            ['right:4px;top:30px', 12, '#d14d6e', 6],
-            ['right:4px;top:180px', 12, '#ef8ba6', -10],
-            ['left:20px;bottom:14px', 13, '#d14d6e', -8],
-            ['right:20px;bottom:14px', 13, '#d14d6e', 10],
-            ['left:60px;bottom:10px', 12, '#ef8ba6', 6],
-            ['right:60px;bottom:10px', 12, '#f6b8c6', -6]
+            ['left:44px;top:5px', 13, '#d14d6e', -12],
+            ['right:6px;top:34px', 13, '#d14d6e', 6],
+            ['left:6px;top:76px', 13, '#ef8ba6', -8],
+            ['left:6px;top:160px', 14, '#d14d6e', 8],
+            ['left:6px;top:250px', 13, '#f6b8c6', -6],
+            ['right:6px;top:240px', 13, '#d14d6e', 6],
+            ['right:6px;top:310px', 13, '#ef8ba6', -10],
+            ['left:30px;bottom:10px', 14, '#d14d6e', -8],
+            ['right:30px;bottom:10px', 14, '#d14d6e', 10],
+            ['left:60px;bottom:6px', 13, '#ef8ba6', 6],
+            ['right:60px;bottom:6px', 13, '#f6b8c6', -6]
         ].map(function (h) {
             return '<div style="position:absolute;' + h[0] + ';width:' + h[1] + 'px;height:' + h[1] + 'px;pointer-events:none;opacity:.95;transform:rotate(' + h[3] + 'deg);" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;" fill="' + h[2] + '"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>';
         }).join('');
         var html = '<div style="position:relative;">'
-            + '<div style="max-width:270px;margin:0 auto;">'
+            + '<div style="max-width:340px;margin:0 auto;">'
             + '<div id="gd-tam-wrap" style="position:relative;">'
-            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:270px;margin:14px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:135px 135px 122px 122px/146px 146px 132px 132px;padding:18px 20px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
-            + '<div style="position:absolute;top:10px;left:50%;width:190px;height:46px;margin-left:-95px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
-            + '<div style="position:absolute;top:18px;left:50%;width:60px;height:20px;margin-left:-30px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
-            + '<div style="position:absolute;left:6px;top:64px;width:52px;height:96px;background:radial-gradient(ellipse at center,rgba(255,255,255,.5),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
-            + '<div style="position:absolute;top:2px;left:50%;width:150px;height:16px;margin-left:-75px;pointer-events:none;" aria-hidden="true"><svg viewBox="0 0 150 16" style="width:150px;height:16px;display:block;" fill="none" stroke="rgba(90,50,60,.6)" stroke-width="3" stroke-linecap="round"><path d="M4 14 Q75 -2 146 14"/></svg></div>'
-            + '<div style="position:absolute;top:-14px;right:30px;width:26px;height:34px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:11px;top:12px;width:3px;height:18px;background:#e5a3b1;border-radius:2px;transform:rotate(10deg);transform-origin:bottom center;"></div><svg viewBox="0 0 24 24" style="position:absolute;left:2px;top:0;width:22px;height:22px;filter:drop-shadow(0 2px 2px rgba(190,120,130,.35));" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
-            + '<div style="position:absolute;right:2px;top:64px;width:20px;height:100px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:5px;top:0;width:10px;height:10px;border:2px solid #aab0b8;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2f3f5,#c6cad1);box-shadow:0 1px 2px rgba(90,95,105,.4);"></div><div style="position:absolute;left:5px;top:10px;width:9px;height:11px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:6px;top:19px;width:9px;height:11px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:5px;top:28px;width:9px;height:11px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:6px;top:37px;width:9px;height:11px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:1px;top:50px;width:18px;height:12px;"><svg viewBox="0 0 18 12" style="width:18px;height:12px;display:block;" fill="#f2a0b2" stroke="#e87a95" stroke-width="0.8"><path d="M9 6 L1 1 L3 11 Z"/><path d="M9 6 L17 1 L15 11 Z"/><circle cx="9" cy="6" r="2" fill="#e87a95" stroke="none"/></svg></div><div style="position:absolute;left:1px;top:64px;width:18px;height:17px;"><svg viewBox="0 0 22 20" style="width:18px;height:17px;display:block;" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/></svg></div><div style="position:absolute;left:4px;top:84px;width:12px;height:12px;transform:rotate(10deg);"><svg viewBox="0 0 24 24" style="width:12px;height:12px;display:block;" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div></div>'
+            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:340px;margin:14px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:170px 170px 152px 152px/212px 212px 192px 192px;padding:20px 22px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
+            + '<div style="position:absolute;top:12px;left:50%;width:240px;height:56px;margin-left:-120px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
+            + '<div style="position:absolute;top:20px;left:50%;width:80px;height:24px;margin-left:-40px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
+            + '<div style="position:absolute;left:8px;top:80px;width:66px;height:120px;background:radial-gradient(ellipse at center,rgba(255,255,255,.5),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
+            + '<div style="position:absolute;top:2px;left:50%;width:190px;height:18px;margin-left:-95px;pointer-events:none;" aria-hidden="true"><svg viewBox="0 0 190 18" style="width:190px;height:18px;display:block;" fill="none" stroke="rgba(90,50,60,.6)" stroke-width="3" stroke-linecap="round"><path d="M4 16 Q95 -2 186 16"/></svg></div>'
+            + '<div style="position:absolute;top:-16px;right:36px;width:30px;height:38px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:13px;top:14px;width:3px;height:20px;background:#e5a3b1;border-radius:2px;transform:rotate(10deg);transform-origin:bottom center;"></div><svg viewBox="0 0 24 24" style="position:absolute;left:3px;top:0;width:24px;height:24px;filter:drop-shadow(0 2px 2px rgba(190,120,130,.35));" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
+            + '<div style="position:absolute;right:4px;top:80px;width:24px;height:120px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:6px;top:0;width:12px;height:12px;border:2px solid #aab0b8;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2f3f5,#c6cad1);box-shadow:0 1px 2px rgba(90,95,105,.4);"></div><div style="position:absolute;left:6px;top:12px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:7px;top:24px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:6px;top:36px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:7px;top:48px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:2px;top:62px;width:20px;height:14px;"><svg viewBox="0 0 18 12" style="width:20px;height:14px;display:block;" fill="#f2a0b2" stroke="#e87a95" stroke-width="0.8"><path d="M9 6 L1 1 L3 11 Z"/><path d="M9 6 L17 1 L15 11 Z"/><circle cx="9" cy="6" r="2" fill="#e87a95" stroke="none"/></svg></div><div style="position:absolute;left:2px;top:78px;width:20px;height:19px;"><svg viewBox="0 0 22 20" style="width:20px;height:19px;display:block;" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/></svg></div><div style="position:absolute;left:5px;top:100px;width:14px;height:14px;transform:rotate(10deg);"><svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div></div>'
             + tamBodyHearts
-            /* 圆身定高（TINA 2026-11-29：要圆圆的、做大一点）：机子 270×292（高/宽 1.08），
-               屏幕 230×208（border-box，圆角 24）。292 = 顶垫 18 + 屏幕 208 + 圆钮行 48 + 底垫 18；
-               屏内内容高 182（208 − 边框 10 − 内边距 16），最满的两档是五项菜单约 176 和带两行
-               气泡的宠物画面 167（气泡出现时问候行让位），都有余量；其余视图都在固定高度里居中。
-               270 是 390 视口下居中能放的最大宽（机子右缘 330，右边导航卡左缘 336，留 6px）。 */
-            + '<div id="gd-tam-screen" style="position:relative;box-sizing:border-box;height:208px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 32%),linear-gradient(#fffdf4,#fffdf4) padding-box,linear-gradient(135deg,#e8eaed 0%,#9aa0ab 22%,#dfe2e6 40%,#7d838e 62%,#c6cad1 82%,#878d98 100%) border-box;border:5px solid transparent;border-radius:24px;padding:8px;box-shadow:0 0 0 1px #6e737d,0 0 0 5px rgba(233,164,181,.5),0 5px 12px rgba(120,70,80,.4),inset 0 0 0 1px rgba(90,95,105,.55),inset 1px 1px 0 rgba(255,255,255,.7),inset 0 4px 12px rgba(120,70,80,.35),inset 0 -1px 0 rgba(255,255,255,.6);">'
+            + '<div id="gd-tam-screen" style="position:relative;box-sizing:border-box;height:327px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 32%),linear-gradient(#fffdf4,#fffdf4) padding-box,linear-gradient(135deg,#e8eaed 0%,#9aa0ab 22%,#dfe2e6 40%,#7d838e 62%,#c6cad1 82%,#878d98 100%) border-box;border:5px solid transparent;border-radius:28px;padding:10px;box-shadow:0 0 0 1px #6e737d,0 0 0 5px rgba(233,164,181,.5),0 5px 12px rgba(120,70,80,.4),inset 0 0 0 1px rgba(90,95,105,.55),inset 1px 1px 0 rgba(255,255,255,.7),inset 0 4px 12px rgba(120,70,80,.35),inset 0 -1px 0 rgba(255,255,255,.6);">'
             + tamScreenInner(displayName, status, d, coins)
-            + '<div style="position:absolute;inset:0;border-radius:19px;pointer-events:none;background-image:radial-gradient(rgba(120,80,90,.12) 1px,transparent 1.4px);background-size:5px 5px;"></div>'
-            + '<div style="position:absolute;right:-9px;bottom:-9px;width:24px;height:24px;pointer-events:none;z-index:2;transform:rotate(8deg);" aria-hidden="true"><svg viewBox="0 0 22 20" style="width:24px;height:24px;display:block;filter:drop-shadow(0 1px 2px rgba(120,70,80,.3));" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/><circle cx="8" cy="10.5" r="1" fill="#7a3b47" stroke="none"/><circle cx="14" cy="10.5" r="1" fill="#7a3b47" stroke="none"/></svg></div>'
+            + '<div style="position:absolute;inset:0;border-radius:23px;pointer-events:none;background-image:radial-gradient(rgba(120,80,90,.12) 1px,transparent 1.4px);background-size:5px 5px;"></div>'
+            + '<div style="position:absolute;right:-10px;bottom:-10px;width:28px;height:28px;pointer-events:none;z-index:2;transform:rotate(8deg);" aria-hidden="true"><svg viewBox="0 0 22 20" style="width:28px;height:28px;display:block;filter:drop-shadow(0 1px 2px rgba(120,70,80,.3));" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/><circle cx="8" cy="10.5" r="1" fill="#7a3b47" stroke="none"/><circle cx="14" cy="10.5" r="1" fill="#7a3b47" stroke="none"/></svg></div>'
             + '</div>'
-            + '<div style="position:relative;display:flex;gap:18px;justify-content:center;margin-top:12px;">'
-            + '<div style="position:absolute;left:calc(50% - 32px);top:13px;width:10px;height:10px;pointer-events:none;opacity:.9;" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:10px;height:10px;display:block;" fill="#e87a95"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
-            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-prev" style="' + tamBtn + '" aria-label="上一个" title="上一个"><svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;" fill="none" stroke="#9aa0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19"/></svg></button></div>'
-            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-ok" style="' + tamBtn + '" aria-label="确认" title="确认"><svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;" fill="none" stroke="#e87a95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7"/></svg></button></div>'
-            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-next" style="' + tamBtn + '" aria-label="下一个" title="下一个"><svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;" fill="none" stroke="#9aa0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 L16 12 L9 19"/></svg></button></div></div>'
+            + '<div style="position:relative;display:flex;gap:18px;justify-content:center;margin-top:14px;">'
+            + '<div style="position:absolute;left:calc(50% - 32px);top:16px;width:12px;height:12px;pointer-events:none;opacity:.9;" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:12px;height:12px;display:block;" fill="#e87a95"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
+            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-prev" style="' + tamBtn + '" aria-label="上一个" title="上一个"><svg viewBox="0 0 24 24" style="width:20px;height:20px;display:block;" fill="none" stroke="#9aa0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19"/></svg></button></div>'
+            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-ok" style="' + tamBtn + '" aria-label="确认" title="确认"><svg viewBox="0 0 24 24" style="width:20px;height:20px;display:block;" fill="none" stroke="#e87a95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7"/></svg></button></div>'
+            + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-next" style="' + tamBtn + '" aria-label="下一个" title="下一个"><svg viewBox="0 0 24 24" style="width:20px;height:20px;display:block;" fill="none" stroke="#9aa0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 L16 12 L9 19"/></svg></button></div></div>'
             + '</div>'
             + '<div id="gd-tam-slot" style="position:relative;z-index:1;height:30px;margin-top:-8px;"><div style="position:absolute;top:0;left:50%;width:78px;height:7px;margin-left:-39px;background:#d89aa7;border-radius:0 0 6px 6px;"></div></div>'
             + '</div>'
-            + '<div style="font-size:12px;color:#9a958f;line-height:1.6;margin-top:8px;">本机宠物 · 状态只存在这台手机里，记得回来看看它。</div>'
+            + '<div style="font-size:12px;color:#9a958f;line-height:1.6;margin-top:10px;">本机宠物 · 状态只存在这台手机里，记得回来看看它。</div>'
+            + '<div style="display:flex;gap:10px;margin-top:14px;">'
+            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="adopt" style="' + navBtn + '">' + navIcon('paw') + '领养</button></div>'
+            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="wardrobe" style="' + navBtn + '">' + navIcon('shirt') + '换装</button></div>'
+            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="shop" style="' + navBtn + '">' + navIcon('gift') + '商店</button></div>'
+            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="home" style="' + navBtn + '">' + navIcon('book') + '宠物的家</button></div>'
+            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="mypet" style="' + navBtn + '">' + navIcon('heart') + '设置</button></div>'
             + '</div>'
-            + '<div style="position:absolute;right:0;top:6px;display:flex;flex-direction:column;gap:6px;width:38px;">'
-            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="adopt" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:13px;height:13px;" fill="currentColor" stroke="none"><circle cx="7.2" cy="9" r="1.7"/><circle cx="12" cy="6.8" r="1.7"/><circle cx="16.8" cy="9" r="1.7"/><path d="M12 12.2c-3 0-5.2 2.1-5.2 4.2 0 1.6 1.3 2.6 2.7 2.6 1 0 1.6-.5 2.5-.5s1.5.5 2.5.5c1.4 0 2.7-1 2.7-2.6 0-2.1-2.2-4.2-5.2-4.2z"/></svg>领养</button></div>'
-            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="wardrobe" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:13px;height:13px;" fill="currentColor" stroke="none"><path d="M8.5 4 4 6.8 5.6 11l2-.9V20h8.8v-9.9l2 .9L20 6.8 15.5 4c-.6 1.4-1.9 2.2-3.5 2.2S9.1 5.4 8.5 4z"/></svg>换装</button></div>'
-            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="shop" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:13px;height:13px;" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2.5 6h19v3h-19Zm9.5 0v15m0-15c-5 0-6-4-3-4s3 4 3 4Zm0 0c5 0 6-4 3-4s-3 4-3 4Z"/></svg>商店</button></div>'
-            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="home" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:13px;height:13px;" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5A1.5 1.5 0 0 0 3.5 5v15c0 .8.9 1.3 1.6.9L12 17.5l6.9 3.4c.7.4 1.6-.1 1.6-.9V5A1.5 1.5 0 0 0 19 3.5H5z"/><path d="M12 4.5v13"/></svg>宠物的家</button></div>'
-            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="mypet" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:13px;height:13px;" fill="currentColor" stroke="none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>设置</button></div>'
             + '</div>'
             + '</div>';
         /* item 8：一页一个功能——主视图只留拓麻歌子机；领养 / 设置各是
