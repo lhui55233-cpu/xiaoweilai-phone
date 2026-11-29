@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════════
- * js/77-coread-room.js · 共读室（coread 完整版，本地重实现）
+ * js/77-coread-room.js · 图书（coread 完整版，本地重实现）
  * 原版：github.com/meowmana/coread（MIT）——书架/阅读器/块测量分页/
  * 批注/共读状态/统计/辅助阅读/导入导出/备份恢复/关门锁/MCP 工具名。
  * coread 原版是 Node + SQLite + MCP 服务端，不能塞进单文件手机：
@@ -57,7 +57,7 @@ var DEFAULT_SETTINGS = {
   humanName: '我', charName: 'char',
   fontSize: 17, night: false, brightness: 1,
   lineFocus: false, seg: false, boldReal: false, enlargeReal: false,
-  lineH: 1, letterSp: 1, spread: 'single', statsView: 'human', statsLayout: '青瓷'
+  lineH: 1, letterSp: 1, spread: 'single', statsView: 'human', statsLayout: '青瓷', dailyGoalMin: 5
 };
 var settings = (function () { var s = lsGet(SETTINGS_KEY, null) || {}; var o = {}; Object.keys(DEFAULT_SETTINGS).forEach(function (k) { o[k] = (s[k] === undefined ? DEFAULT_SETTINGS[k] : s[k]); }); return o; })();
 var saveSettings = function () { lsSet(SETTINGS_KEY, settings); };
@@ -235,6 +235,24 @@ NovelReaderCore.fallbackPages = function (paras, charsPerLine, linesPerPage) {
   return pages;
 };
 
+/* ── epub 路径：相对路径规范化（修配图丢失其一：../ 与 %20 没解析）──
+ * zip 里的键是原始路径；xhtml 里的 ../Images/x.png 要按 xhtml 所在目录解，
+ * manifest 里的 href 要按 OPF 所在目录解；都要去掉 ?query/#frag、解 %XX。 */
+var epubDecode = function (s) { try { return decodeURIComponent(String(s || '')); } catch (e) { return String(s || ''); } };
+var epubNormPath = function (baseDir, href) {
+  var h = epubDecode(href).split('#')[0].split('?')[0].replace(/\\/g, '/');
+  if (!h) return '';
+  var parts = (h.charAt(0) === '/' ? '' : (baseDir || '')) + h;
+  var out = [];
+  parts.split('/').forEach(function (seg) {
+    if (!seg || seg === '.') return;
+    if (seg === '..') { out.pop(); return; }
+    out.push(seg);
+  });
+  return out.join('/');
+};
+var epubBaseName = function (p) { var s = epubDecode(p); var i = s.lastIndexOf('/'); return i === -1 ? s : s.slice(i + 1); };
+
 /* ── XwEpub：原样搬入 js/00:20604-20717（DecompressionStream 解包）── */
     const XwEpub = (() => {
         const u16 = (b, o) => b[o] | (b[o + 1] << 8);
@@ -295,19 +313,28 @@ NovelReaderCore.fallbackPages = function (paras, charsPerLine, linesPerPage) {
             }
             return files;
         };
-        const docText = (htmlText) => {
+        const docText = (htmlText, baseDir) => {
             const out = { title: '', paras: [] };
             let doc = null;
             try { doc = new DOMParser().parseFromString(htmlText, 'text/html'); } catch (e) { return out; }
             if (!doc || !doc.body) return out;
             doc.querySelectorAll('script,style').forEach(el => { if (el.parentNode) el.parentNode.removeChild(el); });
-            const nodes = doc.body.querySelectorAll('h1,h2,h3,h4,p,blockquote,li');
+            /* 配图不丢：按文档顺序同时取文字块与 <img>；<img> 变成 [IMG:规范化路径] 段，
+             * 落在它原来的位置；纯图章节因此也有 paras，不会被当成“无正文”跳过。 */
+            const nodes = doc.body.querySelectorAll('h1,h2,h3,h4,p,blockquote,li,img');
             if (!nodes.length) {
                 String(doc.body.textContent || '').split('\n').forEach(x => { const v = x.trim(); if (v) out.paras.push(v); });
                 return out;
             }
             nodes.forEach(el => {
                 const tag = (el.tagName || '').toLowerCase();
+                if (tag === 'img') {
+                    var src = el.getAttribute('src') || '';
+                    if (!src || /^data:/i.test(src)) return; /* data: 内嵌图不在 zip 里，诚实跳过 */
+                    var p = epubNormPath(baseDir || '', src);
+                    if (p) out.paras.push('[IMG:' + p + ']');
+                    return;
+                }
                 const v = String(el.textContent || '').replace(/\s+/g, ' ').trim();
                 if (!v) return;
                 if (tag === 'h1' || tag === 'h2' || tag === 'h3') { if (!out.title) out.title = v; else out.paras.push(v); }
@@ -339,9 +366,11 @@ NovelReaderCore.fallbackPages = function (paras, charsPerLine, linesPerPage) {
             const chapters = [], warnings = [];
             for (let k = 0; k < spine.length; k++) {
                 const href = spine[k];
-                const f = files[base + href] || files[href];
+                const f = files[epubNormPath(base, href)] || files[base + href] || files[href];
                 if (!f) { warnings.push({ line: 0, reason: 'spine 第 ' + (k + 1) + ' 个文件缺失，已跳过：' + href }); continue; }
-                const parsed = docText(dec(f));
+                var slash = href.lastIndexOf('/');
+                var fileDir = base + (slash === -1 ? '' : href.slice(0, slash + 1));
+                const parsed = docText(dec(f), fileDir);
                 if (!parsed.paras.length) { warnings.push({ line: 0, reason: '「' + (parsed.title || href) + '」里没有读到正文，已跳过' }); continue; }
                 chapters.push({ title: parsed.title || ('第 ' + (chapters.length + 1) + ' 章'), text: parsed.paras.join('\n') });
             }
@@ -367,7 +396,7 @@ var parseEpubFull = function (buf) {
           var rf = cdoc ? cdoc.getElementsByTagName('rootfile')[0] : null;
           if (rf && rf.getAttribute('full-path')) opfPath = rf.getAttribute('full-path');
         }
-        var opf = files[opfPath];
+        var opf = files[opfPath] || files[epubNormPath('', opfPath)];
         if (!opf) return out;
         var odoc = new DOMParser().parseFromString(dec(opf), 'text/xml');
         var base = opfPath.indexOf('/') !== -1 ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
@@ -381,12 +410,16 @@ var parseEpubFull = function (buf) {
           manifest[id] = href;
           var ext = (href.split('.').pop() || '').toLowerCase().split('?')[0];
           if (imgExt[ext]) {
-            var f = files[base + href] || files[href];
+            /* 路径规范化后取文件；图按完整路径 + 文件名双键存：正文 [IMG:] 用完整路径，
+             * 老书的 [IMG:文件名] 标记仍能命中文件名键。 */
+            var norm = epubNormPath(base, href);
+            var f = files[norm] || files[base + href] || files[href];
             if (f) {
               var bin = ''; var bytes = f instanceof Uint8Array ? f : new Uint8Array(f);
               var CH = 8192; for (var o = 0; o < bytes.length; o += CH) bin += String.fromCharCode.apply(null, bytes.subarray(o, o + CH));
               var dataUrl = 'data:' + imgExt[ext] + ';base64,' + btoa(bin);
-              out.images[href.split('/').pop()] = dataUrl;
+              out.images[norm] = dataUrl;
+              out.images[epubBaseName(norm)] = dataUrl;
               if (id === coverId) out.cover = dataUrl;
             }
           }
@@ -960,8 +993,38 @@ var idb = (function () {
       });
     });
   }
-  return { put: put, get: get, clearAll: clearAll, name: name };
+  function clearPages() {
+    /* 只清分页缓存；图片库不动——恢复备份也不应把已导入的配图清掉 */
+    return open().then(function (db) {
+      if (!db) return;
+      ['pagebreaks', 'paragraphs'].forEach(function (s) {
+        try { db.transaction(s, 'readwrite').objectStore(s).clear(); } catch (e) {}
+      });
+    });
+  }
+  return { put: put, get: get, clearAll: clearAll, clearPages: clearPages, name: name };
 })();
+
+/* 配图持久化：图片 dataURL 只活在 IndexedDB（images 库），不进 localStorage——
+ * 大图塞进 novel_store_v1 会超配额，整次保存静默失败，书和图一起丢。
+ * imagesPersisted 记哪些书的图已落库，Store.save 只对未落库的补写一次。 */
+var imagesPersisted = {};
+var persistImages = function (book) {
+  if (!book || !book._images || !Object.keys(book._images).length) return;
+  if (imagesPersisted[book.id]) return;
+  imagesPersisted[book.id] = 1;
+  idb.put('images', book.id, book._images).catch(function () { imagesPersisted[book.id] = 0; });
+};
+/* 按 [IMG:名] 取图：先全路径，再文件名，再扫一遍文件名匹配（兼容老书标记） */
+var imgSrcFor = function (book, name) {
+  var imgs = (book && book._images) || {};
+  if (imgs[name]) return imgs[name];
+  var base = epubBaseName(name);
+  if (imgs[base]) return imgs[base];
+  var keys = Object.keys(imgs);
+  for (var i = 0; i < keys.length; i++) { if (epubBaseName(keys[i]) === base) return imgs[keys[i]]; }
+  return '';
+};
 
 /* ── 书架 Store：novel_store_v1 一字不改 ── */
 var BOOK_COLORS = ['#1e2748', '#7d94a6', '#5b7fa6', '#c98a9e', '#a8b8d0', '#4a6a8a', '#d0a0ae', '#5a72b0'];
@@ -982,7 +1045,25 @@ var Store = {
       if (Array.isArray(data.folders)) Store.folders = data.folders;
     } catch (e) {}
   },
-  save: function () { return lsSet(STORE_KEY, { books: Store.books, folders: Store.folders }); },
+  save: function () {
+    /* _images 不进 localStorage（见 persistImages 说明）；先把图补写进 IndexedDB 再存元数据 */
+    Store.books.forEach(function (b) { persistImages(b); });
+    var books = Store.books.map(function (b) {
+      var c = {}; Object.keys(b).forEach(function (k) { if (k !== '_images') c[k] = b[k]; }); return c;
+    });
+    return lsSet(STORE_KEY, { books: books, folders: Store.folders });
+  },
+  /* 重进后从 IndexedDB 把图读回内存；返回恢复了几本书的图（没有 IndexedDB 时返回 0） */
+  restoreImages: function () {
+    var jobs = Store.books.filter(function (b) { return !b._images || !Object.keys(b._images).length; }).map(function (b) {
+      return idb.get('images', b.id).then(function (imgs) {
+        if (imgs && Object.keys(imgs).length) { b._images = imgs; imagesPersisted[b.id] = 1; return 1; }
+        return 0;
+      }).catch(function () { return 0; });
+    });
+    if (!jobs.length) return Promise.resolve(0);
+    return Promise.all(jobs).then(function (rs) { return rs.reduce(function (s, n) { return s + n; }, 0); });
+  },
   get: function (id) { for (var i = 0; i < Store.books.length; i++) if (Store.books[i].id === id) return Store.books[i]; return null; },
   add: function (book) { Store.books.unshift(book); Store.save(); return book; },
   remove: function (id) {
@@ -1279,7 +1360,10 @@ var CharRead = {
 /* ── 阅读器状态 ── */
 var Reader = {
   bookId: null, pages: [], pageIdx: 0, returnPoint: null,
-  view: 'shelf', /* shelf | reader | stats | settings */
+  view: 'now', /* now | shelf | store | settings | reader */
+  fromTab: 'now', /* 从哪个 tab 进的阅读器，退出时回哪 */
+  prevView: 'now', /* 进设置页之前在哪页，设置返回用 */
+  shelfFilter: 'all', /* 书库筛选：all | want | done | books | audio | pdf | sample | col:<id> */
   focusLine: 0, sel: null, unread: 0,
   open: function (bookId) {
     var book = Store.get(bookId); if (!book) return false;
@@ -1293,7 +1377,7 @@ var Reader = {
     Clock.start(bookId);
     return true;
   },
-  close: function () { Clock.stop(); Reader.bookId = null; Reader.view = 'shelf'; Reader.sel = null; },
+  close: function () { Clock.stop(); Reader.bookId = null; Reader.view = Reader.fromTab || 'now'; Reader.sel = null; },
   savePos: function () {
     var book = Store.get(Reader.bookId); if (!book || !Reader.pages.length) return;
     var anchor = pageToAnchor(Reader.pages, Reader.pageIdx);
@@ -1352,13 +1436,47 @@ var segmentText = function (text) {
 var styleBlock = '<style>'
   + '.sys-app-window[data-app-sandbox="novel"] *{box-sizing:border-box}'
   + '.sys-app-window[data-app-sandbox="novel"] .novel-wrapper{position:absolute;top:0;left:0;width:100%;height:100%;background:var(--app-bg,#ffffff);color:var(--app-text,#25262a);font-family:"Noto Serif SC",serif;display:flex;flex-direction:column;overflow:hidden;--mdm-ink:#1e2748;--mdm-silver:#bfc8e0;--mdm-paper:#fbf9f4;--mdm-lotus:#e8c9d0}'
-  + '.cr-top{display:flex;align-items:center;gap:8px;padding:calc(var(--sys-island-safe-top,52px) + 6px) 16px 10px;border-bottom:1px solid var(--app-line,#e5e5e5)}'
-  + '.cr-title{font-family:"Cormorant Garamond","Noto Serif SC",serif;font-size:22px;font-weight:700;color:var(--mdm-ink,#1e2748);flex:1}'
+  + '.cr-top{display:flex;align-items:center;gap:8px;padding:calc(var(--sys-island-safe-top,52px) + 6px) 16px 10px 56px;border-bottom:1px solid var(--app-line,#e5e5e5)}'
+  + '.cr-title{font-family:"Cormorant Garamond","Noto Serif SC",serif;font-size:22px;font-weight:700;color:var(--mdm-ink,#1e2748);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  + '.cr-avatar{width:36px;height:36px;border-radius:50%;border:1px solid var(--app-line,#e5e5e5);background:var(--mdm-paper,#fbf9f4);color:var(--mdm-ink,#1e2748);cursor:pointer;flex:none;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}'
+  + '.cr-avatar img{width:100%;height:100%;object-fit:cover;display:block}'
+  + '.cr-top-back{flex:none}'
+  + '.cr-reading .cr-tabbar{display:none}'
+  + '.cr-jumpbar{display:flex;justify-content:center;padding:8px 12px;border-bottom:1px solid rgba(128,128,128,.18)}'
+  + '.cr-now-card{display:flex;gap:14px;background:var(--mdm-paper,#fbf9f4);border:1px solid var(--app-line,#e5e5e5);border-radius:14px;padding:14px;margin-bottom:12px}'
+  + '.cr-now-cover{width:76px;flex:none;aspect-ratio:2/3;border-radius:8px;background:var(--mdm-ink,#1e2748);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;font-size:12px;background-size:cover;background-position:center}'
+  + '.cr-now-info{flex:1;min-width:0;display:flex;flex-direction:column}'
+  + '.cr-now-title{font-size:17px;font-weight:700;color:var(--mdm-ink,#1e2748);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  + '.cr-now-sub{font-size:13px;color:var(--app-muted,#6e6e6e);margin-top:4px}'
+  + '.cr-goal{background:#fff;border:1px solid var(--app-line,#e5e5e5);border-radius:14px;padding:18px 16px;margin-bottom:12px;text-align:center}'
+  + '.cr-goal-title{font-size:24px;font-weight:700;color:var(--mdm-ink,#1e2748)}'
+  + '.cr-goal-sub{font-size:13px;color:var(--app-muted,#6e6e6e);line-height:1.7;margin:6px 0 14px}'
+  + '.cr-goal-ring{position:relative;width:132px;height:132px;margin:0 auto}'
+  + '.cr-goal-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}'
+  + '.cr-goal-num b{font-size:30px;color:var(--mdm-ink,#1e2748);line-height:1}'
+  + '.cr-goal-num span{font-size:12px;color:var(--app-muted,#6e6e6e);margin-top:4px}'
+  + '.cr-goal-target{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;margin-top:12px}'
+  + '.cr-goal-step{width:30px;height:30px;border-radius:50%;border:1px solid var(--app-line,#e5e5e5);background:#fff;font-size:16px;cursor:pointer;color:var(--mdm-ink,#1e2748)}'
+  + '.cr-goal-store{display:block;width:100%;margin-top:16px;background:var(--mdm-ink,#1e2748);color:#fff;border:none;border-radius:999px;padding:12px 0;font-size:15px;font-weight:700;cursor:pointer}'
+  + '.cr-week{display:flex;justify-content:space-between;margin-top:18px;padding:0 6px}'
+  + '.cr-week-day{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--app-muted,#6e6e6e)}'
+  + '.cr-week-dot{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--mdm-silver,#bfc8e0);background:#fff}'
+  + '.cr-week-dot.done{background:var(--mdm-ink,#1e2748);border-color:var(--mdm-ink,#1e2748)}'
+  + '.cr-week-dot.future{opacity:.35}'
+  + '.cr-week-note{font-size:12px;color:var(--app-muted,#6e6e6e);margin-top:12px;line-height:1.7}'
+  + '.cr-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;-webkit-overflow-scrolling:touch}'
+  + '.cr-chip{flex:none;border:1px solid var(--app-line,#e5e5e5);background:#fff;color:var(--app-text,#25262a);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}'
+  + '.cr-chip.on{background:var(--mdm-ink,#1e2748);color:#fff;border-color:var(--mdm-ink,#1e2748)}'
+  + '.cr-toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}'
+  + '.cr-toolbar .cr-btn{flex:none}'
+  + '.cr-col-head{font-size:13px;font-weight:700;color:var(--mdm-ink,#1e2748);margin:6px 0 8px}'
   + '.cr-btn{border:1px solid var(--app-line,#e5e5e5);background:var(--app-card,#fff);color:var(--app-text,#25262a);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}'
   + '.cr-btn:disabled{opacity:.45;cursor:not-allowed}'
   + '.cr-btn.primary{background:var(--mdm-ink,#1e2748);color:#fff;border-color:var(--mdm-ink,#1e2748)}'
   + '.cr-body{flex:1;overflow-y:auto;padding:14px 16px 90px}'
   + '.cr-shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}'
+  + '@media (min-width:600px){.sys-app-window[data-app-sandbox="novel"] .cr-shelf{grid-template-columns:repeat(4,1fr)}}'
+  + '@media (min-width:900px){.sys-app-window[data-app-sandbox="novel"] .cr-shelf{grid-template-columns:repeat(5,1fr)}}'
   + '.cr-book{cursor:pointer}'
   + '.cr-cover{width:100%;aspect-ratio:2/3;border-radius:8px;background:var(--mdm-paper,#fbf9f4);border:1px solid var(--app-line,#e5e5e5);display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:13px;color:var(--mdm-ink,#1e2748);position:relative;overflow:hidden;background-size:cover;background-position:center}'
   + '.cr-badge{position:absolute;top:4px;right:4px;background:var(--mdm-lotus,#e8c9d0);color:var(--mdm-ink,#1e2748);border-radius:999px;font-size:10px;padding:1px 6px}'
@@ -1376,7 +1494,7 @@ var styleBlock = '<style>'
   + '.cr-rbody{flex:1;overflow-y:auto;padding:18px 20px 12px;font-size:17px;line-height:1.9;position:relative}'
   + '.cr-rbody p{margin:0 0 1em;text-indent:2em;position:relative;word-break:break-word}'
   + '.cr-rbody p.cr-chapter{text-indent:0;font-weight:700;text-align:center;margin:1em 0}'
-  + '.cr-rbody img.cr-img{max-width:100%;display:block;margin:0 auto 1em}'
+  + '.cr-rbody img.cr-img{max-width:100%;max-height:62vh;object-fit:contain;display:block;margin:0 auto 1em}'
   + '.cr-hl-user{background:hsla(340,50%,82%,0.5);background:linear-gradient(transparent 38%,hsla(340,50%,82%,0.55) 38%,hsla(340,50%,82%,0.55) 100%);position:relative}'
   + '.cr-hl-ai{background:linear-gradient(transparent 38%,hsla(245,35%,82%,0.55) 38%,hsla(245,35%,82%,0.55) 100%);position:relative}'
   + '.cr-dot{position:absolute;left:-14px;top:2px;width:7px;height:7px;border-radius:50%}'
@@ -1412,14 +1530,13 @@ var styleBlock = '<style>'
 var renderView = function () {
   return styleBlock
     + '<div class="novel-wrapper">'
-    + '<div class="cr-top"><span class="cr-title" id="coread-top-title">共读室</span>'
-    + '<button type="button" class="cr-btn" data-action="upload-panel">+ 上传</button>'
-    + '<button type="button" class="cr-btn" data-action="menu">···</button></div>'
+    + '<div class="cr-top"><button type="button" class="cr-btn cr-top-back" id="coread-top-back" data-action="settings-back" style="display:none">‹ 返回</button><span class="cr-title" id="coread-top-title">图书</span>'
+    + '<button type="button" class="cr-avatar" id="coread-avatar" data-action="open-settings" aria-label="设置"></button></div>'
     + '<div class="cr-body" id="coread-body"></div>'
     + '<div class="cr-tabbar">'
-    + '<div class="cr-tab" data-action="tab" data-tab="shelf">书架</div>'
-    + '<div class="cr-tab" data-action="tab" data-tab="stats">统计</div>'
-    + '<div class="cr-tab" data-action="tab" data-tab="settings">设置</div>'
+    + '<div class="cr-tab" data-action="tab" data-tab="now">正在阅读</div>'
+    + '<div class="cr-tab" data-action="tab" data-tab="shelf">书库</div>'
+    + '<div class="cr-tab" data-action="tab" data-tab="store">图书商店</div>'
     + '</div>'
     + '<div class="novel-reader-view cr-reader" id="novel-reader-view" style="display:none"></div>'
     + '<div class="cr-modal" id="coread-modal"><div class="cr-sheet" id="coread-sheet"></div></div>'
@@ -1428,6 +1545,34 @@ var renderView = function () {
     + '<input type="file" id="coread-restore-input" accept=".json,application/json" style="display:none">'
     + '</div>';
 };
+
+/* 头像圆标：沿用手机现有的头像（phone_token_stats_v1 里存的头像），没有就用你的名字首字，不画新头像 */
+var avatarHtml = function () {
+  var url = '';
+  try { url = JSON.parse(localStorage.getItem('phone_token_stats_v1') || '{}').avatar || ''; } catch (e) {}
+  if (url) return '<img src="' + esc(url) + '" alt="">';
+  return esc(String(settings.humanName || '我').slice(0, 1));
+};
+var VIEW_TITLES = { now: '正在阅读', shelf: '书库', store: '图书商店', settings: '设置', reader: '图书' };
+var syncTop = function (win) {
+  var title = win.querySelector('#coread-top-title');
+  if (title) title.textContent = VIEW_TITLES[Reader.view] || '图书';
+  var back = win.querySelector('#coread-top-back');
+  if (back) back.style.display = Reader.view === 'settings' ? '' : 'none';
+  var av = win.querySelector('#coread-avatar');
+  if (av) { av.style.display = Reader.view === 'settings' ? 'none' : ''; av.innerHTML = avatarHtml(); }
+  win.querySelectorAll('.cr-tab').forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-tab') === Reader.view); });
+};
+var hideReader = function (win) {
+  var rv = win.querySelector('#novel-reader-view'); if (rv) rv.style.display = 'none';
+  var w = win.querySelector('.novel-wrapper'); if (w) w.classList.remove('cr-reading');
+};
+var refreshView = function (win) {
+  if (Reader.view === 'reader') { renderReader(win); return; }
+  if (Reader.view === 'settings') { renderSettings(win); return; }
+  switchTab(win, Reader.view || 'now');
+};
+var fmtMin = function (m) { var v = Math.round((m || 0) * 10) / 10; return (v % 1 === 0) ? String(v) : v.toFixed(1); };
 
 var toast = function (win, msg) {
   var t = win && win.querySelector('#coread-toast');
@@ -1442,14 +1587,187 @@ var openSheet = function (win, html) {
 };
 var closeSheet = function (win) { var m = win && win.querySelector('#coread-modal'); if (m) m.classList.remove('open'); };
 
+/* ── 正在阅读页：当前在读书 + 阅读目标卡（Apple Books Mac 版式）+ 最近批注 + 统计 ── */
+var currentBook = function () {
+  if (!Store.books.length) return null;
+  /* 正在读 = 未读完里进度最大的；全读完了就取最新导入的那本（按钮会变“再读一遍”） */
+  var best = null, bestPct = -1;
+  Store.books.forEach(function (b) {
+    if (b.finishedAt) return;
+    var p = NovelReaderCore.parseProgress(b.progress || '已读 0%');
+    if (p > bestPct) { bestPct = p; best = b; }
+  });
+  if (best) return best;
+  return Store.books[0];
+};
+/* 本周日～六每天的阅读分钟（真实 read_daily_v1，没有就 0） */
+var weekDays = function () {
+  var daily = lsGet(DAILY_KEY, {}) || {};
+  var days = daily.days || {};
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var sunday = new Date(today); sunday.setDate(today.getDate() - today.getDay());
+  var out = [];
+  for (var i = 0; i < 7; i++) {
+    var d = new Date(sunday); d.setDate(sunday.getDate() + i);
+    var k = todayKey(d);
+    out.push({ label: ['日', '一', '二', '三', '四', '五', '六'][i], key: k, mins: days[k] || 0, done: (days[k] || 0) >= 1, future: d.getTime() > today.getTime() });
+  }
+  return out;
+};
+/* 统计卡（原 coread 统计页的全部内容，改放正在阅读页底部）：每日/累计/连续天数、
+ * 每本书第一次读完日期、人类/AI 切换、AI 阅读日志；数字全是真实记录，没有就诚实 0。 */
+var statsCardHtml = function () {
+  var h = Stats.human(), ai = Stats.ai();
+  var view = settings.statsView;
+  var html = '<div class="cr-stat-card"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">阅读统计</b>'
+    + '<button type="button" class="cr-btn' + (view === 'human' ? ' primary' : '') + '" data-action="stats-view" data-v="human" style="padding:4px 10px;font-size:12px">人类</button>'
+    + '<button type="button" class="cr-btn' + (view === 'ai' ? ' primary' : '') + '" data-action="stats-view" data-v="ai" style="padding:4px 10px;font-size:12px">AI</button>'
+    + '<button type="button" class="cr-btn" data-action="stats-layout" style="padding:4px 10px;font-size:12px">版式：' + esc(settings.statsLayout) + '</button></div>';
+  if (view === 'human') {
+    html += '<div style="display:flex;gap:12px;margin-top:12px">'
+      + '<div style="flex:1"><div style="font-size:12px;color:var(--app-muted,#6e6e6e)">今日阅读</div><div class="cr-stat-num">' + fmtMin(h.todayMin) + ' 分钟</div></div>'
+      + '<div style="flex:1"><div style="font-size:12px;color:var(--app-muted,#6e6e6e)">累计阅读</div><div class="cr-stat-num">' + fmtMin(h.totalMin) + ' 分钟</div></div>'
+      + '<div style="flex:1"><div style="font-size:12px;color:var(--app-muted,#6e6e6e)">连续天数</div><div class="cr-stat-num">' + h.streakDays + ' 天</div></div></div>';
+    var rows = Store.books.map(function (b) {
+      return '<div style="padding:8px 0;border-top:1px solid var(--app-line,#e5e5e5);font-size:13px;line-height:1.8"><b>' + esc(b.title || '未命名') + '</b><br>累计 ' + fmtMin(h.perBook[b.id] || 0) + ' 分钟 · ' + esc(b.progress || '已读 0%') + (b.finishedAt ? '<br>第一次读完：' + esc(b.finishedAt) : '<br>尚未读完') + '</div>';
+    }).join('');
+    html += rows || '<div style="font-size:13px;color:var(--app-muted,#6e6e6e);margin-top:10px">还没有书，也就没有按书统计。</div>';
+  } else {
+    html += '<div style="font-size:13px;font-weight:700;margin-top:12px">AI 阅读日志</div>';
+    if (!ai.charComments && !ai.shelfDone) {
+      html += '<div style="font-size:13px;color:var(--app-muted,#6e6e6e);margin-top:8px;line-height:1.8">暂无 AI 阅读记录。<br>AI 统计只显示真实来源：char 的批注、置物架读完记录。没有就不编数字。</div>';
+    } else {
+      html += '<div style="display:flex;gap:12px;margin-top:8px"><div style="flex:1"><div style="font-size:12px;color:var(--app-muted,#6e6e6e)">char 批注</div><div class="cr-stat-num">' + ai.charComments + ' 条</div><div style="font-size:12px">涉及 ' + ai.charBooks + ' 本书</div></div>'
+        + '<div style="flex:1"><div style="font-size:12px;color:var(--app-muted,#6e6e6e)">置物架读完</div><div class="cr-stat-num">' + ai.shelfDone + ' 本</div></div></div>';
+    }
+    var fin = Object.keys(ai.firstFinish).map(function (bid) {
+      var b = Store.get(bid); return '<div style="padding:8px 0;border-top:1px solid var(--app-line,#e5e5e5);font-size:13px"><b>' + esc(b ? b.title : bid) + '</b><br>第一次读完：' + esc(ai.firstFinish[bid]) + '</div>';
+    }).join('');
+    html += fin;
+  }
+  html += '</div>';
+  return html;
+};
+var renderNow = function (win) {
+  var body = win.querySelector('#coread-body'); if (!body) return;
+  var closed = Door.isClosed();
+  var html = '';
+  if (closed) html += '<div class="cr-banner">已关门（本地约定锁，只拦 char 的读书 / 批注，不拦人类）。char 进度、char 批注与 AI 回复已停用；点右上头像进设置可开门。</div>';
+  var cur = currentBook();
+  if (!cur) {
+    html += '<div class="cr-empty">还没有在读的书<br>书架是空的，先去书库导入一本吧。</div>'
+      + '<div style="text-align:center"><button type="button" class="cr-btn primary" data-action="tab" data-tab="shelf">去书库选书</button></div>';
+  } else {
+    var pct = NovelReaderCore.parseProgress(cur.progress || '已读 0%');
+    var cov = coverFor(cur);
+    var coverHtml = cov
+      ? '<div class="cr-now-cover" style="background-image:url(' + esc(cov) + ')"></div>'
+      : '<div class="cr-now-cover">' + esc(String(cur.title || '未命名').slice(0, 8)) + '</div>';
+    html += '<div class="cr-now-card">' + coverHtml
+      + '<div class="cr-now-info"><div class="cr-now-title">' + esc(cur.title || '未命名') + '</div>'
+      + '<div class="cr-now-sub">图书 · ' + pct + '%</div>'
+      + '<div class="cr-progress" style="margin-top:8px"><i style="width:' + pct + '%"></i></div>'
+      + '<div style="margin-top:10px"><button type="button" class="cr-btn primary" data-action="open-book" data-book="' + esc(cur.id) + '">' + (pct >= 100 ? '再读一遍' : (pct > 0 ? '继续阅读' : '开始阅读')) + '</button></div>'
+      + '</div></div>';
+  }
+  /* 阅读目标卡：Apple Books Mac「阅读目标」版式——大字标题 + 今日圆环 + 探索书店 + 本周圆圈 */
+  var h = Stats.human();
+  var goal = settings.dailyGoalMin || 5;
+  var todayMin = h.todayMin || 0;
+  var prog = goal > 0 ? Math.min(1, todayMin / goal) : 0;
+  var C = 2 * Math.PI * 52;
+  var week = weekDays();
+  var weekRead = week.filter(function (d) { return d.done; }).length;
+  var weekNote = (h.totalMin <= 0 && weekRead === 0)
+    ? '还没有阅读记录，连续 0 天。读满 1 分钟就算一天。'
+    : ('本周已读 ' + weekRead + ' 天 · 已连续阅读 ' + h.streakDays + ' 天。');
+  html += '<div class="cr-goal"><div class="cr-goal-title">阅读目标</div>'
+    + '<div class="cr-goal-sub">找一本好书，设定一个目标，养成每天阅读的习惯。</div>'
+    + '<div class="cr-goal-ring"><svg width="132" height="132" viewBox="0 0 132 132"><circle cx="66" cy="66" r="52" fill="none" stroke="#eef0f5" stroke-width="10"/><circle cx="66" cy="66" r="52" fill="none" stroke="#1e2748" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - prog)).toFixed(1) + '" transform="rotate(-90 66 66)"/></svg>'
+    + '<div class="cr-goal-num"><b>' + fmtMin(todayMin) + '</b><span>分钟</span></div></div>'
+    + '<div class="cr-goal-target"><span>今日目标 ' + goal + ' 分钟</span>'
+    + '<button type="button" class="cr-goal-step" data-action="goal-dec" aria-label="目标减 5 分钟">−</button>'
+    + '<button type="button" class="cr-goal-step" data-action="goal-inc" aria-label="目标加 5 分钟">＋</button></div>'
+    + '<button type="button" class="cr-goal-store" data-action="tab" data-tab="store">探索书店</button>'
+    + '<div class="cr-week">' + week.map(function (d) {
+      return '<div class="cr-week-day"><span class="cr-week-dot' + (d.done ? ' done' : '') + (d.future ? ' future' : '') + '"></span>' + d.label + '</div>';
+    }).join('') + '</div>'
+    + '<div class="cr-week-note">' + weekNote + '</div></div>';
+  /* 最近批注（真批注，没有就诚实空态） */
+  var allMap = Comments.load();
+  var all = [];
+  Object.keys(allMap).forEach(function (bid) { (allMap[bid] || []).forEach(function (c) { all.push(c); }); });
+  all.sort(function (a, b) { return (b.created_at || 0) - (a.created_at || 0); });
+  var recent = all.slice(0, 3);
+  html += '<div class="cr-stat-card"><b>最近批注</b>';
+  if (!recent.length) html += '<div style="font-size:13px;color:var(--app-muted,#6e6e6e);margin-top:8px;line-height:1.8">还没有批注。打开一本书，选中一段文字就可以写批注。</div>';
+  else recent.forEach(function (c) {
+    var b = Store.get(c.book_id);
+    html += '<div style="padding:8px 0;border-top:1px solid var(--app-line,#e5e5e5);font-size:13px;line-height:1.7">'
+      + '<div style="font-size:12px;color:var(--app-muted,#6e6e6e)">' + esc(b ? (b.title || '未命名') : '') + ' · ' + esc(c.from_who) + '</div>'
+      + (c.selected_text ? '<div style="color:var(--app-muted,#6e6e6e)">“' + esc(String(c.selected_text).slice(0, 60)) + '”</div>' : '')
+      + '<div>' + esc(c.content || '') + '</div></div>';
+  });
+  html += '</div>';
+  html += statsCardHtml();
+  body.innerHTML = html;
+  syncTop(win);
+};
+
+/* ── 书库页：Mac 版左侧边栏的收藏分类，手机上改成顶部筛选 chips ── */
+var SHELF_FILTERS = [
+  { id: 'all', name: '全部' },
+  { id: 'want', name: '欲读清单' },
+  { id: 'done', name: '已读完' },
+  { id: 'books', name: '图书' },
+  { id: 'audio', name: '有声书' },
+  { id: 'pdf', name: 'PDF' },
+  { id: 'sample', name: '我的试读版' }
+];
+var shelfFilteredBooks = function () {
+  var f = Reader.shelfFilter || 'all';
+  if (f === 'all' || f === 'books') return Store.books.slice();
+  if (f === 'want') return Store.books.filter(function (b) { return NovelReaderCore.parseProgress(b.progress || '已读 0%') <= 0 && !b.finishedAt; });
+  if (f === 'done') return Store.books.filter(function (b) { return !!b.finishedAt || NovelReaderCore.parseProgress(b.progress || '已读 0%') >= 100; });
+  if (f === 'audio' || f === 'pdf' || f === 'sample') return [];
+  if (f.indexOf('col:') === 0) {
+    var col = null;
+    Store.folders.forEach(function (fd) { if (fd.id === f.slice(4)) col = fd; });
+    if (!col) return [];
+    return Store.books.filter(function (b) { return (col.bookIds || []).indexOf(b.id) !== -1; });
+  }
+  return Store.books.slice();
+};
+var shelfEmptyText = function () {
+  var f = Reader.shelfFilter || 'all';
+  if (!Store.books.length) return '书架还是空的<br>还没有导入任何书。<br><br>点「+ 导入图书」导入 .txt / .md / .epub，<br>或粘贴一段文字新建一本书。<br>书只存在你的本机，不会凭空出现。';
+  if (f === 'want') return '欲读清单是空的<br>还没有没开始读的书。';
+  if (f === 'done') return '还没有读完的书<br>读完一本，这里的清单就会多一本。';
+  if (f === 'audio') return '还没有有声书<br>导入只支持 .txt / .md / .epub，没有音频书可读。';
+  if (f === 'pdf') return '还没有 PDF<br>导入只支持 .txt / .md / .epub，PDF 读不了。';
+  if (f === 'sample') return '还没有试读版<br>这里还没有任何试读版。';
+  if (f.indexOf('col:') === 0) return '这个藏书还是空的<br>在书的「管理」里可以把书加进来。';
+  return '书架还是空的';
+};
 var renderShelf = function (win) {
   var body = win.querySelector('#coread-body'); if (!body) return;
   var closed = Door.isClosed();
   var html = '';
-  if (closed) html += '<div class="cr-banner">已关门（本地约定锁，只拦 char 的读书 / 批注，不拦人类）。char 进度、char 批注与 AI 回复已停用；点右上 ··· 可开门。</div>';
-  var books = Store.books;
+  if (closed) html += '<div class="cr-banner">已关门（本地约定锁，只拦 char 的读书 / 批注，不拦人类）。char 进度、char 批注与 AI 回复已停用；点右上头像进设置可开门。</div>';
+  html += '<div class="cr-toolbar"><button type="button" class="cr-btn primary" data-action="upload-panel">+ 导入图书</button><span style="flex:1"></span><span style="font-size:12px;color:var(--app-muted,#6e6e6e)">' + Store.books.length + ' 本</span></div>';
+  var chips = SHELF_FILTERS.map(function (f) {
+    return '<button type="button" class="cr-chip' + (Reader.shelfFilter === f.id ? ' on' : '') + '" data-action="shelf-filter" data-f="' + f.id + '">' + f.name + '</button>';
+  }).join('');
+  Store.folders.forEach(function (fd) {
+    var fid = 'col:' + fd.id;
+    chips += '<button type="button" class="cr-chip' + (Reader.shelfFilter === fid ? ' on' : '') + '" data-action="shelf-filter" data-f="' + esc(fid) + '">' + esc(fd.name || '未命名藏书') + '</button>';
+  });
+  chips += '<button type="button" class="cr-chip" data-action="new-collection">+ 新建藏书</button>';
+  html += '<div class="cr-chips">' + chips + '</div>';
+  var books = shelfFilteredBooks();
   if (!books.length) {
-    html += '<div class="cr-empty">书架还是空的<br>还没有导入任何书。<br><br>点右上角「+ 上传」导入 .txt / .md / .epub，<br>或粘贴一段文字新建一本书。<br>书只存在你的本机，不会凭空出现。</div>';
+    html += '<div class="cr-empty">' + shelfEmptyText() + '</div>';
+    if (!Store.books.length) html += '<div style="text-align:center"><button type="button" class="cr-btn primary" data-action="upload-panel">+ 导入图书</button></div>';
   } else {
     html += '<div class="cr-shelf">';
     books.forEach(function (b) {
@@ -1467,9 +1785,22 @@ var renderShelf = function (win) {
     });
     html += '</div>';
   }
+  if (Store.folders.length) {
+    html += '<div class="cr-col-head">我的藏书</div>' + Store.folders.map(function (fd) {
+      var n = (fd.bookIds || []).filter(function (id) { return !!Store.get(id); }).length;
+      return '<div class="cr-row"><label style="flex:1">' + esc(fd.name || '未命名藏书') + ' · ' + n + ' 本</label><button type="button" class="cr-btn" data-action="shelf-filter" data-f="col:' + esc(fd.id) + '">查看</button></div>';
+    }).join('');
+  }
   body.innerHTML = html;
-  win.querySelectorAll('.cr-tab').forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-tab') === 'shelf'); });
-  var title = win.querySelector('#coread-top-title'); if (title) title.textContent = '共读室';
+  syncTop(win);
+};
+
+/* ── 图书商店页：先空着，诚实写以后会内置书，不放假书、不放价格、不放购买按钮 ── */
+var renderStore = function (win) {
+  var body = win.querySelector('#coread-body'); if (!body) return;
+  body.innerHTML = '<div class="cr-empty">图书商店以后会内置书<br>现在这里还没有书可买，也没有排行榜和推荐。<br>想读的书可以先去书库导入。</div>'
+    + '<div style="text-align:center"><button type="button" class="cr-btn primary" data-action="tab" data-tab="now">回正在阅读</button></div>';
+  syncTop(win);
 };
 
 /* ── 阅读页 ── */
@@ -1480,8 +1811,7 @@ var paraHtml = function (book, item, commentsByPara) {
   var text = p.text;
   if (/^\[IMG:/.test(text)) {
     var name = text.replace(/^\[IMG:/, '').replace(/\]$/, '');
-    var imgs = book._images || {};
-    var src = imgs[name] || '';
+    var src = imgSrcFor(book, name);
     if (!src) return ''; /* 图片不存在时诚实跳过 */
     return '<img class="cr-img" src="' + esc(src) + '" alt="' + esc(name) + '">';
   }
@@ -1547,13 +1877,15 @@ var renderReader = function (win) {
   var lh = (1.6 + (settings.lineH - 1) * 0.3).toFixed(2);
   var ls = ((settings.letterSp - 1) * 2).toFixed(1);
   view.className = 'novel-reader-view cr-reader' + (settings.night ? ' night' : '');
-  view.style.display = '';
+  view.style.display = 'flex'; /* 必须是 flex：css/00 的 :has(#novel-reader-view[style*="flex"]) 靠它藏系统返回钮；之前是 ''，规则永不命中，两个返回叠在一起 */
+  var wrap = win.querySelector('.novel-wrapper'); if (wrap) wrap.classList.add('cr-reading'); /* 阅读器打开时 tabbar 藏起 */
   view.innerHTML = '<div class="cr-rhead">'
-    + '<button type="button" class="cr-btn" data-action="reader-exit" aria-label="返回书架">‹ 返回</button>'
-    + '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700">' + esc(book.title || '未命名') + '</span>'
+    + '<button type="button" class="cr-btn" data-action="reader-exit" aria-label="返回">‹ 返回</button>'
+    + '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700">' + esc(book.title || '未命名') + '</span>'
     + '<span style="font-size:12px;opacity:.75">' + Math.round(Clock.accSec) + 's</span>'
     + '<button type="button" class="cr-btn" data-action="reader-menu">≡</button>'
     + '</div>'
+    + (Reader.returnPoint ? '<div class="cr-jumpbar"><button type="button" class="cr-btn" data-action="jump-back">← 回到批注处</button></div>' : '')
     + '<div class="cr-rbody" id="coread-rbody" style="font-size:' + fs + 'px;line-height:' + lh + ';letter-spacing:' + ls + 'px">' + bodyHtml + '</div>'
     + (settings.lineFocus ? '<div class="cr-ruler" id="coread-ruler"><div class="bar" style="top:80px;height:' + Math.round(fs * 1.9) + 'px"></div></div>' : '')
     + (settings.brightness < 1 ? '<div class="cr-dim" style="opacity:' + (1 - settings.brightness).toFixed(2) + '"></div>' : '')
@@ -1569,8 +1901,7 @@ var renderReader = function (win) {
     + '<button type="button" class="cr-btn" data-action="toc">目录</button></div>'
     + '<button type="button" class="cr-pill" id="coread-new-pill" data-action="open-new-comments" style="display:' + (Reader.unread ? '' : 'none') + '">有 ' + Reader.unread + ' 条新批注</button>'
     + '<button type="button" class="cr-btn" id="novel-reader-selbtn" data-action="compose-comment" style="display:none;position:absolute;left:50%;bottom:120px;transform:translateX(-50%);z-index:9">划线批注</button>'
-    + '<div class="cr-drawer" id="coread-drawer"></div>'
-    + (Reader.returnPoint ? '<button type="button" class="cr-btn" data-action="jump-back" style="position:absolute;left:12px;top:calc(var(--sys-island-safe-top,52px) + 48px);z-index:9">← 回到批注处</button>' : '');
+    + '<div class="cr-drawer" id="coread-drawer"></div>';
 };
 var renderDrawer = function (win, kind) {
   var d = win.querySelector('#coread-drawer'); if (!d) return;
@@ -1625,40 +1956,11 @@ var commentHtml = function (c, depth, book) {
     + '</div>';
 };
 
-/* ── 统计页 / 设置页 ── */
-var renderStats = function (win) {
-  var body = win.querySelector('#coread-body'); if (!body) return;
-  var h = Stats.human(), ai = Stats.ai();
-  var view = settings.statsView;
-  var html = '<div style="display:flex;gap:8px;margin-bottom:12px">'
-    + '<button type="button" class="cr-btn' + (view === 'human' ? ' primary' : '') + '" data-action="stats-view" data-v="human">人类</button>'
-    + '<button type="button" class="cr-btn' + (view === 'ai' ? ' primary' : '') + '" data-action="stats-view" data-v="ai">AI</button>'
-    + '<button type="button" class="cr-btn" data-action="stats-layout" style="margin-left:auto">版式：' + esc(settings.statsLayout) + '</button></div>';
-  if (view === 'human') {
-    html += '<div class="cr-stat-card"><div>今日阅读</div><div class="cr-stat-num">' + h.todayMin + ' 分钟</div></div>'
-      + '<div class="cr-stat-card"><div>累计阅读</div><div class="cr-stat-num">' + h.totalMin + ' 分钟</div></div>'
-      + '<div class="cr-stat-card"><div>连续阅读天数（每天 ≥60 秒才算）</div><div class="cr-stat-num">' + h.streakDays + ' 天</div></div>';
-    var rows = Store.books.map(function (b) {
-      return '<div class="cr-stat-card"><b>' + esc(b.title || '未命名') + '</b><br>累计 ' + (h.perBook[b.id] || 0) + ' 分钟 · ' + esc(b.progress || '已读 0%') + (b.finishedAt ? '<br>第一次读完：' + esc(b.finishedAt) : '<br>尚未读完') + '</div>';
-    }).join('');
-    html += rows || '<div class="cr-empty">还没有书，也就没有按书统计。</div>';
-  } else {
-    if (!ai.charComments && !ai.shelfDone) {
-      html += '<div class="cr-empty">暂无 AI 阅读记录。<br>AI 统计只显示真实来源：char 的批注、置物架读完记录。<br>没有就不编数字。</div>';
-    } else {
-      html += '<div class="cr-stat-card"><div>char 批注</div><div class="cr-stat-num">' + ai.charComments + ' 条</div><div>涉及 ' + ai.charBooks + ' 本书</div></div>'
-        + '<div class="cr-stat-card"><div>置物架读完</div><div class="cr-stat-num">' + ai.shelfDone + ' 本</div></div>';
-    }
-    var fin = Object.keys(ai.firstFinish).map(function (bid) {
-      var b = Store.get(bid); return '<div class="cr-stat-card"><b>' + esc(b ? b.title : bid) + '</b><br>第一次读完：' + esc(ai.firstFinish[bid]) + '</div>';
-    }).join('');
-    html += fin;
-  }
-  body.innerHTML = html;
-  win.querySelectorAll('.cr-tab').forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-tab') === 'stats'); });
-};
+/* 统计页已删：原 renderStats 的全部内容改由 statsCardHtml() 放在正在阅读页底部，不再单开 tab。 */
+/* ── 设置页：头像点进来的地方，不是个人资料页；含 coread 全部设置 ── */
 var renderSettings = function (win) {
   var body = win.querySelector('#coread-body'); if (!body) return;
+  var closed = Door.isClosed();
   body.innerHTML = '<div class="cr-stat-card"><b>人名设置</b>'
     + '<div class="cr-row"><label>你的名字</label><input type="text" id="coread-human-name" value="' + esc(settings.humanName) + '" style="width:120px"></div>'
     + '<div class="cr-row"><label>共读伙伴名</label><input type="text" id="coread-char-name" value="' + esc(settings.charName) + '" style="width:120px"></div>'
@@ -1669,19 +1971,37 @@ var renderSettings = function (win) {
     + '<div class="cr-row"><label>Base URL</label><input type="text" id="coread-base-url" value="' + esc(lsRaw('novel_base_url') || 'https://api.deepseek.com/v1') + '" style="width:150px"></div>'
     + '<div class="cr-row"><button type="button" class="cr-btn primary" data-action="save-api">保存</button></div>'
     + '<div style="font-size:12px;color:var(--app-muted,#6e6e6e);line-height:1.7">未配置 API 时批注会如实显示“未配置 API，AI 回应暂不可用”，绝不伪造 AI 回复。</div></div>'
+    + '<div class="cr-stat-card"><b>阅读</b>'
+    + '<div class="cr-row"><label>夜间（墨蓝底）</label><button type="button" class="cr-btn" data-action="toggle-night">' + (settings.night ? '开' : '关') + '</button></div>'
+    + '<div class="cr-row"><label>亮度</label><input type="range" min="40" max="100" value="' + Math.round(settings.brightness * 100) + '" data-change="brightness" style="width:140px"></div>'
+    + '<div class="cr-row"><label>默认字号</label><input type="range" min="12" max="22" value="' + settings.fontSize + '" data-change="fontsize" style="width:140px"><span>' + settings.fontSize + '</span></div>'
+    + '<div class="cr-row"><label>阅读尺（逐行聚焦）</label><button type="button" class="cr-btn" data-action="toggle-ruler">' + (settings.lineFocus ? '开' : '关') + '</button></div>'
+    + '<div class="cr-row"><label>切词</label><button type="button" class="cr-btn" data-action="toggle-seg">' + (settings.seg ? '开' : '关') + '</button></div>'
+    + '<div class="cr-row"><label>实词加粗</label><button type="button" class="cr-btn" data-action="toggle-bold">' + (settings.boldReal ? '开' : '关') + '</button></div>'
+    + '<div class="cr-row"><label>实词放大 / 虚词变浅</label><button type="button" class="cr-btn" data-action="toggle-enlarge">' + (settings.enlargeReal ? '开' : '关') + '</button></div>'
+    + '<div class="cr-row"><label>行距</label><button type="button" class="cr-btn" data-action="cycle-lineh">第 ' + settings.lineH + ' 档 / 共 3 档</button></div>'
+    + '<div class="cr-row"><label>字距</label><button type="button" class="cr-btn" data-action="cycle-lettersp">第 ' + settings.letterSp + ' 档 / 共 3 档</button></div>'
+    + '<div class="cr-row"><label>单页 / 双页</label><button type="button" class="cr-btn" data-action="toggle-spread">' + (settings.spread === 'double' ? '双页' : '单页') + '</button></div>'
+    + '<div class="cr-row"><label>统计版式</label><button type="button" class="cr-btn" data-action="stats-layout">版式：' + esc(settings.statsLayout) + '</button></div></div>'
     + '<div class="cr-stat-card"><b>备份与恢复</b>'
     + '<div class="cr-row"><button type="button" class="cr-btn" data-action="backup-export">导出备份 JSON</button><button type="button" class="cr-btn" data-action="backup-restore">恢复备份…</button></div>'
     + '<div style="font-size:12px;color:var(--app-muted,#6e6e6e);line-height:1.7">恢复前会先预览计数（N 本书 · M 条批注 · K 分钟），确认后才覆盖；恢复后清分页缓存、生成新 library_generation。</div></div>'
-    + '<div class="cr-stat-card"><b>阅读</b>'
-    + '<div class="cr-row"><label>默认字号</label><input type="range" min="12" max="22" value="' + settings.fontSize + '" data-change="fontsize" style="width:140px"><span>' + settings.fontSize + '</span></div>'
-    + '<div class="cr-row"><label>夜间</label><button type="button" class="cr-btn" data-action="toggle-night">' + (settings.night ? '开' : '关') + '</button></div></div>'
-    + '<div class="cr-stat-card"><b>关于</b><div style="font-size:12px;line-height:1.8;color:var(--app-muted,#6e6e6e)">共读室 · coread（MIT，github.com/meowmana/coread）本地重实现。服务端版 coread 用 Node + SQLite + MCP，本机版数据只存在你的设备上。</div></div>';
-  win.querySelectorAll('.cr-tab').forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-tab') === 'settings'); });
+    + '<div class="cr-stat-card"><b>关门锁</b>'
+    + '<div class="cr-row"><label>' + (closed ? '已关门：char 共读已停用' : '开着门：char 共读正常') + '</label><button type="button" class="cr-btn" data-action="menu-door">' + (closed ? '开门' : '关门') + '</button></div>'
+    + '<div style="font-size:12px;color:var(--app-muted,#6e6e6e);line-height:1.7">关门锁是本地约定锁，只拦 char 的读书 / 批注，不拦人类。</div></div>'
+    + '<div class="cr-stat-card"><b>MCP 说明</b><div style="font-size:12px;line-height:1.8;color:var(--app-muted,#6e6e6e)">本机可用：list_books、list_comments、get_toc、delete_comment。<br>需服务端 / MCP（本机版没有 coread 服务端，不返回假数据）：read_book、add_comment、import_book、update_progress、get_reading_stats、add_reading_note。</div></div>'
+    + '<div class="cr-stat-card"><b>关于</b><div style="font-size:12px;line-height:1.8;color:var(--app-muted,#6e6e6e)">图书 · coread（MIT，github.com/meowmana/coread）本地重实现。服务端版 coread 用 Node + SQLite + MCP，本机版数据只存在你的设备上。</div></div>';
+  syncTop(win);
 };
 var switchTab = function (win, tab) {
-  if (tab === 'stats') { Reader.view = 'stats'; Clock.stop(); renderStats(win); }
-  else if (tab === 'settings') { Reader.view = 'settings'; Clock.stop(); renderSettings(win); }
-  else { Reader.view = 'shelf'; Clock.stop(); Reader.bookId = null; var rv = win.querySelector('#novel-reader-view'); if (rv) rv.style.display = 'none'; renderShelf(win); }
+  if (tab === 'stats') tab = 'now'; /* 旧入口兼容：统计已并入正在阅读页 */
+  if (tab === 'settings') {
+    if (Reader.view !== 'settings' && Reader.view !== 'reader') Reader.prevView = Reader.view || 'now';
+    Reader.view = 'settings'; Clock.stop(); renderSettings(win);
+  }
+  else if (tab === 'now') { Reader.view = 'now'; Clock.stop(); Reader.bookId = null; hideReader(win); renderNow(win); }
+  else if (tab === 'store') { Reader.view = 'store'; Clock.stop(); Reader.bookId = null; hideReader(win); renderStore(win); }
+  else { Reader.view = 'shelf'; Clock.stop(); Reader.bookId = null; hideReader(win); renderShelf(win); }
 };
 
 /* ── 导入 ── */
@@ -1695,9 +2015,16 @@ var importTextBook = function (title, text, images, cover) {
   book.color = colorForBook(book);
   book._images = images || {};
   if (images && Object.keys(images).length) {
-    idb.put('images', book.id, images).catch(function () {});
-    /* 图片占位段插进正文：每章末尾追加 [IMG:名] 段 */
-    Object.keys(images).forEach(function (n) { book.content += '\n[IMG:' + n + ']\n'; });
+    persistImages(book);
+    /* 只补正文里没有的图：已按原文位置插好的内文图不再重复追加；封面不进正文 */
+    var seenBase = {};
+    var mm = /\[IMG:([^\]]+)\]/g, m2;
+    while ((m2 = mm.exec(book.content)) !== null) seenBase[epubBaseName(m2[1])] = 1;
+    Object.keys(images).forEach(function (n) {
+      if (cover && images[n] === cover) return;
+      if (seenBase[epubBaseName(n)]) return;
+      book.content += '\n[IMG:' + n + ']\n';
+    });
   }
   Store.add(book);
   try { if (window.GroupP && window.GroupP.shelfOffer) window.GroupP.shelfOffer(); } catch (e) {}
@@ -1847,7 +2174,7 @@ var backupCounts = function (data) {
   return { books: books, comments: comments, minutes: Math.round(mins * 10) / 10 };
 };
 var restoreBackup = function (data) {
-  if (!data || data.kind !== 'coread-backup-v1') throw new Error('不是共读室备份文件');
+  if (!data || data.kind !== 'coread-backup-v1') throw new Error('不是图书备份文件');
   if (data.store) lsSet(STORE_KEY, data.store);
   if (data.comments) lsSet(COMMENTS_KEY, data.comments);
   if (data.annotationsLegacy) lsSet(ANNOT_KEY, data.annotationsLegacy);
@@ -1858,7 +2185,7 @@ var restoreBackup = function (data) {
   if (data.charProgress) lsSet(CHAR_KEY, data.charProgress);
   if (data.settings) { Object.keys(data.settings).forEach(function (k) { settings[k] = data.settings[k]; }); saveSettings(); }
   pageCache = {};
-  idb.clearAll().catch(function () {});
+  idb.clearPages().catch(function () {});
   var ng = 'gen_' + Date.now().toString(36);
   lsSet(GENERATION_KEY, ng); generation = ng;
   Store.load(); parasCache = {};
@@ -1966,6 +2293,34 @@ var handleAction = function (win, el) {
   var bookId = el.getAttribute('data-book');
   switch (act) {
     case 'tab': switchTab(win, el.getAttribute('data-tab')); return;
+    case 'open-settings': switchTab(win, 'settings'); return;
+    case 'settings-back': switchTab(win, Reader.prevView || 'now'); return;
+    case 'goal-dec': settings.dailyGoalMin = clamp((settings.dailyGoalMin || 5) - 5, 5, 120); saveSettings(); renderNow(win); return;
+    case 'goal-inc': settings.dailyGoalMin = clamp((settings.dailyGoalMin || 5) + 5, 5, 120); saveSettings(); renderNow(win); return;
+    case 'shelf-filter': Reader.shelfFilter = el.getAttribute('data-f') || 'all'; renderShelf(win); return;
+    case 'new-collection': {
+      openSheet(win, '<b>新建藏书</b>'
+        + '<div style="margin:10px 0"><input type="text" id="coread-collection-name" placeholder="藏书名字，比如：想读的科幻" maxlength="20"></div>'
+        + '<div class="cr-row"><button type="button" class="cr-btn primary" data-action="create-collection">新建</button><button type="button" class="cr-btn" data-action="composer-cancel">取消</button></div>');
+      return;
+    }
+    case 'create-collection': {
+      var cn = win.querySelector('#coread-collection-name');
+      var cname = cn ? cn.value.trim() : '';
+      if (!cname) { toast(win, '先给藏书起个名字。'); return; }
+      Store.folders.push({ id: uid('col'), name: cname, bookIds: [] });
+      Store.save(); closeSheet(win); renderShelf(win); toast(win, '已新建藏书「' + cname + '」。'); return;
+    }
+    case 'add-to-collection': {
+      var abk = Store.get(bookId); if (!abk) return;
+      var colId = el.getAttribute('data-col');
+      var col = null;
+      Store.folders.forEach(function (fd) { if (fd.id === colId) col = fd; });
+      if (!col) return;
+      if (!col.bookIds) col.bookIds = [];
+      if (col.bookIds.indexOf(bookId) === -1) col.bookIds.push(bookId);
+      Store.save(); closeSheet(win); renderShelf(win); toast(win, '已加入藏书「' + (col.name || '') + '」。'); return;
+    }
     case 'upload-panel': {
       var inp0 = win.querySelector('#coread-file-input');
       openSheet(win, '<b>上传书籍</b>'
@@ -1982,7 +2337,7 @@ var handleAction = function (win, el) {
       var txt = t ? t.value : '';
       if (!txt.trim()) { toast(win, '先粘贴正文。'); return; }
       var b = importTextBook(ti && ti.value ? ti.value : '粘贴的书', txt);
-      closeSheet(win); renderShelf(win); toast(win, '已导入《' + b.title + '》。'); return;
+      closeSheet(win); refreshView(win); toast(win, '已导入《' + b.title + '》。'); return;
     }
     case 'menu': {
       var closed = Door.isClosed();
@@ -1997,7 +2352,7 @@ var handleAction = function (win, el) {
       return;
     }
     case 'menu-names': closeSheet(win); switchTab(win, 'settings'); return;
-    case 'menu-stats': closeSheet(win); switchTab(win, 'stats'); return;
+    case 'menu-stats': closeSheet(win); switchTab(win, 'now'); return;
     case 'menu-manage': {
       var items = Store.books.map(function (bk) {
         return '<div class="cr-row"><label style="flex:1">' + esc(bk.title || '未命名') + ' · ' + esc(bk.progress || '已读 0%') + '</label>'
@@ -2008,9 +2363,9 @@ var handleAction = function (win, el) {
       return;
     }
     case 'menu-backup': closeSheet(win); switchTab(win, 'settings'); return;
-    case 'menu-layout': settings.statsLayout = settings.statsLayout === '青瓷' ? '水無月' : '青瓷'; saveSettings(); closeSheet(win); toast(win, '统计版式已切到' + settings.statsLayout + '。'); return;
-    case 'menu-door': Door.set(!Door.isClosed()); closeSheet(win); renderShelf(win); toast(win, Door.isClosed() ? '已关门：char 共读已停用。' : '已开门。'); return;
-    case 'open-book': if (Reader.open(bookId)) renderReader(win); return;
+    case 'menu-layout': settings.statsLayout = settings.statsLayout === '青瓷' ? '水無月' : '青瓷'; saveSettings(); closeSheet(win); refreshView(win); toast(win, '统计版式已切到' + settings.statsLayout + '。'); return;
+    case 'menu-door': Door.set(!Door.isClosed()); closeSheet(win); refreshView(win); toast(win, Door.isClosed() ? '已关门：char 共读已停用。' : '已开门。'); return;
+    case 'open-book': if (Reader.view !== 'reader') Reader.fromTab = Reader.view || 'now'; if (Reader.open(bookId)) renderReader(win); return;
     case 'manage-book': {
       var bk = Store.get(bookId); if (!bk) return;
       openSheet(win, '<b>' + esc(bk.title || '未命名') + '</b>'
@@ -2018,6 +2373,7 @@ var handleAction = function (win, el) {
         + '<div class="cr-row"><button type="button" class="cr-btn primary" data-action="open-book" data-book="' + esc(bk.id) + '">开始阅读</button></div>'
         + '<div class="cr-row"><button type="button" class="cr-btn" data-action="export-md" data-book="' + esc(bk.id) + '">导出 Markdown</button><button type="button" class="cr-btn" data-action="export-epub" data-book="' + esc(bk.id) + '">导出 EPUB</button></div>'
         + '<div class="cr-row"><button type="button" class="cr-btn" data-action="change-cover" data-book="' + esc(bk.id) + '">换封面</button><button type="button" class="cr-btn" data-action="del-book" data-book="' + esc(bk.id) + '">删除这本书</button></div>'
+        + (Store.folders.length ? '<div style="font-size:12px;color:var(--app-muted,#6e6e6e);margin-top:6px">加入藏书：</div><div class="cr-row" style="flex-wrap:wrap">' + Store.folders.map(function (fd) { return '<button type="button" class="cr-btn" data-action="add-to-collection" data-book="' + esc(bk.id) + '" data-col="' + esc(fd.id) + '">' + esc(fd.name || '未命名藏书') + '</button>'; }).join('') + '</div>' : '')
         + '<div class="cr-row"><button type="button" class="cr-btn" data-action="composer-cancel">关闭</button></div>');
       return;
     }
@@ -2027,7 +2383,7 @@ var handleAction = function (win, el) {
       var ok = true;
       try { ok = confirm('确定删除《' + bk2.title + '》吗？它的批注会一起删除，本地备份里没有它就找不回来了。'); } catch (e) {}
       if (!ok) return;
-      Store.remove(bookId); closeSheet(win); renderShelf(win); toast(win, '已删除。'); return;
+      Store.remove(bookId); closeSheet(win); refreshView(win); toast(win, '已删除。'); return;
     }
     case 'change-cover': {
       if (window.BuCovers && window.BuCovers.open) { try { window.BuCovers.open(bookId); closeSheet(win); return; } catch (e) {} }
@@ -2036,12 +2392,12 @@ var handleAction = function (win, el) {
       ci.onchange = function () {
         var f = ci.files && ci.files[0]; if (!f) return;
         var fr = new FileReader();
-        fr.onload = function (ev) { var m = coversMap(); m[bookId] = ev.target.result; lsSet(COVERS_KEY, m); closeSheet(win); renderShelf(win); toast(win, '封面已换。'); };
+        fr.onload = function (ev) { var m = coversMap(); m[bookId] = ev.target.result; lsSet(COVERS_KEY, m); closeSheet(win); refreshView(win); toast(win, '封面已换。'); };
         fr.readAsDataURL(f);
       };
       ci.click(); return;
     }
-    case 'reader-exit': Reader.savePos(); Reader.close(); { var rv = win.querySelector('#novel-reader-view'); if (rv) rv.style.display = 'none'; } renderShelf(win); return;
+    case 'reader-exit': Reader.savePos(); Reader.close(); hideReader(win); switchTab(win, Reader.fromTab || 'now'); return;
     case 'page-prev': Reader.goPage(-1); renderReader(win); return;
     case 'page-next': Reader.goPage(1); renderReader(win); return;
     case 'reader-menu': renderDrawer(win, 'menu'); return;
@@ -2095,14 +2451,14 @@ var handleAction = function (win, el) {
       Reader.pageIdx = clamp(Math.round((rec.pct || 0) / 100 * pages.length) - 1, 0, pages.length - 1);
       Reader.savePos(); renderReader(win); toast(win, '已赶到 char 的进度。'); return;
     }
-    case 'toggle-night': settings.night = !settings.night; saveSettings(); renderReader(win); if (Reader.view === 'settings') renderSettings(win); return;
-    case 'toggle-spread': settings.spread = settings.spread === 'double' ? 'single' : 'double'; saveSettings(); renderDrawer(win, 'menu'); toast(win, settings.spread === 'double' ? '已切双页（窄屏仍按单页显示）。' : '已切单页。'); return;
-    case 'toggle-ruler': settings.lineFocus = !settings.lineFocus; saveSettings(); renderReader(win); return;
-    case 'toggle-seg': settings.seg = !settings.seg; saveSettings(); reflowPages(win); renderReader(win); return;
-    case 'toggle-bold': settings.boldReal = !settings.boldReal; saveSettings(); renderReader(win); return;
-    case 'toggle-enlarge': settings.enlargeReal = !settings.enlargeReal; saveSettings(); renderReader(win); return;
-    case 'cycle-lineh': settings.lineH = settings.lineH % 3 + 1; saveSettings(); reflowPages(win); renderDrawer(win, 'menu'); renderReader(win); return;
-    case 'cycle-lettersp': settings.letterSp = settings.letterSp % 3 + 1; saveSettings(); reflowPages(win); renderDrawer(win, 'menu'); renderReader(win); return;
+    case 'toggle-night': settings.night = !settings.night; saveSettings(); if (Reader.view === 'settings') renderSettings(win); else renderReader(win); return;
+    case 'toggle-spread': settings.spread = settings.spread === 'double' ? 'single' : 'double'; saveSettings(); if (Reader.view === 'settings') renderSettings(win); else renderDrawer(win, 'menu'); toast(win, settings.spread === 'double' ? '已切双页（窄屏仍按单页显示）。' : '已切单页。'); return;
+    case 'toggle-ruler': settings.lineFocus = !settings.lineFocus; saveSettings(); if (Reader.view === 'settings') renderSettings(win); else renderReader(win); return;
+    case 'toggle-seg': settings.seg = !settings.seg; saveSettings(); if (Reader.view === 'settings') renderSettings(win); else { reflowPages(win); renderReader(win); } return;
+    case 'toggle-bold': settings.boldReal = !settings.boldReal; saveSettings(); if (Reader.view === 'settings') renderSettings(win); else renderReader(win); return;
+    case 'toggle-enlarge': settings.enlargeReal = !settings.enlargeReal; saveSettings(); if (Reader.view === 'settings') renderSettings(win); else renderReader(win); return;
+    case 'cycle-lineh': settings.lineH = settings.lineH % 3 + 1; saveSettings(); if (Reader.view === 'settings') renderSettings(win); else { reflowPages(win); renderDrawer(win, 'menu'); renderReader(win); } return;
+    case 'cycle-lettersp': settings.letterSp = settings.letterSp % 3 + 1; saveSettings(); if (Reader.view === 'settings') renderSettings(win); else { reflowPages(win); renderDrawer(win, 'menu'); renderReader(win); } return;
     case 'export-md': {
       var mb = Store.get(bookId || Reader.bookId); if (!mb) return;
       var md = exportMarkdown(mb.id);
@@ -2117,8 +2473,8 @@ var handleAction = function (win, el) {
       try { ok2 = downloadBlob(new Blob([bytes], { type: 'application/epub+zip' }), eb.title + '.epub'); } catch (e) {}
       toast(win, ok2 ? 'EPUB（含批注）已导出。' : '导出失败：当前环境不支持下载。'); return;
     }
-    case 'stats-view': settings.statsView = el.getAttribute('data-v') || 'human'; saveSettings(); renderStats(win); return;
-    case 'stats-layout': settings.statsLayout = settings.statsLayout === '青瓷' ? '水無月' : '青瓷'; saveSettings(); renderStats(win); return;
+    case 'stats-view': settings.statsView = el.getAttribute('data-v') || 'human'; saveSettings(); refreshView(win); return;
+    case 'stats-layout': settings.statsLayout = settings.statsLayout === '青瓷' ? '水無月' : '青瓷'; saveSettings(); refreshView(win); return;
     case 'save-names': {
       var hn = win.querySelector('#coread-human-name'), cn = win.querySelector('#coread-char-name');
       if (hn && hn.value.trim()) settings.humanName = hn.value.trim();
@@ -2146,7 +2502,7 @@ var handleAction = function (win, el) {
 /* ── 装载 ── */
 var mount = function (appWin) {
   currentWin = appWin;
-  if (appWin.dataset.coreadMounted) { switchTab(appWin, Reader.view === 'reader' ? 'shelf' : (Reader.view || 'shelf')); return; }
+  if (appWin.dataset.coreadMounted) { switchTab(appWin, Reader.view === 'reader' ? (Reader.fromTab || 'now') : (Reader.view || 'now')); return; }
   appWin.dataset.coreadMounted = '1';
   migrateAnnotations();
   appWin.addEventListener('click', function (e) {
@@ -2163,7 +2519,7 @@ var mount = function (appWin) {
       files.forEach(function (f) {
         importFile(f).then(function (b) {
           done++;
-          if (done === files.length) { renderShelf(appWin); toast(appWin, '已导入 ' + done + ' 本书。'); }
+          if (done === files.length) { refreshView(appWin); toast(appWin, '已导入 ' + done + ' 本书。'); }
         }).catch(function (err) { toast(appWin, '导入失败：' + (err && err.message ? err.message : '无法读取这个文件')); });
       });
       t.value = '';
@@ -2215,7 +2571,7 @@ var mount = function (appWin) {
       try {
         var cnt2 = restoreBackup(Reader._pendingRestore);
         Reader._pendingRestore = null;
-        closeSheet(appWin); renderShelf(appWin);
+        closeSheet(appWin); refreshView(appWin);
         toast(appWin, '已恢复：' + cnt2.books + ' 本书 · ' + cnt2.comments + ' 条批注。');
       } catch (err) { toast(appWin, '恢复失败：' + (err && err.message ? err.message : '备份文件不对')); }
     }
@@ -2223,7 +2579,11 @@ var mount = function (appWin) {
   if (!mount._poll) {
     mount._poll = setInterval(function () { if (currentWin) pollNewComments(currentWin); }, 5000);
   }
-  switchTab(appWin, 'shelf');
+  switchTab(appWin, 'now');
+  /* 重进后从 IndexedDB 把配图读回内存，到了就重绘当前页 */
+  Store.restoreImages().then(function (n) {
+    if (n > 0 && currentWin) refreshView(currentWin);
+  }).catch(function () {});
 };
 
 /* ── MCP 接口对象：10 个同名工具；本地能做的真实做，需服务端的明确标不可用 ── */
@@ -2265,7 +2625,7 @@ window.NovelReaderCore = NovelReaderCore;
 window.NovelCoread = {
   keys: { char: CHAR_KEY, stats: STATS_KEY, words: WORDS_KEY, quotes: QUOTES_KEY, annots: ANNOT_KEY },
   open: function (bookId) { if (!Reader.open(bookId)) return false; if (currentWin) renderReader(currentWin); return true; },
-  close: function () { Reader.savePos(); Reader.close(); if (currentWin) { var rv = currentWin.querySelector('#novel-reader-view'); if (rv) rv.style.display = 'none'; renderShelf(currentWin); } },
+  close: function () { Reader.savePos(); Reader.close(); if (currentWin) { hideReader(currentWin); switchTab(currentWin, Reader.fromTab || 'now'); } },
   charFor: function (bookId) { return CharRead.forBook(bookId); },
   charAnnots: function (bookId, chapterIdx) {
     var starts = chapterStartParas(Store.get(bookId) || { content: '' }).starts;
@@ -2326,7 +2686,7 @@ window.CoreadRoom = {
   Store: Store, Comments: Comments, Reader: Reader, Stats: Stats, Door: Door, CharRead: CharRead,
   settings: settings,
   get generation() { return generation; },
-  migrateAnnotations: migrateAnnotations, getParas: getParas, tocFor: tocFor,
+  migrateAnnotations: migrateAnnotations, getParas: getParas, tocFor: tocFor, restoreImages: Store.restoreImages,
   computePages: computePages, importTextBook: importTextBook, importFile: importFile,
   exportMarkdown: exportMarkdown, exportEpub: exportEpub,
   backupData: backupData, backupCounts: backupCounts, restoreBackup: restoreBackup,
@@ -2338,7 +2698,7 @@ var appDef = {
   init: function () {},
   render: function () { return renderView(); },
   mount: mount,
-  resume: function (appWin) { if (appWin) { currentWin = appWin; if (Reader.view === 'reader' && Reader.bookId) renderReader(appWin); else switchTab(appWin, Reader.view === 'stats' ? 'stats' : (Reader.view === 'settings' ? 'settings' : 'shelf')); } },
+  resume: function (appWin) { if (appWin) { currentWin = appWin; if (Reader.view === 'reader' && Reader.bookId) renderReader(appWin); else switchTab(appWin, (Reader.view === 'now' || Reader.view === 'shelf' || Reader.view === 'store' || Reader.view === 'settings') ? Reader.view : 'now'); } },
   pause: function () { Clock.stop(); }
 };
 try {
