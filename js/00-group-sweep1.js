@@ -16634,7 +16634,7 @@ const ICON_STYLES = [
 ];
 const CLOCK_STYLES = [ { id: 'digital', name: '数字' }, { id: 'analog', name: '模拟表盘' }, { id: 'minimal', name: '简约' } ];
 const PET_MODES = [ { id: 'full', name: '完整（书桌 + 溜达）' }, { id: 'walk-only', name: '只走路' }, { id: 'desk-only', name: '只坐桌' } ];
-const PET_SIZES = [ { id: 'small', name: '小', px: 44 }, { id: 'medium', name: '中', px: 52 }, { id: 'large', name: '大', px: 68 } ]; /* GROUP-FIX2: 桌宠比原来小一圈（中号 64 -> 52） */
+const PET_SIZES = [ { id: 'small', name: '小', px: 56 }, { id: 'medium', name: '中', px: 72 }, { id: 'large', name: '大', px: 88 } ]; /* 桌宠默认太小（中号 52，比 72px 图标还小）：整档放大到图标尺寸——小 56 / 中 72 / 大 88 */
 const PET_SKINS = [ { id: 'default', name: 'QQ 小人（默认）' }, { id: 'cat', name: '小猫' }, { id: 'cutout', name: '抠图立绘' }, { id: 'pet-claude', name: 'Claude' }, { id: 'pet-chatgpt', name: 'ChatGPT' }, { id: 'pet-muse', name: 'Muse' }, { id: 'pet-wumi', name: '五条猫猫' }, { id: 'pet-jiejieli', name: '杰杰狸' }, { id: 'pet-jinzi', name: '金子' } ]; /* GROUP-PET: 市场三款是真模型（Claude 像素螃蟹 / ChatGPT 像素黑狐 / Muse Jolly 像素化，各自 5 张帧 + 独立调色板，见 js/57 SKINS），不是 boy 帧换色；「家里的猫」改名「小猫」 */
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -17892,7 +17892,7 @@ const petGeom = () => {
 /* GROUP-PET：拖动后的家位置持久存在 pet_state_ab_v1.pos（AB 组同款 store，{right, bottom}）；
    AB 的 refreshOverlay 每秒按它写 right/bottom，W 按它算 left/top——同一位置两种表达，不打架。
    默认 {right:14, bottom:118} 视为「从没拖过」，用几何座位（right 8px 边距）；拖过一次后以存值为准。
-   换算用当前 petSizePx（默认 52x62）；位置以元素左上角相对 #sys-desktop-layer 计。 */
+   换算用当前 petSizePx（默认 72x85）；位置以元素左上角相对 #sys-desktop-layer 计。 */
 const petHomePos = (g) => {
   try {
     const st = JSON.parse(localStorage.getItem('pet_state_ab_v1') || 'null');
