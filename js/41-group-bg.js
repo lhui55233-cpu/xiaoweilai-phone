@@ -246,7 +246,6 @@
     sess.events.push({ type: 'image', url: url, time: Date.now(), consumed: false });
     if (afterText) sess.messages.push({ id: 'txt_' + Date.now(), sender: '我', type: 'text', content: afterText, time: '刚刚' });
     try { if (window.WeChatAppEngine && WeChatAppEngine.renderUpdates) WeChatAppEngine.renderUpdates(); } catch (e) {}
-    try { if (window.GroupP && GroupP.onPhotoSent) GroupP.onPhotoSent(url); } catch (e) {}
     return true;
   }
   function chatCamera() {

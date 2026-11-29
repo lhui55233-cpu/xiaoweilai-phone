@@ -582,35 +582,7 @@ function wrapEngine() {
         return r;
       };
     }
-    var origImg = E.handleImgUpload;
-    if (origImg) {
-      E.handleImgUpload = function (input) {
-        var cur0 = curSess();
-        var before = cur0 ? (cur0.messages || []).length : 0;
-        var gid = cur0 ? cur0.id : '';
-        var r = origImg.apply(this, arguments);
-        try {
-          if (cur0 && cur0.isGroup) {
-            setTimeout(function () {
-              try {
-                var st1 = wxStore();
-                var g = (st1.sessions || []).find(function (s) { return s.id === gid; });
-                if (!g) return;
-                // 只看“新增”的消息里有没有我发的图片：不取最后一条，
-                // 因为 P 组 onPhotoSent 会在群里立刻插一条 ❤️ 回应。
-                var msgs = g.messages || [];
-                var hasNewImg = false;
-                for (var i = before; i < msgs.length; i++) {
-                  if (msgs[i] && msgs[i].type === 'image' && msgs[i].sender === '我') { hasNewImg = true; break; }
-                }
-                if (hasNewImg) groupReply(st1, g, '[图片]');
-              } catch (e) {}
-            }, 1500);
-          }
-        } catch (e) {}
-        return r;
-      };
-    }
+    // 群聊发图自动回已删（2026-11-30 用户要求）：发图后群里角色不再自动回话；转账/红包/投票/位置的群回复不动。
     E._brWrapped = true;
     return true;
   } catch (e) { return false; }

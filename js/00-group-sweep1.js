@@ -11847,10 +11847,9 @@ sysPrompt += `\n
         const charName = curSess.name;
         // GROUP-BK: 模板模式同样先查世界书再生成（不是只在接模型时查）；无条目也记 0 条。
         const _bkWb = (typeof window.WorldBook !== 'undefined' && window.WorldBook.first) ? window.WorldBook.first('chat', charName, userText) : { block: '', titles: [], count: 0 };
-        // [K组] 发图先回 ❤️（handleImgUpload 置 _kPhotoPending）；要自拍先发纯 SVG 示意自拍
+        // [K组] 发图自动回已删（2026-11-30 用户要求）；要自拍先发纯 SVG 示意自拍
         if (typeof window.CharK !== 'undefined' && window.CharK) {
             try {
-                if (curSess._kPhotoPending) { curSess._kPhotoPending = false; curSess.messages.push({ id: 'm_kheart_' + Date.now(), sender: charName, type: 'text', content: '❤️', time: '刚刚' }); if (typeof WeChatAppEngine !== 'undefined') WeChatAppEngine.renderUpdates(); }
                 window.CharK.maybeSelfie(curSess, userText);
                 window.CharK.checkTierChange(charName);
             } catch(e){}
@@ -12938,17 +12937,7 @@ handleImgUpload: (input) => {
                   }
               }
                 WeChatAppEngine.renderUpdates();
-                try { if (window.GroupP) window.GroupP.onPhotoSent(eventObj.target.result); } catch(e){}
-                // [K组] 发图后 char 要回话：标记 _kPhotoPending，先回 ❤️ 再说话，只走本地模拟（不改消息存储结构，不新增 API 调用）
-                try {
-                    if (curSess && !curSess.isGroup && typeof window.CharK !== 'undefined' && window.CharK) {
-                        curSess._kPhotoPending = true;
-                        const _kBar = document.getElementById('wx-chat-state-bar');
-                        setTimeout(() => {
-                            try { WeChatAppEngine.executeOocGuardedSimulation(AppRegistry['wechat']?.wxStore, curSess, '[图片]', _kBar || { classList: { add(){}, remove(){} } }).catch(() => { if (_kBar) _kBar.classList.remove('wx-typing'); }); } catch(e){}
-                        }, 600);
-                    }
-                } catch(e){}
+                // 发图自动回已删（2026-11-30 用户要求）：发图后角色不再自动回 ❤️/说话。
             };
             fileReaderObj.readAsDataURL(file);
       }

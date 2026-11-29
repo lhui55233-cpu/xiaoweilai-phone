@@ -189,7 +189,7 @@ var replyToFile = function (store, curSess, rec) {
   var dummyBar = { classList: { add: function () {}, remove: function () {} } };
   var bar = sBar || dummyBar;
   if (rec.kind === 'image') {
-    // 图片：复用已有“眼睛”流程（事件 + 视觉分析 + K 组先回 ❤️ 再说话）
+    // 图片：只记事件 + 视觉分析，不自动回（2026-11-30 用户要求：发图后角色不再自动回 ❤️/说话）
     if (!curSess.events) curSess.events = [];
     curSess.events.push({ type: 'image', url: rec.dataUrl, time: Date.now(), consumed: false });
     try {
@@ -198,14 +198,7 @@ var replyToFile = function (store, curSess, rec) {
         VisionAPI.analyzeImage({ imageBase64: rec.dataUrl }).then(function (d) { imgEvent.visionResult = d; }).catch(function () {});
       }
     } catch (e) {}
-    try { if (window.GroupP) window.GroupP.onPhotoSent(rec.dataUrl); } catch (e) {}
-    curSess._kPhotoPending = true;
-    setTimeout(function () {
-      try {
-        WeChatAppEngine.executeOocGuardedSimulation(store, curSess, '[图片]', bar)
-          .catch(function () { if (sBar) sBar.classList.remove('wx-typing'); });
-      } catch (e) { if (sBar) sBar.classList.remove('wx-typing'); }
-    }, 600);
+    if (sBar) { try { sBar.classList.remove('wx-typing'); } catch (e) {} }
     return;
   }
   if (rec.kind === 'text') {

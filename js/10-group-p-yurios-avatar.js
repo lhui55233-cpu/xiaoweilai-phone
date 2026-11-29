@@ -27,7 +27,7 @@ var NOVEL_STORE_KEY = 'novel_store_v1';
 var ANNOT_KEY = 'novel_annotations_v1';
 var LOOK_KEY = 'cike_char_look_v1';
 var CUSTOM_KEY = 'otome_custom_char_v1';
-var CFG = { photoDelay: 1600, shelfStep: 1800, motionMs: 1500, vrmTimeout: 15000 };
+var CFG = { shelfStep: 1800, motionMs: 1500, vrmTimeout: 15000 };
 var _shelfTimer = null;
 var _motionTimer = null;
 var _talkTimer = null;
@@ -368,37 +368,10 @@ function takeSelfie(hourOpt) {
 }
 
 // ══════════════════════════════════════════════════════════════════════
-// 3. 眼睛：微信里发照片给 char，她会看图说话、问你问题（YuriOS 眼睛做法）
-//    K 组已合进来：先回 ❤️ 再说话由 K 的 _kPhotoPending → executeOocGuardedSimulation
-//    负责（handleImgUpload 里置标记，600ms 后触发），这里不替换它、不重复发 ❤️，
-//    只在它之后加一句看图说话 + 一个问题；K 不在（或群聊，K 会跳过）时自己补 ❤️。
+// 3. 眼睛：发图自动回已删（2026-11-30 用户要求）：发图后角色不再自动回 ❤️
+//    或看图说话；onPhotoSent / PHOTO_LOOKS / PHOTO_QUESTIONS 已删除。
 //    照片默认不存进记忆，只有点了照片卡片上的“存成记忆”才写进相册 phone_album_local_v1。
 // ══════════════════════════════════════════════════════════════════════
-var PHOTO_LOOKS = ['这张照片我看到了，光线真好看。', '这张我仔细看了，颜色和构图都很好看。'];
-var PHOTO_QUESTIONS = ['这是在哪儿拍的呀？', '照片里你最喜欢的是哪一部分？', '拍这张的时候，你在想什么呀？'];
-function onPhotoSent(dataUrl) {
-  var sess = currentSession();
-  if (!sess || !sess.messages) return false;
-  var msg = null;
-  for (var i = sess.messages.length - 1; i >= 0; i--) {
-    var m = sess.messages[i];
-    if (m && m.type === 'image' && m.url === dataUrl && m.sender === '我') { msg = m; break; }
-  }
-  if (!msg) return false;
-  msg.photoSeen = true;
-  var hasK = !!_charK();
-  if (!hasK || (sess && sess.isGroup)) {
-    pushCharMsg(sess, 'text', '❤️', null);
-  }
-  var look = PHOTO_LOOKS[msg.id.length % PHOTO_LOOKS.length];
-  var q = PHOTO_QUESTIONS[(Date.now() + msg.id.length) % PHOTO_QUESTIONS.length];
-  setTimeout(function () {
-    var s2 = currentSession();
-    if (!s2) return;
-    pushCharMsg(s2, 'text', look + ' ' + q, null);
-  }, CFG.photoDelay);
-  return true;
-}
 function savePhotoMemory(mid) {
   var store = _wxStore();
   var msg = null;
@@ -1051,7 +1024,7 @@ var GroupP = {
   loadLook: loadLook, activeCustomChar: activeCustomChar,
   splitParas: splitParas, shelfOffer: shelfOffer, shelfBarHtml: shelfBarHtml, refreshShelfBar: refreshShelfBar,
   shelfStart: shelfStart, shelfPause: shelfPause, shelfStop: shelfStop, shelfState: shelfState, writeShelfAnnot: writeShelfAnnot,
-  onPhotoSent: onPhotoSent, savePhotoMemory: savePhotoMemory,
+  savePhotoMemory: savePhotoMemory,
   parseCharCardPNG: parseCharCardPNG, buildCharCardPNG: buildCharCardPNG, charCardJSON: charCardJSON,
   exportCardJSON: exportCardJSON, exportCardPNG: exportCardPNG, importCardFile: importCardFile,
   importedListHtml: importedListHtml, enableCard: enableCard, disableCard: disableCard, deleteCard: deleteCard,
