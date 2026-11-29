@@ -237,7 +237,7 @@
 }
 :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-view-chat-detail .wx-msg-stream {
   background-color: #ffffff;
-  padding: 14px 12px 18px !important;
+  padding: 151px 12px 18px !important;
   gap: 13px !important;
 }
 :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-view-chat-detail .wx-input-bar {
