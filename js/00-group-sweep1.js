@@ -7632,8 +7632,10 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           @media (hover: hover) { .wx-at-item:hover { background: #f7f7f8; } }
           
           .wx-ext-panel { height: 288px; background: #ffffff; border-top: 0.5px solid #ececef; display: none; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; z-index: 140; box-sizing: border-box; flex-shrink: 0; }
+          /* IG fix 2026-11-29：+ 面板高度贴合内容。定高 288px 与动画定高 210px 打架，内容 476px（14 工具/4 行）装不下，面板成了只露两行的滚动窗，图标沉底、上面留白。工具面板改 height:auto 贴合内容；动画改 transform 上滑，不再定高。贴纸/药丸面板内容长，保留 288px + 滚动。 */
+          #wx-view-chat-detail #wx-panel-tool { height: auto; max-height: 70vh; }
           .wx-ext-panel.wx-active { display: block; animation: wxPanelSlideUp 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
-          @keyframes wxPanelSlideUp { from { height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; } to { height: 210px; padding-top: 15px; padding-bottom: calc(15px + env(safe-area-inset-bottom)); opacity: 1; } }
+          @keyframes wxPanelSlideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
           .wx-grid-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; justify-items: center; }
           .wx-tool-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; color: #8a8b91; font-size: 12px; }
           .wx-tool-btn .wx-icon { width: 56px; height: 56px; border-radius: 12px; background: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #25262a; border: 1px solid #ececef; }
@@ -7935,16 +7937,54 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
              占位符（user_avatar / char_avatar / user_name / char_remark）不出现在 CSS/JS 里，
              运行时由渲染代码换真值（resolveAvatar / 会话名 / 昵称）。 */
           #wx-view-chat-detail { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; background-color: var(--wx-chat-bg, #ffffff); }
-          /* §2 顶栏：116px，in-flow（原 absolute 改为 relative；消息区 padding-top 随之改为 docx 的 14px） */
-          #wx-view-chat-detail .wx-header { position: relative; top: auto; left: auto; width: 100%; height: 116px; min-height: 116px; max-height: 116px; flex-shrink: 0; box-sizing: border-box; padding: 68px 14px 10px 12px; background-color: #ffffff; border-bottom: 0.5px solid rgba(0,0,0,0.08) !important; z-index: 100; }
-          #wx-view-chat-detail .wx-header-left { position: relative; width: 44px; height: 44px; font-size: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+          /* §2 顶栏：absolute 盖住消息流顶部（IG fix 2026-11-29：in-flow 时毛玻璃没东西可糊，改回 absolute；消息区 padding-top 151px 顶开顶栏高度，消息上滑从顶栏下过、被 blur 糊掉） */
+          #wx-view-chat-detail .wx-header { position: absolute; top: 0; left: 0; right: 0; width: 100%; height: auto; min-height: 0; max-height: none; box-sizing: border-box; padding: 68px 14px 10px 12px; --wx-bg-page: rgba(255,255,255,0.86); background-color: rgba(255,255,255,0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 0.5px solid rgba(0,0,0,0.08) !important; z-index: 100; }
+          /* IG fix 2026-11-29：顶栏毛玻璃之前是假的。顶栏在文档流里（position:relative），消息在独立滚动容器里、永远滑不到顶栏下面，backdrop-filter 没东西可糊，看着就是白条。改成 absolute 盖住消息流顶部，消息上滑时从顶栏下面过、被 blur 糊掉，才是真毛玻璃。消息流 padding-top 顶开顶栏高度（151px），首条消息不被盖住。 */
+          #wx-view-chat-detail .wx-msg-stream { padding-top: 151px; }
+          #wx-view-chat-detail .wx-header-left { position: relative; width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #f0f0f0; border-radius: 50%; }
           #wx-view-chat-detail .wx-header-left::after { content: ""; display: block; width: 16px; height: 16px; border-left: 2px solid #111111; border-bottom: 2px solid #111111; transform: rotate(45deg); }
           #wx-view-chat-detail .wx-header-left .wx-back-glyph { display: none; }
-          #wx-view-chat-detail .wx-header-title { position: absolute; left: 50%; top: 71px; transform: translateX(-50%); flex: none; width: max-content; max-width: 60%; margin: 0; padding: 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 5px; font-size: 16.5px; font-weight: 500; color: #25262a !important; line-height: 1.2; cursor: pointer; }
-          #wx-view-chat-detail .wx-header-title::after { content: ""; display: inline-block; width: 15px; height: 16px; margin-left: 5px; vertical-align: -2px; background: url('data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26' fill='none' stroke='%23999999' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><path d='M6 10.5 C6 5.5 10 2.5 14.5 3 C18.5 3.5 20.5 7 19.5 11 C18.8 13.5 16.5 14.5 15.8 17 C15.2 19.2 14 22.5 10.8 22.5 C7.8 22.5 7 19.5 7 17.5'/><path d='M14.5 8.5 C12.5 8 10.5 9.5 10.8 11.8 C11 13.5 13.2 14.2 13.2 16.5'/></svg>') center/contain no-repeat; flex-shrink: 0; }
+          #wx-view-chat-detail .wx-header-title { position: static; left: auto; top: auto; transform: none; flex: 1 1 auto; width: auto; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 16.5px; font-weight: 500; color: #25262a !important; line-height: 1.2; cursor: pointer; }
+          #wx-view-chat-detail .wx-header-title::after { display: none; }
           #wx-view-chat-detail .wx-header-title.wx-typing-title::after { display: none; }
-          #wx-view-chat-detail #wx-chat-more-btn { width: 28px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; }
+          #wx-view-chat-detail #wx-chat-more-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; background: #f0f0f0; border-radius: 50%; flex-shrink: 0; }
           #wx-view-chat-detail #wx-chat-more-btn svg { width: 22px; height: 22px; }
+          /* ══ Instagram DM 风格（聊天室）：灰气泡 #f0f0f0 / 自己 #0095f6 白字，全圆角 22px 无尾巴；回复行 + 已读 + 输入中三点气泡 + 底部 +/输入/麦克风 ══
+             层叠说明：气泡底色/字色/圆角被 css/20 的 !important 预设规则（读 --wx-bubble-* 变量）锁住，
+             顶栏底色被 css/20 的 !important（读 --wx-bg-page）锁住，发送键底色被 css/37 的 !important
+             （读 --wx-auth-green）锁住——所以下面先在 #wx-view-chat-detail 上设 IG 变量值，变量才是实际生效的；
+             直接写颜色的规则留作后备（css/20、css/37 不在时才生效）。输入框没有变量可走，
+             只能用高特异性 !important 顶掉 css/37 的锁定（见 .wx-textarea 规则）。 */
+          #wx-view-chat-detail { --wx-bubble-self-bg: #0095f6; --wx-bubble-self-color: #ffffff; --wx-bubble-friend-bg: #f0f0f0; --wx-bubble-friend-color: #262626; --wx-bubble-radius: 22px; }
+          #wx-view-chat-detail .wx-chat-avatar { width: 40px; height: 40px; }
+          #wx-view-chat-detail .wx-ig-namepill { display: flex; align-items: center; gap: 5px; background: #f0f0f0; border-radius: 999px; padding: 4px 12px; font-size: 15px; font-weight: 600; color: #262626; line-height: 1.25; max-width: 100%; }
+          #wx-view-chat-detail .wx-ig-namepill #wx-chat-title-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+          #wx-view-chat-detail .wx-ig-verified { display: flex; flex-shrink: 0; }
+          #wx-view-chat-detail .wx-header-title.wx-is-group .wx-ig-verified { display: none; }
+          #wx-view-chat-detail .wx-bubble-wrap { max-width: 70%; }
+          #wx-view-chat-detail .wx-msg-row:not(.wx-self) .wx-bubble-wrap { max-width: 70%; }
+          #wx-view-chat-detail .wx-msg-row:not(.wx-self) .wx-bubble { background-color: #f0f0f0; color: #262626; border-radius: 22px; }
+          #wx-view-chat-detail .wx-msg-row.wx-self .wx-bubble { background-color: #0095f6; color: #ffffff; border-radius: 22px; }
+          #wx-view-chat-detail .wx-bubble::before { display: none; }
+          #wx-view-chat-detail .wx-ig-quote { font-size: 12.5px; line-height: 1.35; color: #8e8e93; padding: 0 4px; margin-bottom: 3px; }
+          #wx-view-chat-detail .wx-seen-mark { font-size: 12.5px; line-height: 1.35; color: #8e8e93; padding: 0 4px; margin-top: 3px; }
+          #wx-view-chat-detail .wx-typing-bubble { background-color: #f0f0f0; border-radius: 22px; padding: 13px 15px; display: flex; gap: 5px; align-items: center; }
+          #wx-view-chat-detail .wx-typing-bubble span { width: 8px; height: 8px; border-radius: 50%; background: #8e8e93; animation: wxIgTypingDot 1.2s infinite ease-in-out; }
+          #wx-view-chat-detail .wx-typing-bubble span:nth-child(2) { animation-delay: .15s; }
+          #wx-view-chat-detail .wx-typing-bubble span:nth-child(3) { animation-delay: .3s; }
+          @keyframes wxIgTypingDot { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
+          #wx-app-root #wx-view-chat-detail .wx-input-bar { gap: 8px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)) !important; }
+          /* IG fix 2026-11-29：① 1:1 消息行藏头像（群聊保留，靠头像+名字认人），对齐 IG 私信无头像；② 输入栏底边距收紧——css/37 锁了 calc(14px+safe-area+30px) !important（底边 44px+safe-area，手机上 78px 白），输入行离底边太远。按本文件输入框顶 css/37 的惯例（双 ID 高特异性 + !important），改成 10px + safe-area，刚好让出 Home Indicator。 */
+          #wx-view-chat-detail:not(.wx-is-group) .wx-msg-row .wx-avatar-wrapper { display: none; }
+          #wx-view-chat-detail #wx-plus-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; background: #f0f0f0; border-radius: 50%; }
+          #wx-view-chat-detail #wx-plus-btn svg { width: 24px; height: 24px; }
+          #wx-view-chat-detail .wx-input-wrap { background: #f0f0f0; border-radius: 22px; padding: 4px 6px 4px 14px; gap: 6px; align-items: center; }
+          #wx-view-chat-detail .wx-textarea { background: transparent; padding: 9px 4px 9px 0; border-radius: 0; }
+          /* css/37 把聊天输入框底色/边框/圆角/内边距都锁成 !important 字面量，没有变量可走，只能用更高特异性 !important 顶掉（只顶这 4 项 + 阴影，字号 16px 与字色沿用 css/37 的） */
+          #wx-view-chat-detail #wx-input-wrap .wx-textarea { background: transparent !important; border: none !important; border-radius: 0 !important; padding: 9px 4px 9px 0 !important; box-shadow: none !important; }
+          #wx-view-chat-detail .wx-textarea::placeholder { color: #8e8e93; }
+          #wx-view-chat-detail #wx-mic-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
+          #wx-view-chat-detail .wx-send-btn { --wx-auth-green: #0095f6; background: #0095f6; display: flex; align-items: center; justify-content: center; box-shadow: none; }
           #wx-view-chat-detail .wx-avatar-wrapper { border-radius: 50% !important; }
           /* §2 “对方正在输入...”：旧的独立提示条隐藏，顶栏原位换字（见 _wxTypingMirror，监听 .wx-typing 信号源） */
           #wx-view-chat-detail .wx-chat-state-bar { display: none; }
@@ -8024,26 +8064,15 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           #wx-view-chat-detail .voice-bubble .wx-vmr-bars { display: none; align-items: center; gap: 2px; }
           #wx-view-chat-detail .voice-bubble .wx-vmr-bars.wx-playing { display: flex; }
           #wx-view-chat-detail .voice-transcript { background-color: #ffffff; color: #25262a; border-radius: 4px; padding: 9px 13px; font-size: 14.5px; line-height: 1.42; margin-top: 5px; width: fit-content; max-width: 100%; box-shadow: none; display: none; }
-          /* §8 引用块与翻译框顺序（正文→翻译框→灰色引用框在最底）+ 系统提示纯灰字无底框 */
-          #wx-view-chat-detail .wx-msg-row.wx-has-quote { margin-bottom: 58px; }
-          #wx-view-chat-detail .quoted-message { position: absolute; top: calc(100% + 5px); width: max-content; min-width: 80px; max-width: 235px; height: auto; max-height: 50px; line-height: 1.38; padding: 6px 10px; box-sizing: border-box; background-color: #e1e1e1; border: none; border-radius: 4px; font-size: 12px; color: #666666; white-space: normal; word-break: break-all; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: left; z-index: 2; }
-          #wx-view-chat-detail .wx-msg-row:not(.wx-self) .quoted-message { left: 0; }
-          #wx-view-chat-detail .wx-msg-row.wx-self .quoted-message { right: 0; left: auto; }
-          #wx-view-chat-detail .quoted-message .quoted-sender, #wx-view-chat-detail .quoted-message .quoted-text { display: inline; font-size: 12px; font-weight: 400; color: #666666; }
-          /* 翻译行：灰色小字、无底卡，紧贴气泡下方（译文在流内，引用块默认 top 即在其下方） */
+          /* §8 引用行与翻译框顺序（引用行在气泡上方→正文→翻译框）+ 系统提示纯灰字无底框 */
+          /* 翻译行：灰色小字、无底卡，紧贴气泡下方（译文在流内） */
           #wx-view-chat-detail .translation-text { position: relative; background: none; background-color: transparent; color: #8a8a8a; border: none; border-radius: 0; padding: 0; font-size: 12.5px; line-height: 1.5; margin-top: 2px; width: auto; min-width: 0; max-width: 100%; box-shadow: none; cursor: pointer; word-break: break-word; }
           #wx-view-chat-detail .translation-text::after { content: none; }
           #wx-view-chat-detail .translation-text.wx-tr-pending, #wx-view-chat-detail .translation-text.wx-tr-failed, #wx-view-chat-detail .translation-text.wx-tr-noapi { color: #a8a8a8; }
-          /* §9 底部输入栏（语音圆标、浅灰 pill 输入框炭灰光标、“可按住 转文字”、笑脸、⊕、黑圆发送键；扩展面板 288px） */
+          /* §9 底部输入栏（Instagram：+ 灰圆、浅灰 pill 输入框 + 右侧麦克风、蓝圆 ↑ 发送键；扩展面板 288px） */
           #wx-view-chat-detail .wx-input-wrap { position: relative; flex-grow: 1; display: flex; min-width: 0; }
           #wx-view-chat-detail .wx-input-wrap .wx-textarea { flex-grow: 1; width: 100%; }
-          #wx-view-chat-detail .wx-input-wrap::before { content: "可按住 转文字"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #8a8b91; font-size: 14px; font-weight: 500; white-space: nowrap; pointer-events: none; z-index: 2; }
-          #wx-view-chat-detail .wx-input-wrap:not(:has(#wx-msg-input:placeholder-shown))::before { display: none; }
-          #wx-view-chat-detail .wx-input-wrap:has(#wx-msg-input:focus:placeholder-shown)::before { content: ""; left: auto; right: 9px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; background: url('data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23787878' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'><rect x='8.8' y='3' width='6.4' height='11.5' rx='3.2'/><path d='M5.2 11.2 v1.2 a6.8 6.8 0 0 0 13.6 0 v-1.2'/><line x1='12' y1='19.2' x2='12' y2='21.5' stroke-linecap='butt'/></svg>') center/contain no-repeat; }
-          #wx-view-chat-detail .wx-input-wrap.wx-quoting::before { display: none; }
           #wx-view-chat-detail .wx-input-wrap.wx-quoting .wx-textarea::placeholder { color: #999999; }
-          #wx-view-chat-detail #wx-mic-btn, #wx-view-chat-detail #wx-plus-btn, #wx-view-chat-detail .wx-sticker-btn { width: 30px; height: 30px; }
-          #wx-view-chat-detail #wx-mic-btn svg, #wx-view-chat-detail #wx-plus-btn svg, #wx-view-chat-detail .wx-sticker-btn svg { width: 29px; height: 29px; }
           /* §10 夜间深色（docx §10 数值；不用 @media，手机夜间由 .av-wx-night 类与 dark-night 主题驱动） */
           .wx-app-root.av-wx-night #wx-view-chat-detail, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail { background-color: #111111 !important; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-msg-stream, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-msg-stream { background-color: #111111 !important; }
@@ -8063,8 +8092,6 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-msg-row:not(.wx-self) .location-card::before, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-msg-row:not(.wx-self) .location-card::before { border-right-color: #2c2c2c; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .voice-transcript, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .voice-transcript, .wx-app-root.av-wx-night #wx-view-chat-detail .gift-card-description, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .gift-card-description { background-color: #2c2c2c; color: #d5d5d5; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .translation-text, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .translation-text { background: none; background-color: transparent; color: #777777; }
-          .wx-app-root.av-wx-night #wx-view-chat-detail .quoted-message, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .quoted-message { background-color: #242424; color: #8a8b91; }
-          .wx-app-root.av-wx-night #wx-view-chat-detail .quoted-message .quoted-sender, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .quoted-message .quoted-sender, .wx-app-root.av-wx-night #wx-view-chat-detail .quoted-message .quoted-text, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .quoted-message .quoted-text { color: #8a8b91; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-input-bar, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-input-bar { background-color: #1e1e1e !important; border-top-color: #2c2c2c; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-textarea, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-textarea { background-color: #2c2c2c !important; color: #d5d5d5 !important; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-input-wrap::before, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-input-wrap::before { color: #666666; }
@@ -8286,11 +8313,11 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
             <div class="wx-tab-item wx-active" onclick="WeChatAppEngine.switchTab('sessions', '聊天', this)">
                 <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M8.5 17.5l-3 3v-3H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8.5z"></path><path d="M16 14v1a2 2 0 0 1-2 2h-1.5l-2.5 2.5v-2.5H9"></path></svg></span><span class="wx-tab-label">聊天</span>
             </div>
-            <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('moments', '朋友圈', this)">
-                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg></span><span class="wx-tab-label">朋友圈</span>
-            </div>
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('otome', '模拟器', this)">
                 <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path d="M8 11v4m-2-2h4m7-.5h.1m2 2h.1"/></svg></span><span class="wx-tab-label">模拟器</span>
+            </div>
+            <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('moments', '朋友圈', this)">
+                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg></span><span class="wx-tab-label">朋友圈</span>
             </div>
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('me', '旅行', this)">
                 <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span><span class="wx-tab-label">旅行</span>
@@ -8326,9 +8353,9 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
               </div>
               
               <div class="wx-subpage-box wx-slide-right" id="wx-view-chat-detail">
-                  <div class="wx-header" style="background:#f7f7f8;">
+                  <div class="wx-header" style="background:rgba(255,255,255,0.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);">
                       ${wxBack("WeChatAppEngine.closeChatDetail()", {label: '返回聊天'})}
-                      <div class="wx-header-title" id="wx-chat-title" onclick="WeChatAppEngine.openChatInfo()"><div class="wx-chat-avatar" id="wx-chat-avatar" onclick="event.stopPropagation();WeChatAppEngine.openChatAvatar()"></div><span id="wx-chat-title-name">详情</span></div>
+                      <div class="wx-header-title" id="wx-chat-title" onclick="WeChatAppEngine.openChatInfo()"><div class="wx-chat-avatar" id="wx-chat-avatar" onclick="event.stopPropagation();WeChatAppEngine.openProfileFromChat()"></div><span class="wx-ig-namepill"><span id="wx-chat-title-name">详情</span><span class="wx-ig-verified"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0095f6"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></div>
                       <div class="wx-header-right" id="wx-chat-more-btn" onclick="WeChatAppEngine.toggleChatMoreMenu(event)" style="display:flex;align-items:center;" aria-haspopup="true" aria-expanded="false">
                           <svg viewBox="0 0 24 24" width="22" height="22" fill="#25262a"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
                       </div>
@@ -8340,24 +8367,20 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                   
                   <div class="wx-at-panel" id="wx-at-panel"></div>
                   <div class="wx-input-bar">
-                      <div class="wx-icon-btn" id="wx-mic-btn"
+                      <div class="wx-icon-btn" id="wx-plus-btn" onclick="WeChatAppEngine.toggleExtPanel('tool', event)" style="flex-shrink:0;"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#262626" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+                      <div class="wx-input-wrap" id="wx-input-wrap"><textarea class="wx-textarea" id="wx-msg-input" placeholder="发消息..." rows="1"
+                          oninput="WeChatAppEngine.handleInput(this)"
+                          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();WeChatAppEngine.sendMsg();}"></textarea><div class="wx-icon-btn" id="wx-mic-btn"
                            onmousedown="WeChatAppEngine.startVoiceRecord(event)"
                            onmouseup="WeChatAppEngine.endVoiceRecord(event, false)"
-
                            ontouchstart="WeChatAppEngine.startVoiceRecord(event)"
                            ontouchend="WeChatAppEngine.endVoiceRecord(event, false)"
                            ontouchcancel="WeChatAppEngine.endVoiceRecord(event, true)"
                            style="flex-shrink:0;touch-action:none;user-select:none;-webkit-user-select:none;"
                            title="按住录音，松开发送">
-                          <svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="#787878" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="8.8" y="3" width="6.4" height="11.5" rx="3.2"/><path d="M5.2 11.2 v1.2 a6.8 6.8 0 0 0 13.6 0 v-1.2"/><line x1="12" y1="19.2" x2="12" y2="21.5" stroke-linecap="butt"/></svg>
-                      </div>
-                      <div class="wx-input-wrap" id="wx-input-wrap"><textarea class="wx-textarea" id="wx-msg-input" placeholder="输入内容..." rows="1"
-                          oninput="WeChatAppEngine.handleInput(this)"
-                          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();WeChatAppEngine.sendMsg();}"></textarea></div>
-                      <div class="wx-icon-btn wx-sticker-btn" onclick="WeChatAppEngine.toggleExtPanel('sticker', event)" style="flex-shrink:0;"><svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="14" r="11"></circle><circle cx="9.8" cy="11.5" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="18.2" cy="11.5" r="1.3" fill="currentColor" stroke="none"></circle><path d="M9 16.5c1.2 1.6 3 2.5 5 2.5s3.8-.9 5-2.5" stroke-linecap="round"></path></svg></div>
-                      <div class="wx-icon-btn" onclick="WeChatAppEngine.toggleExtPanel('pill', event); if (window.GroupN && window.GroupN.showPillPanel) window.GroupN.showPillPanel();" style="flex-shrink:0;"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 18.8a5 5 0 0 1 0-7.1l4.5-4.5a5 5 0 1 1 7.1 7.1l-4.5 4.5a5 5 0 0 1-7.1 0Z"/><path d="m9 9 6 6"/></svg></div>
-                      <div class="wx-icon-btn" id="wx-plus-btn" onclick="WeChatAppEngine.toggleExtPanel('tool', event)" style="flex-shrink:0;"><svg viewBox="0 0 32 32" width="29" height="29" fill="none"><circle cx="16" cy="16" r="13.2" stroke="#181818" stroke-width="2.2"/><line x1="16" y1="9.5" x2="16" y2="22.5" stroke="#181818" stroke-width="2.2" stroke-linecap="round"/><line x1="9.5" y1="16" x2="22.5" y2="16" stroke="#181818" stroke-width="2.2" stroke-linecap="round"/></svg></div>
-                      <button class="wx-send-btn" id="wx-send-btn-el" onclick="WeChatAppEngine.sendMsg()" style="display:none;">发送</button>
+                          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#262626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.8" y="3" width="6.4" height="11.5" rx="3.2"/><path d="M5.2 11.2 v1.2 a6.8 6.8 0 0 0 13.6 0 v-1.2"/><line x1="12" y1="19.2" x2="12" y2="21.5" stroke-linecap="butt"/></svg>
+                      </div></div>
+                      <button class="wx-send-btn" id="wx-send-btn-el" onclick="WeChatAppEngine.sendMsg()" style="display:none;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
                   </div>
                   <div class="wx-ext-panel" id="wx-panel-sticker">
                       <div class="wx-sim-form-card">
@@ -8441,6 +8464,18 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
             <svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
         </div>
         <span class="wx-tool-lab" style="font-size: 12px; color: #666666;">我的收藏</span>
+    </div>
+    <div onclick="WeChatAppEngine.toggleExtPanel('sticker', event)" style="display: flex; flex-direction: column; align-items: center; cursor: pointer;">
+        <div class="wx-tool-ico" style="width: 64px; height: 64px; background: #ffffff; border-radius: 16px; display: flex; justify-content: center; align-items: center; margin-bottom: 7px; color: #4b4b4b;">
+            <svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="14" r="11"></circle><circle cx="9.8" cy="11.5" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="18.2" cy="11.5" r="1.3" fill="currentColor" stroke="none"></circle><path d="M9 16.5c1.2 1.6 3 2.5 5 2.5s3.8-.9 5-2.5" stroke-linecap="round"></path></svg>
+        </div>
+        <span class="wx-tool-lab" style="font-size: 12px; color: #666666;">表情</span>
+    </div>
+    <div onclick="WeChatAppEngine.toggleExtPanel('pill', event); if (window.GroupN && window.GroupN.showPillPanel) window.GroupN.showPillPanel();" style="display: flex; flex-direction: column; align-items: center; cursor: pointer;">
+        <div class="wx-tool-ico" style="width: 64px; height: 64px; background: #ffffff; border-radius: 16px; display: flex; justify-content: center; align-items: center; margin-bottom: 7px; color: #4b4b4b;">
+            <svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 18.8a5 5 0 0 1 0-7.1l4.5-4.5a5 5 0 1 1 7.1 7.1l-4.5 4.5a5 5 0 0 1-7.1 0Z"/><path d="m9 9 6 6"/></svg>
+        </div>
+        <span class="wx-tool-lab" style="font-size: 12px; color: #666666;">药丸</span>
     </div>
 </div>
                   </div><!-- /wx-panel-tool -->
@@ -9501,6 +9536,8 @@ const sBox = document.getElementById('wx-sessions-container');
               const _t = (!curSess.isGroup) ? curSess.name : (() => { const _n = (curSess.members && curSess.members.length) || ''; return _n ? curSess.name + ' (' + _n + ')' : curSess.name; })();
               const _nameEl = document.getElementById('wx-chat-title-name');
               if (_nameEl) _nameEl.textContent = _t; else topTitle.innerText = _t;
+              // Instagram：认证勾只出现在 1:1，群聊隐藏
+              topTitle.classList.toggle('wx-is-group', !!curSess.isGroup);
               // Muse 的 Agent 位：顶栏联系人头像（点头像开联系人选择器）
               const _av = document.getElementById('wx-chat-avatar');
               if (_av) _av.innerHTML = (curSess.isGroup && window.GroupBR) ? window.GroupBR.groupAvatarHTML(curSess) : (curSess.avatarImg ? `<img src="${curSess.avatarImg}">` : WeChatAppEngine._letterAvatar(curSess.name));
@@ -9543,12 +9580,17 @@ const sBox = document.getElementById('wx-sessions-container');
               }
               return true;
           });
+          // Instagram 已读：最后一条“我”的消息，若其后有对方的真实消息，或对方本轮已读未回（GroupBT.turnHasSeen），则在该消息下显示“已读”
+          const _isRealMsg = (m) => m && !['time_gap', 'recall', 'act', 'bt_seen'].includes(m.type);
+          let _lastOwnIdx = -1, _lastOtherIdx = -1;
+          renderMsgs.forEach((m, i) => { if (!_isRealMsg(m)) return; if (m.sender === '我') _lastOwnIdx = i; else _lastOtherIdx = i; });
+          const _lastOwnSeen = _lastOwnIdx >= 0 && (_lastOtherIdx > _lastOwnIdx || (window.GroupBT && window.GroupBT.turnHasSeen && window.GroupBT.turnHasSeen(curSess)));
           const hasOlder = curSess.messages.length > renderLimit;
           const olderHint = hasOlder
               ? `<div id="wx-load-older" onclick="WeChatAppEngine.loadOlderMessages()" style="text-align:center;padding:10px;font-size:12px;color:#34363b;cursor:pointer;">查看更早消息（${curSess.messages.length - renderLimit}条）</div>`
               : '';
           const _wxTranslateQueue = []; // 本轮渲染出的外语消息，DOM 落位后统一触发翻译
-          streamBox.innerHTML = olderHint + renderMsgs.map(m => {
+          streamBox.innerHTML = olderHint + renderMsgs.map((m, _mi) => {
               const isSelf = m.sender === '我';
               if (m.type === 'time_gap' || m.type === 'recall') {
                   const reedit = (m.type === 'recall' && m.original) ? ` <span style="color:#34363b;cursor:pointer;" onclick="WeChatAppEngine.reeditRecall('${m.id}')">重新编辑</span>` : '';
@@ -9711,7 +9753,7 @@ const sBox = document.getElementById('wx-sessions-container');
               }
               
               const _refAuthor = m.refAuthor || (isSelf ? curSess.name : (store.accountMeta.nickname || '我'));
-              const refBlock = m.ref ? `<div class="quoted-message"><span class="quoted-sender">${_refAuthor}：</span><span class="quoted-text">${m.ref}</span></div>` : '';
+              const refBlock = m.ref ? `<div class="wx-ig-quote">↩ 回复了 ${_refAuthor}</div>` : '';
               
               const _bareWrap = ['transfer', 'location', 'voice', 'receipt', 'gift'].includes(m.type) ? ' wx-bare-wrap' : '';
               const bubbleWrapperContent = isRichType ? `
@@ -9725,7 +9767,7 @@ const sBox = document.getElementById('wx-sessions-container');
               `;
               const _trHTML = WeChatAppEngine._translationRowHTML(m, _wxTranslateQueue);
               const selfClass = isSelf ? 'wx-self' : '';
-              const rowExtra = (m.type === 'transfer' ? ' wx-has-transfer' : '') + (m.ref ? ' wx-has-quote' : '') + (_trHTML ? ' wx-has-translation' : '');
+              const rowExtra = (m.type === 'transfer' ? ' wx-has-transfer' : '') + (_trHTML ? ' wx-has-translation' : '');
               const senderAvatar = isSelf ? WeChatAppEngine.resolveAvatar('我') : (curSess.isGroup ? WeChatAppEngine.resolveAvatar(m.sender || curSess.name) : (curSess.avatarImg ? `<img src="${curSess.avatarImg}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : WeChatAppEngine._letterAvatar(m.sender || curSess.name)));
               const nickBlock = (!isSelf && curSess.isGroup) ? `<div class="wx-sender-nick">${m.sender}</div>` : '';
               return `
@@ -9735,10 +9777,11 @@ const sBox = document.getElementById('wx-sessions-container');
                       </div>
                       <div class="wx-bubble-wrap">
                           ${nickBlock}
+                          ${refBlock}
                           ${bubbleWrapperContent}
+                          ${(_mi === _lastOwnIdx && _lastOwnSeen) ? '<div class="wx-seen-mark">已读</div>' : ''}
                           ${_trHTML}
                           ${receiptHTML}
-                          ${refBlock}
                           ${typeof WeChatAppEngine !== 'undefined' && WeChatAppEngine.bsReactionsHTML ? WeChatAppEngine.bsReactionsHTML(m, curSess.id) : ''}
                       </div>
                   </div>
@@ -9786,23 +9829,36 @@ const sBox = document.getElementById('wx-sessions-container');
   // 各处仍用 bar.classList.add/remove('wx-typing') 发信号，这里只监听这一个信号源，原位换顶栏标题，不改各处调用。
   _wxTypingMirror: () => {
       const bar = document.getElementById('wx-chat-state-bar');
-      const title = document.getElementById('wx-chat-title');
-      if (!bar || !title) return;
+      if (!bar) return;
       if (!WeChatAppEngine._wxTypingMirrorOn && typeof MutationObserver !== 'undefined') {
           WeChatAppEngine._wxTypingMirrorOn = true;
           new MutationObserver(() => WeChatAppEngine._wxTypingMirror()).observe(bar, { attributes: true, attributeFilter: ['class'] });
       }
-      const _nameEl = document.getElementById('wx-chat-title-name');
-      const _setTitle = (t) => { if (_nameEl) _nameEl.textContent = t; else title.innerText = t; };
-      if (bar.classList.contains('wx-typing')) {
-          _setTitle('对方正在输入...');
-          title.classList.add('wx-typing-title');
-      } else {
-          title.classList.remove('wx-typing-title');
-          const store = AppRegistry['wechat']?.wxStore;
-          const cur = store?.sessions.find(s => s.id === store?.currentChatId);
-          if (cur) _setTitle(cur.isGroup ? (cur.name + (((cur.members && cur.members.length) ? ' (' + cur.members.length + ')' : ''))) : cur.name);
+      const title = document.getElementById('wx-chat-title');
+      const typing = bar.classList.contains('wx-typing');
+      if (!typing) {
+          document.getElementById('wx-typing-bubble')?.remove();
+          // 顶栏恢复名字（防旧逻辑残留的“对方正在输入...”）
+          if (title) {
+              title.classList.remove('wx-typing-title');
+              const store = AppRegistry['wechat']?.wxStore;
+              const cur = store?.sessions.find(s => s.id === store?.currentChatId);
+              const _nameEl = document.getElementById('wx-chat-title-name');
+              if (cur) { const _t = cur.isGroup ? (cur.name + (((cur.members && cur.members.length) ? ' (' + cur.members.length + ')' : ''))) : cur.name; if (_nameEl) _nameEl.textContent = _t; else title.innerText = _t; }
+          }
+          return;
       }
+      // 只在聊天详情页打开时显示输入中气泡
+      if (!document.getElementById('wx-view-chat-detail')?.classList.contains('wx-active')) return;
+      if (document.getElementById('wx-typing-bubble')) return;
+      const stream = document.getElementById('wx-msg-stream-container');
+      if (!stream) return;
+      const row = document.createElement('div');
+      row.className = 'wx-msg-row';
+      row.id = 'wx-typing-bubble';
+      row.innerHTML = '<div class="wx-bubble-wrap"><div class="wx-bubble wx-typing-bubble"><span></span><span></span><span></span></div></div>';
+      stream.appendChild(row);
+      stream.scrollTop = stream.scrollHeight;
   },
   renderBannedPoolSandbox: () => {
       const store = AppRegistry['wechat']?.wxStore;
@@ -11299,7 +11355,9 @@ exitFullscreen: (e) => {
       try { if (window.CharSubject) window.CharSubject.noteUserMessage(userText, { charName: curSess.name }); } catch(e){}
         // [K组] 用户回消息：主动消息收敛清零；算小脾气开场白（已读 30 分钟不回再发时用）
         if (typeof window.CharK !== 'undefined' && window.CharK) { try { curSess._kSulky = window.CharK.sulkyFor(curSess, Date.now()); window.CharK.noteUserMessage(Date.now()); } catch(e){} }
-      input.value = ''; input.style.height = 'auto'; input.placeholder = '输入内容...';
+      input.value = ''; input.style.height = 'auto'; input.placeholder = '发消息...';
+      // 发完回到空输入态：发送键收起、麦克风回来（否则发送键会一直亮着）
+      WeChatAppEngine.handleInput(input);
       WeChatAppEngine.refQuote = ''; WeChatAppEngine.refQuoteAuthor = ''; document.getElementById('wx-input-wrap')?.classList.remove('wx-quoting');
       WeChatAppEngine.renderUpdates();
       setTimeout(() => { const b = document.getElementById('wx-msg-stream-container'); if (b) b.scrollTop = b.scrollHeight; }, 20);
@@ -12110,6 +12168,8 @@ sysPrompt += `\n
           appObj.wxStore.currentChatId = sid;
           const curSess = appObj.wxStore.sessions.find(s => s.id === sid);
           if (curSess) curSess.unread = 0;
+          /* IG：1:1 藏消息行头像（群聊保留，靠头像+名字认人）。CSS 用 #wx-view-chat-detail:not(.wx-is-group) 控制。 */
+          document.getElementById('wx-view-chat-detail')?.classList.toggle('wx-is-group', !!(curSess && curSess.isGroup));
           // GROUP-BR：老群可能只有 groupMembers 没有 members，进群时归一化一次。
           if (curSess && curSess.isGroup && window.GroupBR) window.GroupBR.normalizeGroup(curSess);
           // ★ 云端历史聊天恢复：本地若空但云端有，则拉回最近 50 条
@@ -12153,7 +12213,7 @@ sysPrompt += `\n
       }, 50);
   },
   
-  closeChatDetail: () => { WeChatAppEngine.closeOtomeAll(); document.getElementById('wx-view-chat-detail')?.classList.remove('wx-active'); WeChatAppEngine.refQuote = ''; WeChatAppEngine.refQuoteAuthor = ''; document.getElementById('wx-input-wrap')?.classList.remove('wx-quoting'); const _inp = document.getElementById('wx-msg-input'); if (_inp) _inp.placeholder = '输入内容...'; },
+  closeChatDetail: () => { WeChatAppEngine.closeOtomeAll(); document.getElementById('wx-view-chat-detail')?.classList.remove('wx-active'); WeChatAppEngine.refQuote = ''; WeChatAppEngine.refQuoteAuthor = ''; document.getElementById('wx-input-wrap')?.classList.remove('wx-quoting'); const _inp = document.getElementById('wx-msg-input'); if (_inp) _inp.placeholder = '发消息...'; },
   
   // ── 联系人选择器（单选）：chat=换聊天对象；otome=选乙女游戏角色；diary=选日记对象；play=选一起玩的对象 ──
   openChatAvatar: () => {
@@ -12604,8 +12664,11 @@ sysPrompt += `\n
       const hasText = el.value.trim().length > 0;
       const sendBtn = document.getElementById('wx-send-btn-el');
       const plusBtn = document.getElementById('wx-plus-btn');
-      if (sendBtn) sendBtn.style.display = hasText ? 'block' : 'none';
-      if (plusBtn) plusBtn.style.display = hasText ? 'none' : 'flex';
+      const micBtn = document.getElementById('wx-mic-btn');
+      // Instagram：+ 号常显；有字时麦克风换成 ↑ 发送键（flex 居中 SVG），没字时显示麦克风
+      if (sendBtn) sendBtn.style.display = hasText ? 'flex' : 'none';
+      if (plusBtn) plusBtn.style.display = 'flex';
+      if (micBtn) micBtn.style.display = hasText ? 'none' : 'flex';
       const store = AppRegistry['wechat']?.wxStore;
       const curSess = store?.sessions.find(s => s.id === store?.currentChatId);
       const atPanel = document.getElementById('wx-at-panel');

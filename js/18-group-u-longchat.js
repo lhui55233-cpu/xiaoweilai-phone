@@ -520,7 +520,6 @@ function injectStyle() {
     '.wxu-compact-label{display:none;font-size:11px;color:#999;background:#f2f2f2;border:1px dashed #ddd;border-radius:8px;padding:8px 10px;cursor:pointer;}',
     '.wxu-compressed .wxu-compact-label{display:block;}',
     '.wxu-compressed.wxu-expanded .wxu-compact-label{display:none;}',
-    '.wxu-set-gear{font-size:18px;cursor:pointer;padding:6px;color:#000;flex-shrink:0;margin-left:auto;}',
     '.wxu-variant-trigger{flex-shrink:0;font-size:12px;color:#07c160;border:1px solid #07c160;border-radius:12px;padding:4px 8px;cursor:pointer;background:#fff;}',
     '#wx-panel-tool .wxu-variant-trigger{border:none;background:transparent;padding:0;border-radius:0;font-size:12px;color:#666;display:flex;flex-direction:column;align-items:center;cursor:pointer;flex-shrink:0;}',
     '#wx-panel-tool .wxu-variant-trigger .wx-tool-ico svg{width:26px;height:26px;}',
@@ -562,7 +561,6 @@ function renderStoryFooter() {
 /* D 批禁 emoji：置顶图钉/齿轮/微光/关闭改线稿 SVG。 */
 var WXU_X_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 var WXU_PIN_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
-var WXU_GEAR_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9m4 0h3M4 12h3m4 0h9M4 17h11m4 0h1"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="17" r="2.2"/></svg>';
 var WXU_SPARK_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" style="vertical-align:-1px" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8Z"/></svg>';
 function renderPinStrip() {
   var stream = $('wx-msg-stream-container');
@@ -617,16 +615,7 @@ function markCompressedRows() {
 function injectChatButtons() {
   var detail = $('wx-view-chat-detail');
   if (!detail) return;
-  var more = $('wx-chat-more-btn');
-  if (more && !$('wxu-settings-btn')) {
-    var b = document.createElement('div');
-    b.id = 'wxu-settings-btn';
-    b.className = 'wxu-set-gear';
-    b.innerHTML = WXU_GEAR_SVG;
-    b.title = '聊天设置';
-    b.setAttribute('onclick', 'WxLongChat.openSettings()');
-    more.parentNode.insertBefore(b, more);
-  }
+  /* IG fix 2026-11-29：顶栏齿轮设置按钮已删（用户要求）。WxLongChat.openSettings 本身保留，别处还在用。 */
   var inputBar = detail.querySelector('.wx-input-bar');
   // Instagram：变体按钮从输入行移进 + 号面板（功能不变，样式按面板格子走）
   var toolGrid = document.querySelector('#wx-panel-tool > div');
