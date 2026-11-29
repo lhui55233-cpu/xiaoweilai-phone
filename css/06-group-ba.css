@@ -4,6 +4,7 @@
 .sys-app-window[data-app-sandbox="wechat"] .wx-tab-item{color:#7a7a7a !important;}
 .sys-app-window[data-app-sandbox="wechat"] .wx-tab-item.wx-active{color:#34363b !important;}
 .sys-app-window[data-app-sandbox="wechat"] .wx-header{background:var(--wx-bg-page, #ffffff) !important;border-bottom:1px solid #ececef !important;}
+.sys-app-window[data-app-sandbox="wechat"] #wx-view-chat-detail .wx-header{border-bottom:0 !important;} /* 聊天顶栏不要分隔线：磨砂顶栏底边要和消息区柔和 blend（对标 IG 私信），不要硬线 */
 .sys-app-window[data-app-sandbox="wechat"] .wx-header-title,.sys-app-window[data-app-sandbox="wechat"] .wx-header-left,.sys-app-window[data-app-sandbox="wechat"] .wx-header-right{color:#000000 !important;}
 .sys-app-window[data-app-sandbox="wechat"] #wx-view-sessions,.sys-app-window[data-app-sandbox="wechat"] #wx-view-contacts{background:#ffffff !important;}
 .sys-app-window[data-app-sandbox="wechat"] #wx-view-me{background:var(--wx-bg, #f7f7f8) !important;}
