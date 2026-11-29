@@ -193,13 +193,12 @@ class World {
         const { width: W, height: H } = this;
         const minSide = Math.min(W, H);
         // [REF-ALIGNED] Same formula as character-ocean (world.ts:141):
-        // ~206px on a 390px phone. Supersedes the v2 0.46 value (~180px)
-        // per TINA's "按开源的改".
-        // [FIG2-SIZE] Narrow-screen shrink removed entirely: ×0.75 gave ~154px
-        // but 用户说大小不对，图2 (4997) 的大鱼占屏高约 26%（390px 屏上约
-        // 206px）。×1.0 = ~206px，按图2尺寸来；显密显暗用鱼色/提亮补偿，
-        // 不把鱼缩回去。
-        const baseLength = clamp(minSide * 0.44, 170, 430) * 1.2;
+        // ~206px on a 390px phone before the narrow factor.
+        // [FIG2-SIZE] 图2 (4997) 实拍时大鱼就是 ×0.5 窄屏系数（4a5ad76）：
+        // 390px 屏上约 103px。之前把“占屏高 26%”误读成 206px，先 ×0.75
+        // 再 ×1.0 一路放大，才显大显密。恢复 ×0.5；5 条大鱼不变，靠小
+        // 尺寸自然散开，不再硬缩。
+        const baseLength = clamp(minSide * 0.44, 170, 430) * 1.2 * (minSide < 600 ? 0.5 : 1);
         const sharkCount = this.sharkSpecs.length;
         this.sharks = [];
         for (let i = 0; i < sharkCount; i++) {
@@ -1067,7 +1066,7 @@ class AsciiRenderer {
         this.rows = 0;
         this.fontFamily = "ui-monospace, Menlo, monospace";
         this.mode = "ascii";
-        this.pal = { bg: "#ffffff", light: false, fish: "142,145,149", fishScale: 1 };
+        this.pal = { bg: "#ffffff", light: true, fish: "67,65,73", fishScale: 1 };
         this.dotKind = new Uint8Array(0); // 0 none, 1 blue, 2 green, 3 red, 4 pale
         this.dotPhase = new Float32Array(0);
         this.dotFreq = new Float32Array(0);
@@ -1106,9 +1105,10 @@ class AsciiRenderer {
         this.frameId = 0;
         /** Fish cells bucketed by brightness, so each bucket is one fillStyle. */
         this.fishBuckets = FISH_ALPHAS.map(() => []);
-        // [PALE 图2] Default small-fish colour is pale grey (142,145,149),
-        // matching pal.fish — light like the reference, seen through water.
-        this.fishStyles = FISH_ALPHAS.map((a) => `rgba(142,145,149,${a})`);
+        // [FIG2] Default small-fish colour is the reference's native
+        // near-white (230,238,255), matching pal.fish. The 142 grey was
+        // for the dark-branch rendering and is not used on the light path.
+        this.fishStyles = FISH_ALPHAS.map((a) => `rgba(230,238,255,${a})`);
         const ctx = canvas.getContext("2d", { alpha: false });
         if (!ctx)
             throw new Error("2D canvas unavailable");
@@ -1997,7 +1997,7 @@ class AsciiRenderer {
                 continue;
             const col = i % cols;
             const row = (i / cols) | 0;
-            ctx.fillStyle = this.mode === "type" ? (this.pal.light ? `rgba(142,145,149,${Math.min(1, h).toFixed(2)})` : `rgba(210,231,239,${Math.min(1, h).toFixed(2)})`)
+            ctx.fillStyle = this.mode === "type" ? (this.pal.light ? `rgba(67,65,73,${Math.min(1, h).toFixed(2)})` : `rgba(210,231,239,${Math.min(1, h).toFixed(2)})`)
                 : h > 0.5 ? `rgba(255,120,60,${h.toFixed(2)})` : `rgba(220,40,40,${(h * 1.6).toFixed(2)})`;
             ctx.fillText(h > 0.6 ? "*" : "·", col * cw + cw / 2, row * ch + ch / 2 + 1);
         }
@@ -2240,11 +2240,12 @@ var FISH_BG_PRESETS = [
     { id: "#f3eef7", name: "浅紫" },
     { id: "#0b3d5c", name: "深海蓝" }
 ];
-/* Fish colours for the pale through-water 图2 look (white bg + light fish).
-   Light bg uses pale grey rgba(142,145,149,α); dark bg uses the light foam
-   rgba(139,182,196,α*0.85). FISH_INK / FISH_FOAM below are the contrast
-   probes for picking light vs dark bg in fishPaletteFor. */
-var FISH_INK = { r: 142, g: 145, b: 149 };
+/* Small-fish colours, aligned to character-ocean (renderer.ts:379,417):
+   light bg uses the reference's native near-white rgba(230,238,255,α);
+   dark bg uses the reference's dark value rgba(139,182,196,α*0.85).
+   FISH_INK / FISH_FOAM below are only contrast probes for picking
+   light vs dark in fishPaletteFor — they are not the fish colours. */
+var FISH_INK = { r: 67, g: 65, b: 73 };
 var FISH_FOAM = { r: 139, g: 182, b: 196 };
 
 function fishHexRgb(hex) {
@@ -2261,23 +2262,19 @@ function fishContrast(l1, l2) {
     var a = Math.max(l1, l2), b = Math.min(l1, l2);
     return (a + 0.05) / (b + 0.05);
 }
-/* Palette for one bg colour.
-   [PALE 图2] Target is white bg + pale fish seen through water. The fish
-   use the direct branches (light:false) with a pale grey — not the
-   near-white reference fish (too faint) and not the dark ink (too dark).
-   The bg itself stays the chosen colour. Dark bg keeps the light foam
-   fish (already high contrast). */
+/* Palette for one bg colour: light/dark is whichever fish colour contrasts better.
+   [FIG2-ROOT] 图2 的鱼是浅灰中性色（干净区 B-R≈4），因为当时走 light:true
+   的 presentLight 路径。39ecca0 把 light 翻成 false、改走深色分支 + 着色器
+   提亮补偿，结果鱼变蓝灰（B-R≈25）还显密——142 再淡也救不了鲨鱼，因为鲨鱼
+   根本不用 142。根因修回 light:true：浅底用 presentLight + 近白小鱼。 */
 function fishPaletteFor(bg) {
     var lum = fishRelLum(fishHexRgb(bg));
     var cInk = fishContrast(lum, fishRelLum(FISH_INK));
     var cFoam = fishContrast(lum, fishRelLum(FISH_FOAM));
-    var lightBg = cInk >= cFoam;
-    return {
-        bg: bg,
-        light: false,
-        fish: lightBg ? "142,145,149" : "139,182,196",
-        fishScale: lightBg ? 1 : 0.85
-    };
+    var light = cInk >= cFoam;
+    // [REF-ALIGNED] Light small fish use the reference's native near-white
+    // rgba(230,238,255,α); dark keeps the reference's dark value.
+    return { bg: bg, light: light, fish: light ? "230,238,255" : "139,182,196", fishScale: light ? 1 : 0.85 };
 }
 function fishEsc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
