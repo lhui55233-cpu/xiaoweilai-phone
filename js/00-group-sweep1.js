@@ -7178,8 +7178,9 @@ AppManager.register('wechat', (() => {
   // 只按可识别的种子标记删：会话删命名种子 id（chat_geto 等纯字母 id）；
   // 用户/功能创建的会话一律是 chat_<时间戳>/chat_bj_<时间戳>/group_<时间戳>，不动；
   // 群聊（isGroup）不动。朋友圈删非本人且无已知来源前缀的旧帖；
-  // 用户自己发的（作者=本人昵称）与模拟好友（sm_）、角色事件（mom_az_）、
-  // 表情帖（mom_au_）、用户发帖（mom_user_）一律不动。返回是否改过。
+  // 用户自己发的（作者=本人昵称）与角色事件（mom_az_）、
+  // 表情帖（mom_au_）、用户发帖（mom_user_）一律不动；模拟好友预设帖（sm_）
+  // 一律清除（2026-11-30 用户要求朋友圈不要预设）。返回是否改过。
   const ASSISTANT_ID = 'chat_xiaozhushou';
   const scrubSeedSocial = () => {
       let changed = false;
@@ -7198,7 +7199,7 @@ AppManager.register('wechat', (() => {
           const kept = wxStore.moments.filter(m => {
               if (!m) return false;
               if (mine(m.author)) return true;
-              if (typeof m.id === 'string' && /^(mom_user_|mom_au_|sm_|mom_az_)/.test(m.id)) return true;
+              if (typeof m.id === 'string' && /^(mom_user_|mom_au_|mom_az_)/.test(m.id)) return true;
               return false;
           });
           if (kept.length !== wxStore.moments.length) { wxStore.moments = kept; changed = true; }
@@ -7650,7 +7651,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           .wx-sim-form-card { background: #ffffff; border: 1px solid #ececef; border-radius: 6px; padding: 10px; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; text-align: left; margin-bottom: 8px; }
           .wx-sim-form-card span { font-size: 11px; color: #8a8b91; font-weight: bold; }
           
-          .wx-moments-cover { height: 260px; background-color: #e6dcf3; background-image: linear-gradient(155deg, #d6def8 0%, #e6dcf3 48%, #f6e3ea 100%); background-size: cover; background-position: center; position: relative; cursor: pointer; }
+          .wx-moments-cover { height: 260px; background-color: #e2e2e2; background-image: linear-gradient(155deg, #ededed 0%, #e2e2e2 48%, #d5d5d5 100%); background-size: cover; background-position: center; position: relative; cursor: pointer; }
           .wx-moments-avatar-box { position: absolute; right: 15px; bottom: -20px; display: flex; align-items: flex-end; gap: 12px; }
           .wx-moments-nick { font-size: 16px; font-weight: bold; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.6); margin-bottom: 5px; }
           .wx-moments-feed { padding: 35px 15px 20px; display: flex; flex-direction: column; gap: 20px; background: #ffffff; }
@@ -8130,7 +8131,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
       
       init: () => {
           window.WeChatAppEngine.startProactiveSimulationLoop();
-          // 若好友活跃默认开启，立即启动社交引擎（好友自动发朋友圈）
+          // 若好友活跃默认开启，启动社交引擎（自动发朋友圈已移除，只剩回复评论）
           const store = AppRegistry['wechat']?.wxStore;
           if (store?.config?.friendActive) {
               setTimeout(() => { try { WeChatAppEngine.socialEngine.start(); } catch(e){} }, 1500);
@@ -10378,22 +10379,10 @@ const sBox = document.getElementById('wx-sessions-container');
       }
   },
 
-  // 社交引擎：驱动好友自动发朋友圈、回复评论
+  // 社交引擎：好友自动发朋友圈已按用户要求移除（2026-11-30 朋友圈不要预设）；
+  // 只保留好友回复用户朋友圈评论（replyToUserMoment）。
   socialEngine: (() => {
       let _timer = null;
-      const _moods = ['开心', '无聊', 'emo', '平静', '兴奋', '疲惫', '感慨'];
-      const _events = [
-          '刚看完一部电影', '在加班', '在做饭', '刚锻炼完', '在咖啡馆', '刚睡醒',
-          '在路上', '刚剪了头发', '在逛街', '刚吃了好东西', '在等人', '在图书馆'
-      ];
-      const _templates = [
-          s => `${s.event}，心情${s.mood}～`,
-          s => `今天${s.event}，感觉还不错`,
-          s => `${s.event}，有点${s.mood === 'emo' ? '伤感' : s.mood}`,
-          s => `突然想分享：${s.event}这件事真的太真实了`,
-          s => `${s.event}中…${s.mood === '无聊' ? '好无聊喔' : ''}`,
-          s => `刚才${s.event}，${s.mood}的心情难以言说`,
-      ];
       const _comments = [
           '哈哈哈哈好真实！', '羡慕！', '懂！！', '太可爱了', '一起啊', '你也是！',
           '感同身受', '加油加油', '哇好棒', '这也太好了吧', '哈哈哈哈哈', '懂懂懂'
@@ -10408,62 +10397,10 @@ const sBox = document.getElementById('wx-sessions-container');
           } catch(e){ return []; }
       };
 
-      const _postMoment = (friend) => {
-          try {
-              const store = AppRegistry['wechat']?.wxStore;
-              if (!store) return;
-              const state = { mood: R(_moods), event: R(_events) };
-              const text = R(_templates)(state) + ' ' + R(_emojis);
-              const newMoment = {
-                  id: 'sm_' + Date.now() + '_' + Math.random().toString(36).slice(2),
-                  // 渲染层读 author/content/img/time：字段必须与 renderMomentsFeedSandbox 一致（修复前是 authorName/text/images/timestamp，渲染出来全是 undefined）
-                  author: friend.name,
-                  authorId: friend.id,
-                  authorAvatar: friend.avatar || '',
-                  content: text,
-                  text: text,
-                  img: '',
-                  images: [],
-                  time: '刚刚',
-                  timestamp: Date.now(),
-                  likes: [],
-                  comments: []
-              };
-              if (!store.moments) store.moments = [];
-              store.moments.unshift(newMoment);
-              // 随机1~2个其他好友自动评论
-              const others = _getActiveFriends().filter(f => f.id !== friend.id);
-              const commenters = others.sort(() => Math.random() - 0.5).slice(0, Math.floor(Math.random() * 2) + 1);
-              setTimeout(() => {
-                  commenters.forEach(c => {
-                      newMoment.comments.push({
-                          author: c.name,
-                          authorId: c.id,
-                          text: R(_comments) + (Math.random() > 0.6 ? R(_emojis) : '')
-                      });
-                  });
-                  if (typeof store._persist === 'function') store._persist();
-              }, 3000 + Math.random() * 5000);
-              if (typeof store._persist === 'function') store._persist();
-          } catch(e){}
-      };
-
-      const _tick = () => {
-          const friends = _getActiveFriends();
-          if (!friends.length) return;
-          // 随机选1个好友发朋友圈
-          const lucky = friends[Math.floor(Math.random() * friends.length)];
-          _postMoment(lucky);
-      };
-
       return {
+          // 自动发朋友圈已移除：不再定时发帖，也不再启动后 2 秒立即发一条。
           start: () => {
-              if (_timer) clearInterval(_timer);
-              // 每8~15分钟随机触发一次
-              const interval = (8 + Math.floor(Math.random() * 7)) * 60 * 1000;
-              _timer = setInterval(_tick, interval);
-              // 立即触发一次，让用户看到效果
-              setTimeout(_tick, 2000);
+              if (_timer) { clearInterval(_timer); _timer = null; }
           },
           stop: () => {
               if (_timer) { clearInterval(_timer); _timer = null; }
