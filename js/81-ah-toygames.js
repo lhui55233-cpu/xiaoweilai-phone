@@ -1022,6 +1022,222 @@ else init();
   GAMES.push({ id: 'xiangqi', name: '下象棋', desc: '和他下一盘中国象棋', mount: mountXiangqi });
 })();
 
+/* ── 4. 五子棋：15×15，角色当对手 ── */
+(function () {
+  var N = 15;
+  var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  function emptyBoard() {
+    var b = [];
+    for (var i = 0; i < N; i++) { var row = []; for (var j = 0; j < N; j++) row.push(null); b.push(row); }
+    return b;
+  }
+  function patternScore(count, open) {
+    if (count >= 5) return 1000000;
+    if (count === 4) return open === 2 ? 100000 : 10000;
+    if (count === 3) return open === 2 ? 5000 : 500;
+    if (count === 2) return open === 2 ? 500 : 50;
+    return open === 2 ? 50 : 5;
+  }
+  function scoreCell(b, r, c, color) {
+    var total = 0;
+    DIRS.forEach(function (d) {
+      var count = 1, open = 0;
+      [1, -1].forEach(function (s) {
+        var nr = r + d[0] * s, nc = c + d[1] * s, run = 0;
+        while (nr >= 0 && nr < N && nc >= 0 && nc < N && b[nr][nc] === color) { run++; nr += d[0] * s; nc += d[1] * s; }
+        count += run;
+        if (nr >= 0 && nr < N && nc >= 0 && nc < N && !b[nr][nc]) open++;
+      });
+      total += patternScore(count, open);
+    });
+    return total;
+  }
+  function aiPick(b) {
+    var best = null, bestScore = -Infinity;
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      if (b[r][c]) continue;
+      var sc = scoreCell(b, r, c, 'W') + scoreCell(b, r, c, 'B') * 0.95;
+      sc += (7 - Math.max(Math.abs(r - 7), Math.abs(c - 7))) * 2;
+      sc += Math.random() * 10;
+      if (sc > bestScore) { bestScore = sc; best = { r: r, c: c }; }
+    }
+    return best;
+  }
+  function hasFive(b, r, c, color) {
+    for (var i = 0; i < DIRS.length; i++) {
+      var d = DIRS[i], n = 1;
+      [1, -1].forEach(function (s) {
+        var nr = r + d[0] * s, nc = c + d[1] * s;
+        while (nr >= 0 && nr < N && nc >= 0 && nc < N && b[nr][nc] === color) { n++; nr += d[0] * s; nc += d[1] * s; }
+      });
+      if (n >= 5) return true;
+    }
+    return false;
+  }
+
+  function mountGomoku(stage, ctx) {
+    var cell = 22, pad = 11;
+    stage.innerHTML =
+      '<div class="atg-xq-wrap"><p class="atg-status" id="atg-g-status">轮到你下（黑子先行）</p>'
+      + '<div class="atg-go-board" id="atg-g-board"></div>'
+      + '<div class="atg-row"><button type="button" class="atg-btn" id="atg-g-undo">悔棋</button>'
+      + '<button type="button" class="atg-btn" id="atg-g-new">重新开局</button></div>'
+      + '<div class="atg-note">点棋盘交叉点落子，黑子先行，连成五子就赢。</div></div>';
+    var boardEl = document.getElementById('atg-g-board');
+    var elStatus = document.getElementById('atg-g-status');
+    var wrap = stage.querySelector('.atg-xq-wrap');
+
+    var S = null, aiTimer = null;
+    function boardSVG() {
+      var W = 14 * cell + pad * 2, H = 14 * cell + pad * 2;
+      function X(c) { return pad + c * cell; }
+      function Y(r) { return pad + r * cell; }
+      var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
+      for (var r = 0; r < N; r++) s += '<line x1="' + X(0) + '" y1="' + Y(r) + '" x2="' + X(14) + '" y2="' + Y(r) + '" stroke="#8a6d3b" stroke-width="1"/>';
+      for (var c = 0; c < N; c++) s += '<line x1="' + X(c) + '" y1="' + Y(0) + '" x2="' + X(c) + '" y2="' + Y(14) + '" stroke="#8a6d3b" stroke-width="1"/>';
+      [[3, 3], [3, 11], [11, 3], [11, 11], [7, 7]].forEach(function (p) {
+        s += '<circle cx="' + X(p[1]) + '" cy="' + Y(p[0]) + '" r="3" fill="#8a6d3b"/>';
+      });
+      return s + '</svg>';
+    }
+    function newGame() {
+      clearTimeout(aiTimer);
+      var ov = wrap.querySelector('.atg-overlay'); if (ov) ov.remove();
+      S = { board: emptyBoard(), turn: 'B', history: [], over: false, result: '', lastMove: null, wins: 0, losses: 0, draws: 0 };
+      fitBoard();
+      render();
+      setStatus('轮到你下（黑子先行）');
+    }
+    function fitBoard() {
+      var w = stage.clientWidth || 358;
+      cell = Math.max(19, Math.min(24, Math.floor((w - 36) / 14)));
+      pad = Math.round(cell / 2);
+      boardEl.style.width = (14 * cell + pad * 2) + 'px';
+      boardEl.style.height = (14 * cell + pad * 2) + 'px';
+    }
+    function setStatus(t) { elStatus.textContent = t; }
+    function render() {
+      boardEl.innerHTML = boardSVG();
+      var size = Math.round(cell * 0.92);
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+        var p = S.board[r][c]; if (!p) continue;
+        var d = document.createElement('div');
+        d.className = 'atg-go-stone ' + (p === 'B' ? 'atg-b' : 'atg-w');
+        d.style.width = size + 'px'; d.style.height = size + 'px';
+        d.style.margin = (-size / 2) + 'px 0 0 ' + (-size / 2) + 'px';
+        d.style.left = (pad + c * cell) + 'px'; d.style.top = (pad + r * cell) + 'px';
+        boardEl.appendChild(d);
+      }
+      if (S.lastMove) {
+        var mk = document.createElement('div');
+        mk.className = 'atg-go-last';
+        mk.style.width = '6px'; mk.style.height = '6px';
+        mk.style.margin = '-3px 0 0 -3px';
+        mk.style.left = (pad + S.lastMove.c * cell) + 'px'; mk.style.top = (pad + S.lastMove.r * cell) + 'px';
+        boardEl.appendChild(mk);
+      }
+    }
+    function countStones() { var n = 0; S.board.forEach(function (row) { row.forEach(function (p) { if (p) n++; }); }); return n; }
+    function place(r, c, color) {
+      S.board[r][c] = color;
+      S.history.push({ r: r, c: c, color: color });
+      S.lastMove = { r: r, c: c };
+      if (hasFive(S.board, r, c, color)) return endGame(color);
+      if (countStones() >= N * N) return endGame(null);
+      S.turn = color === 'B' ? 'W' : 'B';
+      setStatus(S.turn === 'B' ? '轮到你下' : '他思考中…');
+      render();
+      if (S.turn === 'W' && !S.over) {
+        clearTimeout(aiTimer);
+        aiTimer = setTimeout(function () {
+          if (!S || S.over || S.turn !== 'W') return;
+          var mv = aiPick(S.board);
+          if (mv) place(mv.r, mv.c, 'W');
+        }, 600);
+      }
+    }
+    function endGame(winner) {
+      S.over = true;
+      clearTimeout(aiTimer);
+      var youWin = winner === 'B', draw = winner === null;
+      if (youWin) S.wins++; else if (!draw) S.losses++; else S.draws++;
+      S.result = draw ? '平局' : (youWin ? '你赢了' : '他赢了');
+      setStatus(S.result + ' · 战绩 ' + S.wins + ' 胜 ' + S.losses + ' 负 ' + S.draws + ' 平');
+      render();
+      var d = document.createElement('div');
+      d.className = 'atg-overlay';
+      d.innerHTML = '<b>' + esc(S.result) + '</b><p>' + esc('战绩 ' + S.wins + ' 胜 ' + S.losses + ' 负 ' + S.draws + ' 平') + '</p>'
+        + '<div><button type="button" class="atg-btn atg-btn-pri" id="atg-g-again">再来一局</button>'
+        + '<button type="button" class="atg-btn" data-atg-act="back">返回玩具盒</button></div>';
+      wrap.appendChild(d);
+      document.getElementById('atg-g-again').addEventListener('click', function () { newGame(); });
+    }
+    boardEl.addEventListener('click', function (e) {
+      if (!S || S.over || S.turn !== 'B') return;
+      var r = boardEl.getBoundingClientRect();
+      var x = (e.clientX - r.left) * (boardEl.offsetWidth / r.width);
+      var y = (e.clientY - r.top) * (boardEl.offsetHeight / r.height);
+      var c = Math.round((x - pad) / cell), rr = Math.round((y - pad) / cell);
+      if (c < 0 || c > 14 || rr < 0 || rr > 14) return;
+      if (Math.abs(x - (pad + c * cell)) > cell * 0.45 || Math.abs(y - (pad + rr * cell)) > cell * 0.45) return;
+      if (S.board[rr][c]) return;
+      place(rr, c, 'B');
+    });
+    document.getElementById('atg-g-undo').addEventListener('click', function () {
+      if (!S || S.over || S.turn !== 'B' || S.history.length < 2) return;
+      clearTimeout(aiTimer);
+      var ov = wrap.querySelector('.atg-overlay'); if (ov) ov.remove();
+      for (var i = 0; i < 2; i++) { var h = S.history.pop(); if (h) S.board[h.r][h.c] = null; }
+      S.lastMove = S.history.length ? S.history[S.history.length - 1] : null;
+      S.turn = 'B';
+      setStatus('已悔棋，轮到你下');
+      render();
+    });
+    document.getElementById('atg-g-new').addEventListener('click', function () { newGame(); });
+
+    newGame();
+    window.__atgGomoku = {
+      state: function () {
+        if (!S) return null;
+        var b = 0, w = 0;
+        S.board.forEach(function (row) { row.forEach(function (p) { if (p === 'B') b++; else if (p === 'W') w++; }); });
+        return { turn: S.turn, stones: b + w, black: b, white: w, over: S.over, result: S.result, history: S.history.length };
+      },
+      move: function (r, c) {
+        if (!S || S.over || S.turn !== 'B' || S.board[r][c]) return false;
+        place(r, c, 'B');
+        return true;
+      },
+      aiNow: function () {
+        if (!S || S.over || S.turn !== 'W') return false;
+        clearTimeout(aiTimer);
+        var mv = aiPick(S.board);
+        if (mv) place(mv.r, mv.c, 'W');
+        return !!mv;
+      },
+      setBoard: function (stones, turn) {
+        clearTimeout(aiTimer);
+        S.board = emptyBoard();
+        stones.forEach(function (st) { S.board[st[1]][st[2]] = st[0]; });
+        S.history = stones.map(function (st) { return { r: st[1], c: st[2], color: st[0] }; });
+        S.lastMove = S.history.length ? S.history[S.history.length - 1] : null;
+        S.turn = turn || 'B'; S.over = false; S.result = '';
+        render();
+        setStatus(S.turn === 'B' ? '轮到你下' : '他思考中…');
+        return true;
+      }
+    };
+    return {
+      stop: function () {
+        clearTimeout(aiTimer);
+        try { delete window.__atgGomoku; } catch (e) { window.__atgGomoku = undefined; }
+      },
+      getState: function () { try { return window.__atgGomoku ? window.__atgGomoku.state() : null; } catch (e) { return null; } }
+    };
+  }
+  GAMES.push({ id: 'gomoku', name: '五子棋', desc: '黑子先行，连五子就赢', mount: mountGomoku });
+})();
+
 window.AhToyGames = {
   version: MARK,
   cardsHTML: cardsHTML,

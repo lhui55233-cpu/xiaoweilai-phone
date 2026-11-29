@@ -53,3 +53,9 @@
 .atg-xq-piece.atg-sel{box-shadow:0 0 0 3px #f5b90a,0 1px 3px rgba(0,0,0,.25);}
 .atg-xq-hint{position:absolute;border-radius:50%;background:rgba(30,39,72,.35);pointer-events:none;z-index:1;}
 .atg-xq-mark{position:absolute;border:2px solid rgba(245,185,10,.9);border-radius:50%;pointer-events:none;z-index:1;}
+/* ── 五子棋 ── */
+.atg-go-board{position:relative;margin:0 auto;background:#f6e3b8;border:1px solid #b08d3e;border-radius:6px;}
+.atg-go-stone{position:absolute;border-radius:50%;pointer-events:none;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.3);}
+.atg-go-stone.atg-b{background:radial-gradient(circle at 35% 30%,#4a5568,#1e2748);}
+.atg-go-stone.atg-w{background:radial-gradient(circle at 35% 30%,#ffffff,#d8d8d8);border:1px solid #999;}
+.atg-go-last{position:absolute;border-radius:50%;background:#e84393;pointer-events:none;z-index:3;}
