@@ -2644,8 +2644,8 @@ GD._gdApp = gdApp;
            再写一遍是重复。副标题留着。 */
         var html = '<div style="font-size:12px;color:#9a958f;line-height:1.6;margin-top:2px;">本机宠物 · 状态只存在这台手机里，记得回来看看它。</div>'
             + '<div id="gd-tam-wrap" style="position:relative;">'
-            + '<div id="gd-tam-device" style="position:relative;z-index:2;margin-top:14px;background:radial-gradient(120% 90% at 22% 12%,#fff2f3 0%,#fce8eb 28%,#f6ccd3 58%,#f0b7c2 100%);border-radius:130px 130px 110px 110px/150px 150px 120px 120px;padding:22px 22px 20px;box-shadow:0 18px 32px rgba(190,120,130,.32),0 4px 10px rgba(190,120,130,.18),inset 0 2px 0 rgba(255,255,255,.85),inset -8px -10px 18px rgba(190,120,130,.20),inset 6px 8px 14px rgba(255,255,255,.35);text-align:center;">'
-            + '<div style="width:12px;height:12px;border:2px solid #e0a7b2;border-radius:50%;margin:0 auto 10px;"></div>'
+            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:300px;margin:14px auto 0;background:radial-gradient(120% 90% at 22% 12%,#fff2f3 0%,#fce8eb 28%,#f6ccd3 58%,#f0b7c2 100%);border-radius:140px 140px 120px 120px/200px 200px 160px 160px;padding:40px 24px 44px;box-shadow:0 18px 32px rgba(190,120,130,.32),0 4px 10px rgba(190,120,130,.18),inset 0 2px 0 rgba(255,255,255,.85),inset -8px -10px 18px rgba(190,120,130,.20),inset 6px 8px 14px rgba(255,255,255,.35);text-align:center;">'
+            + '<div style="width:12px;height:12px;border:2px solid #e0a7b2;border-radius:50%;margin:0 auto 16px;"></div>'
             + '<div id="gd-tam-screen" style="position:relative;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 32%),#fffdf4;border:4px solid #e9b8c2;border-radius:20px;padding:16px 10px 14px;box-shadow:0 1px 0 rgba(255,255,255,.7),0 3px 6px rgba(190,120,130,.25),inset 0 3px 10px rgba(180,130,120,.28),inset 0 -1px 0 rgba(255,255,255,.6);">'
             + '<canvas id="gd-cat-canvas" width="13" height="13" style="width:104px;height:104px;image-rendering:pixelated;margin:0 auto;display:block;" aria-label="橘猫"></canvas>'
             + '<img id="gd-cat-img" alt="" style="width:104px;height:104px;object-fit:contain;margin:0 auto;display:none;background:transparent;">'
@@ -2654,7 +2654,7 @@ GD._gdApp = gdApp;
             + '<div style="font-size:13px;color:#8a8580;margin-top:4px;">' + status + '</div>'
             + (bubble ? '<div style="display:inline-block;background:#fff;border:1px solid #f0e6dc;border-radius:14px;padding:8px 14px;font-size:13px;margin-top:12px;box-shadow:0 4px 14px rgba(90,75,60,.08);">' + esc(bubble) + '</div>' : '')
             + '</div>'
-            + '<div style="display:flex;gap:14px;justify-content:center;margin-top:16px;">'
+            + '<div style="display:flex;gap:14px;justify-content:center;margin-top:24px;">'
             + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="pet" style="' + tamBtn + '">摸摸</button></div>'
             + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="feed" style="' + tamBtn + '">喂食</button></div>'
             + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="play" style="' + tamBtn + '">玩耍</button></div></div>'
