@@ -3,7 +3,7 @@
   'use strict';
   var PREFS_KEY='phone_ui_prefs_v1', RAIN_ID='rain-letters', canvas=d.getElementById('xwl-rain-canvas');
   if(!canvas){var shell=d.getElementById('sys-shell'); if(!shell)return; canvas=d.createElement('canvas'); canvas.id='xwl-rain-canvas'; canvas.setAttribute('aria-hidden','true'); shell.insertBefore(canvas,shell.children[1]||null);}
-  var ctx=canvas.getContext('2d'), raf=0, timer=0, drops=[], last=0, width=0, height=0, battery=null, media=null;
+  var ctx=canvas.getContext('2d'), raf=0, timer=0, drops=[], last=0, width=0, height=0, battery=null, media=null, isFish=false;
   function prefs(){try{return JSON.parse(w.localStorage.getItem(PREFS_KEY)||'{}')||{};}catch(_){return{};}}
   function lowPower(){
     try{if(battery && !battery.charging && battery.level<=0.18)return true;}catch(_){}
@@ -51,7 +51,12 @@
   function draw(){
     if(!ctx)return;ctx.clearRect(0,0,width,height);
     ctx.lineCap='round';
-    for(var i=0;i<drops.length;i++){var p=drops[i];ctx.strokeStyle='rgba(218,232,239,'+p.a+')';ctx.lineWidth=p.w;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.drift*.12,p.y+p.len);ctx.stroke();}
+    for(var i=0;i<drops.length;i++){var p=drops[i];
+      /* [FISH-RAIN] 白底上 screen 混合 + 淡色雨丝 = 完全看不见（白底 screen 出白）。
+         鱼壁纸改用正常混合 + 偏深蓝灰雨丝 + 提亮透明度，雨才看得见。 */
+      if(isFish)ctx.strokeStyle='rgba(148,170,194,'+Math.min(.65,p.a*2.2).toFixed(3)+')';
+      else ctx.strokeStyle='rgba(218,232,239,'+p.a+')';
+      ctx.lineWidth=p.w;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.drift*.12,p.y+p.len);ctx.stroke();}
   }
   function step(ts){raf=0;if(!canvas.isConnected)return; if(ts-last<42){raf=w.requestAnimationFrame(step);return;}var dt=Math.min(.06,(ts-last||40)/1000);last=ts;var scale=Math.min(1.5,Math.max(1,w.devicePixelRatio||1));
     for(var i=0;i<drops.length;i++){var p=drops[i];p.x+=p.drift*dt;p.y+=p.speed*dt;if(p.y>height+p.len||p.x<-20*scale){p.x=Math.random()*width+30*scale;p.y=-p.len-Math.random()*height*.18;}}
@@ -60,7 +65,9 @@
   function sync(){
     var shell=d.getElementById('sys-shell');if(!shell||!canvas)return;
     var rain=activeWallpaper(), p=prefs(), on=rain==='fish'?(p.fishRain!==false):(p.rainEnabled!==false);
+    isFish=(rain==='fish');
     shell.classList.toggle('rain-wallpaper-on',!!(rain&&on));
+    shell.classList.toggle('rain-fish',!!(rain==='fish'&&on));
     if(!rain||!on){if(raf)w.cancelAnimationFrame(raf);raf=0;canvas.style.display='none';return;}
     canvas.style.display='block';resize();
     var visible=d.visibilityState!=='hidden';

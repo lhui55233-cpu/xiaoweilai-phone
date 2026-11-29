@@ -195,11 +195,11 @@ class World {
         // [REF-ALIGNED] Same formula as character-ocean (world.ts:141):
         // ~206px on a 390px phone. Supersedes the v2 0.46 value (~180px)
         // per TINA's "按开源的改".
-        // [SCALE-FIX] Narrow screens (minSide < 600) ×0.5 → ~103px on a
-        // 390px phone (26% of screen width, matching the reference's 27% on a
-        // 1920 desktop). Strict-alignment: supersedes the ×0.7 compromise
-        // (~144px / 37%), now that cw 4 gives a 103px fish 26 cells.
-        const baseLength = clamp(minSide * 0.44, 170, 430) * 1.2 * (minSide < 600 ? 0.5 : 1);
+        // [FIG2-FEEL] Narrow-screen ×0.5 removed, ×0.75 instead: ×0.5 shrank
+        // phone sharks to ~103px, but 图2 (4997) 的大鱼占屏高约 26%（390px
+        // 屏上约 206px），鱼太小、存在感弱。×1.0（206px）又太满（dark<200
+        // 7.96% vs 图2 4.02%），×0.75（~154px）居中。
+        const baseLength = clamp(minSide * 0.44, 170, 430) * 1.2 * (minSide < 600 ? 0.75 : 1);
         const sharkCount = this.sharkSpecs.length;
         this.sharks = [];
         for (let i = 0; i < sharkCount; i++) {
