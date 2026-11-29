@@ -142,7 +142,7 @@ function worldCtxFor(charName) {
 var GD_CSS = '<style>'
 + '.gd-root{position:absolute;inset:0;background:#fffdfb;color:#2b2a28;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:40px;}'
 + '.gd-head{position:sticky;top:0;z-index:5;background:rgba(255,253,251,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:calc(var(--sys-status-bar-height,40px) + 28px) 18px 10px;border-bottom:1px solid #f0edea;}'
-+ '.gd-back{font-size:15px;color:#8a8580;cursor:pointer;display:inline-flex;align-items:center;gap:2px;font-weight:500;}'
++ '.gd-back{font-size:24px;line-height:1;color:#8a8580;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:2px;font-weight:500;min-width:44px;min-height:44px;padding:0 6px;}'
 + '.gd-title{font-size:26px;font-weight:600;letter-spacing:.5px;margin:6px 0 2px;color:#2b2a28;}'
 + '.gd-sub{font-size:12px;color:#9a958f;line-height:1.5;}'
 + '.gd-note{margin:12px 16px 0;padding:10px 12px;background:#fffdf8;border:1px solid rgba(30,39,72,.28);border-radius:12px;font-size:12px;line-height:1.7;color:#1e2748;}'
@@ -2803,13 +2803,13 @@ GD._gdApp = gdApp;
            屏幕 230×230 方形（border-box），银色金属边框改真机造型（SVG 画：上下沿中央
            各一个浅尖角缺口 + 内圈细深线），占机身约 68% 宽、62% 高，粉身包住屏幕；
            宠物图 72px，圆钮真机小白圆钮 36px；
-           372 = 顶垫 54 + 屏幕 230 + 钮行 48（间距 12 + 钮 36）+ 底垫 40。
+           372 = 顶垫 54 + 屏幕 230 + 钮行 68（间距 32 + 钮 36）+ 底垫 20。
            屏内内容高 190（230 − 边框 24 − 内边距 16），五项菜单约 162、带气泡的宠物画面约 149，
            都在固定高度里垂直居中，机子尺寸各视图一致。
            机身：亮面塑料（左上高光 + 右下加深 + 内嵌光影）+ 盖子缝 + 11 颗爱心
            （深粉为主，只放露出来的机身：顶沿、左右窄边、底部两侧，避开屏幕、圆钮、
-           天线、链子）；左上爱心天线（照真机在左）；右侧金属链子（环 + 链节 + 粉蝴蝶结 +
-           小猫 + 爱心）；屏幕半调圆点滤镜 + 右下角小猫摆件；左/中钮之间一颗小粉爱心；
+           天线、链子）；左上爱心天线（照真机在左）；右侧金属链子（挂环 + 6 节交错椭圆链节 +
+           小猫挂件，只留一种，不含糊）；屏幕半调圆点滤镜 + 右下角小猫摆件；左/中钮之间一颗小粉爱心；
            卡带（小猫）在按钮下面。纯 CSS/SVG；翅膀不要。
            屏里名字只闪一下（_tamNameFlashUntil/_tamNameRenameUntil 时间窗口）：刚进主视图 /
            改名后出现，随后淡出消失，卡带下面已有名字。图标按 better-ui icons.md：一套描边图标，currentColor，
@@ -2829,8 +2829,8 @@ GD._gdApp = gdApp;
             return '<svg ' + s + '><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
         };
         /* 机身爱心 11 颗（圆胖身 340×372）：只放露出来的粉色机身（顶沿、左右窄边、底部两侧），
-           避开屏幕（x 55–285、y 54–284）、圆钮（y 296–332、x 94–246）、
-           天线（左上 x 24–54、y -14–24）、链子（右侧 y 56–176）。 */
+           避开屏幕（x 55–285、y 54–284）、圆钮（y 316–352、x 94–246）、
+           天线（左上 x 24–54、y -14–24）、链子（右侧 y 48–174）。 */
         var tamBodyHearts = [
             ['left:96px;top:1px', 13, '#d14d6e', -12],
             ['left:150px;top:0px', 13, '#ef8ba6', 6],
@@ -2849,14 +2849,14 @@ GD._gdApp = gdApp;
         var html = '<div style="position:relative;">'
             + '<div style="max-width:340px;margin:0 auto;">'
             + '<div id="gd-tam-wrap" style="position:relative;">'
-            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:340px;margin:14px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:170px 170px 160px 160px/186px 186px 174px 174px;padding:54px 55px 40px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
+            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:340px;margin:14px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:170px 170px 160px 160px/186px 186px 174px 174px;padding:54px 55px 20px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
             + '<style>@keyframes gdTamNameFlash{0%{opacity:0;max-height:24px;margin-top:4px}12%{opacity:1;max-height:24px;margin-top:4px}68%{opacity:1;max-height:24px;margin-top:4px}100%{opacity:0;visibility:hidden;max-height:0;margin-top:0}}@keyframes gdTamNameRename{0%{opacity:1;max-height:24px;margin-top:4px}70%{opacity:1;max-height:24px;margin-top:4px}100%{opacity:0;visibility:hidden;max-height:0;margin-top:0}}</style>'
             + '<div style="position:absolute;top:8px;left:50%;width:200px;height:44px;margin-left:-100px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
             + '<div style="position:absolute;top:14px;left:50%;width:70px;height:20px;margin-left:-35px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
             + '<div style="position:absolute;left:6px;top:70px;width:50px;height:90px;background:radial-gradient(ellipse at center,rgba(255,255,255,.5),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
             + '<div style="position:absolute;top:0px;left:50%;width:170px;height:12px;margin-left:-85px;pointer-events:none;" aria-hidden="true"><svg viewBox="0 0 170 12" style="width:170px;height:12px;display:block;" fill="none" stroke="rgba(90,50,60,.6)" stroke-width="3" stroke-linecap="round"><path d="M4 11 Q85 -2 166 11"/></svg></div>'
             + '<div style="position:absolute;top:-14px;left:24px;width:30px;height:38px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:13px;top:14px;width:3px;height:20px;background:#e5a3b1;border-radius:2px;transform:rotate(-10deg);transform-origin:bottom center;"></div><svg viewBox="0 0 24 24" style="position:absolute;left:3px;top:0;width:24px;height:24px;filter:drop-shadow(0 2px 2px rgba(190,120,130,.35));" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
-            + '<div style="position:absolute;right:2px;top:56px;width:24px;height:120px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:6px;top:0;width:12px;height:12px;border:2px solid #aab0b8;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2f3f5,#c6cad1);box-shadow:0 1px 2px rgba(90,95,105,.4);"></div><div style="position:absolute;left:6px;top:12px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:7px;top:24px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:6px;top:36px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:7px;top:48px;width:11px;height:13px;border:2px solid #b9bec7;border-radius:50%;transform:rotate(-10deg);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.3);"></div><div style="position:absolute;left:2px;top:62px;width:20px;height:14px;"><svg viewBox="0 0 18 12" style="width:20px;height:14px;display:block;" fill="#f2a0b2" stroke="#e87a95" stroke-width="0.8"><path d="M9 6 L1 1 L3 11 Z"/><path d="M9 6 L17 1 L15 11 Z"/><circle cx="9" cy="6" r="2" fill="#e87a95" stroke="none"/></svg></div><div style="position:absolute;left:2px;top:78px;width:20px;height:19px;"><svg viewBox="0 0 22 20" style="width:20px;height:19px;display:block;" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/></svg></div><div style="position:absolute;left:5px;top:100px;width:14px;height:14px;transform:rotate(10deg);"><svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;" fill="#f27d9d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div></div>'
+            + '<div style="position:absolute;right:2px;top:48px;width:26px;height:126px;pointer-events:none;z-index:3;" aria-hidden="true"><div style="position:absolute;left:6px;top:0;width:14px;height:14px;border:2.5px solid #9aa0ab;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#c6cad1 60%,#9aa0ab);box-shadow:0 1px 2px rgba(90,95,105,.5);"></div><div style="position:absolute;left:6px;top:12px;width:14px;height:20px;border:2.5px solid #b9bec7;border-radius:50%;transform:rotate(28deg);background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(185,190,199,.25));box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.35);"></div><div style="position:absolute;left:6px;top:25px;width:14px;height:20px;border:2.5px solid #b9bec7;border-radius:50%;transform:rotate(-28deg);background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(185,190,199,.25));box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.35);"></div><div style="position:absolute;left:6px;top:38px;width:14px;height:20px;border:2.5px solid #b9bec7;border-radius:50%;transform:rotate(28deg);background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(185,190,199,.25));box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.35);"></div><div style="position:absolute;left:6px;top:51px;width:14px;height:20px;border:2.5px solid #b9bec7;border-radius:50%;transform:rotate(-28deg);background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(185,190,199,.25));box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.35);"></div><div style="position:absolute;left:6px;top:64px;width:14px;height:20px;border:2.5px solid #b9bec7;border-radius:50%;transform:rotate(28deg);background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(185,190,199,.25));box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.35);"></div><div style="position:absolute;left:6px;top:77px;width:14px;height:20px;border:2.5px solid #b9bec7;border-radius:50%;transform:rotate(-28deg);background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(185,190,199,.25));box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 1px rgba(90,95,105,.35);"></div><div style="position:absolute;left:3px;top:102px;width:20px;height:19px;"><svg viewBox="0 0 22 20" style="width:20px;height:19px;display:block;" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/></svg></div></div>'
             + tamBodyHearts
             + '<div id="gd-tam-screen" style="position:relative;box-sizing:border-box;width:100%;height:230px;filter:drop-shadow(0 5px 10px rgba(120,70,80,.35));">'
             + '<svg viewBox="0 0 230 230" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;" aria-hidden="true"><defs><linearGradient id="tamBezelGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8eaed"/><stop offset=".22" stop-color="#9aa0ab"/><stop offset=".4" stop-color="#dfe2e6"/><stop offset=".62" stop-color="#7d838e"/><stop offset=".82" stop-color="#c6cad1"/><stop offset="1" stop-color="#878d98"/></linearGradient></defs><path fill="url(#tamBezelGrad)" fill-rule="evenodd" d="M22 0H109L115 6 121 0H208A22 22 0 0 1 230 22V208A22 22 0 0 1 208 230H121L115 224 109 230H22A22 22 0 0 1 0 208V22A22 22 0 0 1 22 0ZM22 12H208A12 12 0 0 1 218 22V208A12 12 0 0 1 208 218H22A12 12 0 0 1 12 208V22A12 12 0 0 1 22 12Z"/><path d="M22 12H208A12 12 0 0 1 218 22V208A12 12 0 0 1 208 218H22A12 12 0 0 1 12 208V22A12 12 0 0 1 22 12Z" fill="none" stroke="#6e737d" stroke-width="1"/><path d="M22 0H109L115 6 121 0H208A22 22 0 0 1 230 22V208A22 22 0 0 1 208 230H121L115 224 109 230H22A22 22 0 0 1 0 208V22A22 22 0 0 1 22 0Z" fill="none" stroke="rgba(90,95,105,.45)" stroke-width="1"/></svg>'
@@ -2866,7 +2866,7 @@ GD._gdApp = gdApp;
             + '</div>'
             + '<div style="position:absolute;right:-8px;bottom:-8px;width:32px;height:32px;pointer-events:none;z-index:2;transform:rotate(8deg);" aria-hidden="true"><svg viewBox="0 0 22 20" style="width:32px;height:32px;display:block;filter:drop-shadow(0 1px 2px rgba(120,70,80,.3));" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/><circle cx="8" cy="10.5" r="1" fill="#7a3b47" stroke="none"/><circle cx="14" cy="10.5" r="1" fill="#7a3b47" stroke="none"/></svg></div>'
             + '</div>'
-            + '<div style="position:relative;display:flex;gap:22px;justify-content:center;margin-top:12px;">'
+            + '<div style="position:relative;display:flex;gap:22px;justify-content:center;margin-top:32px;">'
             + '<div style="position:absolute;left:calc(50% - 35px);top:12px;width:11px;height:11px;pointer-events:none;opacity:.9;" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:11px;height:11px;display:block;" fill="#e87a95"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
             + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-prev" style="' + tamBtn + '" aria-label="上一个" title="上一个"><svg viewBox="0 0 24 24" style="width:16px;height:16px;display:block;" fill="none" stroke="#9aa0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19"/></svg></button></div>'
             + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-ok" style="' + tamBtn + '" aria-label="确认" title="确认"><svg viewBox="0 0 24 24" style="width:16px;height:16px;display:block;" fill="none" stroke="#e87a95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7"/></svg></button></div>'
@@ -3043,13 +3043,15 @@ GD._gdApp = gdApp;
         } catch (e) {}
         return null;
     };
-    var _cartFace = function (entry) {
-        if (entry.img) return '<img src="' + entry.img + '" alt="" style="width:40px;height:40px;object-fit:contain;display:block;margin:0 auto;">';
+    var _cartFace = function (entry, size) {
+        size = size || 40;
+        if (entry.img) return '<img src="' + entry.img + '" alt="" style="width:' + size + 'px;height:' + size + 'px;object-fit:contain;display:block;flex:none;">';
         if (entry.frame && window.GroupPET && GroupPET.previewInto) {
-            var cv = document.createElement('canvas');
-            try { GroupPET.previewInto(cv, entry.id); } catch (e) {}
-            cv.setAttribute('style', 'width:40px;height:40px;image-rendering:pixelated;display:block;margin:0 auto;');
-            return cv.outerHTML;
+            /* canvas 像素不能走 outerHTML（序列化会丢像素，插回 DOM 是空白画布——
+               这就是有的卡带没小动物的根因：4 只像素帧宠物（小猫/Claude/ChatGPT/Muse）全中招，
+               3 只图片宠物（五条猫猫/杰杰狸/金子）走 <img> 不受影响。
+               这里只留占位，像素由 paintCartridge 插进 DOM 后画进活 canvas。 */
+            return '<canvas data-cartface="' + entry.id + '" width="14" height="14" style="width:' + size + 'px;height:' + size + 'px;image-rendering:pixelated;display:block;flex:none;"></canvas>';
         }
         return '';
     };
@@ -3064,13 +3066,20 @@ GD._gdApp = gdApp;
         var cart = document.createElement('div');
         cart.className = 'gd-cart';
         cart.setAttribute('data-cart-pet', entry.id);
-        cart.style.cssText = 'position:absolute;left:50%;top:0;width:66px;height:92px;margin-left:-33px;background:' + shell + ';border:1px solid rgba(90,60,50,.25);border-radius:8px 8px 4px 4px;box-shadow:0 3px 8px rgba(90,60,50,.3);' + (animate ? 'transition:transform .6s ease-in-out;' : 'transition:none;') + 'transform:translateY(' + (animate ? '34px' : '-66px') + ');';
+        cart.style.cssText = 'position:absolute;left:50%;top:0;width:76px;height:92px;margin-left:-38px;background:' + shell + ';border:1px solid rgba(90,60,50,.25);border-radius:8px 8px 4px 4px;box-shadow:0 3px 8px rgba(90,60,50,.3);' + (animate ? 'transition:transform .6s ease-in-out;' : 'transition:none;') + 'transform:translateY(' + (animate ? '34px' : '-66px') + ');';
         cart.innerHTML = '<div style="width:26px;height:6px;background:rgba(0,0,0,.18);border-radius:0 0 4px 4px;margin:0 auto;"></div>'
-            + '<div style="margin:7px 6px 0;background:#fffdf4;border-radius:5px;padding:5px 2px 4px;text-align:center;">' + _cartFace(entry)
-            + '<div style="font-size:11px;font-weight:600;color:#5a4a52;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + entry.name + '</div></div>'
-            + '<div style="position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:11px;font-weight:700;color:' + ink + ';">' + entry.name + '</div>';
+            + '<div style="margin:7px 6px 0;background:#fffdf4;border-radius:5px;padding:5px 2px 4px;display:flex;justify-content:center;">' + _cartFace(entry, 40) + '</div>'
+            + '<div style="position:absolute;left:0;right:0;bottom:0;height:26px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 3px;box-sizing:border-box;">' + _cartFace(entry, 18) + '<span style="font-size:11px;font-weight:700;color:' + ink + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + entry.name + '</span></div>';
         slot.innerHTML = groove;
         slot.appendChild(cart);
+        /* canvas 脸画进活 canvas（见 _cartFace 注释）：占位 canvas 已在 DOM 里，逐个画。 */
+        try {
+            if (window.GroupPET && GroupPET.previewInto) {
+                cart.querySelectorAll('canvas[data-cartface]').forEach(function (cv) {
+                    GroupPET.previewInto(cv, cv.getAttribute('data-cartface'));
+                });
+            }
+        } catch (e) {}
         if (animate) {
             void cart.offsetWidth;
             cart.style.transform = 'translateY(-66px)';
