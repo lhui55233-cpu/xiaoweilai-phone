@@ -1,60 +1,109 @@
-/* js/76-pet-home-book.js — 折纸公寓书：封面 + 清晨卧室（wave 2 步骤 5）
- * 设计简报 ~/workspace/your_files/pet-market-tamagotchi-design.md §4（只做封面 +
- * 卧室；厨房/浴室/阳台、彩蛋、配乐、polish 都不在本波）。
+/* js/76-pet-home-book.js — 折纸公寓书：封面 + 四间正方形方间 + 片尾卡（wave 3 重做）
+ * 参考视频：小红书 丙丙大王《折纸公寓》（38.19s）；运动规格见
+ * ~/workspace/your_files/paper-apartment-motion-spec.md（逐帧实测，未猜）。
  * IIFE，只暴露一个 window.PetHomeBook；内部 CSS 选择器用 phb- 前缀。
  * Three.js 复用 GroupPET.ensureThree(false)（懒加载 CDN three@0.128.0，15s 超时；
  * 离线/超时 = 诚实报“没联网，书打不开”，不假装 3D）。不引入新依赖，不导外部模型。
  * 折叠数学复用两套现成的纯函数，不写第三套（只借数学，不借它们的 stage/管线）：
  *  · 卷曲：window.RealFlip（js/00:21151）：curlBend / curlRadius / droop /
- *    foldTiltDeg / easeSineInOut / hermiteRelease / COMMIT_P / FLING_V / flipMs；
+ *    foldTiltDeg / easeSineInOut / hermiteRelease / COMMIT_P / FLING_V；
  *  · 立体折叠：GroupPET.fold（js/58 §4）：pageAngles / pageRotations / floorApex。
  * 相机：OrthographicCamera，固定等距 3/4 视角，全程静止；拖动只翻页，不转视角。
+ * 房间是正方形方间（地板 1.15×1.15，左墙 + 后墙，两面墙交于后角，右侧扇形页边），
+ * 照视频：一页一间房，共 4 间（卧室/厨房/浴室/阳台）+ 封面 + 片尾卡 = 6 站。
  * 封面标题 = [猫名]的公寓（共享猫 name，打开书时现读）；书里画的永远是当前领养
  * 的那只宠物（打开书时按 GroupPET.currentModel() 取 MARKET 项，图片皮肤用图、
  * 像素皮肤用 FIX2 idle 帧画 CanvasTexture、抠图皮肤用 localStorage data-URL）。
- * 房间状态默认按宠物分（localStorage phb_page_<skinId> = cover | bedroom）。
- * 封面命名歧义（已向 TINA 标记）：简报 §4 写的是猫名（阿橘的公寓）；如果要改成
- * 市场物种名（五条猫猫的公寓），只改 _coverTitle() 一行。
- * 家具全部是立在地面上的平面纸卡（简报 §4.4 第三折）：只有房间完全打开时才立
- * 起来，合上就躺平；墙、窗、书架、画都画进墙面 Canvas 纹理里（水彩纸纹生成器）。
- * 减 motion：翻页/放大改瞬切，环境动画（呼吸）静止。退出时清 rAF、清纹理、清
- * renderer。音效：翻页走 PetSfx.pageFlip()，点宠物走 PetSfx.poke()（均守卫；
- * 配乐 bookMusic/bookStop 是后面的步骤，PetSfx 里还没有，本波不调）。 */
+ * 宠物只在卧室出现（地毯上睡觉，点按伸懒腰）；其余房间没有宠物（照视频）。
+ * 房间状态按宠物分（localStorage phb_page_<skinId> = cover | bedroom | kitchen |
+ * bath | balcony；片尾卡不记页，记回阳台）。
+ * 家具全部是立在地面上的平面纸卡（第三折）：只有房间完全打开时才立起来，
+ * 合上就躺平；墙、窗、书架、画都画进墙面 Canvas 纹理里（水彩纸纹生成器）。
+ * 开场（照视频，无加载条、无缩放）：封面淡入 0.3s → 封面旋转打开 0.4s +
+ * 房间升起 0.2s（两拍，共 0.6s）；打开后如记页在卧室之后，自动快翻到那间。
+ * 翻页 1.1s（ease-in-out + 卷曲），页眉在约 55% 处切换；拖动跟手，松手按阈值
+ * COMMIT_P 0.35 / 甩速 FLING_V 0.4 提交或弹回。底色按房间走，进阳台时浅绿网格 →
+ * 深紫夜空 crossfade 0.6s（CSS transition）。冰箱/玻璃门灯是离散事件（各进一次），
+ * 浴缸气泡随机闪烁（无固定周期），锅蒸汽是画上去的静态白烟，不做动画。
+ * 减 motion：翻页/开场改瞬切，环境动画（呼吸/气泡/星星）静止。退出时清 rAF、
+ * 清纹理、清 renderer。音效：翻页走 PetSfx.pageFlip()，点宠物走 PetSfx.poke()
+ *（均守卫；配乐 bookMusic/bookStop 是后面的步骤，PetSfx 里还没有，本波不调）。 */
 (function () {
 'use strict';
 
-/* ── 常量：配色全部取自视频 4 实测近似值（简报 §4.3 房间表） ── */
-var W = 1.15, D = 1.15, H = 0.9; /* 一页宽 / 进深 / 墙高（世界单位） */
+/* ── 常量 ── */
+var W = 0.575, D = 1.15, H = 0.9; /* 半页宽 / 进深 / 墙高（世界单位）；地板 2W×D = 正方形 */
+var STOPS = ['cover', 'bedroom', 'kitchen', 'bath', 'balcony', 'endcard'];
+var ROOM = {
+  bedroom: { kicker: '东 EAST / BEDROOM', title: '卧室', sub: '晨光落在被面，床头还有没读完的书。', no: '01 / 04', tint: '#D8D2C8' },
+  kitchen: { kicker: '南 SOUTH / KITCHEN', title: '厨房', sub: '小锅在炉上，桌上插着刚买的花。', no: '02 / 04', tint: '#DDD5C2' },
+  bath: { kicker: '西 WEST / BATH', title: '浴室', sub: '浴缸里有细泡，绿格瓷砖透着凉意。', no: '03 / 04', tint: '#CFDDD3' },
+  balcony: { kicker: '北 NORTH / BALCONY', title: '阳台', sub: '月亮升到栏杆上方，几盏窗灯还亮着。', no: '04 / 04', tint: '#2E2A4A' }
+};
+var HINTS = {
+  cover: '翻开第一页 ↗',
+  bedroom: '向右拖回封面 · 点地毯上的宠物',
+  kitchen: '向右拖回卧室 · 点冰箱试试',
+  bath: '向右拖回厨房',
+  balcony: '向右拖回浴室 · 再翻就是结尾',
+  endcard: '向右拖回阳台'
+};
+var TINT_COVER = '#E9E5DF';
+var OPEN_MS = 600, TURN_MS = 1100, CATCHUP_MS = 700;
+var COMMIT_P = 0.35, FLING_V = 0.4, TAP_PX = 8, SWAP_F = 0.55;
 var BED = {
   wallL: '#C59990', wallR: '#CFAC98', floor: '#CB9E77', rug: '#CD8887',
   blanket: '#9B8494', curtain: '#AF6C73', sky: '#D1D5C5', sun: '#FDDFC5',
   cream: '#F7EEDC', spine: '#8E3B4D', ink: '#2B2B33', dot: '#A33B4A',
   wood: '#8A6A4F', woodLight: '#A97E55', terra: '#B07A5A', leaf: '#7A9A6A'
 };
+var KIT = {
+  wallL: '#C2AC85', wallR: '#D9CBA6', floorA: '#EFE6D2', floorB: '#8FA98A',
+  counter: '#5E8A6A', counterTop: '#EFE6D2', fridge: '#E8A87C', fridgeDark: '#D18A5E',
+  wood: '#8A6A4F', woodLight: '#A97E55', cream: '#F7EEDC', ink: '#2B2B33'
+};
+var BATH = {
+  wallL: '#A8C8B8', wallR: '#B8D4C4', floorA: '#BFE0D2', floorB: '#F4F8F4',
+  tub: '#D89A9E', tubDark: '#C07E84', water: '#7FB8C9', sink: '#6A9A7A',
+  cream: '#F7EEDC', ink: '#2B2B33', wood: '#8A6A4F'
+};
+var BALC = {
+  wallL: '#3A3358', wallR: '#2E2A4A', floor: '#8A7A8E', rug: '#6A5A78',
+  chair: '#B08AA8', chairDark: '#8F6A88', doorWarm: '#FFD98A', doorDark: '#4A4468',
+  cream: '#F7EEDC', ink: '#EDE8F5', wood: '#6A5568', leaf: '#5E8A6A'
+};
 var FAN_COLORS = ['#7A6AA8', '#8BA391', '#E8C86A', '#D08A9A'];
-var TINT = { cover: '#E9E5DF', room: '#D8D2C8' };
-var FLIP_MS = 850, COMMIT_P = 0.35, FLING_V = 0.4, TAP_PX = 8;
 
 /* ── 状态 ── */
 var _open = false, _busy = false, _reduced = false, _disposed = false;
-var _overlay = null, _stage = null, _headCover = null, _headRoom = null, _hint = null, _loadBox = null, _diaryBtn = null, _diaryPanel = null;
+var _overlay = null, _stage = null, _headCover = null, _headRoom = null, _hint = null,
+    _loadBox = null, _diaryBtn = null, _diaryPanel = null, _endCard = null, _gridNight = null;
 var _renderer = null, _scene = null, _camera = null, _three = null;
 var _raf = 0, _loopOn = false, _resizeHandler = null;
 var _pet = null;                 /* { skin, id, name, frame, img } */
-var _page = 'cover';             /* 'cover' | 'bedroom' */
-var _p = 0;                      /* 翻页进度：0 = 封面合着，1 = 卧室全开 */
+var _pageIdx = 0;                /* 0 封面 1 卧室 2 厨房 3 浴室 4 阳台 5 片尾卡 */
+var _page = 'cover';
+var _roomIdx = 0;                /* 3D 场景当前显示的房间：0 无（封面）1–4 房；片尾卡时仍为 4 */
+var _turn = null;                /* { from, to, mode:'open'|'turn', f, f0, target, v0, t0, dur, dragging } */
 var _grabH = 0.5;                /* 拖拽抓点高度（0 顶 ~ 1 底），喂 foldTiltDeg */
-var _flipAnim = null;            /* { from, to, v0, t0 } */
 var _stretch = null;             /* { t0 } 宠物伸懒腰进行中 */
 var _petAsleep = true;           /* 卧室里宠物默认睡着（纸卡躺平在地毯上） */
-var _zoom = null;                /* { wrap, placeholder, appWin, overlay, loadBox, done } */
-var _threeDone = false, _zoomDone = false, _cutDone = false;
+var _fridge = null;              /* { t0, phase:'open'|'hold'|'close'|'done' } 冰箱门动画 */
+var _fridgeTimer = 0;            /* 厨房停留后自动开冰箱的定时器 */
+var _door = null;                /* { t0 } 阳台玻璃门灯渐灭动画 */
+var _doorTimer = 0;              /* 阳台停留后门灯渐灭的定时器 */
+var _bubbles = [];               /* [{ mesh, mat, next, target }] 浴缸气泡 */
+var _stars = [];                 /* [{ mesh, mat, next, target }] 阳台星星（极微闪） */
+var _autoChain = null;           /* 开场自动链：{ target } 快翻到记页 */
 var _textures = [], _geoms = [], _mats = [];
 var _pose = {};                  /* 场景节点引用 */
+var _roomData = {};              /* room -> { floorMat, wallLMat, wallBLMat, wallBRMat, cards, extras } */
+var _allCards = [];              /* 全部房间的纸卡（供 lie-flat 动画） */
 var _raycaster = null, _pointer = null;
 
 /* ── 小工具 ── */
 function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+function clampIdx(i) { return Math.max(0, Math.min(STOPS.length - 1, i | 0)); }
 function lerp(a, b, t) { return a + (b - a) * t; }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function rm() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
@@ -72,8 +121,6 @@ function _currentPet() {
   if (skin === 'default') skin = 'cat';
   var m = null;
   try { (GroupPET.MARKET || []).forEach(function (x) { if (x.id === skin || x.skin === skin) m = x; }); } catch (e) {}
-  /* item 8c：封面名跟领养走——领养的市场名（五条猫猫）或用户给这只宠物的
-   * 改名；GroupPET 不在时回落共享猫名（旧行为）。 */
   var name = _catName();
   try { if (window.GroupPET && GroupPET.petDisplayName) name = GroupPET.petDisplayName(skin) || name; } catch (e) {}
   if (m) return { skin: skin, id: m.id, name: name, frame: m.frame || null, img: m.img || '' };
@@ -85,12 +132,23 @@ function _currentPet() {
   return { skin: 'cat', id: 'cat', name: name, frame: 'cat', img: '' };
 }
 function _storedPage(skin) {
-  try { var v = localStorage.getItem('phb_page_' + (skin || 'cat')); return v === 'bedroom' ? 'bedroom' : 'cover'; } catch (e) { return 'cover'; }
+  try {
+    var v = localStorage.getItem('phb_page_' + (skin || 'cat'));
+    if (v === 'bedroom' || v === 'kitchen' || v === 'bath' || v === 'balcony' || v === 'cover') return v;
+  } catch (e) {}
+  return 'cover';
 }
 function _savePage(skin, page) {
-  try { localStorage.setItem('phb_page_' + (skin || 'cat'), page); } catch (e) {}
+  try { localStorage.setItem('phb_page_' + (skin || 'cat'), page === 'endcard' ? 'balcony' : page); } catch (e) {}
 }
 function _coverTitle() { return (_pet ? _pet.name : _catName()) + '的公寓'; }
+function _roomOfStop(idx) { return idx === 5 ? 4 : (idx === 0 ? 0 : idx); } /* 片尾卡的 3D 场景仍是阳台 */
+function _tintOfStop(idx) {
+  if (idx === 0) return TINT_COVER;
+  if (idx === 5) return ROOM.balcony.tint;
+  return ROOM[STOPS[idx]].tint;
+}
+function _isNightStop(idx) { return idx === 4 || idx === 5; }
 
 /* ── CSS（phb- 前缀；随模块注入，不动现有样式表） ── */
 var _cssDone = false;
@@ -104,31 +162,40 @@ function _ensureCss() {
     'background-image:linear-gradient(rgba(60,50,40,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(60,50,40,.055) 1px,transparent 1px);' +
     'background-size:28px 28px;transition:background-color .6s ease,opacity .3s ease;' +
     'font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}' +
+    '.phb-grid-night{position:absolute;inset:0;pointer-events:none;' +
+    'background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);' +
+    'background-size:28px 28px;opacity:0;transition:opacity .6s ease;}' +
     '.phb-stage{position:absolute;inset:0;}' +
     '.phb-stage canvas{display:block;width:100%;height:100%;touch-action:none;}' +
     '.phb-head{position:absolute;left:0;right:0;top:0;text-align:center;padding:20px 56px 0;pointer-events:none;transition:opacity .4s ease;}' +
-    '.phb-kicker{font-size:12px;letter-spacing:.35em;color:#8E3B4D;font-weight:600;}' +
-    '.phb-head h1{font-family:Georgia,"Songti SC",serif;font-size:30px;line-height:1.25;margin:6px 0 4px;color:#2B2B33;font-weight:700;}' +
-    '.phb-sub{font-size:13px;color:#8a8580;line-height:1.6;}' +
-    '.phb-page-no{position:absolute;top:60px;right:18px;font-size:12px;color:#8a8580;letter-spacing:.12em;}' +
-    '.phb-hint{position:absolute;left:0;right:0;bottom:28px;text-align:center;font-size:13px;color:#8a8580;pointer-events:none;transition:opacity .4s ease;}' +
+    '.phb-kicker{font-size:12px;letter-spacing:.35em;color:#8E3B4D;font-weight:600;transition:color .6s ease;}' +
+    '.phb-head h1{font-family:Georgia,"Songti SC",serif;font-size:30px;line-height:1.25;margin:6px 0 4px;color:#2B2B33;font-weight:700;transition:color .6s ease;}' +
+    '.phb-sub{font-size:13px;color:#8a8580;line-height:1.6;transition:color .6s ease;}' +
+    '.phb-page-no{position:absolute;top:60px;right:18px;font-size:12px;color:#8a8580;letter-spacing:.12em;transition:color .6s ease;}' +
+    '.phb-overlay.phb-night .phb-kicker{color:#E8C86A;}' +
+    '.phb-overlay.phb-night .phb-head h1{color:#FFF8EE;}' +
+    '.phb-overlay.phb-night .phb-sub{color:#C9C4DE;}' +
+    '.phb-overlay.phb-night .phb-page-no{color:#B9B4D6;}' +
+    '.phb-overlay.phb-night .phb-hint{color:#B9B4D6;}' +
+    '.phb-hint{position:absolute;left:0;right:0;bottom:28px;text-align:center;font-size:13px;color:#8a8580;pointer-events:none;transition:opacity .4s ease,color .6s ease;}' +
     '.phb-back,.phb-close{position:absolute;top:14px;width:38px;height:38px;border-radius:50%;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:20px;line-height:36px;text-align:center;padding:0;z-index:3;}' +
     '.phb-back{left:14px;}' +
     '.phb-close{right:14px;}' +
     '.phb-load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:240px;text-align:center;background:rgba(255,253,244,.96);border:1px solid #eee3d8;border-radius:14px;padding:18px 16px;box-shadow:0 8px 24px rgba(90,75,60,.12);z-index:4;}' +
     '.phb-load-txt{font-size:14px;color:#5a4a52;line-height:1.7;word-break:break-all;}' +
-    '.phb-bar{height:4px;border-radius:2px;background:#f0e6dc;margin-top:12px;overflow:hidden;}' +
-    '.phb-bar i{display:block;height:100%;width:0;background:#e59aa9;border-radius:2px;transition:width .3s ease;}' +
     '.phb-load button{margin-top:14px;border:1px solid #e3ddd6;background:#fff;border-radius:999px;padding:8px 20px;font-size:14px;color:#5a4a52;}' +
-    '.phb-zoom{position:fixed;inset:0;z-index:29990;background:#fffdf8;}' +
-    '.phb-zoom-load{position:absolute;inset:0;background:rgba(255,253,244,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:12px;}' +
-    '.phb-zoom-load .phb-load-txt{font-size:13px;color:#5a4a52;line-height:1.7;word-break:break-all;}' +
-    '.phb-zoom-load .phb-bar{width:150px;height:4px;border-radius:2px;background:#f0e6dc;overflow:hidden;margin-top:0;}' +
-    '.phb-zoom-load .phb-bar i{display:block;height:100%;width:0;background:#e59aa9;border-radius:2px;transition:width .3s ease;}' +
-    '.phb-zoom-load button{border:1px solid #e3ddd6;background:#fff;border-radius:999px;padding:8px 20px;font-size:13px;color:#5a4a52;}' +
-    '.phb-diary-btn{position:absolute;top:14px;right:60px;height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;padding:0 16px;z-index:3;opacity:0;transition:opacity .4s ease;}' +
-    '.phb-diary{position:absolute;inset:0;z-index:5;background:#f3edde;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:70px 20px 44px;}' +
-    '.phb-diary-close{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:20px;line-height:36px;text-align:center;padding:0;z-index:2;}' +
+    '.phb-endcard{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background-color:#2E2A4A;' +
+    'background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px;' +
+    'opacity:0;pointer-events:none;transition:opacity .55s ease;}' +
+    '.phb-endcard.on{opacity:1;pointer-events:auto;}' +
+    '.phb-endcard .phb-ec-star{position:absolute;color:rgba(255,248,238,.75);font-size:10px;}' +
+    '.phb-endcard h2{font-family:Georgia,"Songti SC",serif;font-size:34px;color:#FFF8EE;font-weight:700;margin:18px 0 8px;}' +
+    '.phb-endcard .phb-ec-sub{font-size:12px;letter-spacing:.3em;color:#B9B4D6;}' +
+    '.phb-endcard .phb-ec-line{width:64px;height:1px;background:rgba(255,248,238,.4);margin:20px 0 14px;}' +
+    '.phb-endcard .phb-ec-pet{font-size:15px;color:#E8C86A;line-height:1.8;}' +
+    '.phb-diary-btn{position:absolute;bottom:24px;right:14px;height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;padding:0 16px;z-index:3;opacity:0;transition:opacity .4s ease;}' +
+    '.phb-diary{position:absolute;inset:0;z-index:6;background:#f3edde;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:70px 20px 44px;}' +
+    '.phb-diary-close{position:absolute;top:14px;right:14px;height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;line-height:38px;text-align:center;padding:0 16px;z-index:2;}' +
     '.phb-diary-frame{position:relative;max-width:340px;margin:0 auto;background:#e7bd73;border:3px solid #8a6a3b;border-radius:12px;padding:10px;box-shadow:0 10px 24px rgba(90,70,40,.25);}' +
     '.phb-diary-frame:before{content:"";position:absolute;top:-26px;left:50%;width:10px;height:10px;margin-left:-5px;border:3px solid #8a6a3b;border-radius:50%;background:#f3edde;}' +
     '.phb-diary-nail{position:absolute;top:6px;width:12px;height:12px;border-radius:50%;background:#8a6a3b;opacity:.55;}' +
@@ -146,12 +213,20 @@ function _ensureCss() {
   document.head.appendChild(s);
 }
 
-/* ── overlay DOM（封面/卧室两套页眉，照视频 4 的版式） ── */
+/* ── overlay DOM（封面 + 房间共用一套页眉，内容按房间换；片尾卡是全屏 DOM 卡） ── */
+function _cubeSVG(color) {
+  return '<svg viewBox="0 0 100 100" width="72" height="72" fill="none" stroke="' + (color || '#FFF8EE') + '" stroke-width="2.5" stroke-linejoin="round">' +
+    '<path d="M50 12 L84 31 L84 69 L50 88 L16 69 L16 31 Z"/>' +
+    '<path d="M16 31 L50 50 L84 31 M50 50 L50 88"/>' +
+    '<circle cx="50" cy="8" r="3" fill="#E8C86A" stroke="none"/></svg>';
+}
 function _buildOverlay() {
   var ov = document.createElement('div');
   ov.className = 'phb-overlay';
   ov.style.visibility = 'hidden';
+  ov.style.opacity = '0';
   ov.innerHTML =
+    '<div class="phb-grid-night"></div>' +
     '<div class="phb-stage"></div>' +
     '<div class="phb-head phb-head-cover">' +
       '<div class="phb-kicker">封 COVER</div>' +
@@ -160,25 +235,37 @@ function _buildOverlay() {
       '<div class="phb-page-no">VOL. 01</div>' +
     '</div>' +
     '<div class="phb-head phb-head-room" style="opacity:0;">' +
-      '<div class="phb-kicker">东 EAST / BEDROOM</div>' +
-      '<h1>卧室</h1>' +
-      '<div class="phb-sub">晨光落在被面，床头还有没读完的书。</div>' +
-      '<div class="phb-page-no">01 / 04</div>' +
+      '<div class="phb-kicker"></div>' +
+      '<h1></h1>' +
+      '<div class="phb-sub"></div>' +
+      '<div class="phb-page-no"></div>' +
     '</div>' +
     '<button class="phb-back" type="button" aria-label="返回">‹</button>' +
     '<button class="phb-diary-btn" type="button" aria-label="日记">日记</button>' +
     '<button class="phb-close" type="button" aria-label="关闭">×</button>' +
     '<div class="phb-diary" style="display:none;"></div>' +
+    '<div class="phb-endcard">' +
+      '<i class="phb-ec-star" style="left:12%;top:18%;">◆</i>' +
+      '<i class="phb-ec-star" style="left:82%;top:14%;">◆</i>' +
+      '<i class="phb-ec-star" style="left:70%;top:32%;">◆</i>' +
+      '<i class="phb-ec-star" style="left:18%;top:62%;">◆</i>' +
+      '<i class="phb-ec-star" style="left:86%;top:58%;">◆</i>' +
+      '<i class="phb-ec-star" style="left:38%;top:82%;">◆</i>' +
+      _cubeSVG('#FFF8EE') +
+      '<h2>' + esc(_coverTitle()) + '</h2>' +
+      '<div class="phb-ec-sub">PAPER APARTMENT · POP-UP EDITION</div>' +
+      '<div class="phb-ec-line"></div>' +
+      '<div class="phb-ec-pet">住在这里的是 ' + esc(_pet ? _pet.name : _catName()) + '</div>' +
+    '</div>' +
     '<div class="phb-hint">翻开第一页 ↗</div>' +
-    '<div class="phb-load" style="display:none;">' +
-      '<div class="phb-load-txt">正在打开 ' + esc(_coverTitle()) + '…</div>' +
-      '<div class="phb-bar"><i></i></div>' +
-    '</div>';
+    '<div class="phb-load" style="display:none;"><div class="phb-load-txt"></div></div>';
   _stage = ov.querySelector('.phb-stage');
+  _gridNight = ov.querySelector('.phb-grid-night');
   _headCover = ov.querySelector('.phb-head-cover');
   _headRoom = ov.querySelector('.phb-head-room');
   _hint = ov.querySelector('.phb-hint');
   _loadBox = ov.querySelector('.phb-load');
+  _endCard = ov.querySelector('.phb-endcard');
   ov.querySelector('.phb-back').addEventListener('click', function () { close(); });
   ov.querySelector('.phb-close').addEventListener('click', function () { close(); });
   _diaryBtn = ov.querySelector('.phb-diary-btn');
@@ -186,134 +273,52 @@ function _buildOverlay() {
   if (_diaryBtn) _diaryBtn.addEventListener('click', function () { _diaryOpen(); });
   return ov;
 }
-function _barEl() {
-  if (_zoom && _zoom.loadBox) { var b = _zoom.loadBox.querySelector('.phb-bar i'); if (b) return b; }
-  if (_loadBox) return _loadBox.querySelector('.phb-bar i');
-  return null;
+function _setRoomHead(stop) {
+  if (!_headRoom) return;
+  var m = ROOM[stop];
+  if (!m) return;
+  _headRoom.querySelector('.phb-kicker').textContent = m.kicker;
+  _headRoom.querySelector('h1').textContent = m.title;
+  _headRoom.querySelector('.phb-sub').textContent = m.sub;
+  _headRoom.querySelector('.phb-page-no').textContent = m.no;
 }
-function _setBar(pct, creep) {
-  var bar = _barEl();
-  if (!bar) return;
-  bar.style.transition = creep ? 'width 2.5s linear' : 'width .3s ease';
-  bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
-}
-function _setLoadText(html) {
-  if (_zoom && _zoom.loadBox) { var t = _zoom.loadBox.querySelector('.phb-load-txt'); if (t) t.innerHTML = html; return; }
-  if (_loadBox) { var t2 = _loadBox.querySelector('.phb-load-txt'); if (t2) t2.innerHTML = html; }
-}
+function _setHint(stop) { if (_hint) _hint.textContent = HINTS[stop] || ''; }
 
-/* ── 放大过渡（简报 §3，照视频 3）：机身整体向镜头放大 ~1s，直到屏幕占满画面；
- * 加载态在屏幕内（“正在打开 [猫名]的公寓…” + 进度条），正好掩盖 Three.js 懒加载。
- * 放大用 CSS transform，transitionend 收尾；看门狗只救丢事件，不对时。 */
-function _startZoom(device, screen) {
-  var rect = device.getBoundingClientRect();
-  if (!rect.width || !rect.height) { _zoomDone = true; return; }
-  var appWin = null;
-  try { appWin = device.closest ? device.closest('.sys-app-window') : null; } catch (e) {}
-  var zo = document.createElement('div');
-  zo.className = 'phb-zoom';
-  var holder = document.createElement('div');
-  holder.style.cssText = 'position:absolute;left:' + rect.left + 'px;top:' + rect.top + 'px;width:' + rect.width + 'px;';
-  var ph = document.createElement('div');
-  ph.style.cssText = 'width:' + rect.width + 'px;height:' + rect.height + 'px;';
-  device.parentNode.insertBefore(ph, device);
-  holder.appendChild(device);
-  zo.appendChild(holder);
-  document.body.appendChild(zo);
-  var loadBox = null;
-  if (screen) {
-    loadBox = document.createElement('div');
-    loadBox.className = 'phb-zoom-load';
-    loadBox.innerHTML = '<div class="phb-load-txt">正在打开 ' + esc(_coverTitle()) + '…</div><div class="phb-bar"><i></i></div>';
-    screen.appendChild(loadBox);
-  }
-  if (appWin) { appWin.style.transition = 'opacity 1s ease'; appWin.style.opacity = '0'; }
-  _zoom = { wrap: device, holder: holder, placeholder: ph, appWin: appWin, overlay: zo, loadBox: loadBox, done: false };
-  _setBar(20);
-  /* 量屏幕：屏幕占满画面为目标，绕屏幕中心放大。 */
-  var sr = screen ? screen.getBoundingClientRect() : rect;
-  var vw = window.innerWidth || 390, vh = window.innerHeight || 844;
-  var s = (vw * 1.04) / Math.max(1, sr.width);
-  var ox = (sr.left + sr.width / 2) - rect.left, oy = (sr.top + sr.height / 2) - rect.top;
-  var dx = vw / 2 - (sr.left + sr.width / 2), dy = vh / 2 - (sr.top + sr.height / 2);
-  var finished = false;
-  var done = function () {
-    if (finished) return;
-    finished = true;
-    _zoom.done = true;
-    _zoomDone = true;
-    _maybeCut();
-  };
-  holder.addEventListener('transitionend', done, { once: true });
-  setTimeout(done, 1400); /* 看门狗：transitionend 万一丢了，1.4s 后照常往下走（放大本身 1s）。 */
-  void holder.offsetWidth;
-  holder.style.transition = 'transform 1s ease-in-out';
-  holder.style.transformOrigin = ox.toFixed(1) + 'px ' + oy.toFixed(1) + 'px';
-  holder.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
-}
-function _reverseZoom(cb) {
-  if (!_zoom) { if (cb) cb(); return; }
-  var z = _zoom;
-  _zoom = null;
-  var done = false;
-  var finish = function () {
-    if (done) return;
-    done = true;
-    try {
-      z.placeholder.parentNode.insertBefore(z.wrap, z.placeholder);
-      z.placeholder.parentNode.removeChild(z.placeholder);
-      z.wrap.style.transition = ''; z.wrap.style.transform = ''; z.wrap.style.transformOrigin = '';
-      if (z.loadBox && z.loadBox.parentNode) z.loadBox.parentNode.removeChild(z.loadBox);
-      if (z.appWin) { z.appWin.style.opacity = ''; z.appWin.style.transition = ''; }
-      if (z.overlay.parentNode) z.overlay.parentNode.removeChild(z.overlay);
-    } catch (e) {}
-    if (cb) cb();
-  };
-  if (_reduced) { finish(); return; }
-  z.holder.addEventListener('transitionend', finish, { once: true });
-  setTimeout(finish, 1400); /* 看门狗，同上。 */
-  z.holder.style.transform = '';
-}
-
-/* ── 打开：zoom 与 Three 加载并行；两道门都过了才硬切进书 ── */
+/* ── 打开：无缩放、无加载条。Three 懒加载在后台跑；就绪后淡入 0.3s → 自动开场
+ * （封面旋转 0.4s + 房间升起 0.2s）；记页在卧室之后时再快翻到那间。
+ * 离线/超时 = 诚实报错（只有报错时才出现提示框），不假装加载。 */
 function open(opts) {
   if (_open || _busy) return false;
   opts = opts || {};
   _pet = _currentPet();
-  _page = _storedPage(_pet.skin);
-  _p = _page === 'bedroom' ? 1 : 0;
+  var stored = _storedPage(_pet.skin);
+  _pageIdx = STOPS.indexOf(stored);
+  if (_pageIdx < 0) _pageIdx = 0;
+  _page = STOPS[_pageIdx];
+  _roomIdx = 0;
   _petAsleep = true;
   _stretch = null;
-  _flipAnim = null;
+  _turn = null;
+  _fridge = null; _door = null;
+  _autoChain = null;
   _open = true;
   _busy = true;
   _disposed = false;
   _reduced = rm();
   _three = null;
-  _threeDone = false;
-  _zoomDone = false;
-  _cutDone = false;
-  _textures = []; _geoms = []; _mats = []; _pose = {};
+  _textures = []; _geoms = []; _mats = []; _pose = {}; _roomData = {}; _allCards = [];
+  _bubbles = []; _stars = [];
   _ensureCss();
   _overlay = _buildOverlay();
   document.body.appendChild(_overlay);
-  var device = opts.device || null, screen = opts.screen || null;
-  if (device && !_reduced) _startZoom(device, screen);
-  else {
-    _zoomDone = true;
-    if (_loadBox) { _loadBox.style.display = ''; _setBar(20); }
-  }
   var tp = null;
   try { tp = (window.GroupPET && GroupPET.ensureThree) ? GroupPET.ensureThree(false) : Promise.resolve(null); }
   catch (e) { tp = Promise.resolve(null); }
-  /* 进度条只爬到 85% 就停着等——Three 没到不假装走完（简报 §3.1）。 */
-  _setBar(85, true);
   tp.then(function (T) {
-    _three = T || null;
-    _threeDone = true;
+    if (!_open || _disposed) return;
     if (!T) { _showThreeError(); return; }
-    _setBar(100);
-    _maybeCut();
+    _three = T;
+    _cutToBook();
   });
   return true;
 }
@@ -322,13 +327,7 @@ function _showThreeError() {
   var reason = '';
   try { if (window.GroupPET && GroupPET.threeError) reason = GroupPET.threeError() || ''; } catch (e) {}
   var msg = '没联网，书打不开，先回市场' + (reason ? '（' + esc(reason) + '）' : '');
-  _setBar(0);
-  if (_zoom && _zoom.loadBox) {
-    var lb = _zoom.loadBox;
-    lb.innerHTML = '<div class="phb-load-txt">' + msg + '</div><button type="button">回市场</button>';
-    lb.querySelector('button').addEventListener('click', function () { _abortToMarket(); });
-    return;
-  }
+  if (_overlay) { _overlay.style.visibility = ''; _overlay.style.opacity = '1'; }
   if (_loadBox) {
     _loadBox.style.display = '';
     _loadBox.innerHTML = '<div class="phb-load-txt">' + msg + '</div><button type="button">回市场</button>';
@@ -338,47 +337,48 @@ function _showThreeError() {
 function _abortToMarket() {
   _open = false;
   _busy = false;
+  _clearAmbientTimers();
   _teardownOverlay();
-  _reverseZoom();
-}
-function _maybeCut() {
-  if (_cutDone || !_threeDone || !_zoomDone || !_three) return;
-  _cutDone = true;
-  var bar = _barEl();
-  var cut = function () { _cutToBook(); };
-  if (_reduced || !bar) { cut(); return; }
-  var fired = false;
-  var go = function () { if (fired) return; fired = true; cut(); };
-  bar.addEventListener('transitionend', go, { once: true });
-  setTimeout(go, 600); /* 看门狗：进度条到 100% 的 transitionend 万一丢了，照常硬切。 */
 }
 function _cutToBook() {
   try { _buildScene(_three); } catch (e) { _showBuildError(e); return; }
   _busy = false;
-  if (_overlay) _overlay.style.visibility = '';
+  if (_overlay) {
+    _overlay.style.visibility = '';
+    void _overlay.offsetWidth;
+    _overlay.style.opacity = '1'; /* 封面淡入 0.3s（CSS transition） */
+  }
+  _applyRoom(0); /* 场景先按封面摆（房间合着，内容是卧室，盖在封面下） */
   _applyPose();
   _renderOnce();
   _ensureLoop();
-  if (_zoom && _zoom.loadBox && _zoom.loadBox.parentNode) _zoom.loadBox.parentNode.removeChild(_zoom.loadBox);
-  if (_zoom) _zoom.loadBox = null;
-  if (_loadBox) _loadBox.style.display = 'none';
+  /* 淡入后自动开场：记页是封面就停在封面等她点；否则自动打开到卧室，再快翻到记页。 */
+  var storedIdx = _pageIdx;
+  var start = function () {
+    if (!_open || _disposed) return;
+    if (storedIdx === 0) return;
+    _flipTo(1, 0, { dur: OPEN_MS, mode: 'open' });
+    if (storedIdx > 1) _autoChain = { target: storedIdx };
+  };
+  if (_reduced) { _pageIdx = storedIdx; _page = STOPS[_pageIdx]; _roomIdx = _roomOfStop(_pageIdx); _applyRoom(_pageIdx); _applyTint(_pageIdx); _applyPose(); _renderOnce(); _scheduleAmbient(_pageIdx); return; }
+  setTimeout(start, 380);
 }
 function _showBuildError(e) {
   _busy = false;
-  _setLoadText('书搭不起来：' + esc((e && e.message) || '未知错误') + '，先回市场');
+  if (_overlay) { _overlay.style.visibility = ''; _overlay.style.opacity = '1'; }
   if (_loadBox) {
     _loadBox.style.display = '';
-    if (!_loadBox.querySelector('button')) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.textContent = '回市场';
-      b.addEventListener('click', function () { _abortToMarket(); });
-      _loadBox.appendChild(b);
-    }
+    _loadBox.innerHTML = '<div class="phb-load-txt">书搭不起来：' + esc((e && e.message) || '未知错误') + '，先回市场</div><button type="button">回市场</button>';
+    _loadBox.querySelector('button').addEventListener('click', function () { _abortToMarket(); });
   }
 }
 function _teardownOverlay() {
   try { if (_overlay && _overlay.parentNode) _overlay.parentNode.removeChild(_overlay); } catch (e) {}
-  _overlay = null; _stage = null; _headCover = null; _headRoom = null; _hint = null; _loadBox = null; _diaryBtn = null; _diaryPanel = null;
+  _overlay = null; _stage = null; _headCover = null; _headRoom = null; _hint = null; _loadBox = null; _diaryBtn = null; _diaryPanel = null; _endCard = null; _gridNight = null;
+}
+function _clearAmbientTimers() {
+  if (_fridgeTimer) { clearTimeout(_fridgeTimer); _fridgeTimer = 0; }
+  if (_doorTimer) { clearTimeout(_doorTimer); _doorTimer = 0; }
 }
 
 /* ── 水彩纸纹（Canvas 纹理生成器：底色 → 纸纹颗粒 → 水彩晕染 → 细描边） ── */
@@ -410,8 +410,9 @@ function _tex(cv) {
   return t;
 }
 function _wash(x, y, r, color) { return { x: x, y: y, r: r, color: color }; }
-function _floorTex() {
-  var p = _paper(512, 512, BED.floor, [_wash(120, 120, 180, 'rgba(255,230,190,0.10)'), _wash(400, 380, 200, 'rgba(120,70,40,0.10)')]);
+/* 木地板：横向木板 + 接缝（base 换色复用：卧室暖木 / 阳台灰紫木）。 */
+function _floorTex(base) {
+  var p = _paper(512, 512, base, [_wash(120, 120, 180, 'rgba(255,230,190,0.10)'), _wash(400, 380, 200, 'rgba(120,70,40,0.10)')]);
   var ctx = p.ctx;
   ctx.strokeStyle = 'rgba(90,60,40,0.20)'; ctx.lineWidth = 2;
   var y;
@@ -421,8 +422,24 @@ function _floorTex() {
   for (y = 0; y < 512; y += 64) { off = (off + 170) % 512; for (x = off; x < 512; x += 256) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 64); ctx.stroke(); } }
   return _tex(p.cv);
 }
-function _rugTex() {
-  var p = _paper(256, 192, BED.rug, [_wash(128, 96, 110, 'rgba(255,220,210,0.12)')]);
+/* 格子地：8×8 方格（厨房奶油+鼠尾草 / 浴室薄荷+白）。 */
+function _checkerTex(a, b) {
+  var p = _paper(512, 512, a, [_wash(256, 256, 260, 'rgba(255,255,255,0.08)')]);
+  var ctx = p.ctx;
+  ctx.fillStyle = b;
+  var s = 64, i, j;
+  for (i = 0; i < 8; i++) for (j = 0; j < 8; j++) {
+    if ((i + j) % 2 === 0) ctx.fillRect(i * s, j * s, s, s);
+  }
+  ctx.strokeStyle = 'rgba(90,80,60,0.10)'; ctx.lineWidth = 1;
+  for (i = 0; i <= 8; i++) {
+    ctx.beginPath(); ctx.moveTo(i * s, 0); ctx.lineTo(i * s, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * s); ctx.lineTo(512, i * s); ctx.stroke();
+  }
+  return _tex(p.cv);
+}
+function _rugTex(color) {
+  var p = _paper(256, 192, color, [_wash(128, 96, 110, 'rgba(255,220,210,0.12)')]);
   var ctx = p.ctx;
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3;
   ctx.strokeRect(10, 10, 236, 172);
@@ -430,11 +447,55 @@ function _rugTex() {
   ctx.strokeRect(22, 22, 212, 148);
   return _tex(p.cv);
 }
-function _wallLeftTex() {
+/* 拱形窗（画进后墙纹理）：拱顶 + 天空 + 太阳 + 绿山 + 窗框十字 + 两侧窗帘。 */
+function _archWindow(ctx, cx, top, wHalf, base, skyTop, skyBot, sunX, sunY, curtain) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - wHalf, base); ctx.lineTo(cx - wHalf, top + wHalf);
+  ctx.arc(cx, top + wHalf, wHalf, Math.PI, 0);
+  ctx.lineTo(cx + wHalf, base); ctx.closePath(); ctx.clip();
+  var sky = ctx.createLinearGradient(0, top, 0, base);
+  sky.addColorStop(0, skyTop); sky.addColorStop(1, skyBot);
+  ctx.fillStyle = sky; ctx.fillRect(cx - wHalf, top, wHalf * 2, base - top);
+  ctx.fillStyle = '#FDDFC5'; ctx.beginPath(); ctx.arc(sunX, sunY, 16, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8AA078';
+  ctx.beginPath(); ctx.moveTo(cx - wHalf, base); ctx.quadraticCurveTo(cx - 40, base - 60, cx + 10, base - 20); ctx.lineTo(cx + 10, base); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#7A9068';
+  ctx.beginPath(); ctx.moveTo(cx - 10, base); ctx.quadraticCurveTo(cx + 60, base - 70, cx + wHalf, base - 26); ctx.lineTo(cx + wHalf, base); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(90,60,50,0.55)'; ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx - wHalf, base); ctx.lineTo(cx - wHalf, top + wHalf);
+  ctx.arc(cx, top + wHalf, wHalf, Math.PI, 0);
+  ctx.lineTo(cx + wHalf, base); ctx.closePath(); ctx.stroke();
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, base); ctx.moveTo(cx - wHalf, top + wHalf); ctx.lineTo(cx + wHalf, top + wHalf); ctx.stroke();
+  if (curtain) {
+    ctx.fillStyle = curtain;
+    ctx.fillRect(cx - wHalf - 26, top - 8, 22, base - top + 22);
+    ctx.fillRect(cx + wHalf + 4, top - 8, 22, base - top + 22);
+    ctx.strokeStyle = 'rgba(90,40,45,0.35)'; ctx.lineWidth = 2;
+    var i;
+    for (i = 0; i < 2; i++) {
+      ctx.beginPath(); ctx.moveTo(cx - wHalf - 18 + i * 8, top - 8); ctx.lineTo(cx - wHalf - 18 + i * 8, base + 14); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + wHalf + 12 + i * 8, top - 8); ctx.lineTo(cx + wHalf + 12 + i * 8, base + 14); ctx.stroke();
+    }
+  }
+}
+function _smallPic(ctx, x, y, w, h, sun) {
+  ctx.fillStyle = '#FFFDF8'; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = 'rgba(60,40,30,0.45)'; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = '#D1D5C5'; ctx.fillRect(x + 6, y + 6, w - 12, h - 12);
+  ctx.fillStyle = '#8AA078';
+  ctx.beginPath(); ctx.moveTo(x + 6, y + h - 6); ctx.lineTo(x + w / 2, y + 14); ctx.lineTo(x + w - 6, y + h - 6); ctx.closePath(); ctx.fill();
+  if (sun) { ctx.fillStyle = '#FDDFC5'; ctx.beginPath(); ctx.arc(x + w - 18, y + 16, 8, 0, Math.PI * 2); ctx.fill(); }
+}
+/* ── 墙面纹理：左墙 512×400（通深 D），后墙两半各 256×400（各宽 W） ── */
+/* 卧室左墙：书架（彩书 + 小绿植，照视频 4）。 */
+function _wallLeftTexBed() {
   var p = _paper(512, 400, BED.wallL, [_wash(100, 100, 160, 'rgba(255,220,200,0.10)'), _wash(420, 300, 150, 'rgba(120,60,50,0.08)')]);
   var ctx = p.ctx;
   ctx.fillStyle = 'rgba(90,50,40,0.18)'; ctx.fillRect(0, 384, 512, 16);
-  /* 左墙书架：木板 + 彩书 + 盆栽（照视频 4 卧室左墙）。 */
   ctx.fillStyle = '#8A6A4F'; ctx.fillRect(48, 118, 240, 10);
   var books = ['#C96A5A', '#E8C86A', '#7A9A6A', '#6A8AB0', '#D08A9A', '#8A6AA8'];
   var bx = 60, bi;
@@ -446,102 +507,222 @@ function _wallLeftTex() {
     ctx.fillRect(bx, 118 - bh, 26, 4);
     bx += 32;
   }
-  ctx.fillStyle = '#B07A5A'; ctx.fillRect(300, 92, 34, 26);
+  /* 书架小绿植（polish 缺口）：陶盆 + 四片饱满叶子，比之前更显眼。 */
+  ctx.fillStyle = '#B07A5A'; ctx.fillRect(296, 86, 40, 32);
   ctx.fillStyle = '#7A9A6A';
-  [[306, 84], [318, 74], [330, 84]].forEach(function (pt) { ctx.beginPath(); ctx.arc(pt[0], pt[1], 12, 0, Math.PI * 2); ctx.fill(); });
+  [[306, 78], [318, 66], [330, 78], [316, 84]].forEach(function (pt) { ctx.beginPath(); ctx.arc(pt[0], pt[1], 14, 0, Math.PI * 2); ctx.fill(); });
   ctx.strokeStyle = 'rgba(60,40,30,0.30)'; ctx.lineWidth = 2;
   ctx.strokeRect(48, 118, 240, 10);
   return _tex(p.cv);
 }
-function _wallBackLTex() {
-  var p = _paper(512, 400, BED.wallR, [_wash(150, 120, 170, 'rgba(255,235,210,0.10)')]);
+function _wallBackLTexBed() {
+  var p = _paper(256, 400, BED.wallR, [_wash(150, 120, 170, 'rgba(255,235,210,0.10)')]);
   var ctx = p.ctx;
-  ctx.fillStyle = 'rgba(90,50,40,0.18)'; ctx.fillRect(0, 384, 512, 16);
-  /* 一幅小画：框 + 山。 */
-  ctx.fillStyle = '#FFFDF8'; ctx.fillRect(300, 90, 110, 84);
-  ctx.strokeStyle = 'rgba(60,40,30,0.45)'; ctx.lineWidth = 3; ctx.strokeRect(300, 90, 110, 84);
-  ctx.fillStyle = '#D1D5C5'; ctx.fillRect(308, 98, 94, 68);
-  ctx.fillStyle = '#8AA078';
-  ctx.beginPath(); ctx.moveTo(308, 166); ctx.lineTo(340, 118); ctx.lineTo(372, 166); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(350, 166); ctx.lineTo(384, 128); ctx.lineTo(402, 166); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#FDDFC5'; ctx.beginPath(); ctx.arc(382, 116, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(90,50,40,0.18)'; ctx.fillRect(0, 384, 256, 16);
+  _smallPic(ctx, 60, 90, 110, 84, true);
   return _tex(p.cv);
 }
-function _wallBackRTex() {
-  var p = _paper(512, 400, BED.wallR, [_wash(380, 120, 170, 'rgba(255,235,210,0.10)')]);
+function _wallBackRTexBed() {
+  var p = _paper(256, 400, BED.wallR, [_wash(150, 120, 170, 'rgba(255,235,210,0.10)')]);
   var ctx = p.ctx;
-  ctx.fillStyle = 'rgba(90,50,40,0.18)'; ctx.fillRect(0, 384, 512, 16);
-  /* 拱形窗：拱顶 + 天空 + 太阳 + 绿山 + 窗框十字；两侧玫瑰窗帘。 */
-  var cx = 210, top = 66, wHalf = 105, base = 300;
+  ctx.fillStyle = 'rgba(90,50,40,0.18)'; ctx.fillRect(0, 384, 256, 16);
+  _archWindow(ctx, 128, 66, 70, 300, '#D1D5C5', '#E9E5D3', 170, 144, '#AF6C73');
+  _smallPic(ctx, 202, 56, 44, 36, false);
+  return _tex(p.cv);
+}
+/* 厨房左墙：木架（罐子 + 小绿植）。 */
+function _wallLeftTexKit() {
+  var p = _paper(512, 400, KIT.wallL, [_wash(120, 100, 170, 'rgba(255,235,200,0.10)')]);
+  var ctx = p.ctx;
+  ctx.fillStyle = 'rgba(90,60,40,0.18)'; ctx.fillRect(0, 384, 512, 16);
+  ctx.fillStyle = '#8A6A4F';
+  ctx.fillRect(48, 118, 240, 10);
+  ctx.fillRect(48, 208, 240, 10);
+  var jars = ['#C96A5A', '#E8C86A', '#7A9A6A', '#6A8AB0'];
+  var jx = 62, ji;
+  for (ji = 0; ji < jars.length; ji++) {
+    ctx.fillStyle = jars[ji];
+    ctx.fillRect(jx, 118 - 34, 30, 34);
+    ctx.fillStyle = 'rgba(255,255,255,0.30)'; ctx.fillRect(jx, 118 - 34, 30, 5);
+    jx += 42;
+  }
+  ctx.fillStyle = '#D08A9A'; ctx.fillRect(70, 208 - 28, 26, 28);
+  ctx.fillStyle = '#8A6AA8'; ctx.fillRect(110, 208 - 32, 26, 32);
+  ctx.fillStyle = '#B07A5A'; ctx.fillRect(296, 86, 36, 32);
+  ctx.fillStyle = '#7A9A6A';
+  [[306, 78], [318, 66], [330, 78]].forEach(function (pt) { ctx.beginPath(); ctx.arc(pt[0], pt[1], 12, 0, Math.PI * 2); ctx.fill(); });
+  ctx.strokeStyle = 'rgba(60,40,30,0.30)'; ctx.lineWidth = 2;
+  ctx.strokeRect(48, 118, 240, 10); ctx.strokeRect(48, 208, 240, 10);
+  return _tex(p.cv);
+}
+function _wallBackLTexKit() {
+  var p = _paper(256, 400, KIT.wallR, [_wash(150, 120, 170, 'rgba(255,235,210,0.10)')]);
+  var ctx = p.ctx;
+  ctx.fillStyle = 'rgba(90,60,40,0.18)'; ctx.fillRect(0, 384, 256, 16);
+  _smallPic(ctx, 60, 90, 110, 84, true);
+  return _tex(p.cv);
+}
+/* 厨房后墙右：拱形窗 + 绿色橱柜台面 + 灶上小锅（蒸汽是画上去的静态白烟，不动）。 */
+function _wallBackRTexKit() {
+  var p = _paper(256, 400, KIT.wallR, [_wash(150, 120, 170, 'rgba(255,235,210,0.10)')]);
+  var ctx = p.ctx;
+  ctx.fillStyle = 'rgba(90,60,40,0.18)'; ctx.fillRect(0, 384, 256, 16);
+  _archWindow(ctx, 128, 56, 66, 270, '#D1D5C5', '#E9E5D3', 168, 128, null);
+  /* 橱柜：奶油台面 + 绿柜门。 */
+  ctx.fillStyle = '#EFE6D2'; ctx.fillRect(0, 270, 256, 16);
+  ctx.fillStyle = '#5E8A6A'; ctx.fillRect(0, 286, 256, 98);
+  ctx.strokeStyle = 'rgba(40,60,45,0.4)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(85, 286); ctx.lineTo(85, 384); ctx.moveTo(170, 286); ctx.lineTo(170, 384); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(30, 320); ctx.lineTo(55, 320); ctx.moveTo(115, 320); ctx.lineTo(140, 320); ctx.moveTo(200, 320); ctx.lineTo(225, 320); ctx.stroke();
+  /* 灶 + 小锅 + 静态蒸汽。 */
+  ctx.fillStyle = '#3A3A42'; ctx.fillRect(150, 266, 44, 6);
+  ctx.fillStyle = '#B07A5A';
+  ctx.beginPath(); ctx.moveTo(156, 266); ctx.lineTo(188, 266); ctx.lineTo(184, 244); ctx.lineTo(160, 244); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#8A6A4F'; ctx.fillRect(152, 240, 40, 5);
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(166, 236); ctx.quadraticCurveTo(160, 220, 168, 206); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(180, 236); ctx.quadraticCurveTo(186, 222, 178, 208); ctx.stroke();
+  return _tex(p.cv);
+}
+/* 浴室左墙：毛巾架（粉/绿毛巾）+ 置物架（瓶子）+ 小画。 */
+function _wallLeftTexBath() {
+  var p = _paper(512, 400, BATH.wallL, [_wash(120, 100, 170, 'rgba(255,255,255,0.10)')]);
+  var ctx = p.ctx;
+  ctx.fillStyle = 'rgba(60,80,70,0.18)'; ctx.fillRect(0, 384, 512, 16);
+  ctx.fillStyle = '#8A6A4F'; ctx.fillRect(60, 140, 140, 8);
+  ctx.fillStyle = '#D89A9E'; ctx.fillRect(70, 148, 44, 74);
+  ctx.fillStyle = '#7FB8C9'; ctx.fillRect(126, 148, 44, 62);
+  ctx.strokeStyle = 'rgba(60,40,30,0.3)'; ctx.lineWidth = 2;
+  ctx.strokeRect(70, 148, 44, 74); ctx.strokeRect(126, 148, 44, 62);
+  ctx.fillStyle = '#8A6A4F'; ctx.fillRect(250, 110, 120, 8);
+  ctx.fillStyle = '#C96A5A'; ctx.fillRect(262, 82, 20, 28);
+  ctx.fillStyle = '#6A8AB0'; ctx.fillRect(292, 78, 20, 32);
+  ctx.fillStyle = '#E8C86A'; ctx.fillRect(322, 84, 20, 26);
+  _smallPic(ctx, 390, 80, 90, 70, false);
+  return _tex(p.cv);
+}
+function _wallBackLTexBath() {
+  var p = _paper(256, 400, BATH.wallR, [_wash(150, 120, 170, 'rgba(255,255,255,0.10)')]);
+  var ctx = p.ctx;
+  ctx.fillStyle = 'rgba(60,80,70,0.18)'; ctx.fillRect(0, 384, 256, 16);
+  _smallPic(ctx, 60, 90, 110, 84, true);
+  return _tex(p.cv);
+}
+/* 浴室后墙右：拱形窗 + 圆镜 + 洗手台（绿柜）。 */
+function _wallBackRTexBath() {
+  var p = _paper(256, 400, BATH.wallR, [_wash(150, 120, 170, 'rgba(255,255,255,0.10)')]);
+  var ctx = p.ctx;
+  ctx.fillStyle = 'rgba(60,80,70,0.18)'; ctx.fillRect(0, 384, 256, 16);
+  _archWindow(ctx, 92, 50, 52, 190, '#CFE0D8', '#E9EFE8', 118, 108, null);
+  /* 圆镜（拱顶）+ 洗手台。 */
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(cx - wHalf, base); ctx.lineTo(cx - wHalf, top + wHalf);
-  ctx.arc(cx, top + wHalf, wHalf, Math.PI, 0);
-  ctx.lineTo(cx + wHalf, base); ctx.closePath(); ctx.clip();
-  var sky = ctx.createLinearGradient(0, top, 0, base);
-  sky.addColorStop(0, '#D1D5C5'); sky.addColorStop(1, '#E9E5D3');
-  ctx.fillStyle = sky; ctx.fillRect(cx - wHalf, top, wHalf * 2, base - top);
-  ctx.fillStyle = '#FDDFC5'; ctx.beginPath(); ctx.arc(cx + 42, top + 78, 26, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#8AA078';
-  ctx.beginPath(); ctx.moveTo(cx - wHalf, base); ctx.quadraticCurveTo(cx - 40, base - 90, cx + 10, base - 30); ctx.lineTo(cx + 10, base); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#7A9068';
-  ctx.beginPath(); ctx.moveTo(cx - 10, base); ctx.quadraticCurveTo(cx + 60, base - 110, cx + wHalf, base - 40); ctx.lineTo(cx + wHalf, base); ctx.closePath(); ctx.fill();
+  ctx.moveTo(168, 300); ctx.lineTo(168, 236); ctx.arc(198, 236, 30, Math.PI, 0); ctx.lineTo(228, 300); ctx.closePath(); ctx.clip();
+  ctx.fillStyle = '#CFE0E8'; ctx.fillRect(168, 200, 60, 100);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(176, 210, 10, 60);
   ctx.restore();
-  ctx.strokeStyle = 'rgba(90,60,50,0.55)'; ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(90,60,50,0.55)'; ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(cx - wHalf, base); ctx.lineTo(cx - wHalf, top + wHalf);
-  ctx.arc(cx, top + wHalf, wHalf, Math.PI, 0);
-  ctx.lineTo(cx + wHalf, base); ctx.closePath(); ctx.stroke();
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, base); ctx.moveTo(cx - wHalf, 210); ctx.lineTo(cx + wHalf, 210); ctx.stroke();
-  /* 窗帘。 */
-  ctx.fillStyle = '#AF6C73';
-  ctx.fillRect(cx - wHalf - 34, top - 8, 30, base - top + 22);
-  ctx.fillRect(cx + wHalf + 4, top - 8, 30, base - top + 22);
-  ctx.strokeStyle = 'rgba(90,40,45,0.35)'; ctx.lineWidth = 2;
-  var i;
-  for (i = 0; i < 3; i++) {
-    ctx.beginPath(); ctx.moveTo(cx - wHalf - 26 + i * 9, top - 8); ctx.lineTo(cx - wHalf - 26 + i * 9, base + 14); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx + wHalf + 12 + i * 9, top - 8); ctx.lineTo(cx + wHalf + 12 + i * 9, base + 14); ctx.stroke();
-  }
-  /* 右侧两幅小画。 */
-  [[392, 84, 76, 62], [404, 168, 56, 48]].forEach(function (r) {
-    ctx.fillStyle = '#FFFDF8'; ctx.fillRect(r[0], r[1], r[2], r[3]);
-    ctx.strokeStyle = 'rgba(60,40,30,0.45)'; ctx.lineWidth = 3; ctx.strokeRect(r[0], r[1], r[2], r[3]);
-    ctx.fillStyle = '#D1D5C5'; ctx.fillRect(r[0] + 6, r[1] + 6, r[2] - 12, r[3] - 12);
-    ctx.fillStyle = '#8AA078';
-    ctx.beginPath(); ctx.moveTo(r[0] + 6, r[1] + r[3] - 6); ctx.lineTo(r[0] + r[2] / 2, r[1] + 14); ctx.lineTo(r[0] + r[2] - 6, r[1] + r[3] - 6); ctx.closePath(); ctx.fill();
-  });
+  ctx.moveTo(168, 300); ctx.lineTo(168, 236); ctx.arc(198, 236, 30, Math.PI, 0); ctx.lineTo(228, 300); ctx.closePath(); ctx.stroke();
+  ctx.fillStyle = '#6A9A7A'; ctx.fillRect(150, 300, 96, 84);
+  ctx.fillStyle = '#F7EEDC'; ctx.fillRect(146, 294, 104, 10);
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.ellipse(198, 292, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,60,45,0.4)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(198, 304); ctx.lineTo(198, 384); ctx.stroke();
   return _tex(p.cv);
 }
+/* 阳台左墙：深紫墙 + 小画 + 墙上串灯（小圆灯泡，恒亮）。 */
+function _wallLeftTexBalc() {
+  var p = _paper(512, 400, BALC.wallL, [_wash(120, 100, 170, 'rgba(120,100,180,0.12)')]);
+  var ctx = p.ctx;
+  ctx.fillStyle = 'rgba(20,16,40,0.30)'; ctx.fillRect(0, 384, 512, 16);
+  /* 串灯：沿顶部微垂的线 + 暖黄小圆灯。 */
+  ctx.strokeStyle = 'rgba(255,220,150,0.35)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(20, 34); ctx.quadraticCurveTo(256, 62, 492, 34); ctx.stroke();
+  var lx;
+  for (lx = 40; lx <= 470; lx += 54) {
+    var ly = 34 + Math.sin((lx / 470) * Math.PI) * 22;
+    ctx.fillStyle = '#FFD98A';
+    ctx.beginPath(); ctx.arc(lx, ly + 8, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,217,138,0.25)';
+    ctx.beginPath(); ctx.arc(lx, ly + 8, 12, 0, Math.PI * 2); ctx.fill();
+  }
+  _smallPic(ctx, 300, 120, 96, 76, false);
+  return _tex(p.cv);
+}
+/* 阳台后墙：深紫夜空 + 星星 + 楼群剪影（窗灯亮）；右半多一弯月。 */
+function _nightSkyBack(ctx, withMoon) {
+  var i;
+  for (i = 0; i < 26; i++) {
+    var sx = 12 + Math.random() * 232, sy = 16 + Math.random() * 200;
+    ctx.fillStyle = 'rgba(255,248,238,' + (0.35 + Math.random() * 0.5).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(sx, sy, 1.6 + Math.random() * 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+  if (withMoon) {
+    ctx.fillStyle = '#FFE9A8';
+    ctx.beginPath(); ctx.arc(196, 74, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2E2A4A';
+    ctx.beginPath(); ctx.arc(206, 66, 19, 0, Math.PI * 2); ctx.fill();
+  }
+  /* 楼群剪影 + 亮窗。 */
+  var bx = 0;
+  while (bx < 256) {
+    var bw = 34 + Math.random() * 30, bh = 70 + Math.random() * 60;
+    ctx.fillStyle = '#1E1B38';
+    ctx.fillRect(bx, 384 - bh, bw, bh);
+    var wy, wx;
+    for (wy = 384 - bh + 12; wy < 372; wy += 22) {
+      for (wx = bx + 8; wx < bx + bw - 8; wx += 18) {
+        if (Math.random() < 0.55) { ctx.fillStyle = '#FFD98A'; ctx.fillRect(wx, wy, 7, 9); }
+      }
+    }
+    bx += bw + 4;
+  }
+}
+function _wallBackLTexBalc() {
+  var p = _paper(256, 400, BALC.wallR, [_wash(128, 100, 180, 'rgba(120,100,180,0.12)')]);
+  var ctx = p.ctx;
+  _nightSkyBack(ctx, false);
+  return _tex(p.cv);
+}
+function _wallBackRTexBalc() {
+  var p = _paper(256, 400, BALC.wallR, [_wash(128, 100, 180, 'rgba(120,100,180,0.12)')]);
+  var ctx = p.ctx;
+  _nightSkyBack(ctx, true);
+  return _tex(p.cv);
+}
+/* 封面：方形画布（1024×1024），标题按名自适应字号，不断开。 */
 function _coverTex() {
-  var p = _paper(1024, 512, BED.cream, [_wash(200, 130, 220, 'rgba(232,160,76,0.08)'), _wash(850, 380, 220, 'rgba(175,108,115,0.08)')]);
+  var p = _paper(1024, 1024, BED.cream, [_wash(200, 200, 320, 'rgba(232,160,76,0.08)'), _wash(850, 800, 320, 'rgba(175,108,115,0.08)')]);
   var ctx = p.ctx;
   ctx.strokeStyle = 'rgba(43,43,51,0.55)'; ctx.lineWidth = 3;
-  ctx.strokeRect(24, 24, 976, 464);
+  ctx.strokeRect(48, 48, 928, 928);
   ctx.strokeStyle = 'rgba(43,43,51,0.25)'; ctx.lineWidth = 1.5;
-  ctx.strokeRect(36, 36, 952, 440);
-  /* 线条立方 logo（照视频 4 封面）。 */
+  ctx.strokeRect(72, 72, 880, 880);
   ctx.strokeStyle = 'rgba(43,43,51,0.7)'; ctx.lineWidth = 3;
-  var cx = 512, cy = 128;
+  var cx = 512, cy = 300;
   ctx.beginPath();
-  ctx.moveTo(cx - 34, cy - 8); ctx.lineTo(cx, cy - 30); ctx.lineTo(cx + 34, cy - 8); ctx.lineTo(cx + 34, cy + 26); ctx.lineTo(cx, cy + 48); ctx.lineTo(cx - 34, cy + 26); ctx.closePath(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(cx - 34, cy - 8); ctx.lineTo(cx, cy + 14); ctx.lineTo(cx + 34, cy - 8); ctx.moveTo(cx, cy + 14); ctx.lineTo(cx, cy + 48); ctx.stroke();
-  ctx.fillStyle = '#A33B4A'; ctx.beginPath(); ctx.arc(cx, cy - 38, 5, 0, Math.PI * 2); ctx.fill();
-  /* 标题与副文。 */
+  ctx.moveTo(cx - 52, cy - 12); ctx.lineTo(cx, cy - 46); ctx.lineTo(cx + 52, cy - 12); ctx.lineTo(cx + 52, cy + 40); ctx.lineTo(cx, cy + 74); ctx.lineTo(cx - 52, cy + 40); ctx.closePath(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 52, cy - 12); ctx.lineTo(cx, cy + 22); ctx.lineTo(cx + 52, cy - 12); ctx.moveTo(cx, cy + 22); ctx.lineTo(cx, cy + 74); ctx.stroke();
+  ctx.fillStyle = '#A33B4A'; ctx.beginPath(); ctx.arc(cx, cy - 58, 7, 0, Math.PI * 2); ctx.fill();
+  var title = _coverTitle();
   ctx.fillStyle = '#2B2B33'; ctx.textAlign = 'center';
-  ctx.font = '700 86px Georgia,"Songti SC","PingFang SC",serif';
-  ctx.fillText(_coverTitle(), 512, 300);
-  ctx.font = '26px Georgia,"Songti SC","PingFang SC",serif';
+  var fs = 120;
+  ctx.font = '700 ' + fs + 'px Georgia,"Songti SC","PingFang SC",serif';
+  var tw = ctx.measureText(title).width;
+  if (tw > 880) { fs = Math.floor(fs * 880 / tw); ctx.font = '700 ' + fs + 'px Georgia,"Songti SC","PingFang SC",serif'; }
+  ctx.fillText(title, 512, 560);
+  ctx.font = '34px Georgia,"Songti SC","PingFang SC",serif';
   ctx.fillStyle = 'rgba(43,43,51,0.75)';
-  ctx.fillText('东  ·  南  ·  西  ·  北', 512, 356);
-  ctx.font = '20px Georgia,serif';
+  ctx.fillText('东  ·  南  ·  西  ·  北', 512, 640);
+  ctx.font = '26px Georgia,serif';
   ctx.fillStyle = 'rgba(43,43,51,0.55)';
-  ctx.fillText('PAPER APARTMENT  ·  POP-UP EDITION', 512, 402);
-  /* 封面右缘小圆点 = 点按目标（照视频 4）。 */
-  ctx.fillStyle = '#A33B4A'; ctx.beginPath(); ctx.arc(956, 256, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillText('PAPER APARTMENT  ·  POP-UP EDITION', 512, 700);
+  ctx.fillStyle = '#A33B4A'; ctx.beginPath(); ctx.arc(940, 512, 14, 0, Math.PI * 2); ctx.fill();
   return p.cv;
 }
+
 /* 家具纸卡纹理：透明底 + 手绘正视图（水彩纸感）。 */
 function _furnitureTex(kind) {
   var cv = document.createElement('canvas');
@@ -551,7 +732,7 @@ function _furnitureTex(kind) {
   if (kind === 'bed') {
     cv.width = 384; cv.height = 224;
     ctx.fillStyle = '#8A6A4F';
-    ctx.fillRect(18, 26, 46, 150); /* 床头 */
+    ctx.fillRect(18, 26, 46, 150);
     ctx.strokeRect(18, 26, 46, 150);
     ctx.fillStyle = '#FFFDF8'; ctx.fillRect(64, 108, 300, 56); ctx.strokeRect(64, 108, 300, 56);
     ctx.fillStyle = '#9B8494'; ctx.fillRect(150, 108, 214, 56); ctx.strokeRect(150, 108, 214, 56);
@@ -585,8 +766,140 @@ function _furnitureTex(kind) {
     [[96, 60], [66, 96], [126, 96], [80, 130], [112, 130]].forEach(function (pt) {
       ctx.beginPath(); ctx.ellipse(pt[0], pt[1], 16, 30, (pt[0] - 96) * 0.02, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     });
+  } else if (kind === 'nightstand') {
+    cv.width = 128; cv.height = 160;
+    ctx.fillStyle = '#A97E55'; ctx.fillRect(16, 60, 96, 86); ctx.strokeRect(16, 60, 96, 86);
+    ctx.fillStyle = '#8A6A4F'; ctx.fillRect(16, 96, 96, 6);
+    ctx.fillStyle = '#E8C86A'; ctx.beginPath(); ctx.arc(64, 82, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8A6A4F'; ctx.fillRect(24, 146, 10, 14); ctx.fillRect(94, 146, 10, 14);
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, 68); ctx.lineTo(112, 68); ctx.stroke();
+  } else if (kind === 'lamp') {
+    cv.width = 128; cv.height = 192;
+    var halo = ctx.createRadialGradient(64, 62, 4, 64, 62, 62);
+    halo.addColorStop(0, 'rgba(255,217,138,0.55)');
+    halo.addColorStop(1, 'rgba(255,217,138,0)');
+    ctx.fillStyle = halo; ctx.fillRect(0, 0, 128, 140);
+    ctx.fillStyle = '#FFD98A';
+    ctx.beginPath(); ctx.moveTo(34, 92); ctx.lineTo(94, 92); ctx.lineTo(84, 34); ctx.lineTo(44, 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#8A6A4F'; ctx.fillRect(60, 92, 8, 62);
+    ctx.fillStyle = '#B07A5A'; ctx.beginPath(); ctx.ellipse(64, 162, 26, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (kind === 'fridge') {
+    /* 桃色双门冰箱：上半是白色内里（带搁架），门板另有独立网格，合上时盖住内里。
+       内里只画到门板下沿（canvas y 202），不露边。 */
+    cv.width = 256; cv.height = 464;
+    ctx.fillStyle = '#E8A87C'; ctx.fillRect(0, 0, 256, 464); ctx.strokeRect(0, 0, 256, 464);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(14, 8, 228, 194);
+    ctx.fillStyle = '#CFE0E8'; ctx.fillRect(14, 8, 228, 194);
+    ctx.strokeStyle = 'rgba(60,40,30,0.35)'; ctx.lineWidth = 3;
+    ctx.strokeRect(14, 8, 228, 194);
+    ctx.fillStyle = '#EFE6D2'; ctx.fillRect(14, 88, 228, 8); ctx.fillRect(14, 148, 228, 8);
+    ctx.fillStyle = '#C96A5A'; ctx.fillRect(40, 52, 26, 36);
+    ctx.fillStyle = '#6A8AB0'; ctx.fillRect(90, 46, 22, 42);
+    ctx.fillStyle = '#E8C86A'; ctx.fillRect(150, 114, 30, 34);
+    ctx.fillStyle = '#7A9A6A'; ctx.fillRect(190, 104, 24, 44);
+    ctx.fillStyle = '#E8A87C'; ctx.fillRect(14, 232, 228, 218);
+    ctx.strokeStyle = 'rgba(60,40,30,0.4)'; ctx.lineWidth = 3;
+    ctx.strokeRect(14, 232, 228, 218);
+    ctx.beginPath(); ctx.moveTo(14, 232); ctx.lineTo(242, 232); ctx.stroke();
+    ctx.fillStyle = '#8A6A4F'; ctx.fillRect(216, 300, 10, 64);
+    ctx.fillStyle = '#C96A5A'; ctx.fillRect(40, 260, 22, 22);
+    ctx.fillStyle = '#E8C86A'; ctx.fillRect(74, 262, 22, 22);
+    ctx.fillStyle = '#7A9A6A'; ctx.fillRect(108, 260, 22, 22);
+  } else if (kind === 'fridgeDoor') {
+    /* 冰箱上门：桃色 + 竖把手 + 两枚磁贴。 */
+    cv.width = 128; cv.height = 112;
+    ctx.fillStyle = '#E8A87C'; ctx.fillRect(0, 0, 128, 112); ctx.strokeRect(0, 0, 128, 112);
+    ctx.fillStyle = '#8A6A4F'; ctx.fillRect(104, 24, 8, 64);
+    ctx.fillStyle = '#C96A5A'; ctx.fillRect(20, 20, 18, 18);
+    ctx.fillStyle = '#7A9A6A'; ctx.fillRect(48, 22, 18, 18);
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(128, 8); ctx.stroke();
+  } else if (kind === 'dining-table') {
+    cv.width = 256; cv.height = 224;
+    ctx.fillStyle = '#A97E55'; ctx.fillRect(16, 66, 224, 20); ctx.strokeRect(16, 66, 224, 20);
+    ctx.fillStyle = '#8A6A4F';
+    ctx.fillRect(30, 86, 12, 110); ctx.fillRect(214, 86, 12, 110);
+    ctx.fillStyle = '#FFFDF8'; ctx.beginPath(); ctx.ellipse(178, 62, 34, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#D08A9A'; ctx.fillRect(76, 26, 14, 40);
+    ctx.fillStyle = '#7A9A6A';
+    ctx.beginPath(); ctx.moveTo(83, 26); ctx.lineTo(83, 6); ctx.stroke();
+    ctx.beginPath(); ctx.arc(76, 8, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(90, 12, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(83, 2, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#C96A5A'; ctx.beginPath(); ctx.arc(83, 2, 6, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'bucket') {
+    cv.width = 128; cv.height = 160;
+    ctx.fillStyle = '#A97E55';
+    ctx.beginPath(); ctx.moveTo(28, 60); ctx.lineTo(100, 60); ctx.lineTo(92, 140); ctx.lineTo(36, 140); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(60,40,30,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(52, 62); ctx.lineTo(54, 138); ctx.moveTo(76, 62); ctx.lineTo(74, 138); ctx.stroke();
+    ctx.beginPath(); ctx.arc(64, 60, 30, Math.PI, 0); ctx.stroke();
+  } else if (kind === 'armchair') {
+    cv.width = 256; cv.height = 224;
+    ctx.fillStyle = '#8F6A88';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(52, 46, 152, 120, 26) : ctx.rect(52, 46, 152, 120); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#B08AA8';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(64, 58, 128, 108, 20) : ctx.rect(64, 58, 128, 108); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#C79AB8';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(78, 108, 100, 40, 14) : ctx.rect(78, 108, 100, 40); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#8F6A88';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(36, 96, 34, 70, 12) : ctx.rect(36, 96, 34, 70); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(186, 96, 34, 70, 12) : ctx.rect(186, 96, 34, 70); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#6A5568'; ctx.fillRect(70, 166, 12, 26); ctx.fillRect(174, 166, 12, 26);
+  } else if (kind === 'round-table') {
+    cv.width = 192; cv.height = 192;
+    ctx.fillStyle = '#A97E55';
+    ctx.beginPath(); ctx.ellipse(96, 52, 78, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#8A6A4F'; ctx.fillRect(90, 62, 12, 96);
+    ctx.beginPath(); ctx.ellipse(96, 164, 34, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFFDF8'; ctx.fillRect(118, 22, 34, 20); ctx.strokeRect(118, 22, 34, 20);
+    ctx.fillStyle = '#6A8AB0'; ctx.fillRect(118, 22, 34, 5);
+    ctx.fillStyle = '#D08A9A'; ctx.beginPath(); ctx.arc(62, 34, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (kind === 'tub') {
+    /* 浴缸正视图：粉外壳 + 白边 + 蓝水面（椭圆）。气泡与纸船是另挂的网格。 */
+    cv.width = 384; cv.height = 256;
+    ctx.fillStyle = '#D89A9E';
+    ctx.beginPath(); ctx.moveTo(20, 110); ctx.lineTo(364, 110); ctx.lineTo(344, 220); ctx.lineTo(40, 220); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFFDF8';
+    ctx.beginPath(); ctx.ellipse(192, 110, 176, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7FB8C9';
+    ctx.beginPath(); ctx.ellipse(192, 108, 156, 18, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(192, 108, 156, 18, 0, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+    ctx.fillStyle = '#C07E84';
+    ctx.fillRect(60, 220, 22, 18); ctx.fillRect(302, 220, 22, 18);
+  } else if (kind === 'balcDoor') {
+    /* 阳台玻璃门：深框 + 两扇暗玻璃 + 圆把手；暖光是另挂的发光面。 */
+    cv.width = 128; cv.height = 256;
+    ctx.fillStyle = '#3A3358'; ctx.fillRect(0, 0, 128, 256); ctx.strokeRect(0, 0, 128, 256);
+    ctx.fillStyle = '#4A4468'; ctx.fillRect(12, 12, 104, 232);
+    ctx.strokeStyle = 'rgba(20,16,40,0.6)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(64, 12); ctx.lineTo(64, 244); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12, 128); ctx.lineTo(116, 128); ctx.stroke();
+    ctx.fillStyle = '#FFF8EE'; ctx.beginPath(); ctx.arc(96, 132, 7, 0, Math.PI * 2); ctx.fill();
   }
   return _tex(cv);
+}
+function _doorLightTex() {
+  var cv = document.createElement('canvas');
+  cv.width = 128; cv.height = 256;
+  var ctx = cv.getContext('2d');
+  var g = ctx.createRadialGradient(64, 128, 8, 64, 128, 130);
+  g.addColorStop(0, 'rgba(255,224,150,0.98)');
+  g.addColorStop(0.6, 'rgba(255,205,120,0.85)');
+  g.addColorStop(1, 'rgba(255,190,100,0.55)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 256);
+  return _tex(cv);
+}
+function _pageLeafTex() {
+  var p = _paper(512, 512, '#F7EEDC', [_wash(256, 256, 240, 'rgba(232,160,76,0.06)')]);
+  var ctx = p.ctx;
+  ctx.strokeStyle = 'rgba(43,43,51,0.4)'; ctx.lineWidth = 3;
+  ctx.strokeRect(20, 20, 472, 472);
+  ctx.strokeStyle = 'rgba(43,43,51,0.2)'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(32, 32, 448, 448);
+  return _tex(p.cv);
 }
 /* 宠物纸卡纹理：纸底 + 当前宠物的脸（像素帧画 canvas / 图片皮肤画图）。 */
 function _petFaceCanvas() {
@@ -652,28 +965,202 @@ function _petTex() {
 
 /* ── 场景搭建（OrthographicCamera，固定等距 3/4 视角，全程静止） ── */
 function _lambert(opts) { var m = new _three.MeshLambertMaterial(opts); _mats.push(m); return m; }
+function _basic(opts) { var m = new _three.MeshBasicMaterial(opts); _mats.push(m); return m; }
 function _mesh(geo, mat) { _geoms.push(geo); return new _three.Mesh(geo, mat); }
 function _mixColor(a, b, t) {
   var pa = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)];
   var pb = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)];
   return 'rgb(' + Math.round(lerp(pa[0], pb[0], t)) + ',' + Math.round(lerp(pa[1], pb[1], t)) + ',' + Math.round(lerp(pa[2], pb[2], t)) + ')';
 }
-function _card(w, h, tex, x, z, parent, lie) {
-  /* 立起的纸卡：外层定位置 + 朝向相机，内层 pivot 管立起/躺平（第三折）。
-     lie = +1 躺平时倒向前方、-1 倒向后方——每张卡倒向离自己最近的页边，
-     合上时没有一张会伸出书页之外。 */
+/* 纸卡骨架：外层定位置 + 朝向，内层 pivot 管立起/躺平（第三折）。
+   lie = +1 躺平时倒向前方、-1 倒向后方——每张卡倒向离自己最近的页边，
+   合上时没有一张会伸出书页之外。ry 覆盖默认朝向（栏杆沿前缘放时用）。 */
+function _propCard(w, h, x, z, parent, lie, ry, y0) {
   var outer = new _three.Group();
-  outer.position.set(x, 0.034, z);
-  outer.rotation.y = 0.44;
+  outer.position.set(x, (y0 == null ? 0.034 : y0), z);
+  outer.rotation.y = (ry == null ? 0.44 : ry);
   var pivot = new _three.Group();
   outer.add(pivot);
+  (parent || _pose.book).add(outer);
+  return { outer: outer, pivot: pivot, lie: lie || 1 };
+}
+function _card(w, h, tex, x, z, parent, lie, ry, y0) {
+  var c = _propCard(w, h, x, z, parent, lie, ry, y0);
   var mesh = _mesh(new _three.PlaneGeometry(w, h),
     _lambert({ map: tex, transparent: true, side: _three.DoubleSide, alphaTest: 0.05 }));
   mesh.position.set(0, h / 2, 0);
-  pivot.add(mesh);
-  (parent || _pose.book).add(outer);
-  return { outer: outer, pivot: pivot, mesh: mesh, lie: lie || 1 };
+  c.pivot.add(mesh);
+  c.mesh = mesh;
+  return c;
 }
+
+/* ── 房间内容：每间房一套材质（地板/左墙/后墙两半）+ 一组纸卡/小道具 ── */
+function _roomShell(room, floorMat, wallLMat, wallBLMat, wallBRMat) {
+  _roomData[room] = { mats: { floor: floorMat, wallL: wallLMat, wallBL: wallBLMat, wallBR: wallBRMat }, show: [], cards: [] };
+  return _roomData[room];
+}
+function _roomAdd(room, card) {
+  _roomData[room].cards.push(card);
+  _roomData[room].show.push(card.outer);
+  _allCards.push(card);
+  return card;
+}
+function _roomShow(room, obj) { _roomData[room].show.push(obj); return obj; }
+function _rugMesh(tex, w, h, x, z) {
+  var m = _mesh(new _three.PlaneGeometry(w, h), _lambert({ map: tex }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0.034, z);
+  _pose.book.add(m);
+  return m;
+}
+function _triGeo(w, h) {
+  var sh = new _three.Shape();
+  sh.moveTo(-w / 2, -h / 2); sh.lineTo(w / 2, -h / 2); sh.lineTo(0, h / 2); sh.closePath();
+  return new _three.ShapeGeometry(sh);
+}
+function _buildRoomBedroom() {
+  _roomShell('bedroom',
+    _lambert({ map: _floorTex(BED.floor) }),
+    _lambert({ map: _wallLeftTexBed() }),
+    _lambert({ map: _wallBackLTexBed() }),
+    _lambert({ map: _wallBackRTexBed() }));
+  _roomShow('bedroom', _rugMesh(_rugTex(BED.rug), 0.6, 0.4, -0.10, 0.30));
+  _roomAdd('bedroom', _card(0.48, 0.30, _furnitureTex('bed'), -0.32, -0.38, _pose.book, 1));
+  _roomAdd('bedroom', _card(0.20, 0.18, _furnitureTex('nightstand'), -0.02, -0.40, _pose.book, 1));
+  /* 床头暖灯：纸卡站在床头柜上（网格抬高 0.18，pivot 仍在地面，合上时正常躺平）。 */
+  _roomAdd('bedroom', _card(0.16, 0.22, _furnitureTex('lamp'), -0.02, -0.40, _pose.book, 1, undefined, undefined, 0.18));
+  _roomAdd('bedroom', _card(0.30, 0.24, _furnitureTex('table'), 0.32, -0.38, _pose.book, 1));
+  _roomAdd('bedroom', _card(0.14, 0.16, _furnitureTex('stool'), 0.32, -0.05, _pose.book, 1));
+  _roomAdd('bedroom', _card(0.18, 0.24, _furnitureTex('plant'), 0.48, -0.20, _pose.rightFloor, 1));
+  var pet = _card(0.28, 0.34, _petTex(), -0.10, 0.32, _pose.book, -1);
+  _roomAdd('bedroom', pet);
+  _pose.petPivot = pet.pivot; _pose.petMesh = pet.mesh; _pose.petOuter = pet.outer;
+  var slipMat = _lambert({ color: 0xC9A06A });
+  var slips = new _three.Group();
+  [[-0.30, 0.42, 0.3], [-0.18, 0.46, -0.2]].forEach(function (sp) {
+    var slip = _mesh(new _three.BoxGeometry(0.08, 0.02, 0.14), slipMat);
+    slip.position.set(sp[0], 0.045, sp[1]);
+    slip.rotation.y = sp[2];
+    slips.add(slip);
+  });
+  _pose.book.add(slips);
+  _roomShow('bedroom', slips);
+}
+function _buildRoomKitchen() {
+  _roomShell('kitchen',
+    _lambert({ map: _checkerTex(KIT.floorA, KIT.floorB) }),
+    _lambert({ map: _wallLeftTexKit() }),
+    _lambert({ map: _wallBackLTexKit() }),
+    _lambert({ map: _wallBackRTexKit() }));
+  _roomShow('kitchen', _rugMesh(_rugTex('#8FA98A'), 0.5, 0.35, 0.05, 0.15));
+  /* 冰箱：纸卡 + 独立上门（铰接在卡左缘；开 0.33s → 停 1.2s → 关 0.2s）。 */
+  var fr = _propCard(0.30, 0.55, -0.42, -0.25, _pose.book, 1);
+  var frMesh = _mesh(new _three.PlaneGeometry(0.30, 0.55),
+    _lambert({ map: _furnitureTex('fridge'), transparent: true, side: _three.DoubleSide, alphaTest: 0.05 }));
+  frMesh.position.set(0, 0.275, 0);
+  fr.pivot.add(frMesh);
+  fr.mesh = frMesh;
+  _pose.fridgeMesh = frMesh; /* 点按 raycast 用 */
+  _roomData['kitchen'].cards.push(fr);
+  _roomData['kitchen'].show.push(fr.outer);
+  _allCards.push(fr);
+  var hinge = new _three.Group();
+  hinge.position.set(-0.14, 0, 0.006);
+  fr.pivot.add(hinge);
+  var doorMesh = _mesh(new _three.PlaneGeometry(0.28, 0.24),
+    _lambert({ map: _furnitureTex('fridgeDoor'), transparent: true, side: _three.DoubleSide, alphaTest: 0.05 }));
+  doorMesh.position.set(0.14, 0.43, 0);
+  hinge.add(doorMesh);
+  _pose.fridgeHinge = hinge;
+  _pose.fridgeDoorMesh = doorMesh;
+  _roomAdd('kitchen', _card(0.34, 0.24, _furnitureTex('dining-table'), 0.05, 0.05, _pose.book, 1));
+  _roomAdd('kitchen', _card(0.14, 0.16, _furnitureTex('stool'), -0.30, 0.30, _pose.book, 1));
+  _roomAdd('kitchen', _card(0.14, 0.16, _furnitureTex('stool'), 0.35, 0.30, _pose.book, 1));
+}
+function _buildRoomBath() {
+  _roomShell('bath',
+    _lambert({ map: _checkerTex(BATH.floorA, BATH.floorB) }),
+    _lambert({ map: _wallLeftTexBath() }),
+    _lambert({ map: _wallBackLTexBath() }),
+    _lambert({ map: _wallBackRTexBath() }));
+  _roomShow('bath', _rugMesh(_rugTex('#D89A9E'), 0.4, 0.25, 0.15, 0.35));
+  /* 浴缸：纸卡 + 气泡（随机闪烁）+ 纸船（静止）。 */
+  var tub = _card(0.55, 0.35, _furnitureTex('tub'), -0.10, 0.05, _pose.book, 1);
+  _roomData['bath'].cards.push(tub);
+  _roomData['bath'].show.push(tub.outer);
+  _allCards.push(tub);
+  _bubbles = [];
+  [[-0.16, 0.21], [-0.06, 0.22], [0.04, 0.20], [0.14, 0.22], [-0.10, 0.19], [0.08, 0.23], [0.18, 0.20]].forEach(function (bp) {
+    var bm = _basic({ color: 0xFFFFFF, transparent: true, opacity: 0.85 });
+    var b = _mesh(new _three.CircleGeometry(0.008 + Math.random() * 0.006, 10), bm);
+    b.position.set(bp[0], bp[1], 0.006);
+    tub.pivot.add(b);
+    _bubbles.push({ mesh: b, mat: bm, next: 0, target: 0.85 });
+  });
+  var boatMat = _basic({ color: 0xFFFFFF, side: _three.DoubleSide });
+  var boat = new _three.Group();
+  var hull = _mesh(_triGeo(0.05, 0.025), boatMat);
+  boat.add(hull);
+  var sail = _mesh(_triGeo(0.02, 0.03), boatMat);
+  sail.position.set(0, 0.028, 0);
+  boat.add(sail);
+  boat.position.set(0.05, 0.21, 0.007);
+  tub.pivot.add(boat);
+  _roomAdd('bath', _card(0.12, 0.14, _furnitureTex('bucket'), -0.45, 0.35, _pose.book, 1));
+  _roomAdd('bath', _card(0.16, 0.22, _furnitureTex('plant'), 0.35, 0.30, _pose.book, 1));
+}
+function _buildRoomBalcony() {
+  _roomShell('balcony',
+    _lambert({ map: _floorTex(BALC.floor) }),
+    _lambert({ map: _wallLeftTexBalc() }),
+    _lambert({ map: _wallBackLTexBalc() }),
+    _lambert({ map: _wallBackRTexBalc() }));
+  _roomShow('balcony', _rugMesh(_rugTex(BALC.rug), 0.45, 0.32, 0.0, 0.05));
+  /* 玻璃门：纸卡（暗玻璃）+ 暖光面（0.5s 渐灭）。 */
+  var door = _card(0.32, 0.62, _furnitureTex('balcDoor'), -0.50, -0.15, _pose.book, 1);
+  _roomData['balcony'].cards.push(door);
+  _roomData['balcony'].show.push(door.outer);
+  _allCards.push(door);
+  var lightMat = _basic({ map: _doorLightTex(), transparent: true, opacity: 1, depthWrite: false });
+  var lightMesh = _mesh(new _three.PlaneGeometry(0.24, 0.50), lightMat);
+  lightMesh.position.set(0, 0.31, 0.006);
+  door.pivot.add(lightMesh);
+  _pose.doorLightMat = lightMat;
+  _roomAdd('balcony', _card(0.30, 0.28, _furnitureTex('armchair'), -0.15, -0.15, _pose.book, 1));
+  _roomAdd('balcony', _card(0.22, 0.20, _furnitureTex('round-table'), 0.05, 0.05, _pose.book, 1));
+  /* 栏杆：沿前右缘的木栏（顶栏 + 立柱 + 底栏）。 */
+  var rail = _propCard(0.64, 0.26, 0.28, 0.28, _pose.book, 1, Math.PI / 4);
+  var railMat = _lambert({ color: 0x6A5568 });
+  var topRail = _mesh(new _three.BoxGeometry(0.64, 0.03, 0.03), railMat);
+  topRail.position.set(0, 0.24, 0);
+  rail.pivot.add(topRail);
+  var botRail = _mesh(new _three.BoxGeometry(0.64, 0.02, 0.02), railMat);
+  botRail.position.set(0, 0.02, 0);
+  rail.pivot.add(botRail);
+  [-0.26, -0.13, 0, 0.13, 0.26].forEach(function (sx) {
+    var slat = _mesh(new _three.BoxGeometry(0.02, 0.22, 0.02), railMat);
+    slat.position.set(sx, 0.13, 0);
+    rail.pivot.add(slat);
+  });
+  _roomData['balcony'].cards.push(rail);
+  _roomData['balcony'].show.push(rail.outer);
+  _allCards.push(rail);
+  _roomAdd('balcony', _card(0.16, 0.22, _furnitureTex('plant'), -0.45, 0.30, _pose.book, 1));
+  _roomAdd('balcony', _card(0.16, 0.22, _furnitureTex('plant'), 0.45, -0.30, _pose.rightFloor, 1));
+  /* 星星：贴在后墙上的小亮点（极微闪烁），按 x 分进左右两半墙，随墙折叠。 */
+  _stars = [];
+  [[-0.45, 0.72], [-0.20, 0.80], [-0.05, 0.65], [0.15, 0.78], [0.35, 0.68], [0.48, 0.80], [-0.32, 0.55], [0.28, 0.55]].forEach(function (sp) {
+    var sm = _basic({ color: 0xFFF8EE, transparent: true, opacity: 0.9 });
+    var st = _mesh(new _three.CircleGeometry(0.008, 8), sm);
+    var wallG = sp[0] < 0 ? _pose.wallBackL : _pose.wallBackR;
+    st.position.set(sp[0] < 0 ? sp[0] + W / 2 : sp[0] - W / 2, sp[1] - 0.032, 0.01);
+    wallG.add(st);
+    _stars.push({ mesh: st, mat: sm, next: 0, target: 0.9 });
+    _roomData['balcony'].show.push(st);
+  });
+}
+
+/* ── 场景搭建（OrthographicCamera，固定等距 3/4 视角，全程静止） ── */
 function _buildScene(T) {
   _three = T;
   _raycaster = new T.Raycaster();
@@ -688,7 +1175,7 @@ function _buildScene(T) {
   _renderer = renderer;
   var scene = new T.Scene();
   _scene = scene;
-  var aspect = vw / vh, halfW = 1.4, halfH = halfW / aspect;
+  var aspect = vw / vh, halfW = 0.95, halfH = halfW / aspect;
   var camera = new T.OrthographicCamera(-halfW, halfW, halfH - 0.6, -halfH - 0.6, 0.1, 50);
   camera.position.set(2.0, 3.0, 2.6);
   camera.lookAt(0, -0.02, 0);
@@ -704,7 +1191,6 @@ function _buildScene(T) {
   var cream = _lambert({ color: 0xF7EEDC });
   var wine = _lambert({ color: 0x8E3B4D });
 
-  /* 书底页块 + 书脊（合上时是一本有厚度的书）。 */
   var block = _mesh(new T.BoxGeometry(2 * W, 0.03, D), cream);
   block.position.set(0, 0.015, 0);
   book.add(block);
@@ -713,62 +1199,54 @@ function _buildScene(T) {
   spine.position.set(-W - 0.005, 0.028, 0);
   book.add(spine);
 
-  /* 地板：沿中央竖中缝铰接的两半（左半静止，右半随翻页折起）。 */
-  var floorTex = _floorTex();
-  var floorL = _mesh(new T.PlaneGeometry(W, D), _lambert({ map: floorTex }));
+  /* 地板：沿中央竖中缝铰接的两半（左半静止，右半随翻页折起）。材质按房间换。 */
+  var floorL = _mesh(new T.PlaneGeometry(W, D), _lambert({ color: 0xCB9E77 }));
   floorL.rotation.x = -Math.PI / 2;
   floorL.position.set(-W / 2, 0.032, 0);
   book.add(floorL);
+  _pose.floorL = floorL;
   var rightFloor = new T.Group();
   book.add(rightFloor);
   _pose.rightFloor = rightFloor;
-  var floorR = _mesh(new T.PlaneGeometry(W, D), _lambert({ map: floorTex }));
+  var floorR = _mesh(new T.PlaneGeometry(W, D), _lambert({ color: 0xCB9E77 }));
   floorR.rotation.x = -Math.PI / 2;
   floorR.position.set(W / 2, 0.032, 0);
   rightFloor.add(floorR);
+  _pose.floorR = floorR;
 
-  /* 墙：左墙（左页）+ 后墙两半（左半在左页，右半随右地板折）。 */
+  /* 墙：左墙（左页）+ 后墙两半（左半在左页，右半随右地板折）。材质按房间换。 */
   var wallL = new T.Group();
   wallL.position.set(-W, 0.032, 0);
   book.add(wallL);
   _pose.wallL = wallL;
-  var wallLMesh = _mesh(new T.PlaneGeometry(D, H), _lambert({ map: _wallLeftTex() }));
+  var wallLMesh = _mesh(new T.PlaneGeometry(D, H), _lambert({ color: 0xC59990 }));
   wallLMesh.rotation.y = Math.PI / 2;
   wallLMesh.position.set(0, H / 2, 0);
   wallL.add(wallLMesh);
+  _pose.wallLMesh = wallLMesh;
   var wallBackL = new T.Group();
   wallBackL.position.set(-W / 2, 0.032, -D / 2);
   book.add(wallBackL);
   _pose.wallBackL = wallBackL;
-  var wallBackLMesh = _mesh(new T.PlaneGeometry(W, H), _lambert({ map: _wallBackLTex() }));
+  var wallBackLMesh = _mesh(new T.PlaneGeometry(W, H), _lambert({ color: 0xCFAC98 }));
   wallBackLMesh.position.set(0, H / 2, 0);
   wallBackL.add(wallBackLMesh);
+  _pose.wallBackLMesh = wallBackLMesh;
   var wallBackR = new T.Group();
   wallBackR.position.set(W / 2, 0.032, -D / 2);
   rightFloor.add(wallBackR);
   _pose.wallBackR = wallBackR;
-  var wallBackRMesh = _mesh(new T.PlaneGeometry(W, H), _lambert({ map: _wallBackRTex() }));
+  var wallBackRMesh = _mesh(new T.PlaneGeometry(W, H), _lambert({ color: 0xCFAC98 }));
   wallBackRMesh.position.set(0, H / 2, 0);
   wallBackR.add(wallBackRMesh);
+  _pose.wallBackRMesh = wallBackRMesh;
 
-  /* 地毯 + 家具纸卡（床/宠物在左页，桌/凳/植物在右页，随地板折）。 */
-  var rug = _mesh(new T.PlaneGeometry(0.95, 0.62), _lambert({ map: _rugTex() }));
-  rug.rotation.x = -Math.PI / 2;
-  rug.position.set(-0.35, 0.034, 0.28);
-  book.add(rug);
-  _pose.cards = [];
-  var bed = _card(0.95, 0.55, _furnitureTex('bed'), -0.55, -0.28, book, 1);
-  _pose.cards.push(bed);
-  var pet = _card(0.36, 0.44, _petTex(), -0.35, 0.3, book, -1);
-  _pose.petPivot = pet.pivot; _pose.petMesh = pet.mesh;
-  var table = _card(0.5, 0.38, _furnitureTex('table'), 0.55, 0.05, rightFloor, -1);
-  _pose.cards.push(table);
-  var stool = _card(0.22, 0.26, _furnitureTex('stool'), 0.78, 0.38, rightFloor, -1);
-  _pose.cards.push(stool);
-  var plant = _card(0.3, 0.4, _furnitureTex('plant'), 0.85, -0.38, rightFloor, 1);
-  _pose.cards.push(plant);
+  _buildRoomBedroom();
+  _buildRoomKitchen();
+  _buildRoomBath();
+  _buildRoomBalcony();
 
-  /* 页边扇子：右侧一叠彩色页边（紫、绿、黄、粉，照视频 4），一直留在右缘。 */
+  /* 页边扇子：右侧一叠彩色页边（紫、绿、黄、粉），一直留在右缘。 */
   var fan = new T.Group();
   fan.position.set(W + 0.03, 0.1, -0.25);
   book.add(fan);
@@ -776,19 +1254,10 @@ function _buildScene(T) {
   for (var i = 0; i < 4; i++) {
     var leaf = _mesh(new T.BoxGeometry(0.018, 0.38, D * 0.35),
       _lambert({ color: parseInt(FAN_COLORS[i].slice(1), 16) }));
-    leaf.position.set(i * 0.035, 0.12, -0.22 + i * 0.06);
-    leaf.rotation.z = (i - 1.5) * 0.14;
+    leaf.position.set(i * 0.05, 0.12, -0.22 + i * 0.10);
+    leaf.rotation.z = (i - 1.5) * 0.22;
     fan.add(leaf);
   }
-
-  /* 拖鞋：地毯边上的一双（照视频 4 卧室，宠物旁边）。 */
-  var slipMat = _lambert({ color: 0xC9A06A });
-  [[-0.62, 0.42, 0.3], [-0.48, 0.46, -0.2]].forEach(function (sp) {
-    var slip = _mesh(new T.BoxGeometry(0.1, 0.02, 0.18), slipMat);
-    slip.position.set(sp[0], 0.045, sp[1]);
-    slip.rotation.y = sp[2];
-    book.add(slip);
-  });
 
   /* 封面：铰接在左缘书脊上（Z 轴），两段——外段多一段卷曲（RealFlip curlBend）。
      封面纹理一张画布切两段贴（repeat/offset），标题居中不断开。 */
@@ -816,70 +1285,188 @@ function _buildScene(T) {
   segB.add(boxB);
   _pose.coverB = boxB;
 
+  /* 翻页叶子：中缝铰接的空白页，房间之间翻页时扫过；平时沉在书底下看不见。 */
+  var leafTex = _pageLeafTex();
+  var turnLeaf = new T.Group();
+  turnLeaf.position.set(0, -0.04, 0);
+  book.add(turnLeaf);
+  _pose.turnLeaf = turnLeaf;
+  var leafA = new T.Group();
+  turnLeaf.add(leafA);
+  var leafBoxA = _mesh(new T.BoxGeometry(0.6 * W, 0.04, D),
+    [cream, cream, _lambert({ map: leafTex }), cream, cream, cream]);
+  leafBoxA.position.set(0.3 * W, 0, 0);
+  leafA.add(leafBoxA);
+  var leafB = new T.Group();
+  leafB.position.set(0.6 * W, 0, 0);
+  leafA.add(leafB);
+  _pose.leafB = leafB;
+  var leafBoxB = _mesh(new T.BoxGeometry(0.4 * W, 0.04, D),
+    [cream, cream, _lambert({ map: leafTex }), cream, cream, cream]);
+  leafBoxB.position.set(0.2 * W, 0, 0);
+  leafB.add(leafBoxB);
+  turnLeaf.visible = false;
+
   _bindPointer(renderer.domElement);
   _resizeHandler = function () { _resize(); };
   window.addEventListener('resize', _resizeHandler);
   _resize();
 }
 
-/* ── 姿态：翻页进度 p 驱动一切（封面卷曲 + 地板 V 折 + 家具立起/躺平 + 页眉/底色） ── */
+/* ── 房间切换：换共享面的材质 + 显隐本房物件；环境事件只复位，不启动定时器 ── */
+var _visStop = -1, _headApplied = -1, _hintApplied = '';
+function _applyRoom(stopIdx) {
+  var r = _roomOfStop(stopIdx);
+  _roomIdx = r;
+  var bed = _roomData['bedroom'];
+  if (r === 0) {
+    /* 封面：房间合在封面下，内容先按卧室备着（开场要升起来的是卧室）。 */
+    if (bed) {
+      _pose.floorL.material = bed.mats.floor;
+      _pose.floorR.material = bed.mats.floor;
+      _pose.wallLMesh.material = bed.mats.wallL;
+      _pose.wallBackLMesh.material = bed.mats.wallBL;
+      _pose.wallBackRMesh.material = bed.mats.wallBR;
+    }
+    Object.keys(_roomData).forEach(function (k) {
+      _roomData[k].show.forEach(function (o) { o.visible = false; });
+    });
+    return;
+  }
+  var room = STOPS[r];
+  var rd = _roomData[room];
+  if (!rd) return;
+  _pose.floorL.material = rd.mats.floor;
+  _pose.floorR.material = rd.mats.floor;
+  _pose.wallLMesh.material = rd.mats.wallL;
+  _pose.wallBackLMesh.material = rd.mats.wallBL;
+  _pose.wallBackRMesh.material = rd.mats.wallBR;
+  Object.keys(_roomData).forEach(function (k) {
+    var vis = (k === room);
+    _roomData[k].show.forEach(function (o) { o.visible = vis; });
+  });
+  if (_pose.fridgeHinge) _pose.fridgeHinge.rotation.y = 0;
+  _fridge = null;
+  if (_pose.doorLightMat) _pose.doorLightMat.opacity = 1;
+  _door = null;
+  _bubbles.forEach(function (b) { b.mat.opacity = 0.4 + Math.random() * 0.6; b.next = 0; });
+  _stars.forEach(function (s) { s.mat.opacity = 0.9; s.next = 0; });
+}
+/* 底色 + 夜色：落位时换（CSS 0.6s crossfade，照视频进阳台那一下）。 */
+function _applyTint(stopIdx) {
+  if (!_overlay) return;
+  _overlay.style.backgroundColor = _tintOfStop(stopIdx);
+  var night = _isNightStop(stopIdx);
+  _overlay.classList.toggle('phb-night', night);
+  if (_gridNight) _gridNight.style.opacity = night ? '1' : '0';
+}
+/* 姿态快照：一次翻页里的全部驱动量（开合两拍 / 翻页 1→0→1 / 叶子扫过）。 */
+function _poseState() {
+  var st = { openF: 1, coverRot: Math.PI, coverY: -0.04, leafRot: 0, leafY: -0.04, leafVis: false, bend: 0, flat: 0, dispStop: _pageIdx, headStop: _pageIdx };
+  if (!_turn) {
+    if (_pageIdx === 0) { st.openF = 0; st.coverRot = 0; st.coverY = 0.06; st.flat = Math.PI / 2; }
+    return st;
+  }
+  var t = _turn, f = t.f;
+  if (t.mode === 'open') {
+    /* 两拍：封面先转 0.4s（前 2/3），房间再升 0.2s（后 1/3）。 */
+    var openF = (t.from === 0) ? f : (1 - f);
+    var coverE = easeIO(clamp01(openF / (2 / 3)));
+    var roomE = easeIO(clamp01((openF - 2 / 3) / (1 / 3)));
+    st.openF = roomE;
+    st.coverRot = Math.PI * coverE;
+    st.coverY = lerp(0.06, -0.04, coverE);
+    st.bend = curlBend(f);
+    st.flat = (1 - roomE) * Math.PI / 2;
+    st.dispStop = 1;
+    st.headStop = openF >= 0.7 ? 1 : 0;
+  } else {
+    var o = 0.5 + 0.5 * Math.cos(Math.PI * f);
+    st.openF = o;
+    st.bend = curlBend(f);
+    st.flat = (1 - o) * Math.PI / 2;
+    st.leafRot = Math.PI * easeIO(f);
+    st.leafY = -0.04 + 0.10 * Math.sin(Math.PI * f);
+    st.leafVis = f > 0.001 && f < 0.999;
+    st.dispStop = f < SWAP_F ? t.from : t.to;
+    st.headStop = st.dispStop;
+  }
+  return st;
+}
+/* ── 姿态：翻页进度驱动一切（封面卷曲 + 地板 V 折 + 家具立起/躺平 + 页眉） ── */
 function _applyPose() {
-  var p = _p, e = easeIO(p), bend = curlBend(p);
+  var st = _poseState();
   var F = fold();
-  /* 地板右半沿中缝折起：V 形在翻页中途最弯、两头平铺（floorApex 算尖端高度）。 */
-  var alpha = bend * Math.PI / 2 * 0.8;
+  var alpha = st.bend * Math.PI / 2 * 0.8;
   if (F && F.floorApex) {
     try {
-      var ap = F.floorApex(W, 90 * (1 - bend));
+      var ap = F.floorApex(W, 90 * (1 - st.bend));
       alpha = Math.asin(Math.max(0, Math.min(1, ap.height / W)));
     } catch (e2) {}
   }
   if (_pose.rightFloor) _pose.rightFloor.rotation.z = alpha;
-  /* 封面：整页绕书脊翻 180°，外段再卷 curlBend，折叠轴随抓点高度倾斜。
-     翻开后封面沉到书页之下（不挡房间）。 */
   if (_pose.cover) {
-    _pose.cover.rotation.z = Math.PI * e;
-    _pose.cover.position.y = lerp(0.06, -0.04, e);
+    _pose.cover.rotation.z = st.coverRot;
+    _pose.cover.position.y = st.coverY;
     var R = rf(), tilt = 0;
     if (R && R.foldTiltDeg) tilt = R.foldTiltDeg(_grabH) * Math.PI / 180 * 0.5;
     _pose.cover.rotation.x = tilt;
   }
-  if (_pose.segB) _pose.segB.rotation.z = bend * 0.5;
-  /* 第三折：墙与纸卡只有全开时立起，合上躺平（每张卡倒向最近的页边）。 */
-  var flat = (1 - e) * Math.PI / 2;
+  if (_pose.segB) _pose.segB.rotation.z = st.bend * 0.5;
+  if (_pose.turnLeaf) {
+    _pose.turnLeaf.visible = st.leafVis;
+    _pose.turnLeaf.rotation.z = st.leafRot;
+    _pose.turnLeaf.position.y = st.leafY;
+  }
+  if (_pose.leafB) _pose.leafB.rotation.z = st.bend * 0.5;
+  var flat = st.flat;
   if (_pose.wallL) _pose.wallL.rotation.z = -flat;
   if (_pose.wallBackL) _pose.wallBackL.rotation.x = flat;
   if (_pose.wallBackR) _pose.wallBackR.rotation.x = flat;
-  (_pose.cards || []).forEach(function (c) { if (c.pivot) c.pivot.rotation.x = (c.lie || 1) * flat; });
-  /* 页边扇子留在右缘，焦点换页时扇形角跟着变（pageRotations 的扇形角）。 */
+  _allCards.forEach(function (c) { if (c.pivot) c.pivot.rotation.x = (c.lie || 1) * flat; });
   if (_pose.fan && F && F.pageRotations) {
     try {
-      var rots = F.pageRotations(2, _page === 'bedroom' ? 1 : 0);
+      var rots = F.pageRotations(STOPS.length, st.dispStop);
       _pose.fan.rotation.z = (rots[0] || 0) * 0.08;
     } catch (e3) {}
   }
-  /* 页眉 crossfade + 底色 + 灯光按页插值。 */
-  if (_headCover) _headCover.style.opacity = (1 - e).toFixed(2);
-  if (_headRoom) _headRoom.style.opacity = e.toFixed(2);
-  if (_diaryBtn) _diaryBtn.style.opacity = e.toFixed(2);
-  if (_hint) _hint.textContent = _page === 'bedroom' ? '向右拖回封面 · 点地毯上的宠物' : '翻开第一页 ↗';
-  if (_overlay) _overlay.style.backgroundColor = _mixColor(TINT.cover, TINT.room, e);
-  if (_pose.amb) _pose.amb.intensity = lerp(0.85, 0.95, e);
+  /* 房间内容显隐（翻页中途 55% 处换房）。 */
+  if (st.dispStop !== _visStop) { _applyRoom(st.dispStop); _visStop = st.dispStop; }
+  /* 页眉：封面与房间 crossfade；房间之间翻页时中途换文案（透明度先 dip 再回升）。 */
+  var headOp = 1;
+  if (_turn && _turn.mode === 'turn') headOp = 1 - Math.sin(Math.PI * _turn.f) * 0.9;
+  if (st.headStop === 0) {
+    if (_headCover) _headCover.style.opacity = (1 - st.openF).toFixed(2);
+    if (_headRoom) _headRoom.style.opacity = '0';
+  } else {
+    if (_headCover) _headCover.style.opacity = '0';
+    if (_headRoom) {
+      if (_headApplied !== st.headStop) { _setRoomHead(STOPS[st.headStop]); _headApplied = st.headStop; }
+      _headRoom.style.opacity = (st.openF * headOp).toFixed(2);
+    }
+  }
+  if (st.headStop === 5) { if (_headRoom) _headRoom.style.opacity = '0'; }
+  if (_diaryBtn) {
+    var showDiary = st.headStop !== 0 && st.headStop !== 5;
+    _diaryBtn.style.opacity = showDiary ? (st.openF * headOp).toFixed(2) : '0';
+  }
+  if (_hint && _hintApplied !== STOPS[st.headStop]) { _setHint(STOPS[st.headStop]); _hintApplied = STOPS[st.headStop]; }
+  /* 片尾卡：翻页中途（55% 处）开始淡入，CSS 0.55s crossfade。 */
+  if (_endCard) _endCard.classList.toggle('on', st.dispStop === 5);
 }
 function _petPose(now) {
   var pivot = _pose.petPivot, mesh = _pose.petMesh;
   if (!pivot || !mesh) return;
-  var s = easeIO(_p);
-  /* 宠物睡着时纸卡躺平在地毯上（倒向后方，不伸出书页前缘）。 */
-  var base = -((1 - s) * Math.PI / 2 + s * (_petAsleep ? 1.35 : 0));
+  var st = _poseState();
+  var o = st.openF;
+  var base = -((1 - o) * Math.PI / 2 + o * (_petAsleep ? 1.35 : 0));
   var rot = base, sy = 1, sx = 1;
   if (_stretch) {
     var k = (now - _stretch.t0) / 900;
     if (k >= 1) { _stretch = null; }
     else if (k < 1 / 3) { var u = k * 3; rot = base * (1 - u); sy = 1 + 0.25 * u; }
     else { var v = (k - 1 / 3) / (2 / 3); rot = base * v; sy = 1 + 0.25 * (1 - v); }
-  } else if (_page === 'bedroom' && !_reduced) {
-    /* 睡着的呼吸：2.4s 一起伏（宠物音效计划 L1 的节奏）。 */
+  } else if (_roomIdx === 1 && !_reduced) {
     var b = Math.sin(2 * Math.PI * now / 2400);
     sx = 1 + 0.02 * b; sy = 1 + 0.015 * b;
   }
@@ -896,7 +1483,7 @@ function _resize() {
   if (!_renderer || !_camera || !_stage) return;
   var vw = _stage.clientWidth || window.innerWidth || 390;
   var vh = _stage.clientHeight || window.innerHeight || 844;
-  var aspect = vw / vh, halfW = 1.4, halfH = halfW / aspect;
+  var aspect = vw / vh, halfW = 0.95, halfH = halfW / aspect;
   _camera.left = -halfW; _camera.right = halfW;
   _camera.top = halfH - 0.6; _camera.bottom = -halfH - 0.6;
   _camera.updateProjectionMatrix();
@@ -904,303 +1491,365 @@ function _resize() {
   _renderOnce();
 }
 
-/* ── 翻页：rAF 驱动，Hermite 带释放速度；提交阈值 = RealFlip.COMMIT_P ── */
-function _flipTo(page, v0) {
-  var to = page === 'bedroom' ? 1 : 0;
-  if (Math.abs(_p - to) < 0.001) {
-    _p = to; _page = page; _savePage(_pet.skin, page);
-    _applyPose(); _renderOnce();
-    return;
-  }
-  if (_reduced) {
-    _p = to; _page = page; _savePage(_pet.skin, page);
-    _applyPose(); _renderOnce();
-    try { if (window.PetSfx && PetSfx.pageFlip) PetSfx.pageFlip(); } catch (e) {}
-    return;
-  }
-  _flipAnim = { from: _p, to: to, v0: v0 || 0, t0: performance.now() };
+/* ── 翻页：_flipTo(to, from, { dur, mode })；mode 'open' 是封面开合两拍，'turn' 是房间之间 ── */
+function _flipTo(targetIdx, fromIdx, opts) {
+  if (_turn) return false;
+  targetIdx = clampIdx(targetIdx);
+  fromIdx = clampIdx(fromIdx == null ? _pageIdx : fromIdx);
+  if (targetIdx === fromIdx) return false;
+  opts = opts || {};
+  _clearAmbientTimers();
+  _turn = { from: fromIdx, to: targetIdx, mode: opts.mode || 'turn', f: 0, f0: 0, target: 1, v0: 0, t0: performance.now(), dur: opts.dur || TURN_MS, dragging: false };
   _ensureLoop();
+  return true;
 }
-function _settleFlip() {
-  _page = _p >= 0.5 ? 'bedroom' : 'cover';
-  _p = _page === 'bedroom' ? 1 : 0;
-  _savePage(_pet.skin, _page);
-  try { if (window.PetSfx && PetSfx.pageFlip) PetSfx.pageFlip(); } catch (e) {}
+/* 落位：记页、换底色/夜色、启动本房环境事件；开场自动链继续快翻到记页。 */
+function _settleTurn() {
+  var t = _turn;
+  if (!t) return;
+  var toIdx = t.to;
+  _turn = null;
+  _pageIdx = toIdx;
+  _page = STOPS[toIdx];
+  _applyRoom(toIdx); _visStop = toIdx;
+  _applyTint(toIdx);
+  if (_headApplied !== toIdx) { _setRoomHead(STOPS[toIdx]); _headApplied = toIdx; }
+  _savePage(_pet.skin, STOPS[toIdx]);
+  _scheduleAmbient(toIdx);
   _applyPose();
-}
-function _ensureLoop() {
-  if (_loopOn || _disposed) return;
-  _loopOn = true;
-  var step = function (now) {
-    if (!_loopOn) return;
-    _tick(now);
-    if (_loopOn) _raf = requestAnimationFrame(step);
-  };
-  _raf = requestAnimationFrame(step);
-}
-function _stopLoop() {
-  _loopOn = false;
-  if (_raf) { try { cancelAnimationFrame(_raf); } catch (e) {} _raf = 0; }
-}
-function _tick(now) {
-  now = now || performance.now();
-  var busy = false;
-  if (_flipAnim) {
-    var R = rf();
-    var dur = (R && R.flipMs) || FLIP_MS;
-    var el = now - _flipAnim.t0;
-    if (el >= dur) { _p = _flipAnim.to; _flipAnim = null; _settleFlip(); }
-    else if (R && R.hermiteRelease) _p = R.hermiteRelease(_flipAnim.from, _flipAnim.v0, _flipAnim.to, dur, el);
-    else _p = lerp(_flipAnim.from, _flipAnim.to, easeIO(el / dur));
-    _p = clamp01(_p);
-    busy = true;
+  _renderOnce();
+  if (_autoChain) {
+    if (_pageIdx < _autoChain.target) _flipTo(_pageIdx + 1, _pageIdx, { dur: CATCHUP_MS, mode: 'turn' });
+    else _autoChain = null;
   }
-  if (_stretch) busy = true;
-  if (_page === 'bedroom' && !_reduced) busy = true; /* 呼吸 */
+}
+/* 主循环：翻页进度（RealFlip.hermiteRelease，带释放速度）+ 环境事件 + 姿态 + 渲染。
+ * 书开着就一直跑（呼吸、泡泡、星星都要逐帧动），关书即停。 */
+function _tick(now) {
+  if (!_open || _disposed) { _raf = 0; _loopOn = false; return; }
+  if (_turn && !_turn.dragging) {
+    var t = _turn, R = rf();
+    var elapsed = now - t.t0;
+    var dur = t.dur || TURN_MS;
+    if (R && R.hermiteRelease) t.f = clamp01(R.hermiteRelease(t.f0, t.v0 || 0, t.target, dur, elapsed));
+    else t.f = lerp(t.f0, t.target, easeIO(clamp01(elapsed / dur)));
+    if (elapsed >= dur) { t.f = t.target; _settleTurn(); }
+  }
+  _ambientTick(now);
   _applyPose();
   _petPose(now);
   if (_renderer && _scene && _camera) _renderer.render(_scene, _camera);
-  if (!busy) { _loopOn = false; _raf = 0; }
+  _raf = requestAnimationFrame(_tick);
 }
-
-/* ── 点按 / 拖拽：pointer 事件；横向拖跟手，松手按阈值提交或弹回 ── */
+function _ensureLoop() {
+  if (_loopOn || !_open) return;
+  _loopOn = true;
+  _raf = requestAnimationFrame(_tick);
+}
+function _stopLoop() {
+  _loopOn = false;
+  if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
+}
+/* ── 拖动翻页：左滑前进、右滑后退；方向随指针实时重算；松手 p ≥ 0.35 或 fling 即提交 ── */
 function _bindPointer(el) {
-  var drag = null;
-  el.addEventListener('pointerdown', function (ev) {
-    if (!_open || _flipAnim) return;
-    try { el.setPointerCapture(ev.pointerId); } catch (e) {}
-    var r = el.getBoundingClientRect();
-    _grabH = clamp01((ev.clientY - r.top) / Math.max(1, r.height));
-    drag = { x0: ev.clientX, y0: ev.clientY, t0: performance.now(), p0: _p, moved: 0, dragging: false };
+  if (!el) return;
+  var startX = 0, startY = 0, moved = false, pid = null, lastDx = 0;
+  var lastF = 0, lastT = 0, vx = 0;
+  el.addEventListener('pointerdown', function (e) {
+    if (_turn && !_turn.dragging) return;
+    startX = e.clientX; startY = e.clientY;
+    moved = false; pid = e.pointerId; lastDx = 0; lastF = 0; lastT = performance.now(); vx = 0;
+    try {
+      var r = el.getBoundingClientRect();
+      if (r.height) _grabH = clamp01((e.clientY - r.top) / r.height);
+    } catch (e2) {}
+    try { el.setPointerCapture(e.pointerId); } catch (e3) {}
   });
-  el.addEventListener('pointermove', function (ev) {
-    if (!drag) return;
-    var dx = ev.clientX - drag.x0;
-    drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(ev.clientY - drag.y0));
-    if (!drag.dragging && drag.moved > TAP_PX) drag.dragging = true;
-    if (drag.dragging) {
-      /* 封面往回翻过头 = 合上书（向右拖 40px 以上）。 */
-      if (_page === 'cover' && drag.p0 <= 0 && dx > 40) { drag = null; close(); return; }
-      _p = clamp01(drag.p0 - dx / 220);
-      _applyPose();
-      _renderOnce();
+  el.addEventListener('pointermove', function (e) {
+    if (pid === null || e.pointerId !== pid) return;
+    var dx = e.clientX - startX, dy = e.clientY - startY;
+    lastDx = dx;
+    if (!moved && Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    moved = true;
+    if (Math.abs(dx) < Math.abs(dy)) return;
+    var d = (dx < 0) ? 1 : -1;
+    var to = clampIdx(_pageIdx + d);
+    if (to === _pageIdx) { if (_turn && _turn.dragging) { _turn = null; _renderOnce(); } return; }
+    if (!_turn || !_turn.dragging || _turn.to !== to) {
+      _clearAmbientTimers();
+      _turn = { from: _pageIdx, to: to, mode: 'turn', f: 0, f0: 0, target: 1, v0: 0, t0: performance.now(), dur: TURN_MS, dragging: true };
+      lastF = 0; lastT = performance.now(); vx = 0;
+      _ensureLoop();
     }
+    var f = clamp01(Math.abs(dx) / 220);
+    var now = performance.now();
+    var dt = now - lastT;
+    if (dt > 0) vx = (f - lastF) / (dt / 1000);
+    lastF = f; lastT = now;
+    _turn.f = f;
+    _turn.vx = vx;
   });
-  var up = function (ev) {
-    if (!drag) return;
-    var d = drag; drag = null;
-    if (!d.dragging) { _onTap(ev); return; }
-    var dt = Math.max(1, performance.now() - d.t0) / 1000;
-    var v = (_p - d.p0) / dt;
-    var commit = (_p >= COMMIT_P) || (v > FLING_V);
-    _flipTo(commit ? 'bedroom' : 'cover', v);
+  var end = function (e) {
+    if (pid === null || (e && e.pointerId !== pid)) return;
+    pid = null;
+    var dx = e ? (e.clientX - startX) : lastDx;
+    if (!moved) { if (_turn && _turn.dragging) { _turn = null; _renderOnce(); } if (e) _onTap(e); return; }
+    if (!_turn || !_turn.dragging) {
+      if (_pageIdx === 0 && dx > 40) close();
+      return;
+    }
+    var t = _turn;
+    var commit = t.f >= COMMIT_P || Math.abs(t.vx || 0) > FLING_V;
+    var dist = Math.abs((commit ? 1 : 0) - t.f);
+    t.dragging = false;
+    t.f0 = t.f;
+    t.target = commit ? 1 : 0;
+    t.v0 = commit ? Math.abs(t.vx || 0) : -Math.abs(t.vx || 0);
+    t.t0 = performance.now();
+    t.dur = Math.max(150, Math.min(700, TURN_MS * Math.max(dist, 0.15)));
+    _ensureLoop();
   };
-  el.addEventListener('pointerup', up);
-  el.addEventListener('pointercancel', function () { drag = null; });
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', function () {
+    if (pid === null) return;
+    pid = null;
+    if (_turn && _turn.dragging) { _turn.dragging = false; _turn.f0 = _turn.f; _turn.target = 0; _turn.v0 = 0; _turn.t0 = performance.now(); _turn.dur = 350; _ensureLoop(); }
+  });
 }
-function _onTap(ev) {
-  if (!_renderer || !_scene || !_camera || !_raycaster) return;
-  var r = _renderer.domElement.getBoundingClientRect();
-  _pointer.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+/* 点按：宠物（卧室、醒着）→ 伸懒腰；冰箱 → 重播开门；书身 → 下一站（封面→卧室 / 阳台→片尾卡 / 片尾卡→阳台）。 */
+function _raycast(nx, ny) {
+  var out = { pet: false, fridge: false, book: false };
+  if (!_scene || !_camera || !_raycaster || !_pointer) return out;
+  _pointer.set(nx, ny);
   _raycaster.setFromCamera(_pointer, _camera);
-  var targets = [_pose.petMesh, _pose.coverA, _pose.coverB, _pose.pageBlock].filter(Boolean);
-  var hits = _raycaster.intersectObjects(targets, false);
-  if (!hits.length) return;
-  var obj = hits[0].object;
-  if (obj === _pose.petMesh) { _onPetTap(); return; }
-  _flipTo(_page === 'cover' ? 'bedroom' : 'cover', 0);
+  var hits = [];
+  try { hits = _raycaster.intersectObjects(_scene.children, true); } catch (e) { return out; }
+  if (!hits.length) return out;
+  out.book = true;
+  for (var i = 0; i < hits.length; i++) {
+    var o = hits[i].object;
+    if (_pose.petMesh && o === _pose.petMesh) out.pet = true;
+    if ((_pose.fridgeMesh && o === _pose.fridgeMesh) || (_pose.fridgeDoorMesh && o === _pose.fridgeDoorMesh)) out.fridge = true;
+    if (out.pet) break;
+  }
+  return out;
 }
-function _onPetTap() {
-  if (_page !== 'bedroom') return;
-  try { if (window.PetSfx && PetSfx.poke) PetSfx.poke(); } catch (e) {}
-  if (_reduced) { _petAsleep = !_petAsleep; _applyPose(); _renderOnce(); return; }
-  _stretch = { t0: performance.now() };
-  _ensureLoop();
+function _onTap(e) {
+  if (!_renderer || !_camera || !_scene || !_stage) return;
+  var r = _stage.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  _grabH = clamp01((e.clientY - r.top) / r.height);
+  var nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+  var ny = -((e.clientY - r.top) / r.height) * 2 + 1;
+  var hits = _raycast(nx, ny);
+  if (hits.pet) {
+    if (_roomIdx === 1 && !_petAsleep) _stretch = { t0: performance.now() };
+    return;
+  }
+  if (hits.fridge) { _startFridge(); return; }
+  if (!hits.book) return;
+  if (_turn) return;
+  var next = null;
+  if (_pageIdx === 0) next = 1;
+  else if (_pageIdx === 4) next = 5;
+  else if (_pageIdx === 5) next = 4;
+  if (next === null) return;
+  if (next === 1) _flipTo(1, 0, { dur: OPEN_MS, mode: 'open' });
+  else _flipTo(next, _pageIdx, { dur: TURN_MS, mode: 'turn' });
 }
-
-/* ── 退出与清理 ── */
+/* ── 环境事件：每间房每次到访各一次（冰箱开门 / 门灯渐灭）；泡泡与星星持续随机闪烁 ── */
+function _scheduleAmbient(stopIdx) {
+  _clearAmbientTimers();
+  if (stopIdx === 2) _fridgeTimer = setTimeout(function () { _startFridge(); }, 2500);
+  else if (stopIdx === 4) _doorTimer = setTimeout(function () { _startDoorFade(); }, 3000);
+}
+function _startFridge() {
+  if (!_pose.fridgeHinge || _roomIdx !== 2) return;
+  _fridge = { phase: 'open', t0: performance.now() };
+}
+function _startDoorFade() {
+  if (!_pose.doorLightMat || _roomIdx !== 4) return;
+  _door = { t0: performance.now() };
+}
+function _ambientTick(now) {
+  if (_fridge && _pose.fridgeHinge) {
+    var e = now - _fridge.t0;
+    if (_fridge.phase === 'open') {
+      var k = clamp01(e / 330);
+      _pose.fridgeHinge.rotation.y = -1.9 * (1 - Math.pow(1 - k, 3)); /* ease-out */
+      if (k >= 1) { _fridge.phase = 'hold'; _fridge.t0 = now; }
+    } else if (_fridge.phase === 'hold') {
+      _pose.fridgeHinge.rotation.y = -1.9;
+      if (e >= 1200) { _fridge.phase = 'close'; _fridge.t0 = now; }
+    } else if (_fridge.phase === 'close') {
+      var k2 = clamp01(e / 200);
+      _pose.fridgeHinge.rotation.y = -1.9 * (1 - k2);
+      if (k2 >= 1) { _pose.fridgeHinge.rotation.y = 0; _fridge = null; }
+    }
+  }
+  if (_door && _pose.doorLightMat) {
+    var k3 = clamp01((now - _door.t0) / 500);
+    _pose.doorLightMat.opacity = 1 - k3;
+    if (k3 >= 1) _door = null;
+  }
+  if (_roomIdx === 3) {
+    _bubbles.forEach(function (b) {
+      if (now >= b.next) { b.mat.opacity = 0.2 + Math.random() * 0.8; b.next = now + 150 + Math.random() * 600; }
+    });
+  }
+  if (_roomIdx === 4) {
+    _stars.forEach(function (s) {
+      if (now >= s.next) { s.mat.opacity = 0.7 + Math.random() * 0.3; s.next = now + 300 + Math.random() * 1200; }
+    });
+  }
+}
+/* ── 关书：停循环、清定时器、拆 overlay、释放 GL ── */
 function close() {
-  if (!_open) return false;
+  if (!_open) return;
   _open = false;
+  _disposed = true;
+  _clearAmbientTimers();
   _stopLoop();
-  _flipAnim = null;
-  var ov = _overlay;
-  var finish = function () {
-    _disposeGL();
-    _teardownOverlay();
-    _reverseZoom();
-  };
-  if (!ov || _reduced) { finish(); return true; }
-  var fired = false;
-  var go = function () { if (fired) return; fired = true; finish(); };
-  ov.addEventListener('transitionend', go, { once: true });
-  setTimeout(go, 500); /* 看门狗：淡出 transitionend 万一丢了，照常清理。 */
-  ov.style.opacity = '0';
-  return true;
+  _autoChain = null;
+  if (_resizeHandler) { try { window.removeEventListener('resize', _resizeHandler); } catch (e) {} _resizeHandler = null; }
+  if (_diaryPanel) _diaryPanel.style.display = 'none';
+  _teardownOverlay();
+  _disposeGL();
+  _turn = null; _visStop = -1; _headApplied = -1; _hintApplied = '';
+  _pageIdx = 0; _page = 'cover'; _roomIdx = 0;
+  _stretch = null; _fridge = null; _door = null;
+  _pet = null;
 }
 function _disposeGL() {
-  _stopLoop();
-  try { if (_resizeHandler) window.removeEventListener('resize', _resizeHandler); } catch (e) {}
-  _resizeHandler = null;
-  try {
-    if (_scene) _scene.traverse(function (o) {
-      if (o.geometry) { try { o.geometry.dispose(); } catch (e) {} }
-      if (o.material) {
-        var ms = Array.isArray(o.material) ? o.material : [o.material];
-        ms.forEach(function (m) {
-          try { if (m.map) m.map.dispose(); } catch (e) {}
-          try { m.dispose(); } catch (e) {}
-        });
-      }
-    });
-  } catch (e) {}
+  if (_scene) {
+    try {
+      _scene.traverse(function (o) {
+        if (o.geometry) { try { o.geometry.dispose(); } catch (e) {} }
+        if (o.material) {
+          var ms = Array.isArray(o.material) ? o.material : [o.material];
+          ms.forEach(function (m) { try { if (m.map) { try { m.map.dispose(); } catch (e2) {} } m.dispose(); } catch (e3) {} });
+        }
+      });
+    } catch (e4) {}
+  }
   _textures.forEach(function (t) { try { t.dispose(); } catch (e) {} });
-  _textures = []; _geoms = []; _mats = [];
-  try {
-    if (_renderer) {
-      _renderer.dispose();
-      if (_renderer.forceContextLoss) _renderer.forceContextLoss();
-      if (_renderer.domElement && _renderer.domElement.parentNode) _renderer.domElement.parentNode.removeChild(_renderer.domElement);
-    }
-  } catch (e) {}
-  _renderer = null; _scene = null; _camera = null; _pose = {};
-  _raycaster = null; _pointer = null;
-  _disposed = true;
+  _textures = [];
+  _geoms.forEach(function (g) { try { g.dispose(); } catch (e) {} });
+  _geoms = [];
+  _mats.forEach(function (m) { try { m.dispose(); } catch (e) {} });
+  _mats = [];
+  _allCards = []; _bubbles = []; _stars = [];
+  _pose = {}; _roomData = {};
+  if (_renderer) { try { _renderer.dispose(); } catch (e5) {} }
+  _renderer = null; _scene = null; _camera = null; _raycaster = null; _pointer = null;
 }
-
-
-/* ── 宠物日记：木框 + 小画 + 一行字，每天一条，存在本机 ── */
-var DIARY_KEY = 'phone_pet_diary_v1';
-function _diaryLoad() {
-  try { var v = JSON.parse(localStorage.getItem(DIARY_KEY) || 'null'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+/* ── 日记：每天自动写一行（真实天气缓存 + 共享猫状态；没天气就不编，只写心情） ── */
+var DIARY_KEY = 'phone_pet_diary_v1', DIARY_MAX = 30;
+function _diaryRead() {
+  try { var v = JSON.parse(localStorage.getItem(DIARY_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
 }
-function _diarySave(list) {
-  try { localStorage.setItem(DIARY_KEY, JSON.stringify((list || []).slice(0, 30))); } catch (e) {}
-}
-function _diaryToday() {
+function _diaryWrite(list) { try { localStorage.setItem(DIARY_KEY, JSON.stringify(list.slice(0, DIARY_MAX))); } catch (e) {} }
+function _diaryTodayStr() {
   var d = new Date();
-  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-function _diaryDateLabel(ds) {
-  var p = (ds || '').split('-');
-  if (p.length !== 3) return ds || '';
-  return (+p[1]) + '月' + (+p[2]) + '日';
-}
-function _diaryCat() {
-  var c = null;
-  try { if (window.GroupW && GroupW.catLoad) c = GroupW.catLoad() || null; } catch (e) {}
-  if (!c) { try { var o = JSON.parse(localStorage.getItem('otome_home_v1') || 'null'); c = (o && o.pet) || null; } catch (e2) {} }
-  return c || {};
-}
-function _diaryWeather() {
+function _diaryEnsure() {
+  var list = _diaryRead();
+  var today = _diaryTodayStr();
+  if (list.length && list[0].date === today) return list;
+  var prefix = '';
   try {
-    if (window.AFWeather && AFWeather.loadCache) {
-      var c = AFWeather.loadCache();
-      if (c && isFinite(+c.temp)) return +c.temp;
-    }
+    var w = JSON.parse(localStorage.getItem('phone_weather_v1') || 'null');
+    if (w && w.text) prefix = '今天' + w.text + '，';
+    else if (w && typeof w.temp === 'number') prefix = '今天' + w.temp + '°，';
   } catch (e) {}
-  return null;
-}
-function _diaryMakeText(name, temp, cat) {
-  var w, s;
-  if (temp == null) w = '今天天气不错，' + name + '在屋里转了一圈。';
-  else if (temp >= 24) w = '今天暖和，' + name + '在窗边晒了会太阳。';
-  else if (temp >= 18) w = '今天不冷不热，' + name + '在屋里转了一圈。';
-  else if (temp >= 12) w = '今天有点凉，' + name + '找了个暖和的角落趴着。';
-  else w = '今天很冷，' + name + '缩在被窝里没出来。';
-  var sat = +cat.satiety, mood = +cat.mood, aff = +cat.affection;
-  if (isFinite(sat) && sat < 40) s = '有点饿了，等着喂食。';
-  else if (isFinite(mood) && mood >= 75) s = '心情很好，玩了一下午。';
-  else if (isFinite(mood) && mood < 40) s = '今天有点蔫蔫的，提不起劲。';
-  else if (isFinite(aff) && aff >= 80) s = '越来越粘人了，走到哪跟到哪。';
-  else s = '吃得饱饱的，心情也不错。';
-  return w + s;
-}
-function _diaryEnsureToday() {
-  var list = _diaryLoad();
-  var today = _diaryToday();
-  if (list.length && list[0].d === today) return list;
-  var pet = _currentPet();
-  var cat = _diaryCat();
-  var temp = _diaryWeather();
-  list.unshift({ d: today, text: _diaryMakeText(pet.name || '阿橘', temp, cat), temp: temp });
-  _diarySave(list);
+  var mood = '心情很好';
+  try {
+    var home = JSON.parse(localStorage.getItem('otome_home_v1') || '{}');
+    var p = home && home.pet;
+    if (p && typeof p.mood === 'number') {
+      if (p.mood >= 80) mood = '心情很好';
+      else if (p.mood >= 50) mood = '心情不错';
+      else mood = '有点想你';
+    }
+  } catch (e2) {}
+  var name = _pet ? _pet.name : _catName();
+  list.unshift({ date: today, text: prefix + name + mood + '。' });
+  _diaryWrite(list);
   return list;
-}
-function _diaryPicHTML(pet) {
-  var img = (pet && pet.img) || '';
-  if (img) return '<div class="phb-diary-pic"><img src="' + esc(img) + '" alt=""></div>';
-  return '<div class="phb-diary-pic"><div class="phb-diary-noname">' + esc((pet && pet.name) || '阿橘') + '</div></div>';
 }
 function _diaryOpen() {
   if (!_diaryPanel) return;
-  var list = _diaryEnsureToday();
-  var pet = _currentPet();
-  var first = list[0] || { d: _diaryToday(), text: '' };
-  var html = '<button class="phb-diary-close" type="button" aria-label="关闭日记">×</button>' +
-    '<div class="phb-diary-frame">' +
-      '<i class="phb-diary-nail" style="left:8px;"></i><i class="phb-diary-nail" style="right:8px;"></i>' +
-      _diaryPicHTML(pet) +
-      '<div class="phb-diary-paper">' +
-        '<div class="phb-diary-title">' + esc(pet.name || '阿橘') + '的日记</div>' +
-        '<div class="phb-diary-date">' + esc(_diaryDateLabel(first.d)) + (first.temp != null ? ' · ' + first.temp + '°C' : '') + '</div>' +
-        '<div class="phb-diary-text">' + esc(first.text) + '</div>' +
-      '</div>' +
-    '</div>';
+  if (_diaryPanel.style.display !== 'none') { _diaryPanel.style.display = 'none'; return; }
+  var list = _diaryEnsure();
+  var name = _pet ? _pet.name : _catName();
+  var img = _pet ? (_pet.img || '') : '';
+  var picHtml = img ? '<img src="' + esc(img) + '" alt="">' : '<div class="phb-diary-noname">' + esc(name) + '</div>';
+  var latest = list[0];
+  var html = '<div class="phb-diary-frame">' +
+    '<div class="phb-diary-pic">' + picHtml + '</div>' +
+    '<div class="phb-diary-paper">' +
+      '<div class="phb-diary-title">' + esc(name) + '的日记</div>' +
+      (latest ? '<div class="phb-diary-date">' + esc(latest.date) + '</div><div class="phb-diary-text">' + esc(latest.text) + '</div>'
+        : '<div class="phb-diary-text">还没有日记。</div>') +
+    '</div></div>';
   if (list.length > 1) {
-    html += '<div class="phb-diary-list"><h3>以前的日记</h3>';
-    list.slice(1).forEach(function (it) {
-      html += '<div class="phb-diary-item"><b>' + esc(_diaryDateLabel(it.d)) + '</b>' + esc(it.text || '') + '</div>';
+    html += '<div class="phb-diary-list"><h3>之前的日记</h3>';
+    list.slice(1).forEach(function (e) {
+      html += '<div class="phb-diary-item"><b>' + esc(e.date) + '</b>' + esc(e.text) + '</div>';
     });
     html += '</div>';
   }
-  _diaryPanel.innerHTML = html;
+  html += '<div style="text-align:center;font-size:11px;color:#9a8f80;margin-top:14px;">每天自动写一行 · 只保存在本机</div>';
+  _diaryPanel.innerHTML = html + '<button type="button" class="phb-diary-close">合上</button>';
   _diaryPanel.style.display = '';
-  var c = _diaryPanel.querySelector('.phb-diary-close');
-  if (c) c.addEventListener('click', function () { _diaryClose(); });
+  var btn = _diaryPanel.querySelector('.phb-diary-close');
+  if (btn) btn.addEventListener('click', function () { _diaryPanel.style.display = 'none'; });
 }
-function _diaryClose() {
-  if (_diaryPanel) _diaryPanel.style.display = 'none';
+/* 测试用：直接跳到某页（不走翻页动画）。 */
+function _jumpTo(stop) {
+  var idx = (typeof stop === 'number') ? clampIdx(stop) : STOPS.indexOf(stop);
+  if (idx < 0) idx = 0;
+  _turn = null; _autoChain = null;
+  _pageIdx = idx; _page = STOPS[idx];
+  _clearAmbientTimers();
+  _applyRoom(idx); _visStop = idx;
+  _applyTint(idx);
+  if (_headApplied !== idx) { _setRoomHead(STOPS[idx]); _headApplied = idx; }
+  _savePage(_pet.skin, STOPS[idx]);
+  _applyPose(); _renderOnce();
+  _scheduleAmbient(idx);
 }
-
-/* ── 对外 ── */
 function _testState() {
   return {
-    open: _open, page: _page, p: +_p.toFixed(3),
-    pet: _pet ? { skin: _pet.skin, id: _pet.id, name: _pet.name } : null,
-    hasRenderer: !!_renderer, hasScene: !!_scene, reduced: _reduced,
-    coverTitle: _pet ? _coverTitle() : null,
-    stretching: !!_stretch, petAsleep: _petAsleep, diaryOpen: !!(_diaryPanel && _diaryPanel.style.display !== 'none'),
-    petRot: _pose.petPivot ? +_pose.petPivot.rotation.x.toFixed(3) : null,
-    zoomActive: !!_zoom, zoomDone: _zoomDone, threeDone: _threeDone
+    pageIdx: _pageIdx, page: STOPS[_pageIdx],
+    turn: _turn ? { from: _turn.from, to: _turn.to, mode: _turn.mode, f: +_turn.f.toFixed(3), dragging: !!_turn.dragging } : null,
+    room: STOPS[_roomIdx] || null, roomIdx: _roomIdx,
+    fridge: _fridge ? _fridge.phase : 'closed',
+    fridgeRot: _pose.fridgeHinge ? +_pose.fridgeHinge.rotation.y.toFixed(2) : null,
+    door: _door ? 'fading' : (_pose.doorLightMat ? +_pose.doorLightMat.opacity.toFixed(2) : null),
+    doorOp: _pose.doorLightMat ? +_pose.doorLightMat.opacity.toFixed(2) : null,
+    bubbles: _bubbles.length, stars: _stars.length,
+    bubbleOps: _bubbles.map(function (b) { return +b.mat.opacity.toFixed(2); }),
+    starOps: _stars.map(function (s) { return +s.mat.opacity.toFixed(2); }),
+    floorW: +(2 * W).toFixed(3), floorD: +D.toFixed(3),
+    pet: _pet ? _pet.name : null, skinId: _pet ? _pet.skin : null,
+    asleep: _petAsleep, stretch: !!_stretch,
+    open: _open, threeReady: !!_renderer
   };
-}
-function _petScreenPos() {
-  if (!_renderer || !_camera || !_pose.petMesh) return null;
-  try {
-    var v = new _three.Vector3();
-    _pose.petMesh.getWorldPosition(v);
-    v.project(_camera);
-    var r = _renderer.domElement.getBoundingClientRect();
-    return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) };
-  } catch (e) { return null; }
 }
 window.PetHomeBook = {
   open: open,
   close: close,
-  isOpen: function () { return _open; },
-  state: _testState,
-  flipTo: function (page) {
-    if (!_open) return false;
-    if (page !== 'bedroom' && page !== 'cover') return false;
-    _flipTo(page, 0);
+  flipTo: function (stop) {
+    var idx = (typeof stop === 'number') ? clampIdx(stop) : STOPS.indexOf(stop);
+    if (idx < 0 || idx === _pageIdx || _turn || !_open) return false;
+    var isOpenClose = (idx === 1 && _pageIdx === 0) || (idx === 0 && _pageIdx === 1);
+    if (isOpenClose) _flipTo(idx, _pageIdx, { dur: OPEN_MS, mode: 'open' });
+    else _flipTo(idx, _pageIdx, { dur: TURN_MS, mode: 'turn' });
     return true;
   },
-  _test: {
-    state: _testState,
-    flipTo: function (page) { return window.PetHomeBook.flipTo(page); },
-    pet: function () { return _pet; },
-    petScreenPos: _petScreenPos
-  }
+  testState: _testState,
+  _jumpTo: _jumpTo
 };
 })();
