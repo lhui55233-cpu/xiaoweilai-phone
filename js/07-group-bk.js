@@ -2462,7 +2462,7 @@ GD._gdApp = gdApp;
     var KEY = 'phone_catos_v1';
     var MERGED_FLAG = '_sharedMerged';
     var bubble = '';
-    var _catosView = 'main'; /* item 8：一页一个功能——main 拓麻歌子主视图 / adopt 领养子页 / mypet 我的宠物子页；外部入口 GD.catosOpenTab 改它。领养/设置两段式页签已删（内容全叠在一页上滚动是本项要改的毛病）。 */
+    var _catosView = 'main'; /* item 8：一页一个功能——main 拓麻歌子主视图 / adopt 领养子页 / mypet 设置子页；外部入口 GD.catosOpenTab 改它。领养/设置两段式页签已删（内容全叠在一页上滚动是本项要改的毛病）。 */
     /* 共享猫读/写：优先走 GroupW（与 3D 家/番茄钟同一份 otome_home_v1.pet） */
     var sharedLoad = function () {
         try { if (window.GroupW && GroupW.catLoad) return GroupW.catLoad(); } catch (e) {}
@@ -2640,10 +2640,13 @@ GD._gdApp = gdApp;
            + 底座阴影，做出能按下去的实体钮。 */
         var tamWrap = 'width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fde3e7 0%,#f9b7c2 45%,#ef9aa8 100%);border:1px solid #e59aa9;box-shadow:0 4px 0 #dd8a99,0 8px 14px rgba(190,120,130,.35),inset 0 2px 3px rgba(255,255,255,.75),inset 0 -4px 6px rgba(190,120,130,.28);';
         var tamBtn = 'width:100%;height:100%;padding:0;background:transparent;border:none;color:#7a3b47;font-size:14px;';
-        var navBtn = 'flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;font-size:13px;';
+        var navCard = 'background:#f8ecd2;border:2.5px solid #4a3b2a;border-radius:20px;box-shadow:0 2px 0 rgba(74,59,42,.25);';
+        var navBtn = 'width:100%;background:transparent;border:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 4px 12px;font-size:13px;color:#4a3b2a;';
         /* item 8a：页内“宠物市场”大标题删掉——壳头（gdApp 标题）已经是宠物市场，
            再写一遍是重复。副标题留着。 */
         var html = '<div style="font-size:12px;color:#9a958f;line-height:1.6;margin-top:2px;">本机宠物 · 状态只存在这台手机里，记得回来看看它。</div>'
+            + '<div style="display:flex;gap:12px;align-items:flex-start;">'
+            + '<div style="flex:1;min-width:0;">'
             + '<div id="gd-tam-wrap" style="position:relative;">'
             + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:300px;margin:14px auto 0;background:radial-gradient(120% 90% at 22% 12%,#fff2f3 0%,#fce8eb 28%,#f6ccd3 58%,#f0b7c2 100%);border-radius:140px 140px 120px 120px/200px 200px 160px 160px;padding:40px 24px 44px;box-shadow:0 18px 32px rgba(190,120,130,.32),0 4px 10px rgba(190,120,130,.18),inset 0 2px 0 rgba(255,255,255,.85),inset -8px -10px 18px rgba(190,120,130,.20),inset 6px 8px 14px rgba(255,255,255,.35);text-align:center;">'
             + '<div style="width:12px;height:12px;border:2px solid #e0a7b2;border-radius:50%;margin:0 auto 16px;"></div>'
@@ -2668,18 +2671,20 @@ GD._gdApp = gdApp;
             + '<div style="font-size:12px;color:#9a958f;margin:10px 0 4px;">心情 ' + d.mood + '%</div><div class="gd-bar"><i style="width:' + d.mood + '%;background:#e78fb3;"></i></div>'
             + '<div style="font-size:12px;color:#9a958f;margin:10px 0 4px;">亲密度 ' + d.affection + '</div><div class="gd-bar"><i style="width:' + Math.min(100, d.affection) + '%;background:#9db98a;"></i></div>'
             + '</div>'
-            + '<div style="display:flex;gap:8px;margin-top:14px;">'
-            + '<button class="gd-btn-ghost" data-nav="adopt" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:20px;height:20px;" fill="currentColor" stroke="none"><circle cx="7.2" cy="9" r="1.7"/><circle cx="12" cy="6.8" r="1.7"/><circle cx="16.8" cy="9" r="1.7"/><path d="M12 12.2c-3 0-5.2 2.1-5.2 4.2 0 1.6 1.3 2.6 2.7 2.6 1 0 1.6-.5 2.5-.5s1.5.5 2.5.5c1.4 0 2.7-1 2.7-2.6 0-2.1-2.2-4.2-5.2-4.2z"/></svg>领养</button>'
-            + '<button class="gd-btn-ghost" data-nav="wardrobe" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:20px;height:20px;" fill="currentColor" stroke="none"><path d="M8.5 4 4 6.8 5.6 11l2-.9V20h8.8v-9.9l2 .9L20 6.8 15.5 4c-.6 1.4-1.9 2.2-3.5 2.2S9.1 5.4 8.5 4z"/></svg>换装</button>'
-            + '<button class="gd-btn-ghost" data-nav="shop" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:20px;height:20px;" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2.5 6h19v3h-19Zm9.5 0v15m0-15c-5 0-6-4-3-4s3 4 3 4Zm0 0c5 0 6-4 3-4s-3 4-3 4Z"/></svg>商店</button>'
-            + '<button class="gd-btn-ghost" data-nav="home" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:20px;height:20px;" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5A1.5 1.5 0 0 0 3.5 5v15c0 .8.9 1.3 1.6.9L12 17.5l6.9 3.4c.7.4 1.6-.1 1.6-.9V5A1.5 1.5 0 0 0 19 3.5H5z"/><path d="M12 4.5v13"/></svg>宠物的家</button>'
-            + '<button class="gd-btn-ghost" data-nav="mypet" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:20px;height:20px;" fill="currentColor" stroke="none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>我的宠物</button>'
+            + '<div style="display:flex;gap:8px;margin-top:12px;"><input class="gd-input" id="gd-cat-name" value="' + esc(displayName) + '" maxlength="20" style="flex:1;"><button class="gd-btn-ghost" data-act="rename">改名</button></div>'
             + '</div>'
-            + '<div style="display:flex;gap:8px;margin-top:12px;"><input class="gd-input" id="gd-cat-name" value="' + esc(displayName) + '" maxlength="20" style="flex:1;"><button class="gd-btn-ghost" data-act="rename">改名</button></div>';
-        /* item 8：一页一个功能——主视图只留拓麻歌子机；领养 / 我的宠物各是
+            + '<div style="display:flex;flex-direction:column;gap:10px;width:88px;flex:none;margin-top:14px;">'
+            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="adopt" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:28px;height:28px;" fill="currentColor" stroke="none"><circle cx="7.2" cy="9" r="1.7"/><circle cx="12" cy="6.8" r="1.7"/><circle cx="16.8" cy="9" r="1.7"/><path d="M12 12.2c-3 0-5.2 2.1-5.2 4.2 0 1.6 1.3 2.6 2.7 2.6 1 0 1.6-.5 2.5-.5s1.5.5 2.5.5c1.4 0 2.7-1 2.7-2.6 0-2.1-2.2-4.2-5.2-4.2z"/></svg>领养</button></div>'
+            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="wardrobe" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:28px;height:28px;" fill="currentColor" stroke="none"><path d="M8.5 4 4 6.8 5.6 11l2-.9V20h8.8v-9.9l2 .9L20 6.8 15.5 4c-.6 1.4-1.9 2.2-3.5 2.2S9.1 5.4 8.5 4z"/></svg>换装</button></div>'
+            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="shop" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:28px;height:28px;" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2.5 6h19v3h-19Zm9.5 0v15m0-15c-5 0-6-4-3-4s3 4 3 4Zm0 0c5 0 6-4 3-4s-3 4-3 4Z"/></svg>商店</button></div>'
+            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="home" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:28px;height:28px;" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5A1.5 1.5 0 0 0 3.5 5v15c0 .8.9 1.3 1.6.9L12 17.5l6.9 3.4c.7.4 1.6-.1 1.6-.9V5A1.5 1.5 0 0 0 19 3.5H5z"/><path d="M12 4.5v13"/></svg>宠物的家</button></div>'
+            + '<div style="' + navCard + '"><button class="gd-btn-ghost" data-nav="mypet" style="' + navBtn + '"><svg class="xwl-ui-vector" viewBox="0 0 24 24" style="width:28px;height:28px;" fill="currentColor" stroke="none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>设置</button></div>'
+            + '</div>'
+            + '</div>';
+        /* item 8：一页一个功能——主视图只留拓麻歌子机；领养 / 设置各是
            一个子页（带返回），不再把列表、设置、3D 全叠在主视图下面滚动。 */
         if (_catosView === 'adopt') return subHead('领养') + marketHTML();
-        if (_catosView === 'mypet') return subHead('我的宠物') + settingsHTML() + market3DHTML();
+        if (_catosView === 'mypet') return subHead('设置') + settingsHTML() + market3DHTML();
         return html;
     };
     /* item 8：子页头——返回键（44px 点按区 + 24px 字形，与本批第 7 项的
@@ -2693,7 +2698,7 @@ GD._gdApp = gdApp;
        仍是同一只（otome_home_v1.pet），只换皮肤不换猫。小猫是 FIX2 的 desksprite 真实像素猫；
        Claude（螃蟹）、ChatGPT（黑狐）、Muse（Jolly）是本站手画的新模型（FIX2 SKINS.crab /
        fox / jolly，各 5 张帧 + 独立调色板），不再是 boy 帧换色。
-       item 8a：页内“宠物市场”标题删掉（壳头已有）；3D 桌宠 / 3D 世界两段挪到“我的宠物”
+       item 8a：页内“宠物市场”标题删掉（壳头已有）；3D 桌宠 / 3D 世界两段挪到“设置”
        子页，这里只留领养卡片。 */
     var _homeHandle = null;
     var _shelfHandle = null;
@@ -3014,7 +3019,7 @@ GD._gdApp = gdApp;
                 try { app._refresh(); } catch (e) {}
             };
         });
-        /* 拓麻歌子按钮行：领养 / 我的宠物是子页；换装 / 商店进番茄钟商店页；
+        /* 拓麻歌子按钮列：领养 / 设置是子页；换装 / 商店进番茄钟商店页；
            宠物的家打开立体书（全屏视图）。 */
         win.querySelectorAll('[data-nav]').forEach(function (btn) {
             btn.onclick = function () {
@@ -3071,7 +3076,7 @@ GD._gdApp = gdApp;
     GD.catosApp = app;
     /* GROUP-PET-MERGE：程序化入口——打开 catos 并切到指定视图。
        R3-STEP6：设置首页“桌宠设置”行与主题美化“桌宠”行已删，站内暂无调用方；保留供外部调用。
-       item 8：'settings' 旧入口仍认，指向“我的宠物”子页（设置已并进去）。 */
+       item 8：'settings' 旧入口仍认，指向“设置”子页（设置已并进去）。 */
     GD.catosOpenTab = function (tab) {
         _catosView = (tab === 'settings' || tab === 'mypet') ? 'mypet' : (tab === 'adopt' ? 'adopt' : 'main');
         var opened = false;
