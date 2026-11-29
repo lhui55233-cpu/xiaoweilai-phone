@@ -74,9 +74,13 @@ function openGame(id) {
     + '<div id="atg-stage"></div></div>';
   var stage = document.getElementById('atg-stage');
   var ctx = { char: charName(), toast: toast, back: back, bindKeys: bindKeys };
-  var stopFn = null;
-  try { stopFn = g.mount(stage, ctx) || null; } catch (e) { stage.innerHTML = '<div class="atg-note">这个游戏打不开：' + esc(e && e.message || e) + '</div>'; }
-  _current = { id: id, stop: (typeof stopFn === 'function') ? stopFn : null };
+  var stopFn = null, getState = null;
+  try {
+    var r = g.mount(stage, ctx) || null;
+    if (typeof r === 'function') stopFn = r;
+    else if (r && typeof r === 'object') { stopFn = r.stop || null; getState = r.getState || null; }
+  } catch (e) { stage.innerHTML = '<div class="atg-note">这个游戏打不开：' + esc(e && e.message || e) + '</div>'; }
+  _current = { id: id, stop: (typeof stopFn === 'function') ? stopFn : null, getState: getState };
   return true;
 }
 function onDocClick(e) {
@@ -95,6 +99,381 @@ function init() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
 
+/* ── 1. 超级玛丽复刻：五条猫猫横版过关，蘑菇换蛋糕 ── */
+(function () {
+  var T = 16, VW = 480, VH = 288, WORLD_W = 120;
+  var GROUND = [[0, 20], [23, 40], [43, 68], [71, 120]]; // 地面段 [x0, x1)，顶行 15；缺口是坑
+  var PIPES = [{ x: 28, h: 2 }, { x: 36, h: 3 }, { x: 52, h: 2 }, { x: 78, h: 3 }, { x: 92, h: 2 }];
+  var BLOCK_DEFS = [
+    { x: 16, y: 11, kind: 'qcoin' }, { x: 20, y: 11, kind: 'brick' }, { x: 21, y: 11, kind: 'qcoin' },
+    { x: 22, y: 11, kind: 'brick' }, { x: 21, y: 8, kind: 'qcake' },
+    { x: 32, y: 11, kind: 'brick' }, { x: 33, y: 11, kind: 'qcoin' }, { x: 34, y: 11, kind: 'brick' },
+    { x: 46, y: 11, kind: 'qcoin' }, { x: 48, y: 11, kind: 'brick' }, { x: 50, y: 11, kind: 'qcoin' },
+    { x: 60, y: 11, kind: 'brick' }, { x: 61, y: 11, kind: 'qcake' }, { x: 62, y: 11, kind: 'brick' },
+    { x: 61, y: 8, kind: 'qcoin' },
+    { x: 74, y: 11, kind: 'qcoin' }, { x: 76, y: 11, kind: 'qcoin' },
+    { x: 84, y: 11, kind: 'brick' }, { x: 85, y: 11, kind: 'brick' }, { x: 86, y: 11, kind: 'qcoin' },
+    { x: 96, y: 11, kind: 'qcoin' }, { x: 98, y: 11, kind: 'qcoin' }, { x: 100, y: 11, kind: 'brick' }
+  ];
+  var COIN_DEFS = [
+    { x: 20, y: 13 }, { x: 21, y: 13 }, { x: 22, y: 13 }, { x: 41, y: 13 }, { x: 42, y: 13 },
+    { x: 69, y: 13 }, { x: 70, y: 13 }, { x: 36, y: 10 }, { x: 37, y: 10 },
+    { x: 44, y: 13 }, { x: 45, y: 13 }, { x: 64, y: 13 }, { x: 65, y: 13 },
+    { x: 80, y: 13 }, { x: 81, y: 13 }, { x: 108, y: 13 }, { x: 109, y: 13 }
+  ];
+  var ENEMY_DEFS = [30, 44, 56, 58, 66, 80, 88, 90, 104, 106];
+  var FLAG_X = 112;
+  var CLOUDS = [[8, 3], [18, 2], [30, 4], [44, 2], [58, 3], [72, 2], [86, 4], [100, 3]];
+  var HILLS = [5, 24, 50, 95];
+  var CAT_SRC = 'assets/pets/wumi.png';
+
+  function buildLevel() {
+    return {
+      blocks: BLOCK_DEFS.map(function (b) { return { x: b.x, y: b.y, kind: b.kind, used: false, broken: false, bump: 0 }; }),
+      coins: COIN_DEFS.map(function (c) { return { x: c.x * T + 8, y: c.y * T + 8, got: false }; }),
+      enemies: ENEMY_DEFS.map(function (x) { return { x: x * T, y: 15 * T - 14, w: 14, h: 14, vx: -0.5, vy: 0, onGround: false, squash: 0 }; }),
+      cakes: [], pops: [], debris: []
+    };
+  }
+  function blockAt(L, tx, ty) {
+    for (var i = 0; i < L.blocks.length; i++) { var b = L.blocks[i]; if (!b.broken && b.x === tx && b.y === ty) return b; }
+    return null;
+  }
+  function isSolid(L, tx, ty) {
+    if (tx < 0 || tx >= WORLD_W) return ty >= 0; // 世界左右边界实心
+    if (ty >= 15 && ty <= 17) {
+      for (var i = 0; i < GROUND.length; i++) if (tx >= GROUND[i][0] && tx < GROUND[i][1]) return true;
+      return false;
+    }
+    for (var j = 0; j < PIPES.length; j++) { var p = PIPES[j]; if (tx >= p.x && tx < p.x + 2 && ty >= 15 - p.h && ty < 15) return true; }
+    return !!blockAt(L, tx, ty);
+  }
+
+  function mountMario(stage, ctx) {
+    var catImg = new Image();
+    var imgLoaded = false;
+    catImg.onload = function () { imgLoaded = true; };
+    catImg.onerror = function () { imgLoaded = false; };
+    catImg.src = CAT_SRC;
+
+    stage.innerHTML =
+      '<div class="atg-mario-hud"><span>分数 <b id="atg-m-score">0</b></span><span>金币 <b id="atg-m-coins">0</b></span><span>命 <b id="atg-m-lives">3</b></span><span>时间 <b id="atg-m-time">200</b></span></div>'
+      + '<div class="atg-stage" id="atg-m-wrap"><canvas id="atg-m-canvas" class="atg-canvas" width="480" height="288"></canvas></div>'
+      + '<div class="atg-touch"><button type="button" class="atg-tbtn" id="atg-m-left" aria-label="向左">‹</button><button type="button" class="atg-tbtn" id="atg-m-right" aria-label="向右">›</button><button type="button" class="atg-tbtn atg-jump" id="atg-m-jump">跳</button></div>'
+      + '<div class="atg-note">方向键 / A D 移动，空格 / W 跳；踩敌人头顶消灭，顶问号砖拿金币和蛋糕，吃蛋糕变大。碰到敌人或掉坑会丢命。</div>';
+    var cv = document.getElementById('atg-m-canvas');
+    var g = cv.getContext('2d');
+    var elScore = document.getElementById('atg-m-score');
+    var elCoins = document.getElementById('atg-m-coins');
+    var elLives = document.getElementById('atg-m-lives');
+    var elTime = document.getElementById('atg-m-time');
+    var wrap = document.getElementById('atg-m-wrap');
+
+    var keys = { left: false, right: false };
+    var S = null; // 本局状态
+    var raf = null, last = 0, acc = 0, frames = 0, cam = 0, flagY = 4 * T, winShown = false;
+
+    function newGame() {
+      S = {
+        state: 'play', score: 0, coins: 0, lives: 3, time: 200,
+        L: buildLevel(),
+        p: { x: 2 * T, y: 15 * T - 14, w: 14, h: 14, vx: 0, vy: 0, face: 1, onGround: false, coyote: 0, jumpBuf: 0, big: false, invuln: 0 }
+      };
+      cam = 0; flagY = 4 * T; winShown = false;
+      var ov = wrap.querySelector('.atg-overlay'); if (ov) ov.remove();
+      updateHud();
+    }
+    function updateHud() {
+      if (!S) return;
+      elScore.textContent = String(S.score);
+      elCoins.textContent = String(S.coins);
+      elLives.textContent = String(S.lives);
+      elTime.textContent = String(S.time);
+    }
+    function tilesOverlap(x, y, w, h) {
+      var tx0 = Math.floor(x / T), tx1 = Math.floor((x + w - 0.01) / T);
+      var ty0 = Math.floor(y / T), ty1 = Math.floor((y + h - 0.01) / T);
+      var out = [];
+      for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) if (isSolid(S.L, tx, ty)) out.push({ tx: tx, ty: ty });
+      return out;
+    }
+    function moveX(e, dx) {
+      e.x += dx;
+      var hits = tilesOverlap(e.x, e.y, e.w, e.h);
+      if (!hits.length) return false;
+      if (dx > 0) { var minL = Infinity; hits.forEach(function (h) { var l = h.tx * T; if (l < minL) minL = l; }); e.x = minL - e.w - 0.01; }
+      else if (dx < 0) { var maxR = -Infinity; hits.forEach(function (h) { var r = (h.tx + 1) * T; if (r > maxR) maxR = r; }); e.x = maxR + 0.01; }
+      return true;
+    }
+    function moveY(e, dy) {
+      e.y += dy; e.onGround = false;
+      var hits = tilesOverlap(e.x, e.y, e.w, e.h);
+      if (!hits.length) return null;
+      if (dy > 0) { var minT = Infinity; hits.forEach(function (h) { var t = h.ty * T; if (t < minT) minT = t; }); e.y = minT - e.h; e.vy = 0; e.onGround = true; }
+      else if (dy < 0) { var maxB = -Infinity, hit = null; hits.forEach(function (h) { var b = (h.ty + 1) * T; if (b > maxB) { maxB = b; hit = h; } }); e.y = maxB + 0.01; e.vy = 0; return hit; }
+      return null;
+    }
+    function pressJump() { if (S && S.state === 'play') S.p.jumpBuf = 8; }
+    function releaseJump() { if (S && S.p.vy < -4) S.p.vy = -4; }
+    function onHeadHit(tile) {
+      var b = blockAt(S.L, tile.tx, tile.ty);
+      if (!b) return;
+      if (b.kind === 'brick') {
+        if (S.p.big) {
+          b.broken = true; S.score += 50;
+          for (var i = 0; i < 4; i++) S.L.debris.push({ x: b.x * T + 4 + (i % 2) * 8, y: b.y * T + 4 + Math.floor(i / 2) * 8, vx: (i % 2 ? 1.6 : -1.6), vy: -3 - (i % 2), life: 40 });
+        } else b.bump = 10;
+        return;
+      }
+      if (b.used) { b.bump = 10; return; }
+      b.used = true; b.bump = 10;
+      if (b.kind === 'qcoin') {
+        S.L.pops.push({ x: b.x * T + 8, y: b.y * T - 6, vy: -4, life: 26 });
+        S.coins++; S.score += 200;
+      } else if (b.kind === 'qcake') {
+        S.L.cakes.push({ x: b.x * T + 1, y: b.y * T - 14, w: 14, h: 14, vx: 0.9, vy: -5, onGround: false });
+      }
+      updateHud();
+    }
+    function hurt() {
+      var p = S.p;
+      if (p.invuln > 0) return;
+      if (p.big) { p.big = false; p.h = 14; p.y += 14; p.invuln = 110; }
+      else die();
+    }
+    function die() {
+      if (S.state !== 'play') return;
+      S.state = 'dying'; S.p.vy = -10; S.p.vx = 0;
+    }
+    function afterDeath() {
+      S.lives--;
+      updateHud();
+      if (S.lives <= 0) { S.state = 'over'; showOverlay('游戏结束', '分数 ' + S.score + ' · 金币 ' + S.coins, '再来一局'); }
+      else { var keep = { score: S.score, coins: S.coins, lives: S.lives }; S.L = buildLevel(); S.p = { x: 2 * T, y: 15 * T - 14, w: 14, h: 14, vx: 0, vy: 0, face: 1, onGround: false, coyote: 0, jumpBuf: 0, big: false, invuln: 0 }; S.score = keep.score; S.coins = keep.coins; S.lives = keep.lives; S.time = 200; S.state = 'play'; cam = 0; }
+    }
+    function showOverlay(title, sub, btnText) {
+      var old = wrap.querySelector('.atg-overlay'); if (old) old.remove();
+      var d = document.createElement('div');
+      d.className = 'atg-overlay';
+      d.innerHTML = '<b>' + esc(title) + '</b><p>' + esc(sub) + '</p>'
+        + '<div><button type="button" class="atg-btn atg-btn-pri" id="atg-m-again">' + esc(btnText) + '</button>'
+        + '<button type="button" class="atg-btn" data-atg-act="back">返回玩具盒</button></div>';
+      wrap.appendChild(d);
+      var again = document.getElementById('atg-m-again');
+      if (again) again.addEventListener('click', function () { newGame(); });
+    }
+    function tick() {
+      if (!S) return;
+      frames++;
+      if (S.state === 'play') {
+        if (frames % 60 === 0) { S.time--; updateHud(); if (S.time <= 0) { die(); return; } }
+        var p = S.p;
+        if (p.invuln > 0) p.invuln--;
+        var ax = 0;
+        if (keys.left) ax -= 0.35;
+        if (keys.right) ax += 0.35;
+        p.vx += ax;
+        if (!keys.left && !keys.right) { p.vx *= (p.onGround ? 0.78 : 0.94); if (Math.abs(p.vx) < 0.06) p.vx = 0; }
+        p.vx = Math.max(-2.6, Math.min(2.6, p.vx));
+        if (p.vx > 0.1) p.face = 1; else if (p.vx < -0.1) p.face = -1;
+        moveX(p, p.vx);
+        p.vy = Math.min(9.5, p.vy + 0.55);
+        if (p.coyote > 0) p.coyote--;
+        if (p.jumpBuf > 0) p.jumpBuf--;
+        var wasGround = p.onGround;
+        if (p.jumpBuf > 0 && (p.onGround || p.coyote > 0)) { p.vy = -10.5; p.onGround = false; p.coyote = 0; p.jumpBuf = 0; }
+        var headHit = moveY(p, p.vy);
+        if (wasGround && !p.onGround && p.vy >= 0) p.coyote = 7;
+        if (headHit) onHeadHit(headHit);
+        // 敌人
+        for (var i = S.L.enemies.length - 1; i >= 0; i--) {
+          var e = S.L.enemies[i];
+          if (e.squash > 0) { e.squash--; if (e.squash === 0) S.L.enemies.splice(i, 1); continue; }
+          e.vy = Math.min(9.5, e.vy + 0.55);
+          if (moveX(e, e.vx)) e.vx = -e.vx;
+          moveY(e, e.vy);
+          if (e.y > VH + 80) { S.L.enemies.splice(i, 1); continue; }
+          if (p.x < e.x + e.w && p.x + p.w > e.x && p.y < e.y + e.h && p.y + p.h > e.y) {
+            if (p.vy > 0 && (p.y + p.h) - e.y < 12) { e.squash = 22; p.vy = keys.jump ? -11 : -8; S.score += 100; updateHud(); }
+            else hurt();
+          }
+        }
+        // 蛋糕
+        for (var ci = S.L.cakes.length - 1; ci >= 0; ci--) {
+          var ck = S.L.cakes[ci];
+          ck.vy = Math.min(9.5, ck.vy + 0.55);
+          if (moveX(ck, ck.vx)) ck.vx = -ck.vx;
+          moveY(ck, ck.vy);
+          if (ck.y > VH + 80) { S.L.cakes.splice(ci, 1); continue; }
+          if (p.x < ck.x + ck.w && p.x + p.w > ck.x && p.y < ck.y + ck.h && p.y + p.h > ck.y) {
+            if (!p.big) { p.big = true; p.h = 28; p.y -= 14; }
+            else S.score += 1000;
+            S.L.cakes.splice(ci, 1); updateHud();
+          }
+        }
+        // 金币
+        for (var gi = 0; gi < S.L.coins.length; gi++) {
+          var cn = S.L.coins[gi];
+          if (cn.got) continue;
+          if (p.x < cn.x + 7 && p.x + p.w > cn.x - 7 && p.y < cn.y + 7 && p.y + p.h > cn.y - 7) { cn.got = true; S.coins++; S.score += 200; updateHud(); }
+        }
+        // 砖块弹跳 / 金币弹出 / 碎块
+        S.L.blocks.forEach(function (b) { if (b.bump > 0) b.bump--; });
+        for (var pi = S.L.pops.length - 1; pi >= 0; pi--) { var pp = S.L.pops[pi]; pp.y += pp.vy; pp.vy += 0.4; pp.life--; if (pp.life <= 0) S.L.pops.splice(pi, 1); }
+        for (var di = S.L.debris.length - 1; di >= 0; di--) { var db = S.L.debris[di]; db.x += db.vx; db.y += db.vy; db.vy += 0.5; db.life--; if (db.life <= 0) S.L.debris.splice(di, 1); }
+        // 终点旗 / 掉坑
+        if (p.x + p.w >= FLAG_X * T) { S.state = 'win'; S.score += S.time * 10; updateHud(); }
+        else if (p.y > VH + 40) die();
+        cam = Math.max(0, Math.min(WORLD_W * T - VW, p.x + p.w / 2 - VW * 0.4));
+      } else if (S.state === 'dying') {
+        S.p.vy += 0.55; S.p.y += S.p.vy;
+        if (S.p.y > VH + 80) afterDeath();
+      } else if (S.state === 'win') {
+        if (flagY < 13 * T) flagY += 2;
+        else if (!winShown) { winShown = true; showOverlay('通关！', '五条猫猫到达终点 · 分数 ' + S.score + ' · 金币 ' + S.coins + ' · 剩余时间奖励已计入', '再玩一次'); }
+      }
+    }
+    function drawTileGround(x, y, top) {
+      g.fillStyle = '#c84c0c'; g.fillRect(x, y, T, T);
+      if (top) { g.fillStyle = '#00a800'; g.fillRect(x, y, T, 5); }
+      g.fillStyle = 'rgba(0,0,0,.18)';
+      g.fillRect(x + 3, y + 8, 2, 2); g.fillRect(x + 10, y + 11, 2, 2);
+    }
+    function draw() {
+      if (!S) return;
+      var sky = g.createLinearGradient(0, 0, 0, VH);
+      sky.addColorStop(0, '#5c94fc'); sky.addColorStop(1, '#9fd0fb');
+      g.fillStyle = sky; g.fillRect(0, 0, VW, VH);
+      // 云 / 山
+      g.fillStyle = 'rgba(255,255,255,.92)';
+      CLOUDS.forEach(function (c) { var x = c[0] * T - cam * 0.5, y = c[1] * T; g.beginPath(); g.arc(x, y, 10, 0, 7); g.arc(x + 12, y + 2, 8, 0, 7); g.arc(x + 24, y, 9, 0, 7); g.fill(); });
+      g.fillStyle = '#00a800';
+      HILLS.forEach(function (hx) { var x = hx * T - cam; g.beginPath(); g.moveTo(x - 26, 15 * T); g.quadraticCurveTo(x, 15 * T - 46, x + 26, 15 * T); g.closePath(); g.fill(); });
+      // 终点旗
+      var fx = FLAG_X * T - cam;
+      g.fillStyle = '#00a800'; g.fillRect(fx, 4 * T, 3, 11 * T);
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(fx + 3, flagY); g.lineTo(fx + 22, flagY + 6); g.lineTo(fx + 3, flagY + 12); g.closePath(); g.fill();
+      g.fillStyle = '#00a800'; g.beginPath(); g.arc(fx + 1, 4 * T, 4, 0, 7); g.fill();
+      // 地面
+      for (var gi = 0; gi < GROUND.length; gi++) {
+        for (var tx = GROUND[gi][0]; tx < GROUND[gi][1]; tx++) {
+          var sx = tx * T - cam; if (sx < -T || sx > VW) continue;
+          for (var ty = 15; ty <= 17; ty++) drawTileGround(sx, ty * T, ty === 15);
+        }
+      }
+      // 水管
+      PIPES.forEach(function (pp) {
+        var px = pp.x * T - cam, py = (15 - pp.h) * T;
+        g.fillStyle = '#00a800'; g.fillRect(px - 2, py, T * 2 + 4, 14);
+        g.fillStyle = '#00c800'; g.fillRect(px + 2, py + 2, 6, 10);
+        g.fillStyle = '#00a800'; g.fillRect(px, py + 14, T * 2, pp.h * T - 14);
+        g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(px + 5, py + 16, 4, pp.h * T - 18);
+      });
+      // 砖块
+      S.L.blocks.forEach(function (b) {
+        var bx = b.x * T - cam, by = b.y * T;
+        if (b.broken) return;
+        if (b.bump > 0) by -= Math.sin((10 - b.bump) / 10 * Math.PI) * 5;
+        if (b.kind === 'brick') {
+          g.fillStyle = '#c84c0c'; g.fillRect(bx, by, T, T);
+          g.fillStyle = '#7a2d05'; g.fillRect(bx, by + 7, T, 1); g.fillRect(bx + 7, by, 1, 7); g.fillRect(bx + 3, by + 8, 1, 7);
+        } else {
+          g.fillStyle = b.used ? '#9c5a24' : '#f8b800';
+          g.fillRect(bx, by, T, T);
+          g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(bx, by, T, 2); g.fillRect(bx, by + T - 2, T, 2); g.fillRect(bx, by, 2, T); g.fillRect(bx + T - 2, by, 2, T);
+          if (!b.used) { g.fillStyle = '#7a4a00'; g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', bx + 8, by + 9); }
+        }
+      });
+      // 金币
+      S.L.coins.forEach(function (cn) {
+        if (cn.got) return;
+        var cx = cn.x - cam, cy = cn.y + Math.sin(frames / 18 + cn.x) * 1.5;
+        g.fillStyle = '#f8b800'; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill();
+        g.fillStyle = '#ffd83d'; g.beginPath(); g.arc(cx, cy, 4, 0, 7); g.fill();
+        g.fillStyle = '#b87e00'; g.fillRect(cx - 1, cy - 3, 2, 6);
+      });
+      // 蛋糕（蘑菇的替代）
+      S.L.cakes.forEach(function (ck) {
+        var kx = ck.x - cam, ky = ck.y;
+        g.fillStyle = '#fff'; g.fillRect(kx + 1, ky + 8, 12, 5);
+        g.fillStyle = '#f78fb3'; g.fillRect(kx + 1, ky + 5, 12, 4);
+        g.fillStyle = '#fff'; g.fillRect(kx + 1, ky + 2, 12, 3);
+        g.fillStyle = '#e84393'; g.beginPath(); g.arc(kx + 7, ky + 1, 2, 0, 7); g.fill();
+        g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(kx + 1, ky + 12, 12, 2);
+      });
+      // 敌人
+      S.L.enemies.forEach(function (e) {
+        var ex = e.x - cam, ey = e.y;
+        if (e.squash > 0) { g.fillStyle = '#7a3b12'; g.fillRect(ex, ey + 10, 14, 4); return; }
+        g.fillStyle = '#a0522d'; g.beginPath(); g.ellipse(ex + 7, ey + 7, 7, 7, 0, 0, 7); g.fill();
+        g.fillStyle = '#1e2748'; g.fillRect(ex + 3, ey + 5, 2, 3); g.fillRect(ex + 9, ey + 5, 2, 3);
+        g.fillStyle = '#5c2e0e'; g.fillRect(ex + 1, ey + 12, 5, 2); g.fillRect(ex + 8, ey + 12, 5, 2);
+      });
+      // 弹出币 / 碎块
+      S.L.pops.forEach(function (pp) { g.fillStyle = '#ffd83d'; g.beginPath(); g.arc(pp.x - cam, pp.y, 6, 0, 7); g.fill(); g.fillStyle = '#b87e00'; g.fillRect(pp.x - cam - 1, pp.y - 3, 2, 6); });
+      S.L.debris.forEach(function (db) { g.fillStyle = '#c84c0c'; g.fillRect(db.x - cam, db.y, 5, 5); });
+      // 猫猫
+      var p = S.p;
+      var px = p.x - cam, py = p.y;
+      if (!(p.invuln > 0 && Math.floor(frames / 4) % 2 === 0)) {
+        if (imgLoaded) {
+          g.save();
+          g.translate(px + p.w / 2, py);
+          g.scale(p.face, 1);
+          g.drawImage(catImg, -p.w / 2 - 2, p.big ? -2 : 0, p.w + 4, p.h + 2);
+          g.restore();
+        } else {
+          g.fillStyle = '#fff'; g.beginPath(); g.arc(px + p.w / 2, py + p.h / 2, p.w / 2 + 1, 0, 7); g.fill();
+          g.fillStyle = '#1e2748'; g.fillRect(px + 1, py + p.h / 2 - 3, p.w - 2, 3);
+        }
+      }
+    }
+    function frame(ts) {
+      raf = requestAnimationFrame(frame);
+      if (!last) last = ts;
+      var dt = Math.min(100, ts - last); last = ts; acc += dt;
+      while (acc >= 1000 / 60) { acc -= 1000 / 60; tick(); }
+      draw();
+    }
+    function bindHold(el, on, off) {
+      if (!el) return;
+      el.addEventListener('pointerdown', function (e) { e.preventDefault(); on(); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { el.addEventListener(ev, function () { off(); }); });
+    }
+    bindHold(document.getElementById('atg-m-left'), function () { keys.left = true; }, function () { keys.left = false; });
+    bindHold(document.getElementById('atg-m-right'), function () { keys.right = true; }, function () { keys.right = false; });
+    bindHold(document.getElementById('atg-m-jump'), function () { pressJump(); }, function () { releaseJump(); });
+    ctx.bindKeys(function (e) {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; e.preventDefault(); }
+      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; e.preventDefault(); }
+      else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { if (!e.repeat) pressJump(); e.preventDefault(); }
+    });
+    function onKeyUp(e) {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') releaseJump();
+    }
+    document.addEventListener('keyup', onKeyUp);
+    newGame();
+    raf = requestAnimationFrame(frame);
+    window.__atgMario = {
+      state: function () { return S ? { state: S.state, score: S.score, coins: S.coins, lives: S.lives, time: S.time, px: Math.round(S.p.x), py: Math.round(S.p.y), big: S.p.big, imgLoaded: imgLoaded, enemies: S.L.enemies.length, enemiesX: S.L.enemies.map(function (e) { return Math.round(e.x); }), blocks: S.L.blocks.length, cakes: S.L.cakes.length } : null; },
+      setPos: function (x, y) { if (S) { S.p.x = x; S.p.y = y; S.p.vy = 0; } },
+      setVy: function (vy) { if (S) S.p.vy = vy; }
+    };
+    return {
+      stop: function () {
+        if (raf) cancelAnimationFrame(raf);
+        raf = null;
+        document.removeEventListener('keyup', onKeyUp);
+        try { delete window.__atgMario; } catch (e) { window.__atgMario = undefined; }
+      },
+      getState: function () { try { return window.__atgMario ? window.__atgMario.state() : null; } catch (e) { return null; } }
+    };
+  }
+  GAMES.push({ id: 'mario', name: '超级玛丽', desc: '五条猫猫横版过关，蛋糕变大', mount: mountMario });
+})();
+
 window.AhToyGames = {
   version: MARK,
   cardsHTML: cardsHTML,
@@ -103,6 +482,7 @@ window.AhToyGames = {
   stop: stop,
   charName: charName,
   games: function () { return GAMES.map(function (g) { return { id: g.id, name: g.name }; }); },
-  _register: function (g) { if (g && g.id && !gameById(g.id)) GAMES.push(g); return GAMES.length; }
+  _register: function (g) { if (g && g.id && !gameById(g.id)) GAMES.push(g); return GAMES.length; },
+  _dbg: function () { try { return (_current && _current.getState) ? _current.getState() : null; } catch (e) { return null; } }
 };
 })();
