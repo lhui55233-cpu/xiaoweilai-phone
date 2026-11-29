@@ -54,6 +54,7 @@ var SKINS = {
   'pet-muse': { name: 'Muse · Jolly', petSkin: 'pet-muse', frame: 'jolly' },
   'pet-wumi': { name: '五条猫猫', petSkin: 'pet-wumi', frame: null },
   'pet-jiejieli': { name: '杰杰狸', petSkin: 'pet-jiejieli', frame: null },
+  'pet-jinzi': { name: '金子', petSkin: 'pet-jinzi', frame: null },
   qqboy: { name: 'QQ boy（默认小人）', petSkin: 'default', frame: 'boy' },
   custom: { name: '上传抠图立绘', petSkin: 'cutout', frame: null }
 };

@@ -2399,8 +2399,8 @@ GD._gdApp = gdApp;
     var _cartPetId = '';
     var _cartAnimateNext = false;
     var _adoptBusy = false;
-    var CART_SHELL = { 'cat': '#E8A04C', 'pet-claude': '#DB9678', 'pet-chatgpt': '#2b2b30', 'pet-muse': '#F3E6C8', 'pet-wumi': '#ffffff', 'pet-jiejieli': '#E09A58' };
-    var CART_TAB_INK = { 'pet-chatgpt': '#f5f2ea', 'pet-muse': '#7a5c3e', 'pet-wumi': '#5a4a52', 'pet-jiejieli': '#4a2c14' };
+    var CART_SHELL = { 'cat': '#E8A04C', 'pet-claude': '#DB9678', 'pet-chatgpt': '#2b2b30', 'pet-muse': '#F3E6C8', 'pet-wumi': '#ffffff', 'pet-jiejieli': '#E09A58', 'pet-jinzi': '#D9A441' };
+    var CART_TAB_INK = { 'pet-chatgpt': '#f5f2ea', 'pet-muse': '#7a5c3e', 'pet-wumi': '#5a4a52', 'pet-jiejieli': '#4a2c14', 'pet-jinzi': '#4a2c14' };
     var _cartEntry = function () {
         var m = null;
         try {
