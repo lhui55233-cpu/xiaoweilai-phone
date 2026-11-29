@@ -618,7 +618,7 @@ function injectChatButtons() {
   /* IG fix 2026-11-29：顶栏齿轮设置按钮已删（用户要求）。WxLongChat.openSettings 本身保留，别处还在用。 */
   var inputBar = detail.querySelector('.wx-input-bar');
   // Instagram：变体按钮从输入行移进 + 号面板（功能不变，样式按面板格子走）
-  var toolGrid = document.querySelector('#wx-panel-tool > div');
+  var toolGrid = document.querySelector('#wx-panel-tool .wx-tool-page[data-page="1"]');
   if (toolGrid && !$('wxu-variant-btn')) {
     var vb = document.createElement('div');
     vb.id = 'wxu-variant-btn';

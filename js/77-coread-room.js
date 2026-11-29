@@ -1457,7 +1457,7 @@ var styleBlock = '<style>'
   + '.cr-goal-num span{font-size:12px;color:var(--app-muted,#6e6e6e);margin-top:4px}'
   + '.cr-goal-target{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;margin-top:12px}'
   + '.cr-goal-step{width:30px;height:30px;border-radius:50%;border:1px solid var(--app-line,#e5e5e5);background:#fff;font-size:16px;cursor:pointer;color:var(--mdm-ink,#1e2748)}'
-  + '.cr-goal-store{display:block;width:100%;margin-top:16px;background:var(--mdm-ink,#1e2748);color:#fff;border:none;border-radius:999px;padding:12px 0;font-size:15px;font-weight:700;cursor:pointer}'
+  + '.cr-goal .cr-goal-store{display:block;width:100%;margin-top:16px;background:var(--mdm-ink,#1e2748);color:#fff;border:none;border-radius:999px;padding:12px 0;font-size:15px;font-weight:700;cursor:pointer}'
   + '.cr-week{display:flex;justify-content:space-between;margin-top:18px;padding:0 6px}'
   + '.cr-week-day{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--app-muted,#6e6e6e)}'
   + '.cr-week-dot{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--mdm-silver,#bfc8e0);background:#fff}'
@@ -1775,7 +1775,6 @@ var renderShelf = function (win) {
   var books = shelfFilteredBooks();
   if (!books.length) {
     html += '<div class="cr-empty">' + shelfEmptyText() + '</div>';
-    if (!Store.books.length) html += '<div style="text-align:center"><button type="button" class="cr-btn primary" data-action="upload-panel">+ 导入图书</button></div>';
   } else {
     html += '<div class="cr-shelf">';
     books.forEach(function (b) {

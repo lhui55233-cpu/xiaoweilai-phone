@@ -7644,6 +7644,13 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           .wx-ext-panel { height: 288px; background: #ffffff; border-top: 0.5px solid #ececef; display: none; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; z-index: 140; box-sizing: border-box; flex-shrink: 0; }
           /* IG fix 2026-11-29：+ 面板高度贴合内容。定高 288px 与动画定高 210px 打架，内容 476px（14 工具/4 行）装不下，面板成了只露两行的滚动窗，图标沉底、上面留白。工具面板改 height:auto 贴合内容；动画改 transform 上滑，不再定高。贴纸/药丸面板内容长，保留 288px + 滚动。 */
           #wx-view-chat-detail #wx-panel-tool { height: auto; max-height: 70vh; }
+          /* + 面板分页（2026-11-30）：一页两行 8 个工具，第 2 页 4 个；圆点 + 左右滑翻页。页是 flex 轨道里的 100% 子项，translateX(-100%) 正好一页。 */
+          #wx-view-chat-detail #wx-panel-tool .wx-tool-viewport { overflow: hidden; touch-action: pan-y; }
+          #wx-view-chat-detail #wx-panel-tool .wx-tool-pages { display: flex; transition: transform .25s ease-out; }
+          #wx-view-chat-detail #wx-panel-tool .wx-tool-page { flex: 0 0 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 1fr); grid-row-gap: 16px; column-gap: 12px; justify-items: center; padding: 16px 22px 10px; }
+          #wx-view-chat-detail #wx-panel-tool .wx-tool-dots { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px 0 4px; }
+          #wx-view-chat-detail #wx-panel-tool .wx-tool-dots span { width: 8px; height: 8px; border-radius: 50%; background: #d1d1d6; cursor: pointer; }
+          #wx-view-chat-detail #wx-panel-tool .wx-tool-dots span.on { background: #0095f6; }
           .wx-ext-panel.wx-active { display: block; animation: wxPanelSlideUp 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
           @keyframes wxPanelSlideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
           .wx-grid-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; justify-items: center; }
@@ -8376,7 +8383,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                   <div class="wx-at-panel" id="wx-at-panel"></div>
                   <div class="wx-input-bar">
                       <div class="wx-icon-btn" id="wx-plus-btn" onclick="WeChatAppEngine.toggleExtPanel('tool', event)" style="flex-shrink:0;"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#262626" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
-                      <div class="wx-input-wrap" id="wx-input-wrap"><textarea class="wx-textarea" id="wx-msg-input" placeholder="发消息..." rows="1"
+                      <div class="wx-input-wrap" id="wx-input-wrap"><textarea class="wx-textarea" id="wx-msg-input" placeholder="私信" rows="1"
                           oninput="WeChatAppEngine.handleInput(this)"
                           onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();WeChatAppEngine.sendMsg();}"></textarea><div class="wx-icon-btn" id="wx-mic-btn"
                            onmousedown="WeChatAppEngine.startVoiceRecord(event)"
@@ -8405,7 +8412,8 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                   </div>
                   <div class="wx-ext-panel" id="wx-panel-pill"></div>
                   <div class="wx-ext-panel" id="wx-panel-tool">
-                  <div style="display: grid; grid-template-columns: repeat(4, 1fr); grid-row-gap: 16px; column-gap: 12px; justify-items: center; padding: 16px 22px 10px;">
+                  <div class="wx-tool-viewport" id="wx-tool-viewport" ontouchstart="WeChatAppEngine.toolSwipe(event,'start')" ontouchend="WeChatAppEngine.toolSwipe(event,'end')"><div class="wx-tool-pages" id="wx-tool-pages">
+                  <div class="wx-tool-page" data-page="0">
     <div onclick="WeChatAppEngine.hideExtPanels(event);WeChatAppEngine.sendRichCard('image')" style="display: flex; flex-direction: column; align-items: center; cursor: pointer;">
         <div class="wx-tool-ico" style="width: 64px; height: 64px; background: #ffffff; border-radius: 16px; display: flex; justify-content: center; align-items: center; margin-bottom: 7px; color: #4b4b4b;">
             <svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
@@ -8455,23 +8463,13 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
         </div>
         <span class="wx-tool-lab" style="font-size: 12px; color: #666666;">亲属卡</span>
     </div>
+                  </div>
+                  <div class="wx-tool-page" data-page="1">
     <div onclick="WeChatAppEngine.hideExtPanels(event);WeChatAppEngine.sendGiftCard()" style="display: flex; flex-direction: column; align-items: center; cursor: pointer;">
         <div class="wx-tool-ico" style="width: 64px; height: 64px; background: #ffffff; border-radius: 16px; display: flex; justify-content: center; align-items: center; margin-bottom: 7px; color: #4b4b4b;">
             <svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg>
         </div>
         <span class="wx-tool-lab" style="font-size: 12px; color: #666666;">礼物</span>
-    </div>
-    <div data-groupr-dictation="1" onclick="WeChatAppEngine.hideExtPanels(event);WeChatAppEngine.startSpeechInput()" style="display: flex; flex-direction: column; align-items: center; cursor: pointer;">
-        <div class="wx-tool-ico" style="width: 64px; height: 64px; background: #ffffff; border-radius: 16px; display: flex; justify-content: center; align-items: center; margin-bottom: 7px; color: #4b4b4b;">
-            <svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
-        </div>
-        <span class="wx-tool-lab" style="font-size: 12px; color: #666666;">语音输入</span>
-    </div>
-    <div onclick="WeChatAppEngine.hideExtPanels(event);WeChatAppEngine.openFavorites()" style="display: flex; flex-direction: column; align-items: center; cursor: pointer;">
-        <div class="wx-tool-ico" style="width: 64px; height: 64px; background: #ffffff; border-radius: 16px; display: flex; justify-content: center; align-items: center; margin-bottom: 7px; color: #4b4b4b;">
-            <svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
-        </div>
-        <span class="wx-tool-lab" style="font-size: 12px; color: #666666;">我的收藏</span>
     </div>
     <div onclick="WeChatAppEngine.toggleExtPanel('sticker', event)" style="display: flex; flex-direction: column; align-items: center; cursor: pointer;">
         <div class="wx-tool-ico" style="width: 64px; height: 64px; background: #ffffff; border-radius: 16px; display: flex; justify-content: center; align-items: center; margin-bottom: 7px; color: #4b4b4b;">
@@ -8485,7 +8483,8 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
         </div>
         <span class="wx-tool-lab" style="font-size: 12px; color: #666666;">药丸</span>
     </div>
-</div>
+                  </div></div></div>
+                  <div class="wx-tool-dots" id="wx-tool-dots"><span class="on" onclick="event.stopPropagation();WeChatAppEngine.setToolPage(0)"></span><span onclick="event.stopPropagation();WeChatAppEngine.setToolPage(1)"></span></div>
                   </div><!-- /wx-panel-tool -->
 
               </div><!-- /wx-view-chat-detail -->
@@ -10181,7 +10180,34 @@ const sBox = document.getElementById('wx-sessions-container');
       const target = document.getElementById('wx-panel-' + type);
       const isOpen = target?.classList.contains('wx-active');
       document.querySelectorAll('.wx-ext-panel').forEach(p => p.classList.remove('wx-active'));
-      if (!isOpen && target) target.classList.add('wx-active');
+      if (!isOpen && target) { target.classList.add('wx-active'); if (type === 'tool') WeChatAppEngine.setToolPage(0); }
+  },
+  /* + 面板分页（2026-11-30）：一页两行 8 个工具，剩下放第 2 页；圆点点按 / 左右滑翻页（横向 >30px 且横向主导才翻，点按工具不受影响）。 */
+  setToolPage: (n) => {
+      const panel = document.getElementById('wx-panel-tool');
+      const track = document.getElementById('wx-tool-pages');
+      const dots = document.getElementById('wx-tool-dots');
+      if (!panel || !track) return;
+      n = Math.max(0, Math.min(1, n | 0));
+      panel.dataset.toolPage = String(n);
+      track.style.transform = 'translateX(' + (-100 * n) + '%)';
+      if (dots) dots.querySelectorAll('span').forEach((s, i) => s.classList.toggle('on', i === n));
+  },
+  toolSwipe: (ev, phase) => {
+      if (phase === 'start') {
+          try { const t = ev.touches[0]; WeChatAppEngine._toolSwipeX = t.clientX; WeChatAppEngine._toolSwipeY = t.clientY; } catch (e) {}
+          return;
+      }
+      if (WeChatAppEngine._toolSwipeX == null) return;
+      try {
+          const t = ev.changedTouches[0];
+          const dx = t.clientX - WeChatAppEngine._toolSwipeX, dy = t.clientY - WeChatAppEngine._toolSwipeY;
+          WeChatAppEngine._toolSwipeX = WeChatAppEngine._toolSwipeY = null;
+          if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) {
+              const cur = parseInt(document.getElementById('wx-panel-tool')?.dataset.toolPage || '0', 10) || 0;
+              WeChatAppEngine.setToolPage(cur + (dx < 0 ? 1 : -1));
+          }
+      } catch (e) {}
   },
   
   togglePlusDrawer: (e) => {
