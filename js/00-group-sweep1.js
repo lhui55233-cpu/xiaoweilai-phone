@@ -12917,7 +12917,11 @@ handleImgUpload: (input) => {
           fileReaderObj.onload = function(eventObj) {
               const store = AppRegistry['wechat']?.wxStore;
               const curSess = store?.sessions.find(s => s.id === store.currentChatId);
-              curSess?.messages.push({ id: 'img_' + Date.now(), sender: '我', type: 'image', url: eventObj.target.result, time: '刚刚' });
+              // 单张发图：能并进上一条同人 5 分钟内的照片就并成堆叠，否则新建单张
+              if (!WeChatAppEngine.PhotoStack.appendPhotoToStack(eventObj.target.result, '我')) {
+                  curSess?.messages.push({ id: 'img_' + Date.now(), sender: '我', type: 'image', url: eventObj.target.result, time: '刚刚' });
+              }
+              if (curSess) curSess._psLastPhotoAt = Date.now();
               if (curSess) { curSess.preview = '[图片]'; curSess.lastTime = '刚刚'; }
               if (curSess) {
                   if (!curSess.events) curSess.events = [];
@@ -13764,6 +13768,34 @@ handleImgUpload: (input) => {
       var foot = stackEl.parentElement ? stackEl.parentElement.querySelector('.wx-ps-count') : null;
       if (foot) foot.textContent = (idx + 1) + ' / ' + n;
     },
+    // 根因修：堆叠卡片只在 photos>=2 的消息上渲染，但用户平时一张一张发图，
+    // 每张都是单 url 消息，堆叠永远没机会出现。单张发图时，若 5 分钟内刚发过
+    // 普通照片（或已有堆叠），直接并进它的 photos，变成/加厚堆叠；否则走旧的
+    // 单张路径。往回找时跳过对方的文字消息（小助手回 ❤️/回话不打断一摞照片，
+    // 它 600ms 就回 ❤️，不跳过的话合并几乎永远触发不了）；自己发了文字、
+    // 遇到任何图片消息（对方自拍等）、表情、超过 5 分钟就停，不并。
+    // _psLastPhotoAt 只存内存，不进持久化。
+    appendPhotoToStack: function (url, sender) {
+      var store = AppRegistry['wechat'] && AppRegistry['wechat'].wxStore;
+      var curSess = store && store.sessions.find(function (s) { return s.id === store.currentChatId; });
+      if (!curSess || !url) return null;
+      var msgs = curSess.messages || [];
+      var now = Date.now();
+      if (!curSess._psLastPhotoAt || (now - curSess._psLastPhotoAt) > 5 * 60 * 1000) return null;
+      for (var i = msgs.length - 1; i >= 0; i--) {
+        var mm = msgs[i];
+        if (mm.type === 'image') {
+          if (mm.sender !== sender || mm.stickerPack || mm.stickerId) return null;
+          if (Array.isArray(mm.photos) && mm.photos.length) mm.photos.push(url);
+          else if (mm.url) mm.photos = [mm.url, url];
+          else return null;
+          curSess._psLastPhotoAt = now;
+          return mm;
+        }
+        if (mm.sender === sender) return null;
+      }
+      return null;
+    },
     // 供测试 / 调用方：把一组照片作为一条多图消息发进当前会话（不走 char 回复逻辑）
     sendPhotoStack: function (photos, sender) {
       var store = AppRegistry['wechat']?.wxStore;
@@ -13771,6 +13803,7 @@ handleImgUpload: (input) => {
       if (!curSess || !photos || photos.length < 2) return null;
       var msg = { id: 'imgstack_' + Date.now(), sender: sender || '我', type: 'image', url: photos[0], photos: photos.slice(), time: '刚刚' };
       curSess.messages.push(msg);
+      curSess._psLastPhotoAt = Date.now();
       curSess.preview = '[图片]'; curSess.lastTime = '刚刚';
       if (!curSess.events) curSess.events = [];
       curSess.events.push({ type: 'image', url: photos[0], time: Date.now(), consumed: false });
