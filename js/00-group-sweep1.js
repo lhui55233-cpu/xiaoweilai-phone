@@ -7938,7 +7938,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
              运行时由渲染代码换真值（resolveAvatar / 会话名 / 昵称）。 */
           #wx-view-chat-detail { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; background-color: var(--wx-chat-bg, #ffffff); }
           /* §2 顶栏：absolute 盖住消息流顶部（IG fix 2026-11-29：in-flow 时毛玻璃没东西可糊，改回 absolute；消息区 padding-top 151px 顶开顶栏高度，消息上滑从顶栏下过、被 blur 糊掉） */
-          #wx-view-chat-detail .wx-header { position: absolute; top: 0; left: 0; right: 0; width: 100%; height: auto; min-height: 0; max-height: none; box-sizing: border-box; padding: 68px 14px 10px 12px; --wx-bg-page: rgba(255,255,255,0.86); background-color: rgba(255,255,255,0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 0.5px solid rgba(0,0,0,0.08) !important; z-index: 100; }
+          #wx-view-chat-detail .wx-header { position: absolute; top: 0; left: 0; right: 0; width: 100%; height: auto; min-height: 0; max-height: none; box-sizing: border-box; padding: 68px 14px 10px 12px; --wx-bg-page: rgba(255,255,255,0.7); background-color: rgba(255,255,255,0.7); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 0.5px solid rgba(0,0,0,0.08) !important; z-index: 100; }
           /* IG fix 2026-11-29：顶栏毛玻璃之前是假的。顶栏在文档流里（position:relative），消息在独立滚动容器里、永远滑不到顶栏下面，backdrop-filter 没东西可糊，看着就是白条。改成 absolute 盖住消息流顶部，消息上滑时从顶栏下面过、被 blur 糊掉，才是真毛玻璃。消息流 padding-top 顶开顶栏高度（151px），首条消息不被盖住。 */
           #wx-view-chat-detail .wx-msg-stream { padding-top: 151px; }
           #wx-view-chat-detail .wx-header-left { position: relative; width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #f0f0f0; border-radius: 50%; }
@@ -8353,7 +8353,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
               </div>
               
               <div class="wx-subpage-box wx-slide-right" id="wx-view-chat-detail">
-                  <div class="wx-header" style="background:rgba(255,255,255,0.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);">
+                  <div class="wx-header" style="background:rgba(255,255,255,0.7);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);">
                       ${wxBack("WeChatAppEngine.closeChatDetail()", {label: '返回聊天'})}
                       <div class="wx-header-title" id="wx-chat-title" onclick="WeChatAppEngine.openChatInfo()"><div class="wx-chat-avatar" id="wx-chat-avatar" onclick="event.stopPropagation();WeChatAppEngine.openProfileFromChat()"></div><span class="wx-ig-namepill"><span id="wx-chat-title-name">详情</span><span class="wx-ig-verified"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0095f6"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></div>
                       <div class="wx-header-right" id="wx-chat-more-btn" onclick="WeChatAppEngine.toggleChatMoreMenu(event)" style="display:flex;align-items:center;" aria-haspopup="true" aria-expanded="false">
