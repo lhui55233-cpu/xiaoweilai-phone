@@ -4045,7 +4045,6 @@ AppManager.register('settings', (() => {
             ${GROUP([
                 ROW(ICON('var(--st-ink,#1e2748)', I.api), 'API 设置', {value: (() => { try { if (window.PhoneModel && PhoneModel.isConfigured()) return '已接模型 · ' + PhoneModel.modelName(); return '未配置 · 模板模式'; } catch (e) { return '未配置'; } })(), act:'api'}),
                 ROW(ICON('var(--st-ink,#1e2748)', I.ball), 'API 悬浮球', {sw:'apiFloatBall'}),
-                ROW(ICON('var(--st-ink,#1e2748)', I.voice), '克隆音色设置', {act:'voice'}),
                 ROW(ICON('var(--st-ink,#1e2748)', I.full), '全屏 / 安装到桌面', {value:'点击开启', act:'fullscreen'}),
                 ROW(ICON('var(--st-danger,#7c2d2d)', I.lock), '锁屏密码', {act:'passcode'}),
  ROW(ICON('#FF2D55', I.msg), '已读不回与封窗', {value: (window.GroupBT? window.GroupBT.settingsRowValue(): '开'), act:'bt_seen'}),
@@ -4335,225 +4334,6 @@ ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
             <div class="st-foot">拖动滑块实时调整灵动岛大小和位置。设置会自动保存，下次打开手机仍生效。</div>
             <div style="height:40px;"></div>
         </div>`;
-    };
-
-    // ── 克隆音色设置子页面（真实 MiniMax TTS API + 视觉模型 API 接入） ──
-    // 视觉模型服务商预设
-    const VISION_PRESETS = {
-        zhipu:   { baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4.6v-flash' },
-        qwen:    { baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-vl-plus' },
-        doubao:  { baseUrl: 'https://ark.cn-beijing.volces.com/api/v3', model: 'doubao-vision-pro-32k' },
-        kimi:    { baseUrl: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k-vision-preview' },
-        stepfun: { baseUrl: 'https://api.stepfun.com/v1', model: 'step-1v-8k' },
-        openai:  { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o' },
-        gemini:  { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash' },
-        claude:  { baseUrl: 'https://api.anthropic.com/v1', model: 'claude-3-5-sonnet-20241022' },
-custom:  { baseUrl: '', model: '' }
-    };
-    // ★ ASR（语音识别）服务商预设
-    const ASR_PRESETS = {
-        siliconflow: { baseUrl: 'https://api.siliconflow.cn/v1', model: 'FunAudioLLM/SenseVoiceSmall' },
-        groq:        { baseUrl: 'https://api.groq.com/openai/v1', model: 'whisper-large-v3-turbo' },
-        openai:      { baseUrl: 'https://api.openai.com/v1', model: 'whisper-1' },
-        dashscope:   { baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'paraformer-v2' },
-        custom:      { baseUrl: '', model: '' }
-    };
-    const renderVoiceSub = () => {
-        let voices = [];
-        try { const r = localStorage.getItem('phone_voice_clones_v1'); if (r) voices = JSON.parse(r) || []; } catch(e){}
-        let minimaxCfg = {};
-        try { const r = localStorage.getItem('phone_minimax_cfg'); if (r) minimaxCfg = JSON.parse(r) || {}; } catch(e){}
-let visionCfg = {};
-        try { const r = localStorage.getItem('phone_vision_cfg'); if (r) visionCfg = JSON.parse(r) || {}; } catch(e){}
-        let asrCfg = {};
-        try { const r = localStorage.getItem('phone_asr_cfg'); if (r) asrCfg = JSON.parse(r) || {}; } catch(e){}
-        const listHtml = voices.length
-            ? voices.map((v,i) => `
-                <div class="st-row" style="padding:14px 16px;">
-                    <div style="width:40px;height:40px;border-radius:50%;background:var(--st-silver-light,#dce2f1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                        <svg viewBox="0 0 24 24" width="18" fill="#171717"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v4" stroke="#171717" stroke-width="2" fill="none"/></svg>
-                    </div>
-                    <div style="flex:1;margin-left:12px;min-width:0;">
-                        <div style="font-size:17px;color:var(--st-ink,#1e2748);font-weight:500;">${v.name || '未命名音色'}</div>
-                        <div style="font-size:12px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:2px;">
-                            ${v.voiceId ? `Voice ID: ${v.voiceId.slice(0,20)}…` : (v.desc || '本地保存')}
-                        </div>
-                        ${v.status === 'ready' ? '<div style="font-size:12px;color:var(--st-ink,#1e2748);margin-top:2px;"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg> 可用</div>' : ''}
-                        ${v.status === 'training' ? '<div style="font-size:12px;color:var(--st-ink,#1e2748);margin-top:2px;">训练中</div>' : ''}
-                    </div>
-                    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
-                        <span data-voice-test="${i}" style="font-size:13px;color:var(--st-ink,#1e2748);cursor:pointer;">试听</span>
-                        <span data-voice-del="${i}" style="font-size:13px;color:var(--st-danger,#7c2d2d);cursor:pointer;">删除</span>
-                    </div>
-                </div>`).join('')
-            : `<div style="text-align:center;padding:30px 20px;color:var(--st-ink-60,rgba(30,39,72,.6));font-size:17px;line-height:1.7;">
-                还没有添加任何克隆音色<br>
-                <span style="font-size:13px;color:var(--st-ink-40,rgba(30,39,72,.4));">点击下方按钮新建一个</span>
-              </div>`;
-        return `
-        <div class="st-sub" id="st-sub-voice">
-            ${stSubBar('克隆音色')}
-
-            <!-- MiniMax API 配置 -->
-            <div class="st-group" style="margin:12px 16px;">
-                <div style="padding:14px 16px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                        <div style="font-size:13px;font-weight:600;color:var(--st-ink,#1e2748);">MiniMax 语音 API 配置</div>
-                        <div style="font-size:12px;color:var(--st-ink,#1e2748);background:var(--st-silver-light,#dce2f1);padding:2px 8px;border-radius:8px;">语音 / TTS</div>
-                    </div>
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">Group ID</div>
-                    <input id="mm-group-id" type="text" value="${minimaxCfg.groupId||''}"
-                        placeholder="你的 MiniMax Group ID"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;">
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">API Key</div>
-                    <input id="mm-api-key" type="password" value="${minimaxCfg.apiKey||''}"
-                        placeholder="eyJ..."
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
-                    <div style="display:flex;gap:8px;">
-                        <div id="mm-save-btn" style="flex:1;background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);border:1px solid var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">保存配置</div>
-                        <div id="mm-test-btn" style="flex:1;background:var(--st-paper-cool,#eef0f5);color:var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">测试连接</div>
-                    </div>
-                    <div id="mm-test-result" style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;text-align:center;min-height:16px;"></div>
-                </div>
-            </div>
-
-            <!-- 视觉模型 API 配置 -->
-            <div class="st-group" style="margin:12px 16px;">
-                <div style="padding:14px 16px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                        <div style="font-size:13px;font-weight:600;color:var(--st-ink,#1e2748);">视觉模型 API 配置</div>
-                        <div style="font-size:12px;color:var(--st-ink,#1e2748);background:var(--st-silver-light,#dce2f1);padding:2px 8px;border-radius:8px;">图片解析</div>
-                    </div>
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">服务商预设</div>
-                    <select id="vis-preset"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;background:var(--st-paper,#fffdf8);-webkit-appearance:none;appearance:none;">
-                        <option value="">-- 选择以快速填充 --</option>
-                        <option value="zhipu">智谱 AI · GLM-4V（推荐）</option>
-                        <option value="qwen">阿里通义 · Qwen-VL</option>
-                        <option value="doubao">字节火山 · 豆包视觉</option>
-                        <option value="kimi">月之暗面 · Kimi 视觉</option>
-                        <option value="stepfun">阶跃星辰 · Step-1V</option>
-                        <option value="openai">OpenAI · GPT-4o</option>
-                        <option value="gemini">Google · Gemini Vision</option>
-                        <option value="claude">Anthropic · Claude 视觉</option>
-                        <option value="custom">自定义 / 中转</option>
-                    </select>
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">Base URL</div>
-                    <input id="vis-base-url" type="text" value="${visionCfg.baseUrl||''}"
-                        placeholder="https://open.bigmodel.cn/api/paas/v4"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;">
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">API Key</div>
-                    <input id="vis-api-key" type="password" value="${visionCfg.apiKey||''}"
-                        placeholder="sk-... 或对应平台密钥"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;">
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">模型名称</div>
-                    <input id="vis-model" type="text" value="${visionCfg.model||'glm-4.6v-flash'}"
-                        placeholder="例如 glm-4.6v-flash"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
-                    <div style="display:flex;gap:8px;">
-                        <div id="vis-save-btn" style="flex:1;background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);border:1px solid var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">保存配置</div>
-                        <div id="vis-test-btn" style="flex:1;background:var(--st-paper-cool,#eef0f5);color:var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">测试连接</div>
-                    </div>
-                    <div id="vis-test-result" style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;text-align:center;min-height:16px;"></div>
-                    <div style="font-size:12px;color:var(--st-ink-40,rgba(30,39,72,.4));margin-top:10px;line-height:1.55;">
-                        视觉 API 用于解析聊天 / 朋友圈中的图片。与聊天、语音 API 完全独立，三者可并行调用，互不阻塞。
-</div>
-                </div>
-            </div>
-
-            <!-- ASR 语音识别 API 配置 -->
-            <div class="st-group" style="margin:12px 16px;">
-                <div style="padding:14px 16px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                        <div style="font-size:13px;font-weight:600;color:var(--st-ink,#1e2748);">语音识别 API 配置</div>
-                        <div style="font-size:12px;color:var(--st-ink,#1e2748);background:var(--st-silver-light,#dce2f1);padding:2px 8px;border-radius:8px;">语音→文字 / ASR</div>
-                    </div>
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">服务商预设</div>
-                    <select id="asr-preset"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;background:var(--st-paper,#fffdf8);-webkit-appearance:none;appearance:none;">
-                        <option value="">-- 选择以快速填充 --</option>
-                        <option value="siliconflow">硅基流动 · SenseVoice（推荐·中文识别极佳）</option>
-                        <option value="groq">Groq · Whisper v3 Turbo（免费·极速）</option>
-                        <option value="openai">OpenAI · Whisper-1</option>
-                        <option value="dashscope">阿里百炼 · Paraformer</option>
-                        <option value="custom">自定义 / 中转</option>
-                    </select>
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">Base URL</div>
-                    <input id="asr-base-url" type="text" value="${asrCfg.baseUrl||''}"
-                        placeholder="https://api.siliconflow.cn/v1"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;">
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">API Key</div>
-                    <input id="asr-api-key" type="password" value="${asrCfg.apiKey||''}"
-                        placeholder="sk-... 或对应平台密钥"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;">
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">模型名称</div>
-                    <input id="asr-model" type="text" value="${asrCfg.model||'FunAudioLLM/SenseVoiceSmall'}"
-                        placeholder="例如 FunAudioLLM/SenseVoiceSmall"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">语言（留空=自动检测）</div>
-                    <input id="asr-language" type="text" value="${asrCfg.language||''}"
-                        placeholder="zh / en / 留空自动"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
-                    <div style="display:flex;gap:8px;">
-                        <div id="asr-save-btn" style="flex:1;background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);border:1px solid var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">保存配置</div>
-                        <div id="asr-test-btn" style="flex:1;background:var(--st-paper-cool,#eef0f5);color:var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">测试连接</div>
-                    </div>
-                    <div id="asr-test-result" style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;text-align:center;min-height:16px;"></div>
-                    <div style="font-size:12px;color:var(--st-ink-40,rgba(30,39,72,.4));margin-top:10px;line-height:1.55;">
-                        ASR 将语音转为文字。推荐硅基流动 SenseVoice（¥0.0007/秒·中文最佳）或 Groq Whisper（免费·极速）。使用 OpenAI 兼容 /v1/audio/transcriptions 接口。
-                    </div>
-                </div>
-            </div>
-
-            <!-- 音色列表 -->
-            <div style="font-size:13px;font-weight:600;color:var(--st-ink,#1e2748);padding:0 16px;margin-bottom:6px;margin-top:4px;">已克隆音色</div>
-            <div class="st-group" style="margin:0 16px 14px;" id="st-voice-list">${listHtml}</div>
-
-            <!-- 添加音色 -->
-            <div class="st-group" style="margin:0 16px 14px;">
-                <div class="st-row" id="st-voice-add" style="justify-content:center;padding:14px 16px;">
-                    <span class="st-label" style="color:var(--st-ink,#1e2748);text-align:center;width:100%;">+ 添加 / 上传克隆音色</span>
-                </div>
-            </div>
-
-            <!-- 添加音色面板（隐藏，展开显示）-->
-            <div id="st-voice-add-panel" style="display:none;margin:0 16px 14px;background:var(--st-paper,#fffdf8);border-radius:10px;overflow:hidden;border:1px solid var(--st-silver,#bfc8e0);">
-                <div style="padding:14px 16px;">
-                    <div style="font-size:13px;font-weight:600;color:var(--st-ink,#1e2748);margin-bottom:12px;">添加音色</div>
-                    <!-- 方式1：输入现有 Voice ID -->
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:6px;">方式一：直接输入 Voice ID</div>
-                    <input id="mm-voice-id-inp" type="text" placeholder="已有的 MiniMax Voice ID"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
-                    <!-- 方式2：上传音频克隆 -->
-                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:6px;">方式二：上传音频克隆（10秒以上清晰人声）</div>
-                    <div id="mm-audio-drop" style="border:1.5px dashed var(--st-ink-40,rgba(30,39,72,.4));border-radius:10px;padding:18px 12px;text-align:center;cursor:pointer;margin-bottom:12px;background:var(--st-paper-warm,#fbf9f4);">
-                        
-                        <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));">点击选择音频文件</div>
-                        <div style="font-size:12px;color:var(--st-ink-40,rgba(30,39,72,.4));margin-top:3px;">支持 mp3 / wav / m4a，建议10秒以上</div>
-                        <input type="file" id="mm-audio-file" accept="audio/*" style="display:none;">
-                    </div>
-                    <div id="mm-audio-selected" style="font-size:13px;color:var(--st-ink,#1e2748);min-height:16px;margin-bottom:10px;"></div>
-                    <!-- 音色名称 -->
-                    <input id="mm-voice-name" type="text" placeholder="给这个音色起个名字"
-                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
-                    <div style="display:flex;gap:8px;">
-                        <div id="mm-cancel-add" style="flex:1;background:var(--st-paper-cool,#eef0f5);color:var(--st-ink-60,rgba(30,39,72,.6));text-align:center;padding:10px;border-radius:10px;font-size:17px;cursor:pointer;">取消</div>
-                        <div id="mm-confirm-add" style="flex:2;background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);border:1px solid var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">确认添加</div>
-                    </div>
-                    <div id="mm-add-status" style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;text-align:center;min-height:16px;"></div>
-                </div>
-            </div>
-
-${(window.GroupAO && window.GroupAO.renderVoiceRefHTML) ? window.GroupAO.renderVoiceRefHTML() : ''}
-<div class="st-foot" style="margin:0 16px 20px;font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));line-height:1.6;">
-                语音克隆使用 MiniMax TTS，视觉解析使用 GLM-4V / Qwen-VL，语音识别使用 SenseVoice / Whisper 等 OpenAI 兼容接口。聊天、语音、视觉、ASR 四套 API 互相独立，调用时并行触发。<br>
-                <a href="https://platform.minimaxi.com" style="color:var(--st-ink,#1e2748);text-decoration:none;">获取 MiniMax 密钥 <svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>　
-                <a href="https://open.bigmodel.cn" style="color:var(--st-ink,#1e2748);text-decoration:none;">获取智谱 GLM 密钥 <svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>　
-                <a href="https://cloud.siliconflow.cn" style="color:var(--st-ink,#1e2748);text-decoration:none;">获取硅基流动密钥（ASR）<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
-            </div>
-            <div style="height:40px;"></div>
-        </div>`
-        ;
     };
 
     const renderBanList = (win) => {
@@ -4862,301 +4642,6 @@ ${(window.GroupAO && window.GroupAO.renderVoiceRefHTML) ? window.GroupAO.renderV
                     showBanErr('');
                     return;
                 }
-                // ── 音色子页所有交互（MiniMax API 真实接入）──
-                const voiceSub = e.target.closest('#st-sub-voice');
-                if (voiceSub) {
-                    const reloadVoiceSub = () => {
-                        const oldSub = win.querySelector('#st-sub-voice');
-                        if (oldSub) oldSub.remove();
-                        const tmp = document.createElement('div'); tmp.innerHTML = renderVoiceSub();
-                        const newSub = tmp.firstElementChild; win.appendChild(newSub);
-                        requestAnimationFrame(() => newSub.classList.add('show'));
-                    };
-
-                    // 保存MiniMax配置
-                    if (e.target.closest('#mm-save-btn')) {
-                        const gid = voiceSub.querySelector('#mm-group-id').value.trim();
-                        const key = voiceSub.querySelector('#mm-api-key').value.trim();
-                        if (!gid || !key) { const _r0 = voiceSub.querySelector('#mm-test-result'); if (_r0) { _r0.textContent = '请先填写 Group ID 和 API Key（两项都要填），没保存'; _r0.style.color = 'var(--st-danger,#7c2d2d)'; } return; }
-                        try { localStorage.setItem('phone_minimax_cfg', JSON.stringify({groupId:gid, apiKey:key})); } catch(ee){}
-                        const res = voiceSub.querySelector('#mm-test-result');
-                        if(res) { res.textContent = '配置已保存'; res.style.color='var(--st-ink,#1e2748)'; setTimeout(()=>{ if(res)res.textContent=''; },2000); }
-                        return;
-                    }
-                    // 测试MiniMax连接
-                    if (e.target.closest('#mm-test-btn')) {
-                        e.stopPropagation();
-                        let cfg = {};
-                        try { cfg = JSON.parse(localStorage.getItem('phone_minimax_cfg')||'{}'); } catch(ee){}
-                        const gid = voiceSub.querySelector('#mm-group-id')?.value.trim() || cfg.groupId || '';
-                        const key = voiceSub.querySelector('#mm-api-key')?.value.trim() || cfg.apiKey || '';
-                        const res = voiceSub.querySelector('#mm-test-result');
-                        if (!gid || !key) { if(res){ res.textContent='请先填写 Group ID 和 API Key'; res.style.color='var(--st-danger,#7c2d2d)'; } return; }
-                        if(res){ res.textContent='连接中…'; res.style.color='var(--st-ink-60,rgba(30,39,72,.6))'; }
-                        // 用 T2A 接口测一小段文字验证连通性
-                        fetch(`https://api.minimax.chat/v1/t2a_v2?GroupId=${gid}`, {
-                            method:'POST',
-                            headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-                            body:JSON.stringify({model:'speech-01-turbo',text:'测试',stream:false,voice_setting:{voice_id:'female-tianmei',speed:1.0,vol:1.0,pitch:0}})
-                        }).then(r=>r.json()).then(d=>{
-                            if(d.base_resp?.status_code===0||d.audio_file) {
-                                if(res){res.textContent='连接成功！';res.style.color='var(--st-ink,#1e2748)';}
-                            } else {
-                                if(res){res.textContent=''+( d.base_resp?.status_msg||'连接失败');res.style.color='var(--st-danger,#7c2d2d)';}
-                            }
-                        }).catch(err=>{ if(res){res.textContent='网络错误：'+err.message;res.style.color='var(--st-danger,#7c2d2d)';} });
-                        return;
-                    }
-                    // ── 视觉模型：预设切换 ──
-                    if (e.target.id === 'vis-preset' || e.target.closest('#vis-preset')) {
-                        // change 事件由下方专门监听器处理，这里不阻塞
-                    }
-                    // ── 视觉模型：保存配置 ──
-                    if (e.target.closest('#vis-save-btn')) {
-                        e.stopPropagation();
-                        const baseUrl = voiceSub.querySelector('#vis-base-url').value.trim();
-                        const apiKey  = voiceSub.querySelector('#vis-api-key').value.trim();
-                        const model   = voiceSub.querySelector('#vis-model').value.trim();
-                        if (!baseUrl || !apiKey || !model) { const _r1 = voiceSub.querySelector('#vis-test-result'); if (_r1) { _r1.textContent = '请先填写 Base URL / API Key / 模型名（三项都要填），没保存'; _r1.style.color = 'var(--st-danger,#7c2d2d)'; } return; }
-                        try { localStorage.setItem('phone_vision_cfg', JSON.stringify({baseUrl, apiKey, model})); } catch(ee){}
-                        const res = voiceSub.querySelector('#vis-test-result');
-                        if (res) { res.textContent = '视觉模型配置已保存'; res.style.color = 'var(--st-ink,#1e2748)'; setTimeout(()=>{ if(res) res.textContent=''; }, 2000); }
-                        return;
-                    }
-                    // ── 视觉模型：测试连接（发送一条最小文本请求验证连通性）──
-                    if (e.target.closest('#vis-test-btn')) {
-                        e.stopPropagation();
-                        const baseUrl = voiceSub.querySelector('#vis-base-url').value.trim();
-                        const apiKey  = voiceSub.querySelector('#vis-api-key').value.trim();
-                        const model   = voiceSub.querySelector('#vis-model').value.trim();
-                        const res     = voiceSub.querySelector('#vis-test-result');
-                        if (!baseUrl || !apiKey || !model) {
-                            if (res) { res.textContent = '请先填写 Base URL / API Key / 模型名'; res.style.color = 'var(--st-danger,#7c2d2d)'; }
-                            return;
-                        }
-                        if (res) { res.textContent = '连接中…'; res.style.color = 'var(--st-ink-60,rgba(30,39,72,.6))'; }
-                        // Anthropic 原生接口与 OpenAI 格式不兼容：直接报明原因，而不是发一个必定失败的请求
-                        if (/anthropic\.com/i.test(baseUrl)) {
-                            if (res) { res.textContent = 'Claude 原生接口与 OpenAI 格式不兼容，请使用支持 OpenAI 兼容格式的中转地址'; res.style.color = 'var(--st-danger,#7c2d2d)'; }
-                            return;
-                        }
-                        // Gemini 官方端点需走 OpenAI 兼容路径 /v1beta/openai
-                        if (/generativelanguage\.googleapis\.com/i.test(baseUrl)) {
-                            baseUrl = baseUrl.replace(/\/+$/, '').replace(/\/v1beta$/, '') + '/v1beta/openai';
-                        }
-                        // 规范化端点
-                        let url = baseUrl.replace(/\/+$/, '');
-                        if (!/\/chat\/completions$/.test(url)) {
-                            if (!/\/v\d+$/.test(url) && !/\/(paas|compatible-mode|openai|api\/v\d+)/.test(url)) url += '/v1';
-                            url += '/chat/completions';
-                        }
-                        fetch(url, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
-                            body: JSON.stringify({
-                                model: model,
-                                messages: [{ role: 'user', content: 'hi' }],
-                                max_tokens: 5
-                            })
-                        }).then(r => {
-                            if (!r.ok) return r.text().then(t => { throw new Error('HTTP ' + r.status + ' ' + t.slice(0,120)); });
-                            return r.json();
-                        }).then(d => {
-                            const reply = d?.choices?.[0]?.message?.content;
-                            if (reply !== undefined) {
-                                if (res) { res.textContent = '视觉模型连接正常'; res.style.color = 'var(--st-ink,#1e2748)'; }
-                            } else {
-                                if (res) { res.textContent = '返回格式异常，但可达'; res.style.color = '#FF9500'; }
-                            }
-                        }).catch(err => {
-                            if (res) { res.textContent = '' + (err.message || '连接失败'); res.style.color = 'var(--st-danger,#7c2d2d)'; }
-                        });
-return;
-                    }
-                    // ── ASR：保存配置 ──
-                    if (e.target.closest('#asr-save-btn')) {
-                        e.stopPropagation();
-                        const baseUrl = voiceSub.querySelector('#asr-base-url').value.trim();
-                        const apiKey  = voiceSub.querySelector('#asr-api-key').value.trim();
-                        const model   = voiceSub.querySelector('#asr-model').value.trim();
-                        const language= voiceSub.querySelector('#asr-language').value.trim();
-                        if (!baseUrl || !apiKey || !model) { const _r2 = voiceSub.querySelector('#asr-test-result'); if (_r2) { _r2.textContent = '请先填写 Base URL / API Key / 模型名（三项都要填），没保存'; _r2.style.color = 'var(--st-danger,#7c2d2d)'; } return; }
-                        try { localStorage.setItem('phone_asr_cfg', JSON.stringify({baseUrl, apiKey, model, language})); } catch(ee){}
-                        const res = voiceSub.querySelector('#asr-test-result');
-                        if (res) { res.textContent = 'ASR 配置已保存'; res.style.color = 'var(--st-ink,#1e2748)'; setTimeout(()=>{ if(res) res.textContent=''; }, 2000); }
-                        return;
-                    }
-                    // ── ASR：测试连接（发一段最小静默 WAV 测连通性）──
-                    if (e.target.closest('#asr-test-btn')) {
-                        e.stopPropagation();
-                        const baseUrl = voiceSub.querySelector('#asr-base-url').value.trim();
-                        const apiKey  = voiceSub.querySelector('#asr-api-key').value.trim();
-                        const model   = voiceSub.querySelector('#asr-model').value.trim();
-                        const language= voiceSub.querySelector('#asr-language').value.trim();
-                        const res     = voiceSub.querySelector('#asr-test-result');
-                        if (!baseUrl || !apiKey || !model) {
-                            if (res) { res.textContent = '请先填写 Base URL / API Key / 模型名'; res.style.color = 'var(--st-danger,#7c2d2d)'; }
-                            return;
-                        }
-                        if (res) { res.textContent = '连接中…'; res.style.color = 'var(--st-ink-60,rgba(30,39,72,.6))'; }
-                        // 生成 1 秒静默 WAV（16kHz mono 16bit）
-                        const sr = 16000, dur = 1, n = sr * dur;
-                        const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
-                        const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-                        ws(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
-                        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-                        v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
-                        v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-                        ws(36, 'data'); v.setUint32(40, n * 2, true);
-                        const blob = new Blob([buf], { type: 'audio/wav' });
-                        const fd = new FormData();
-                        fd.append('file', blob, 'test.wav');
-                        fd.append('model', model);
-                        if (language) fd.append('language', language);
-                        let url = baseUrl.replace(/\/+$/, '');
-                        if (!/\/audio\/transcriptions$/.test(url)) {
-                            if (!/\/v\d+$/.test(url) && !/\/(paas|compatible-mode|openai|api\/v\d+)/.test(url)) url += '/v1';
-                            url += '/audio/transcriptions';
-                        }
-                        fetch(url, { method: 'POST', headers: { 'Authorization': 'Bearer ' + apiKey }, body: fd })
-                        .then(r => { if (!r.ok) return r.text().then(t => { throw new Error('HTTP ' + r.status + ' ' + t.slice(0, 120)); }); return r.json(); })
-                        .then(d => {
-                            if (d.text !== undefined) { if (res) { res.textContent = 'ASR 连接正常'; res.style.color = 'var(--st-ink,#1e2748)'; } }
-                            else { if (res) { res.textContent = '返回格式异常，但可达'; res.style.color = '#FF9500'; } }
-                        })
-                        .catch(err => { if (res) { res.textContent = '' + (err.message || '连接失败'); res.style.color = 'var(--st-danger,#7c2d2d)'; } });
-                        return;
-                    }
-                    // 展开添加面板
-                    if (e.target.closest('#st-voice-add')) {
-                        e.stopPropagation();
-                        const panel = voiceSub.querySelector('#st-voice-add-panel');
-                        if (panel) panel.style.display = panel.style.display==='none' ? '' : 'none';
-                        // 绑定文件选择
-                        const drop = voiceSub.querySelector('#mm-audio-drop');
-                        const fileInp = voiceSub.querySelector('#mm-audio-file');
-                        if (drop && fileInp && !drop._bound) {
-                            drop._bound = true;
-                            drop.addEventListener('click', () => fileInp.click());
-                            fileInp.addEventListener('change', () => {
-                                const f = fileInp.files?.[0];
-                                const sel = voiceSub.querySelector('#mm-audio-selected');
-                                if(sel) sel.textContent = f ? `已选择：${f.name}（${(f.size/1024/1024).toFixed(2)} MB）` : '';
-                            });
-                        }
-                        return;
-                    }
-                    // 取消添加
-                    if (e.target.closest('#mm-cancel-add')) {
-                        const panel = voiceSub.querySelector('#st-voice-add-panel');
-                        if(panel) panel.style.display='none';
-                        return;
-                    }
-                    // 确认添加音色
-                    if (e.target.closest('#mm-confirm-add')) {
-                        e.stopPropagation();
-                        const name = voiceSub.querySelector('#mm-voice-name')?.value.trim();
-                        const voiceIdInp = voiceSub.querySelector('#mm-voice-id-inp')?.value.trim();
-                        const fileInp = voiceSub.querySelector('#mm-audio-file');
-                        const file = fileInp?.files?.[0];
-                        const status = voiceSub.querySelector('#mm-add-status');
-                        if (!name) { if(status){status.textContent='请输入音色名称';status.style.color='var(--st-danger,#7c2d2d)';} return; }
-
-                        let cfg = {};
-                        try { cfg = JSON.parse(localStorage.getItem('phone_minimax_cfg')||'{}'); } catch(ee){}
-
-                        const saveVoice = (vId, desc) => {
-                            let voices = [];
-                            try { voices = JSON.parse(localStorage.getItem('phone_voice_clones_v1')||'[]'); } catch(ee){}
-                            voices.push({ name, voiceId: vId, desc: desc||'', status:'ready', createdAt: Date.now() });
-                            try { localStorage.setItem('phone_voice_clones_v1', JSON.stringify(voices)); } catch(ee){}
-                            reloadVoiceSub();
-                        };
-
-                        if (voiceIdInp) {
-                            // 直接保存已有 Voice ID
-                            saveVoice(voiceIdInp, '手动输入');
-                        } else if (file && cfg.groupId && cfg.apiKey) {
-                            // 上传音频到 MiniMax 克隆
-                            if(status){status.textContent='上传中，请稍候…';status.style.color='#FF9500';}
-                            const btn = voiceSub.querySelector('#mm-confirm-add');
-                            if(btn) btn.style.pointerEvents='none';
-                            const reader = new FileReader();
-                            reader.onload = async (ev) => {
-                                try {
-                                    const b64 = ev.target.result.split(',')[1];
-                                    const ext = file.name.split('.').pop().toLowerCase();
-                                    const mimeMap = {mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/m4a',ogg:'audio/ogg'};
-                                    const mime = mimeMap[ext]||'audio/mpeg';
-                                    const resp = await fetch(`https://api.minimax.chat/v1/voice_clone?GroupId=${cfg.groupId}`,{
-                                        method:'POST',
-                                        headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.apiKey},
-                                        body:JSON.stringify({audio_sample:b64,format:ext,voice_name:name})
-                                    });
-                                    const data = await resp.json();
-                                    if(data.base_resp?.status_code===0 && data.voice_id){
-                                        saveVoice(data.voice_id, 'MiniMax克隆');
-                                    } else {
-                                        if(status){status.textContent='克隆失败：'+(data.base_resp?.status_msg||'未知错误');status.style.color='var(--st-danger,#7c2d2d)';}
-                                        if(btn) btn.style.pointerEvents='';
-                                    }
-                                } catch(err){
-                                    if(status){status.textContent='上传失败：'+err.message;status.style.color='var(--st-danger,#7c2d2d)';}
-                                    if(btn) btn.style.pointerEvents='';
-                                }
-                            };
-                            reader.readAsDataURL(file);
-                        } else if (file) {
-                            if(status){status.textContent='请先保存 MiniMax API 配置';status.style.color='var(--st-danger,#7c2d2d)';}
-                        } else {
-                            if(status){status.textContent='请输入 Voice ID 或上传音频';status.style.color='var(--st-danger,#7c2d2d)';}
-                        }
-                        return;
-                    }
-                    // 试听
-                    const vTest = e.target.closest('[data-voice-test]');
-                    if (vTest) {
-                        e.stopPropagation();
-                        const idx = parseInt(vTest.getAttribute('data-voice-test'));
-                        let voices = [];
-                        try { voices = JSON.parse(localStorage.getItem('phone_voice_clones_v1')||'[]'); } catch(ee){}
-                        const v = voices[idx];
-                        let cfg = {};
-                        try { cfg = JSON.parse(localStorage.getItem('phone_minimax_cfg')||'{}'); } catch(ee){}
-                        if (!v?.voiceId || !cfg.groupId || !cfg.apiKey) {
-                            SysDialog.alert('需要 MiniMax API 配置和 Voice ID 才能试听。');
-                            return;
-                        }
-                        vTest.textContent = '…';
-                        fetch(`https://api.minimax.chat/v1/t2a_v2?GroupId=${cfg.groupId}`,{
-                            method:'POST',
-                            headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.apiKey},
-                            body:JSON.stringify({model:'speech-01-turbo',text:'你好，这是'+v.name+'的声音。',stream:false,voice_setting:{voice_id:v.voiceId,speed:1.0,vol:1.0,pitch:0}})
-                        }).then(r=>r.json()).then(d=>{
-                            vTest.textContent='试听';
-                            if(d.audio_file||d.data?.audio){
-                                const audioSrc = d.audio_file || d.data.audio;
-                                const audio = new Audio(audioSrc);
-                                audio.play().catch(()=>{});
-                            } else { SysDialog.alert('试听失败：'+(d.base_resp?.status_msg||'未知错误')); }
-                        }).catch(err=>{ vTest.textContent='试听'; SysDialog.alert('试听失败：'+err.message); });
-                        return;
-                    }
-                    // 删除
-                    const vDel = e.target.closest('[data-voice-del]');
-                    if (vDel) {
-                        e.stopPropagation();
-                        const idx = parseInt(vDel.getAttribute('data-voice-del'));
-                        if (!confirm('确定删除此音色吗？')) return;
-                        let voices = [];
-                        try { voices = JSON.parse(localStorage.getItem('phone_voice_clones_v1')||'[]'); } catch(ee){}
-                        voices.splice(idx, 1);
-                        try { localStorage.setItem('phone_voice_clones_v1', JSON.stringify(voices)); } catch(ee){}
-                        reloadVoiceSub();
-                        return;
-                    }
-                    return; // 音色子页内部事件不再向下传
-                }
                 // ── 我的账户（profile）子页所有交互 ──
                 const profileSub = e.target.closest('#st-sub-profile');
                 if (profileSub) {
@@ -5389,40 +4874,6 @@ return;
  // 功能项
                 const row = e.target.closest('[data-act]');
                 if (row) handleAction(row.getAttribute('data-act'), win);
-            });
-            // ── 视觉模型：预设下拉切换（change 事件不能用 click 委托）──
-win.addEventListener('change', (e) => {
-                if (e.target && e.target.id === 'vis-preset') {
-                    const voiceSub = e.target.closest('#st-sub-voice');
-                    if (!voiceSub) return;
-                    const key = e.target.value;
-                    if (!key) return;
-                    const preset = VISION_PRESETS[key];
-                    if (!preset) return;
-                    const bu = voiceSub.querySelector('#vis-base-url');
-                    const md = voiceSub.querySelector('#vis-model');
-                    let filled = false;
-                    if (preset.baseUrl && bu) { bu.value = preset.baseUrl; filled = true; }
-                    if (preset.model && md) { md.value = preset.model; filled = true; }
-                    const res = voiceSub.querySelector('#vis-test-result');
-                    if (res) { res.textContent = filled ? '已填充 ' + e.target.options[e.target.selectedIndex].text : '「' + e.target.options[e.target.selectedIndex].text + '」需手动填写 Base URL / 模型名'; res.style.color = 'var(--st-ink-60,rgba(30,39,72,.6))'; setTimeout(()=>{ if(res && (res.textContent.startsWith('已填充') || res.textContent.includes('需手动填写'))) res.textContent=''; }, 2000); }
-                }
-                // ★ ASR：预设下拉切换
-                if (e.target && e.target.id === 'asr-preset') {
-                    const voiceSub = e.target.closest('#st-sub-voice');
-                    if (!voiceSub) return;
-                    const key = e.target.value;
-                    if (!key) return;
-                    const preset = ASR_PRESETS[key];
-                    if (!preset) return;
-                    const bu = voiceSub.querySelector('#asr-base-url');
-                    const md = voiceSub.querySelector('#asr-model');
-                    let filled2 = false;
-                    if (preset.baseUrl && bu) { bu.value = preset.baseUrl; filled2 = true; }
-                    if (preset.model && md) { md.value = preset.model; filled2 = true; }
-                    const res = voiceSub.querySelector('#asr-test-result');
-                    if (res) { res.textContent = filled2 ? '已填充 ' + e.target.options[e.target.selectedIndex].text : '「' + e.target.options[e.target.selectedIndex].text + '」需手动填写 Base URL / 模型名'; res.style.color = 'var(--st-ink-60,rgba(30,39,72,.6))'; setTimeout(()=>{ if(res && (res.textContent.startsWith('已填充') || res.textContent.includes('需手动填写'))) res.textContent=''; }, 2000); }
-                }
             });
         }
     };
@@ -5663,16 +5114,6 @@ win.addEventListener('change', (e) => {
                     }
                     SysDialog.alert('已保存，时钟组件将显示新后缀');
                 });
-                break;
-            }
-            case 'voice': {
-                let sub = win.querySelector('#st-sub-voice');
-                if (sub) sub.remove();
-                const tmp = document.createElement('div');
-                tmp.innerHTML = renderVoiceSub();
-                sub = tmp.firstElementChild;
-                win.appendChild(sub);
-                requestAnimationFrame(() => sub.classList.add('show'));
                 break;
             }
             case 'fullscreen':
@@ -32154,6 +31595,27 @@ const GlobalAPI = (() => {
         'grok-2','grok-beta','llama-3.3-70b','mistral-large'
     ];
 
+    // 视觉模型服务商预设（从克隆音色页挪过来，key 不变）
+    const VISION_PRESETS = {
+        zhipu:   { baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4.6v-flash' },
+        qwen:    { baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-vl-plus' },
+        doubao:  { baseUrl: 'https://ark.cn-beijing.volces.com/api/v3', model: 'doubao-vision-pro-32k' },
+        kimi:    { baseUrl: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k-vision-preview' },
+        stepfun: { baseUrl: 'https://api.stepfun.com/v1', model: 'step-1v-8k' },
+        openai:  { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o' },
+        gemini:  { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash' },
+        claude:  { baseUrl: 'https://api.anthropic.com/v1', model: 'claude-3-5-sonnet-20241022' },
+        custom:  { baseUrl: '', model: '' }
+    };
+    // ★ ASR（语音识别）服务商预设（从克隆音色页挪过来，key 不变）
+    const ASR_PRESETS = {
+        siliconflow: { baseUrl: 'https://api.siliconflow.cn/v1', model: 'FunAudioLLM/SenseVoiceSmall' },
+        groq:        { baseUrl: 'https://api.groq.com/openai/v1', model: 'whisper-large-v3-turbo' },
+        openai:      { baseUrl: 'https://api.openai.com/v1', model: 'whisper-1' },
+        dashscope:   { baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'paraformer-v2' },
+        custom:      { baseUrl: '', model: '' }
+    };
+
     // ── 注入 CSS ──
     const injectCSS = () => {
         if (document.getElementById('global-api-css')) return;
@@ -32203,6 +31665,21 @@ const GlobalAPI = (() => {
             font-size:13px; font-weight:600; color:var(--st-ink-60,rgba(30,39,72,.6)); letter-spacing:0.3px;
             margin:24px 0 8px 16px;
         }
+        /* ── 折叠分组：1 聊天模型 / 2 视觉模型 / 3 声音模型 / 4 语音识别模型 / 5 网络检索模型 ──
+           头部常显（名字看得见），点一下展开/收起；默认只开第 1 组。折叠态只在内存里，
+           关了页面重开回到默认，不另存 key。 */
+        .ga-fold-head {
+            display:flex; align-items:center; justify-content:space-between;
+            cursor:pointer; margin:24px 0 8px; padding:0 16px;
+        }
+        .ga-fold-head .ga-section-title { margin:0; }
+        .ga-fold-head .ga-chev {
+            font-size:20px; color:var(--st-ink-40,rgba(30,39,72,.4));
+            transition:transform .2s ease; flex-shrink:0;
+        }
+        /* 收起时 › 朝右，展开时转 90° 朝下 */
+        .ga-fold:not(.closed) .ga-chev { transform:rotate(90deg); }
+        .ga-fold.closed .ga-fold-body { display:none; }
         /* ── 卡片组 ── */
         .ga-group {
             background:var(--st-paper,#fffdf8); border:1px solid var(--st-silver,#bfc8e0); border-radius:10px; overflow:hidden;
@@ -32306,6 +31783,11 @@ const GlobalAPI = (() => {
 
             <div id="ga-status"></div>
 
+            <!-- 1 · 聊天模型（默认展开）：预设 + 连接配置 + 模型连接 + 按功能开关 + 高级参数 -->
+            <div class="ga-fold" data-fold="chat">
+            <div class="ga-fold-head" data-ga-fold="chat"><span class="ga-section-title">1 · 聊天模型</span><span class="ga-chev">›</span></div>
+            <div class="ga-fold-body">
+
             <!-- 预设：点一下名字就套用，名字就是保存时起的 -->
             <div class="ga-section-title">预设配置</div>
             <div class="ga-group">
@@ -32407,6 +31889,201 @@ const GlobalAPI = (() => {
             <button class="ga-save-btn" id="ga-save-bottom">保存全部设置</button>
             <div class="ga-footer-hint">此处为全局 API 设置，也是全机唯一的模型连接入口；保存后微信聊天、此刻等全部功能将使用此配置。</div>
 
+            </div>
+            </div>
+
+            <!-- 2 · 视觉模型（从克隆音色页挪过来，key 不变 phone_vision_cfg） -->
+            <div class="ga-fold closed" data-fold="vision">
+            <div class="ga-fold-head" data-ga-fold="vision"><span class="ga-section-title">2 · 视觉模型</span><span class="ga-chev">›</span></div>
+            <div class="ga-fold-body">
+            <div class="ga-group">
+                <div style="padding:14px 16px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                        <div style="font-size:13px;font-weight:600;color:var(--st-ink,#1e2748);">视觉模型 API 配置</div>
+                        <div style="font-size:12px;color:var(--st-ink,#1e2748);background:var(--st-silver-light,#dce2f1);padding:2px 8px;border-radius:8px;">图片解析</div>
+                    </div>
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">服务商预设</div>
+                    <select id="vis-preset"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;background:var(--st-paper,#fffdf8);-webkit-appearance:none;appearance:none;">
+                        <option value="">-- 选择以快速填充 --</option>
+                        <option value="zhipu">智谱 AI · GLM-4V（推荐）</option>
+                        <option value="qwen">阿里通义 · Qwen-VL</option>
+                        <option value="doubao">字节火山 · 豆包视觉</option>
+                        <option value="kimi">月之暗面 · Kimi 视觉</option>
+                        <option value="stepfun">阶跃星辰 · Step-1V</option>
+                        <option value="openai">OpenAI · GPT-4o</option>
+                        <option value="gemini">Google · Gemini Vision</option>
+                        <option value="claude">Anthropic · Claude 视觉</option>
+                        <option value="custom">自定义 / 中转</option>
+                    </select>
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">Base URL</div>
+                    <input id="vis-base-url" type="text" value=""
+                        placeholder="https://open.bigmodel.cn/api/paas/v4"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;">
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">API Key</div>
+                    <input id="vis-api-key" type="password" value=""
+                        placeholder="sk-... 或对应平台密钥"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;">
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">模型名称</div>
+                    <input id="vis-model" type="text" value=""
+                        placeholder="例如 glm-4.6v-flash"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
+                    <div style="display:flex;gap:8px;">
+                        <div id="vis-save-btn" style="flex:1;background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);border:1px solid var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">保存配置</div>
+                        <div id="vis-test-btn" style="flex:1;background:var(--st-paper-cool,#eef0f5);color:var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">测试连接</div>
+                    </div>
+                    <div id="vis-test-result" style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;text-align:center;min-height:16px;"></div>
+                    <div style="font-size:12px;color:var(--st-ink-40,rgba(30,39,72,.4));margin-top:10px;line-height:1.55;">
+                        视觉 API 用于解析聊天 / 朋友圈中的图片。与聊天、语音 API 完全独立，三者可并行调用，互不阻塞。
+                    </div>
+                </div>
+            </div>
+            </div>
+            </div>
+
+            <!-- 3 · 声音模型（从克隆音色页挪过来：MiniMax + 已克隆音色 + 声音参考，key 不变） -->
+            <div class="ga-fold closed" data-fold="voice">
+            <div class="ga-fold-head" data-ga-fold="voice"><span class="ga-section-title">3 · 声音模型</span><span class="ga-chev">›</span></div>
+            <div class="ga-fold-body">
+            <div class="ga-group">
+                <div style="padding:14px 16px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                        <div style="font-size:13px;font-weight:600;color:var(--st-ink,#1e2748);">MiniMax 语音 API 配置</div>
+                        <div style="font-size:12px;color:var(--st-ink,#1e2748);background:var(--st-silver-light,#dce2f1);padding:2px 8px;border-radius:8px;">语音 / TTS</div>
+                    </div>
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">Group ID</div>
+                    <input id="mm-group-id" type="text" value=""
+                        placeholder="你的 MiniMax Group ID"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;">
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">API Key</div>
+                    <input id="mm-api-key" type="password" value=""
+                        placeholder="eyJ..."
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
+                    <div style="display:flex;gap:8px;">
+                        <div id="mm-save-btn" style="flex:1;background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);border:1px solid var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">保存配置</div>
+                        <div id="mm-test-btn" style="flex:1;background:var(--st-paper-cool,#eef0f5);color:var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">测试连接</div>
+                    </div>
+                    <div id="mm-test-result" style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;text-align:center;min-height:16px;"></div>
+                </div>
+            </div>
+
+            <div style="font-size:13px;font-weight:600;color:var(--st-ink,#1e2748);margin-bottom:6px;margin-top:4px;">已克隆音色</div>
+            <div class="ga-group" id="ga-voice-list" style="margin-bottom:14px;"></div>
+
+            <div class="ga-group" style="margin-bottom:14px;">
+                <div class="ga-row" id="st-voice-add" style="justify-content:center;padding:14px 16px;cursor:pointer;">
+                    <span style="color:var(--st-ink,#1e2748);text-align:center;width:100%;">+ 添加 / 上传克隆音色</span>
+                </div>
+            </div>
+
+            <div id="st-voice-add-panel" style="display:none;margin-bottom:14px;background:var(--st-paper,#fffdf8);border-radius:10px;overflow:hidden;border:1px solid var(--st-silver,#bfc8e0);">
+                <div style="padding:14px 16px;">
+                    <div style="font-size:13px;font-weight:600;color:var(--st-ink,#1e2748);margin-bottom:12px;">添加音色</div>
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:6px;">方式一：直接输入 Voice ID</div>
+                    <input id="mm-voice-id-inp" type="text" placeholder="已有的 MiniMax Voice ID"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:6px;">方式二：上传音频克隆（10秒以上清晰人声）</div>
+                    <div id="mm-audio-drop" style="border:1.5px dashed var(--st-ink-40,rgba(30,39,72,.4));border-radius:10px;padding:18px 12px;text-align:center;cursor:pointer;margin-bottom:12px;background:var(--st-paper-warm,#fbf9f4);">
+                        <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));">点击选择音频文件</div>
+                        <div style="font-size:12px;color:var(--st-ink-40,rgba(30,39,72,.4));margin-top:3px;">支持 mp3 / wav / m4a，建议10秒以上</div>
+                        <input type="file" id="mm-audio-file" accept="audio/*" style="display:none;">
+                    </div>
+                    <div id="mm-audio-selected" style="font-size:13px;color:var(--st-ink,#1e2748);min-height:16px;margin-bottom:10px;"></div>
+                    <input id="mm-voice-name" type="text" placeholder="给这个音色起个名字"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
+                    <div style="display:flex;gap:8px;">
+                        <div id="mm-cancel-add" style="flex:1;background:var(--st-paper-cool,#eef0f5);color:var(--st-ink-60,rgba(30,39,72,.6));text-align:center;padding:10px;border-radius:10px;font-size:17px;cursor:pointer;">取消</div>
+                        <div id="mm-confirm-add" style="flex:2;background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);border:1px solid var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">确认添加</div>
+                    </div>
+                    <div id="mm-add-status" style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;text-align:center;min-height:16px;"></div>
+                </div>
+            </div>
+
+            <div style="margin:0 -16px;">${(window.GroupAO && window.GroupAO.renderVoiceRefHTML) ? window.GroupAO.renderVoiceRefHTML() : ''}</div>
+            </div>
+            </div>
+
+            <!-- 4 · 语音识别模型（从克隆音色页挪过来，key 不变 phone_asr_cfg） -->
+            <div class="ga-fold closed" data-fold="asr">
+            <div class="ga-fold-head" data-ga-fold="asr"><span class="ga-section-title">4 · 语音识别模型</span><span class="ga-chev">›</span></div>
+            <div class="ga-fold-body">
+            <div class="ga-group">
+                <div style="padding:14px 16px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                        <div style="font-size:13px;font-weight:600;color:var(--st-ink,#1e2748);">语音识别 API 配置</div>
+                        <div style="font-size:12px;color:var(--st-ink,#1e2748);background:var(--st-silver-light,#dce2f1);padding:2px 8px;border-radius:8px;">语音→文字 / ASR</div>
+                    </div>
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">服务商预设</div>
+                    <select id="asr-preset"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;background:var(--st-paper,#fffdf8);-webkit-appearance:none;appearance:none;">
+                        <option value="">-- 选择以快速填充 --</option>
+                        <option value="siliconflow">硅基流动 · SenseVoice（推荐·中文识别极佳）</option>
+                        <option value="groq">Groq · Whisper v3 Turbo（免费·极速）</option>
+                        <option value="openai">OpenAI · Whisper-1</option>
+                        <option value="dashscope">阿里百炼 · Paraformer</option>
+                        <option value="custom">自定义 / 中转</option>
+                    </select>
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">Base URL</div>
+                    <input id="asr-base-url" type="text" value=""
+                        placeholder="https://api.siliconflow.cn/v1"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;">
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">API Key</div>
+                    <input id="asr-api-key" type="password" value=""
+                        placeholder="sk-... 或对应平台密钥"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:10px;outline:none;">
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">模型名称</div>
+                    <input id="asr-model" type="text" value=""
+                        placeholder="例如 FunAudioLLM/SenseVoiceSmall"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">语言（留空=自动检测）</div>
+                    <input id="asr-language" type="text" value=""
+                        placeholder="zh / en / 留空自动"
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
+                    <div style="display:flex;gap:8px;">
+                        <div id="asr-save-btn" style="flex:1;background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);border:1px solid var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">保存配置</div>
+                        <div id="asr-test-btn" style="flex:1;background:var(--st-paper-cool,#eef0f5);color:var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">测试连接</div>
+                    </div>
+                    <div id="asr-test-result" style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;text-align:center;min-height:16px;"></div>
+                    <div style="font-size:12px;color:var(--st-ink-40,rgba(30,39,72,.4));margin-top:10px;line-height:1.55;">
+                        ASR 将语音转为文字。推荐硅基流动 SenseVoice（¥0.0007/秒·中文最佳）或 Groq Whisper（免费·极速）。使用 OpenAI 兼容 /v1/audio/transcriptions 接口。
+                    </div>
+                </div>
+            </div>
+            </div>
+            </div>
+
+            <!-- 5 · 网络检索模型（新分组：只放 You.com 搜索 key 字段，搜索接线另做） -->
+            <div class="ga-fold closed" data-fold="search">
+            <div class="ga-fold-head" data-ga-fold="search"><span class="ga-section-title">5 · 网络检索模型</span><span class="ga-chev">›</span></div>
+            <div class="ga-fold-body">
+            <div class="ga-group">
+                <div style="padding:14px 16px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                        <div style="font-size:13px;font-weight:600;color:var(--st-ink,#1e2748);">You.com 联网搜索</div>
+                        <div style="font-size:12px;color:var(--st-ink,#1e2748);background:var(--st-silver-light,#dce2f1);padding:2px 8px;border-radius:8px;">网络检索</div>
+                    </div>
+                    <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-bottom:8px;">API Key</div>
+                    <input id="youcom-api-key" type="password" value=""
+                        placeholder="ydc-sk-..."
+                        style="width:100%;box-sizing:border-box;border:1px solid var(--st-silver,#bfc8e0);border-radius:10px;padding:10px 12px;font-size:17px;margin-bottom:12px;outline:none;">
+                    <div style="display:flex;gap:8px;">
+                        <div id="youcom-save-btn" style="flex:1;background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);border:1px solid var(--st-ink,#1e2748);text-align:center;padding:10px;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;">保存配置</div>
+                    </div>
+                    <div id="youcom-save-result" style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:8px;text-align:center;min-height:16px;"></div>
+                    <div style="font-size:12px;color:var(--st-ink-40,rgba(30,39,72,.4));margin-top:10px;line-height:1.55;">
+                        key 只存本机，供以后聊天角色联网搜索用；搜索接线还没做，这里不连网、不测试。
+                    </div>
+                </div>
+            </div>
+            </div>
+            </div>
+
+            <div class="ga-footer-hint">聊天、语音、视觉、ASR 四套 API 互相独立，调用时并行触发。<br>
+                <a href="https://platform.minimaxi.com" style="color:var(--st-ink,#1e2748);text-decoration:none;">获取 MiniMax 密钥 ›</a>　
+                <a href="https://open.bigmodel.cn" style="color:var(--st-ink,#1e2748);text-decoration:none;">获取智谱 GLM 密钥 ›</a>　
+                <a href="https://cloud.siliconflow.cn" style="color:var(--st-ink,#1e2748);text-decoration:none;">获取硅基流动密钥（ASR） ›</a>
+            </div>
+
         </div>`;
     };
 
@@ -32445,7 +32122,51 @@ const GlobalAPI = (() => {
                 (window.PhoneModel.FEATURES || []).forEach(function (f) { const fe = document.getElementById('ga-pm-feat-' + f); if (fe) fe.checked = !!(pmc.features && pmc.features[f]); });
             }
         } catch (e) {}
+        // 2–5 组回填（视觉 / 声音 / ASR / 网络检索，key 与原来完全一致）
+        fillVoiceSections();
         refreshPmStatus();
+    };
+
+    // ── 已克隆音色列表（只重绘列表本身，不动整页——聊天模型的表单不能被重绘清空）──
+    const renderGaVoiceList = () => {
+        const box = document.getElementById('ga-voice-list');
+        if (!box) return;
+        let voices = [];
+        try { const r = localStorage.getItem('phone_voice_clones_v1'); if (r) voices = JSON.parse(r) || []; } catch (e) {}
+        box.innerHTML = voices.length
+            ? voices.map((v, i) => `
+                <div class="ga-row" style="padding:14px 16px;">
+                    <div style="width:40px;height:40px;border-radius:50%;background:var(--st-silver-light,#dce2f1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <svg viewBox="0 0 24 24" width="18" fill="#171717"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v4" stroke="#171717" stroke-width="2" fill="none"/></svg>
+                    </div>
+                    <div style="flex:1;margin-left:12px;min-width:0;">
+                        <div style="font-size:17px;color:var(--st-ink,#1e2748);font-weight:500;">${escHtml(v.name || '未命名音色')}</div>
+                        <div style="font-size:12px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:2px;">
+                            ${v.voiceId ? `Voice ID: ${escHtml(String(v.voiceId).slice(0, 20))}…` : (escHtml(v.desc || '本地保存'))}
+                        </div>
+                        ${v.status === 'ready' ? '<div style="font-size:12px;color:var(--st-ink,#1e2748);margin-top:2px;">✓ 可用</div>' : ''}
+                        ${v.status === 'training' ? '<div style="font-size:12px;color:var(--st-ink,#1e2748);margin-top:2px;">训练中</div>' : ''}
+                    </div>
+                    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+                        <span data-voice-test="${i}" style="font-size:13px;color:var(--st-ink,#1e2748);cursor:pointer;">试听</span>
+                        <span data-voice-del="${i}" style="font-size:13px;color:var(--st-danger,#7c2d2d);cursor:pointer;">删除</span>
+                    </div>
+                </div>`).join('')
+            : `<div style="text-align:center;padding:30px 20px;color:var(--st-ink-60,rgba(30,39,72,.6));font-size:17px;line-height:1.7;">
+                还没有添加任何克隆音色<br>
+                <span style="font-size:13px;color:var(--st-ink-40,rgba(30,39,72,.4));">点击下方按钮新建一个</span>
+              </div>`;
+    };
+
+    // ── 2–5 组回填：每次打开 API 设置时从原来的 key 读值填进表单 ──
+    const fillVoiceSections = () => {
+        const g = (id) => document.getElementById(id);
+        try { const mm = JSON.parse(localStorage.getItem('phone_minimax_cfg') || '{}'); if (g('mm-group-id')) g('mm-group-id').value = mm.groupId || ''; if (g('mm-api-key')) g('mm-api-key').value = mm.apiKey || ''; } catch (e) {}
+        try { const v = JSON.parse(localStorage.getItem('phone_vision_cfg') || '{}'); if (g('vis-base-url')) g('vis-base-url').value = v.baseUrl || ''; if (g('vis-api-key')) g('vis-api-key').value = v.apiKey || ''; if (g('vis-model')) g('vis-model').value = v.model || 'glm-4.6v-flash'; } catch (e) {}
+        try { const a = JSON.parse(localStorage.getItem('phone_asr_cfg') || '{}'); if (g('asr-base-url')) g('asr-base-url').value = a.baseUrl || ''; if (g('asr-api-key')) g('asr-api-key').value = a.apiKey || ''; if (g('asr-model')) g('asr-model').value = a.model || 'FunAudioLLM/SenseVoiceSmall'; if (g('asr-language')) g('asr-language').value = a.language || ''; } catch (e) {}
+        try { const y = JSON.parse(localStorage.getItem('phone_youcom_cfg') || '{}'); if (g('youcom-api-key')) g('youcom-api-key').value = y.apiKey || ''; } catch (e) {}
+        renderGaVoiceList();
+        try { if (window.GroupAO && window.GroupAO.refreshVoiceRefList) window.GroupAO.refreshVoiceRefList(); } catch (e) {}
     };
 
     // ── 模型连接分区状态行：总开关状态 + 最近一次调用（复用 PhoneModel）──
@@ -32643,6 +32364,328 @@ const GlobalAPI = (() => {
             const row = e.target.closest('[data-preset-idx]');
             if (row) applyPreset(parseInt(row.getAttribute('data-preset-idx'), 10));
         });
+
+        // ── 折叠分组：点头部展开/收起；试听/删除走同一委托（列表是重绘的）──
+        modalEl.addEventListener('click', (e) => {
+            const head = e.target.closest('[data-ga-fold]');
+            if (head) {
+                const fold = head.closest('.ga-fold');
+                if (fold) fold.classList.toggle('closed');
+                return;
+            }
+            // 试听
+            const vTest = e.target.closest('[data-voice-test]');
+            if (vTest) {
+                e.stopPropagation();
+                const idx = parseInt(vTest.getAttribute('data-voice-test'));
+                let voices = [];
+                try { voices = JSON.parse(localStorage.getItem('phone_voice_clones_v1') || '[]'); } catch (ee) {}
+                const v = voices[idx];
+                let cfg = {};
+                try { cfg = JSON.parse(localStorage.getItem('phone_minimax_cfg') || '{}'); } catch (ee) {}
+                if (!v?.voiceId || !cfg.groupId || !cfg.apiKey) {
+                    SysDialog.alert('需要 MiniMax API 配置和 Voice ID 才能试听。');
+                    return;
+                }
+                vTest.textContent = '…';
+                fetch(`https://api.minimax.chat/v1/t2a_v2?GroupId=${cfg.groupId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.apiKey },
+                    body: JSON.stringify({ model: 'speech-01-turbo', text: '你好，这是' + v.name + '的声音。', stream: false, voice_setting: { voice_id: v.voiceId, speed: 1.0, vol: 1.0, pitch: 0 } })
+                }).then(r => r.json()).then(d => {
+                    vTest.textContent = '试听';
+                    if (d.audio_file || d.data?.audio) {
+                        const audioSrc = d.audio_file || d.data.audio;
+                        const audio = new Audio(audioSrc);
+                        audio.play().catch(() => {});
+                    } else { SysDialog.alert('试听失败：' + (d.base_resp?.status_msg || '未知错误')); }
+                }).catch(err => { vTest.textContent = '试听'; SysDialog.alert('试听失败：' + err.message); });
+                return;
+            }
+            // 删除
+            const vDel = e.target.closest('[data-voice-del]');
+            if (vDel) {
+                e.stopPropagation();
+                const idx = parseInt(vDel.getAttribute('data-voice-del'));
+                if (!confirm('确定删除此音色吗？')) return;
+                let voices = [];
+                try { voices = JSON.parse(localStorage.getItem('phone_voice_clones_v1') || '[]'); } catch (ee) {}
+                voices.splice(idx, 1);
+                try { localStorage.setItem('phone_voice_clones_v1', JSON.stringify(voices)); } catch (ee) {}
+                renderGaVoiceList();
+                return;
+            }
+        });
+
+        // ── 2 · 视觉模型：预设下拉切换 ──
+        const _vp = g('vis-preset');
+        if (_vp) _vp.onchange = () => {
+            const key = _vp.value;
+            if (!key) return;
+            const preset = VISION_PRESETS[key];
+            if (!preset) return;
+            const bu = g('vis-base-url'), md = g('vis-model'), res = g('vis-test-result');
+            let filled = false;
+            if (preset.baseUrl && bu) { bu.value = preset.baseUrl; filled = true; }
+            if (preset.model && md) { md.value = preset.model; filled = true; }
+            if (res) { res.textContent = filled ? '已填充 ' + _vp.options[_vp.selectedIndex].text : '「' + _vp.options[_vp.selectedIndex].text + '」需手动填写 Base URL / 模型名'; res.style.color = 'var(--st-ink-60,rgba(30,39,72,.6))'; setTimeout(() => { if (res && (res.textContent.startsWith('已填充') || res.textContent.includes('需手动填写'))) res.textContent = ''; }, 2000); }
+        };
+        // ── 2 · 视觉模型：保存配置 ──
+        const _vs = g('vis-save-btn');
+        if (_vs) _vs.onclick = () => {
+            const baseUrl = g('vis-base-url').value.trim();
+            const apiKey = g('vis-api-key').value.trim();
+            const model = g('vis-model').value.trim();
+            if (!baseUrl || !apiKey || !model) { const _r1 = g('vis-test-result'); if (_r1) { _r1.textContent = '请先填写 Base URL / API Key / 模型名（三项都要填），没保存'; _r1.style.color = 'var(--st-danger,#7c2d2d)'; } return; }
+            try { localStorage.setItem('phone_vision_cfg', JSON.stringify({ baseUrl, apiKey, model })); } catch (ee) {}
+            const res = g('vis-test-result');
+            if (res) { res.textContent = '视觉模型配置已保存'; res.style.color = 'var(--st-ink,#1e2748)'; setTimeout(() => { if (res) res.textContent = ''; }, 2000); }
+        };
+        // ── 2 · 视觉模型：测试连接（发送一条最小文本请求验证连通性）──
+        const _vt = g('vis-test-btn');
+        if (_vt) _vt.onclick = () => {
+            let baseUrl = g('vis-base-url').value.trim();
+            const apiKey = g('vis-api-key').value.trim();
+            const model = g('vis-model').value.trim();
+            const res = g('vis-test-result');
+            if (!baseUrl || !apiKey || !model) {
+                if (res) { res.textContent = '请先填写 Base URL / API Key / 模型名'; res.style.color = 'var(--st-danger,#7c2d2d)'; }
+                return;
+            }
+            if (res) { res.textContent = '连接中…'; res.style.color = 'var(--st-ink-60,rgba(30,39,72,.6))'; }
+            // Anthropic 原生接口与 OpenAI 格式不兼容：直接报明原因，而不是发一个必定失败的请求
+            if (/anthropic\.com/i.test(baseUrl)) {
+                if (res) { res.textContent = 'Claude 原生接口与 OpenAI 格式不兼容，请使用支持 OpenAI 兼容格式的中转地址'; res.style.color = 'var(--st-danger,#7c2d2d)'; }
+                return;
+            }
+            // Gemini 官方端点需走 OpenAI 兼容路径 /v1beta/openai
+            if (/generativelanguage\.googleapis\.com/i.test(baseUrl)) {
+                baseUrl = baseUrl.replace(/\/+$/, '').replace(/\/v1beta$/, '') + '/v1beta/openai';
+            }
+            // 规范化端点
+            let url = baseUrl.replace(/\/+$/, '');
+            if (!/\/chat\/completions$/.test(url)) {
+                if (!/\/v\d+$/.test(url) && !/\/(paas|compatible-mode|openai|api\/v\d+)/.test(url)) url += '/v1';
+                url += '/chat/completions';
+            }
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [{ role: 'user', content: 'hi' }],
+                    max_tokens: 5
+                })
+            }).then(r => {
+                if (!r.ok) return r.text().then(t => { throw new Error('HTTP ' + r.status + ' ' + t.slice(0, 120)); });
+                return r.json();
+            }).then(d => {
+                const reply = d?.choices?.[0]?.message?.content;
+                if (reply !== undefined) {
+                    if (res) { res.textContent = '视觉模型连接正常'; res.style.color = 'var(--st-ink,#1e2748)'; }
+                } else {
+                    if (res) { res.textContent = '返回格式异常，但可达'; res.style.color = '#FF9500'; }
+                }
+            }).catch(err => {
+                if (res) { res.textContent = '' + (err.message || '连接失败'); res.style.color = 'var(--st-danger,#7c2d2d)'; }
+            });
+        };
+        // ── 3 · 声音模型：保存 MiniMax 配置 ──
+        const _mms = g('mm-save-btn');
+        if (_mms) _mms.onclick = () => {
+            const gid = g('mm-group-id').value.trim();
+            const key = g('mm-api-key').value.trim();
+            if (!gid || !key) { const _r0 = g('mm-test-result'); if (_r0) { _r0.textContent = '请先填写 Group ID 和 API Key（两项都要填），没保存'; _r0.style.color = 'var(--st-danger,#7c2d2d)'; } return; }
+            try { localStorage.setItem('phone_minimax_cfg', JSON.stringify({ groupId: gid, apiKey: key })); } catch (ee) {}
+            const res = g('mm-test-result');
+            if (res) { res.textContent = '配置已保存'; res.style.color = 'var(--st-ink,#1e2748)'; setTimeout(() => { if (res) res.textContent = ''; }, 2000); }
+        };
+        // ── 3 · 声音模型：测试 MiniMax 连接 ──
+        const _mmt = g('mm-test-btn');
+        if (_mmt) _mmt.onclick = () => {
+            let cfg = {};
+            try { cfg = JSON.parse(localStorage.getItem('phone_minimax_cfg') || '{}'); } catch (ee) {}
+            const gid = g('mm-group-id')?.value.trim() || cfg.groupId || '';
+            const key = g('mm-api-key')?.value.trim() || cfg.apiKey || '';
+            const res = g('mm-test-result');
+            if (!gid || !key) { if (res) { res.textContent = '请先填写 Group ID 和 API Key'; res.style.color = 'var(--st-danger,#7c2d2d)'; } return; }
+            if (res) { res.textContent = '连接中…'; res.style.color = 'var(--st-ink-60,rgba(30,39,72,.6))'; }
+            // 用 T2A 接口测一小段文字验证连通性
+            fetch(`https://api.minimax.chat/v1/t2a_v2?GroupId=${gid}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+                body: JSON.stringify({ model: 'speech-01-turbo', text: '测试', stream: false, voice_setting: { voice_id: 'female-tianmei', speed: 1.0, vol: 1.0, pitch: 0 } })
+            }).then(r => r.json()).then(d => {
+                if (d.base_resp?.status_code === 0 || d.audio_file) {
+                    if (res) { res.textContent = '连接成功！'; res.style.color = 'var(--st-ink,#1e2748)'; }
+                } else {
+                    if (res) { res.textContent = '' + (d.base_resp?.status_msg || '连接失败'); res.style.color = 'var(--st-danger,#7c2d2d)'; }
+                }
+            }).catch(err => { if (res) { res.textContent = '网络错误：' + err.message; res.style.color = 'var(--st-danger,#7c2d2d)'; } });
+        };
+        // ── 4 · 语音识别：预设下拉切换 ──
+        const _ap = g('asr-preset');
+        if (_ap) _ap.onchange = () => {
+            const key = _ap.value;
+            if (!key) return;
+            const preset = ASR_PRESETS[key];
+            if (!preset) return;
+            const bu = g('asr-base-url'), md = g('asr-model'), res = g('asr-test-result');
+            let filled2 = false;
+            if (preset.baseUrl && bu) { bu.value = preset.baseUrl; filled2 = true; }
+            if (preset.model && md) { md.value = preset.model; filled2 = true; }
+            if (res) { res.textContent = filled2 ? '已填充 ' + _ap.options[_ap.selectedIndex].text : '「' + _ap.options[_ap.selectedIndex].text + '」需手动填写 Base URL / 模型名'; res.style.color = 'var(--st-ink-60,rgba(30,39,72,.6))'; setTimeout(() => { if (res && (res.textContent.startsWith('已填充') || res.textContent.includes('需手动填写'))) res.textContent = ''; }, 2000); }
+        };
+        // ── 4 · 语音识别：保存配置 ──
+        const _as = g('asr-save-btn');
+        if (_as) _as.onclick = () => {
+            const baseUrl = g('asr-base-url').value.trim();
+            const apiKey = g('asr-api-key').value.trim();
+            const model = g('asr-model').value.trim();
+            const language = g('asr-language').value.trim();
+            if (!baseUrl || !apiKey || !model) { const _r2 = g('asr-test-result'); if (_r2) { _r2.textContent = '请先填写 Base URL / API Key / 模型名（三项都要填），没保存'; _r2.style.color = 'var(--st-danger,#7c2d2d)'; } return; }
+            try { localStorage.setItem('phone_asr_cfg', JSON.stringify({ baseUrl, apiKey, model, language })); } catch (ee) {}
+            const res = g('asr-test-result');
+            if (res) { res.textContent = 'ASR 配置已保存'; res.style.color = 'var(--st-ink,#1e2748)'; setTimeout(() => { if (res) res.textContent = ''; }, 2000); }
+        };
+        // ── 4 · 语音识别：测试连接（发一段最小静默 WAV 测连通性）──
+        const _at = g('asr-test-btn');
+        if (_at) _at.onclick = () => {
+            const baseUrl = g('asr-base-url').value.trim();
+            const apiKey = g('asr-api-key').value.trim();
+            const model = g('asr-model').value.trim();
+            const language = g('asr-language').value.trim();
+            const res = g('asr-test-result');
+            if (!baseUrl || !apiKey || !model) {
+                if (res) { res.textContent = '请先填写 Base URL / API Key / 模型名'; res.style.color = 'var(--st-danger,#7c2d2d)'; }
+                return;
+            }
+            if (res) { res.textContent = '连接中…'; res.style.color = 'var(--st-ink-60,rgba(30,39,72,.6))'; }
+            // 生成 1 秒静默 WAV（16kHz mono 16bit）
+            const sr = 16000, dur = 1, n = sr * dur;
+            const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+            const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+            ws(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+            v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+            v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+            v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+            ws(36, 'data'); v.setUint32(40, n * 2, true);
+            const blob = new Blob([buf], { type: 'audio/wav' });
+            const fd = new FormData();
+            fd.append('file', blob, 'test.wav');
+            fd.append('model', model);
+            if (language) fd.append('language', language);
+            let url = baseUrl.replace(/\/+$/, '');
+            if (!/\/audio\/transcriptions$/.test(url)) {
+                if (!/\/v\d+$/.test(url) && !/\/(paas|compatible-mode|openai|api\/v\d+)/.test(url)) url += '/v1';
+                url += '/audio/transcriptions';
+            }
+            fetch(url, { method: 'POST', headers: { 'Authorization': 'Bearer ' + apiKey }, body: fd })
+                .then(r => { if (!r.ok) return r.text().then(t => { throw new Error('HTTP ' + r.status + ' ' + t.slice(0, 120)); }); return r.json(); })
+                .then(d => {
+                    if (d.text !== undefined) { if (res) { res.textContent = 'ASR 连接正常'; res.style.color = 'var(--st-ink,#1e2748)'; } }
+                    else { if (res) { res.textContent = '返回格式异常，但可达'; res.style.color = '#FF9500'; } }
+                })
+                .catch(err => { if (res) { res.textContent = '' + (err.message || '连接失败'); res.style.color = 'var(--st-danger,#7c2d2d)'; } });
+        };
+        // ── 3 · 声音模型：添加音色面板开关 + 文件选择（弹窗只建一次，直接绑）──
+        const _va = g('st-voice-add');
+        if (_va) _va.onclick = () => {
+            const panel = g('st-voice-add-panel');
+            if (panel) panel.style.display = panel.style.display === 'none' ? '' : 'none';
+        };
+        const _drop = g('mm-audio-drop'), _fileInp = g('mm-audio-file');
+        if (_drop && _fileInp) {
+            _drop.onclick = () => _fileInp.click();
+            _fileInp.onchange = () => {
+                const f = _fileInp.files && _fileInp.files[0];
+                const sel = g('mm-audio-selected');
+                if (sel) sel.textContent = f ? `已选择：${f.name}（${(f.size / 1024 / 1024).toFixed(2)} MB）` : '';
+            };
+        }
+        const _vc = g('mm-cancel-add');
+        if (_vc) _vc.onclick = () => {
+            const panel = g('st-voice-add-panel');
+            if (panel) panel.style.display = 'none';
+        };
+        // ── 3 · 声音模型：确认添加音色 ──
+        const _cf = g('mm-confirm-add');
+        if (_cf) _cf.onclick = () => {
+            const name = g('mm-voice-name')?.value.trim();
+            const voiceIdInp = g('mm-voice-id-inp')?.value.trim();
+            const fileInp = g('mm-audio-file');
+            const file = fileInp?.files?.[0];
+            const status = g('mm-add-status');
+            if (!name) { if (status) { status.textContent = '请输入音色名称'; status.style.color = 'var(--st-danger,#7c2d2d)'; } return; }
+            let cfg = {};
+            try { cfg = JSON.parse(localStorage.getItem('phone_minimax_cfg') || '{}'); } catch (ee) {}
+            const saveVoice = (vId, desc) => {
+                let voices = [];
+                try { voices = JSON.parse(localStorage.getItem('phone_voice_clones_v1') || '[]'); } catch (ee) {}
+                voices.push({ name, voiceId: vId, desc: desc || '', status: 'ready', createdAt: Date.now() });
+                try { localStorage.setItem('phone_voice_clones_v1', JSON.stringify(voices)); } catch (ee) {}
+                // 只重绘音色列表 + 收起面板，不动整页（聊天模型的表单不能被重绘清空）
+                renderGaVoiceList();
+                const panel = g('st-voice-add-panel');
+                if (panel) panel.style.display = 'none';
+                if (g('mm-voice-name')) g('mm-voice-name').value = '';
+                if (g('mm-voice-id-inp')) g('mm-voice-id-inp').value = '';
+                if (g('mm-audio-file')) g('mm-audio-file').value = '';
+                if (g('mm-audio-selected')) g('mm-audio-selected').textContent = '';
+                if (status) status.textContent = '';
+            };
+            if (voiceIdInp) {
+                // 直接保存已有 Voice ID
+                saveVoice(voiceIdInp, '手动输入');
+            } else if (file && cfg.groupId && cfg.apiKey) {
+                // 上传音频到 MiniMax 克隆
+                if (status) { status.textContent = '上传中，请稍候…'; status.style.color = '#FF9500'; }
+                const btn = g('mm-confirm-add');
+                if (btn) btn.style.pointerEvents = 'none';
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    try {
+                        const b64 = ev.target.result.split(',')[1];
+                        const ext = file.name.split('.').pop().toLowerCase();
+                        const mimeMap = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/m4a', ogg: 'audio/ogg' };
+                        const mime = mimeMap[ext] || 'audio/mpeg';
+                        const resp = await fetch(`https://api.minimax.chat/v1/voice_clone?GroupId=${cfg.groupId}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.apiKey },
+                            body: JSON.stringify({ audio_sample: b64, format: ext, voice_name: name })
+                        });
+                        const data = await resp.json();
+                        if (data.base_resp?.status_code === 0 && data.voice_id) {
+                            saveVoice(data.voice_id, 'MiniMax克隆');
+                        } else {
+                            if (status) { status.textContent = '克隆失败：' + (data.base_resp?.status_msg || '未知错误'); status.style.color = 'var(--st-danger,#7c2d2d)'; }
+                            if (btn) btn.style.pointerEvents = '';
+                        }
+                    } catch (err) {
+                        if (status) { status.textContent = '上传失败：' + err.message; status.style.color = 'var(--st-danger,#7c2d2d)'; }
+                        if (btn) btn.style.pointerEvents = '';
+                    }
+                };
+                reader.readAsDataURL(file);
+            } else if (file) {
+                if (status) { status.textContent = '请先保存 MiniMax API 配置'; status.style.color = 'var(--st-danger,#7c2d2d)'; }
+            } else {
+                if (status) { status.textContent = '请输入 Voice ID 或上传音频'; status.style.color = 'var(--st-danger,#7c2d2d)'; }
+            }
+        };
+        // ── 5 · 网络检索：保存 You.com key（只存 key，不连网、不测试；搜索接线另做）──
+        const _yc = g('youcom-save-btn');
+        if (_yc) _yc.onclick = () => {
+            const key = g('youcom-api-key').value.trim();
+            const res = g('youcom-save-result');
+            if (!key) {
+                try { localStorage.removeItem('phone_youcom_cfg'); } catch (ee) {}
+                if (res) { res.textContent = '已清空'; res.style.color = 'var(--st-ink,#1e2748)'; setTimeout(() => { if (res) res.textContent = ''; }, 2000); }
+                return;
+            }
+            try { localStorage.setItem('phone_youcom_cfg', JSON.stringify({ apiKey: key })); } catch (ee) {}
+            if (res) { res.textContent = '已保存，只存本机'; res.style.color = 'var(--st-ink,#1e2748)'; setTimeout(() => { if (res) res.textContent = ''; }, 2000); }
+        };
     };
 
     const showStatus = (type, msg) => {
@@ -34237,7 +34280,7 @@ const VisionAPI = (() => {
     const analyzeImage = async (opts = {}) => {
         const cfg = getConfig();
         if (!cfg.apiKey || !cfg.baseUrl || !cfg.model) {
-            throw new Error('视觉模型 API 尚未配置（设置 → 克隆音色 → 视觉模型 API 配置）');
+            throw new Error('视觉模型 API 尚未配置（设置 → API 设置 → 视觉模型）');
         }
         const prompt = opts.prompt || '请描述这张图片的内容，简明扼要。';
         const maxTokens = Number(opts.maxTokens) || 800;
@@ -34425,7 +34468,7 @@ const ASRAPI = (() => {
     const transcribe = async (audioBlob, opts = {}) => {
         const cfg = getConfig();
         if (!cfg.apiKey || !cfg.baseUrl || !cfg.model) {
-            throw new Error('ASR 语音识别 API 尚未配置（设置 → 克隆音色设置 → 语音识别 API 配置）');
+            throw new Error('ASR 语音识别 API 尚未配置（设置 → API 设置 → 语音识别模型）');
         }
         // 转为标准 WAV
         const wavBlob = await toWavBlob(audioBlob);
