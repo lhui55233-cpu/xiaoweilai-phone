@@ -1238,6 +1238,332 @@ else init();
   GAMES.push({ id: 'gomoku', name: '五子棋', desc: '黑子先行，连五子就赢', mount: mountGomoku });
 })();
 
+/* ── 5. 飞行棋：骰子 + 棋盘，用户（红）vs 角色（蓝） ── */
+(function () {
+  // 52 格环道（顺时针），起点 index 0 = (6,0)
+  var TRACK = [
+    [6, 0], [6, 1], [6, 2], [6, 3], [6, 4], [6, 5], [5, 6], [4, 6], [3, 6], [2, 6], [1, 6], [0, 6],
+    [0, 7], [0, 8], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [6, 9], [6, 10], [6, 11], [6, 12], [6, 13],
+    [6, 14], [7, 14], [8, 14], [8, 13], [8, 12], [8, 11], [8, 10], [8, 9], [9, 8], [10, 8], [11, 8],
+    [12, 8], [13, 8], [14, 8], [14, 7], [14, 6], [13, 6], [12, 6], [11, 6], [10, 6], [9, 6], [8, 5],
+    [8, 4], [8, 3], [8, 2], [8, 1], [8, 0], [7, 0]
+  ];
+  var START = { red: 1, green: 14, yellow: 27, blue: 40 };
+  var SAFE = { 1: 1, 2: 1, 14: 1, 16: 1, 27: 1, 29: 1, 40: 1, 42: 1 }; // 出发格 + 星格不可吃
+  var HOME_COL = {
+    red: [[7, 1], [7, 2], [7, 3], [7, 4], [7, 5]],
+    green: [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7]],
+    yellow: [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9]],
+    blue: [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]]
+  };
+  var BASE_SPOTS = {
+    red: [[2, 2], [2, 3], [3, 2], [3, 3]],
+    green: [[2, 11], [2, 12], [3, 11], [3, 12]],
+    yellow: [[11, 11], [11, 12], [12, 11], [12, 12]],
+    blue: [[11, 2], [11, 3], [12, 2], [12, 3]]
+  };
+  var COLOR = { red: '#e74c3c', green: '#27ae60', yellow: '#f1c40f', blue: '#3498db' };
+  var COLOR_LT = { red: '#f5b7b1', green: '#a9dfbf', yellow: '#f9e79f', blue: '#aed6f1' };
+  var COLORS4 = ['red', 'green', 'yellow', 'blue'];
+
+  function trackIndex(color, steps) { return (START[color] + steps) % 52; }
+  function pieceCell(color, piece) {
+    if (piece.pos < 0) return BASE_SPOTS[color][piece.idx];
+    if (piece.pos <= 50) return TRACK[trackIndex(color, piece.pos)];
+    if (piece.pos <= 55) return HOME_COL[color][piece.pos - 51];
+    return [7, 7]; // 到家（中心）
+  }
+  function canMove(piece, dice) {
+    if (piece.pos < 0) return dice === 6;
+    return piece.pos + dice <= 56;
+  }
+  function diceSVG(v) {
+    var dots = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [0, 2], [2, 0], [2, 2]], 5: [[0, 0], [0, 2], [1, 1], [2, 0], [2, 2]], 6: [[0, 0], [0, 1], [0, 2], [2, 0], [2, 1], [2, 2]] }[v] || [];
+    var s = '<svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">';
+    dots.forEach(function (d) { s += '<circle cx="' + (8 + d[1] * 10) + '" cy="' + (8 + d[0] * 10) + '" r="3.4" fill="#1e2748"/>'; });
+    return s + '</svg>';
+  }
+
+  function mountLudo(stage, ctx) {
+    var cell = 22;
+    stage.innerHTML =
+      '<div class="atg-xq-wrap"><p class="atg-status" id="atg-l-status">轮到你掷骰子（红方）</p>'
+      + '<div class="atg-ludo-board" id="atg-l-board"></div>'
+      + '<div class="atg-ludo-row"><div class="atg-dice" id="atg-l-dice">' + diceSVG(1) + '</div>'
+      + '<button type="button" class="atg-btn atg-btn-pri" id="atg-l-roll">掷骰子</button>'
+      + '<span class="atg-status" id="atg-l-info" style="margin:0;"></span></div>'
+      + '<div class="atg-row"><button type="button" class="atg-btn" id="atg-l-new">重新开局</button></div>'
+      + '<div class="atg-note">掷到 6 才能出发；落在对方棋子上把它送回起点（星格安全）；走满一圈进归家列，点数正好才能到家；掷到 6 可以再掷一次，连掷三个 6 轮空。</div></div>';
+    var boardEl = document.getElementById('atg-l-board');
+    var elStatus = document.getElementById('atg-l-status');
+    var elDice = document.getElementById('atg-l-dice');
+    var elRoll = document.getElementById('atg-l-roll');
+    var elInfo = document.getElementById('atg-l-info');
+    var wrap = stage.querySelector('.atg-xq-wrap');
+
+    var S = null, rollTimer = null, rollTimeout = null, aiTimer = null, animTimer = null;
+    function newGame() {
+      clearTimeout(aiTimer); clearInterval(rollTimer); clearTimeout(rollTimeout); clearTimeout(animTimer);
+      var ov = wrap.querySelector('.atg-overlay'); if (ov) ov.remove();
+      function mk(color) { var a = []; for (var i = 0; i < 4; i++) a.push({ idx: i, pos: -1 }); return a; }
+      S = { red: mk('red'), blue: mk('blue'), turn: 'red', dice: null, rolling: false, movable: [], sixCount: 0, over: false, result: '', wins: 0, losses: 0 };
+      elDice.innerHTML = diceSVG(1);
+      elInfo.textContent = '';
+      fitBoard();
+      render();
+      setStatus('轮到你掷骰子（红方）');
+      elRoll.disabled = false;
+    }
+    function fitBoard() {
+      var w = stage.clientWidth || 358;
+      cell = Math.max(19, Math.min(23, Math.floor((w - 16) / 15)));
+      boardEl.style.width = (15 * cell) + 'px';
+      boardEl.style.height = (15 * cell) + 'px';
+    }
+    function setStatus(t) { elStatus.textContent = t; }
+    function boardSVG() {
+      var W = 15 * cell;
+      var s = '<svg width="' + W + '" height="' + W + '" viewBox="0 0 ' + W + ' ' + W + '">';
+      function X(c) { return c * cell; }
+      function Y(r) { return r * cell; }
+      // 四个基地
+      var bases = { red: [0, 0], green: [0, 9], yellow: [9, 9], blue: [9, 0] };
+      COLORS4.forEach(function (col) {
+        var b = bases[col];
+        s += '<rect x="' + X(b[1]) + '" y="' + Y(b[0]) + '" width="' + (6 * cell) + '" height="' + (6 * cell) + '" fill="' + COLOR[col] + '"/>';
+        s += '<rect x="' + X(b[1] + 1) + '" y="' + Y(b[0] + 1) + '" width="' + (4 * cell) + '" height="' + (4 * cell) + '" rx="6" fill="#fff"/>';
+      });
+      // 环道格
+      TRACK.forEach(function (pt, i) {
+        var fill = '#fff';
+        if (i === START.red) fill = COLOR.red;
+        else if (i === START.green) fill = COLOR.green;
+        else if (i === START.yellow) fill = COLOR.yellow;
+        else if (i === START.blue) fill = COLOR.blue;
+        s += '<rect x="' + X(pt[1]) + '" y="' + Y(pt[0]) + '" width="' + cell + '" height="' + cell + '" fill="' + fill + '" stroke="#d8cfc0" stroke-width="1"/>';
+        if (SAFE[i] && [2, 16, 29, 42].indexOf(i) >= 0) {
+          var cx = X(pt[1]) + cell / 2, cy = Y(pt[0]) + cell / 2, r = cell * 0.28;
+          s += '<path d="M' + cx + ' ' + (cy - r) + ' L' + (cx + r * 0.3) + ' ' + (cy - r * 0.3) + ' L' + (cx + r) + ' ' + cy + ' L' + (cx + r * 0.3) + ' ' + (cy + r * 0.3) + ' L' + cx + ' ' + (cy + r) + ' L' + (cx - r * 0.3) + ' ' + (cy + r * 0.3) + ' L' + (cx - r) + ' ' + cy + ' L' + (cx - r * 0.3) + ' ' + (cy - r * 0.3) + ' Z" fill="#8a6d3b"/>';
+        }
+      });
+      // 归家列
+      COLORS4.forEach(function (col) {
+        HOME_COL[col].forEach(function (pt) {
+          s += '<rect x="' + X(pt[1]) + '" y="' + Y(pt[0]) + '" width="' + cell + '" height="' + cell + '" fill="' + COLOR_LT[col] + '" stroke="#d8cfc0" stroke-width="1"/>';
+        });
+      });
+      // 中心四色三角
+      var cx = X(7) + cell / 2, cy = Y(7) + cell / 2;
+      s += '<polygon points="' + X(6) + ',' + Y(6) + ' ' + X(9) + ',' + Y(6) + ' ' + cx + ',' + cy + '" fill="' + COLOR.green + '"/>';
+      s += '<polygon points="' + X(9) + ',' + Y(6) + ' ' + X(9) + ',' + Y(9) + ' ' + cx + ',' + cy + '" fill="' + COLOR.yellow + '"/>';
+      s += '<polygon points="' + X(9) + ',' + Y(9) + ' ' + X(6) + ',' + Y(9) + ' ' + cx + ',' + cy + '" fill="' + COLOR.blue + '"/>';
+      s += '<polygon points="' + X(6) + ',' + Y(9) + ' ' + X(6) + ',' + Y(6) + ' ' + cx + ',' + cy + '" fill="' + COLOR.red + '"/>';
+      return s + '</svg>';
+    }
+    function render() {
+      boardEl.innerHTML = boardSVG();
+      ['red', 'blue'].forEach(function (col) {
+        // 同格叠子错开
+        var atCell = {};
+        S[col].forEach(function (pc) {
+          var pt = pieceCell(col, pc);
+          var key = pt[0] + ',' + pt[1];
+          atCell[key] = (atCell[key] || 0) + 1;
+          var n = atCell[key];
+          var d = document.createElement('div');
+          var size = Math.round(cell * 0.86);
+          d.className = 'atg-ludo-piece' + ((S.turn === col && !S.over && S.movable.indexOf(pc.idx) >= 0) ? ' atg-movable' : '');
+          d.setAttribute('data-ludo', col + '-' + pc.idx);
+          d.style.width = size + 'px'; d.style.height = size + 'px';
+          d.style.margin = (-size / 2) + 'px 0 0 ' + (-size / 2) + 'px';
+          var ox = 0, oy = 0;
+          if (n > 1) { ox = (n % 2 ? -1 : 1) * size * 0.22; oy = (n <= 2 ? -1 : 1) * size * 0.22; }
+          if (pc.pos === 56) { ox = (pc.idx % 2 ? 1 : -1) * size * 0.3; oy = (pc.idx < 2 ? -1 : 1) * size * 0.3; }
+          d.style.left = ((pt[1] + 0.5) * cell + ox) + 'px';
+          d.style.top = ((pt[0] + 0.5) * cell + oy) + 'px';
+          d.style.background = COLOR[col];
+          d.textContent = String(pc.idx + 1);
+          boardEl.appendChild(d);
+        });
+      });
+    }
+    function movablePieces(color, dice) {
+      var out = [];
+      S[color].forEach(function (pc) { if (canMove(pc, dice)) out.push(pc.idx); });
+      return out;
+    }
+    function rollDice(force) {
+      if (!S || S.over || S.rolling) return;
+      S.rolling = true;
+      elRoll.disabled = true;
+      var n = 0;
+      clearInterval(rollTimer);
+      rollTimer = setInterval(function () { elDice.innerHTML = diceSVG(1 + Math.floor(Math.random() * 6)); if (++n >= 7) { clearInterval(rollTimer); } }, 70);
+      clearTimeout(rollTimeout);
+      rollTimeout = setTimeout(function () {
+        var v = force || (1 + Math.floor(Math.random() * 6));
+        elDice.innerHTML = diceSVG(v);
+        S.dice = v;
+        S.rolling = false;
+        elInfo.textContent = (S.turn === 'red' ? '你掷出 ' : '他掷出 ') + v + ' 点';
+        afterRoll(v);
+      }, 520);
+    }
+    function afterRoll(v) {
+      S.movable = movablePieces(S.turn, v);
+      if (!S.movable.length) {
+        setStatus('掷出 ' + v + ' 点，无子可走');
+        setTimeout(function () { endTurn(false); }, 900);
+        render();
+        return;
+      }
+      render();
+      if (S.turn === 'red') {
+        setStatus('掷出 ' + v + ' 点，点一颗发光的棋子走');
+        elRoll.disabled = true;
+      } else {
+        setStatus('他掷出 ' + v + ' 点，思考中…');
+        clearTimeout(aiTimer);
+        aiTimer = setTimeout(function () { aiMovePiece(); }, 600);
+      }
+    }
+    function aiMovePiece() {
+      if (!S || S.over || S.turn !== 'blue' || !S.movable.length) return;
+      var best = null, bestScore = -Infinity;
+      S.movable.forEach(function (idx) {
+        var pc = S.blue[idx];
+        var sc = Math.random() * 5 + pc.pos;
+        var ns = pc.pos < 0 ? 0 : pc.pos + S.dice;
+        if (ns === 56) sc += 100;
+        if (pc.pos < 0) sc += 40;
+        if (ns >= 0 && ns <= 50) {
+          var ti = trackIndex('blue', ns);
+          if (!SAFE[ti]) {
+            var hit = false;
+            S.red.forEach(function (rp) { if (rp.pos >= 0 && rp.pos <= 50 && trackIndex('red', rp.pos) === ti) hit = true; });
+            if (hit) sc += 80;
+          } else sc += 20;
+        }
+        if (sc > bestScore) { bestScore = sc; best = idx; }
+      });
+      if (best !== null) movePiece('blue', best);
+    }
+    function movePiece(color, idx) {
+      var pc = S[color][idx];
+      var target = pc.pos < 0 ? 0 : pc.pos + S.dice;
+      var step = 0;
+      var from = pc.pos;
+      function oneStep() {
+        pc.pos = from + (++step);
+        if (pc.pos > target) pc.pos = target;
+        render();
+        if (step < S.dice && pc.pos < target) { animTimer = setTimeout(oneStep, 150); return; }
+        afterLand(color, pc);
+      }
+      if (S.dice === 6 && from < 0) { pc.pos = 0; render(); afterLand(color, pc); return; }
+      oneStep();
+    }
+    function afterLand(color, pc) {
+      S.movable = [];
+      var opp = color === 'red' ? 'blue' : 'red';
+      var captured = false;
+      if (pc.pos >= 0 && pc.pos <= 50) {
+        var ti = trackIndex(color, pc.pos);
+        if (!SAFE[ti]) {
+          S[opp].forEach(function (op) {
+            if (op.pos >= 0 && op.pos <= 50 && trackIndex(opp, op.pos) === ti) { op.pos = -1; captured = true; }
+          });
+        }
+      }
+      if (captured) elInfo.textContent += '，吃掉对方一子！';
+      render();
+      var finished = S[color].every(function (p) { return p.pos === 56; });
+      if (finished) return endGame(color);
+      if (S.dice === 6) {
+        S.sixCount++;
+        if (S.sixCount >= 3) { setStatus('连掷三个 6，轮空'); setTimeout(function () { endTurn(true); }, 900); return; }
+        setStatus(color === 'red' ? '掷到 6，再掷一次' : '他掷到 6，再掷一次');
+        if (color === 'red') elRoll.disabled = false;
+        else { clearTimeout(aiTimer); aiTimer = setTimeout(function () { rollDice(); }, 800); }
+        return;
+      }
+      endTurn(false);
+    }
+    function endTurn(forfeit) {
+      if (!S || S.over) return;
+      S.sixCount = 0;
+      S.turn = S.turn === 'red' ? 'blue' : 'red';
+      S.dice = null;
+      render();
+      if (S.turn === 'red') { setStatus('轮到你掷骰子（红方）'); elRoll.disabled = false; }
+      else {
+        setStatus('轮到他掷骰子');
+        elRoll.disabled = true;
+        clearTimeout(aiTimer);
+        aiTimer = setTimeout(function () { rollDice(); }, 800);
+      }
+    }
+    function endGame(winner) {
+      S.over = true;
+      clearTimeout(aiTimer); clearInterval(rollTimer); clearTimeout(animTimer);
+      var youWin = winner === 'red';
+      if (youWin) S.wins++; else S.losses++;
+      S.result = (youWin ? '你赢了' : '他赢了') + ' · 战绩 ' + S.wins + ' 胜 ' + S.losses + ' 负';
+      setStatus(S.result);
+      elRoll.disabled = true;
+      render();
+      var d = document.createElement('div');
+      d.className = 'atg-overlay';
+      d.innerHTML = '<b>' + esc(youWin ? '你赢了' : '他赢了') + '</b><p>' + esc('四颗棋子都到家了 · 战绩 ' + S.wins + ' 胜 ' + S.losses + ' 负') + '</p>'
+        + '<div><button type="button" class="atg-btn atg-btn-pri" id="atg-l-again">再来一局</button>'
+        + '<button type="button" class="atg-btn" data-atg-act="back">返回玩具盒</button></div>';
+      wrap.appendChild(d);
+      document.getElementById('atg-l-again').addEventListener('click', function () { newGame(); });
+    }
+    boardEl.addEventListener('click', function (e) {
+      if (!S || S.over || S.turn !== 'red' || !S.movable.length) return;
+      var t = e.target.closest ? e.target.closest('[data-ludo]') : null;
+      if (!t) return;
+      var parts = t.getAttribute('data-ludo').split('-');
+      if (parts[0] !== 'red') return;
+      var idx = parseInt(parts[1], 10);
+      if (S.movable.indexOf(idx) < 0) return;
+      movePiece('red', idx);
+    });
+    elRoll.addEventListener('click', function () { if (S && !S.over && S.turn === 'red' && !S.rolling) rollDice(); });
+    document.getElementById('atg-l-new').addEventListener('click', function () { newGame(); });
+
+    newGame();
+    window.__atgLudo = {
+      state: function () {
+        if (!S) return null;
+        return {
+          turn: S.turn, dice: S.dice, over: S.over, result: S.result,
+          red: S.red.map(function (p) { return p.pos; }),
+          blue: S.blue.map(function (p) { return p.pos; }),
+          movable: S.movable.slice()
+        };
+      },
+      roll: function (v) { if (!S || S.over || S.turn !== 'red' || S.rolling) return false; rollDice(v); return true; },
+      setPos: function (color, idx, pos) {
+        if (!S) return false;
+        S[color][idx].pos = pos;
+        render();
+        return true;
+      },
+      setTurn: function (t) { if (!S) return false; clearTimeout(aiTimer); clearTimeout(rollTimeout); clearInterval(rollTimer); S.rolling = false; S.turn = t; render(); return true; }
+    };
+    return {
+      stop: function () {
+        clearTimeout(aiTimer); clearInterval(rollTimer); clearTimeout(rollTimeout); clearTimeout(animTimer);
+        try { delete window.__atgLudo; } catch (e) { window.__atgLudo = undefined; }
+      },
+      getState: function () { try { return window.__atgLudo ? window.__atgLudo.state() : null; } catch (e) { return null; } }
+    };
+  }
+  GAMES.push({ id: 'ludo', name: '飞行棋', desc: '掷骰子，吃子回起点', mount: mountLudo });
+})();
+
 window.AhToyGames = {
   version: MARK,
   cardsHTML: cardsHTML,

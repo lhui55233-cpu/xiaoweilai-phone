@@ -59,3 +59,10 @@
 .atg-go-stone.atg-b{background:radial-gradient(circle at 35% 30%,#4a5568,#1e2748);}
 .atg-go-stone.atg-w{background:radial-gradient(circle at 35% 30%,#ffffff,#d8d8d8);border:1px solid #999;}
 .atg-go-last{position:absolute;border-radius:50%;background:#e84393;pointer-events:none;z-index:3;}
+/* ── 飞行棋 ── */
+.atg-ludo-board{position:relative;margin:0 auto;background:#fff;border:1px solid #b08d3e;border-radius:6px;}
+.atg-ludo-piece{position:absolute;border-radius:50%;pointer-events:auto;cursor:pointer;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;}
+.atg-ludo-piece.atg-movable{box-shadow:0 0 0 3px #f5b90a,0 1px 3px rgba(0,0,0,.35);animation:atg-ludo-pulse .8s infinite;}
+@keyframes atg-ludo-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.atg-ludo-row{display:flex;gap:10px;align-items:center;margin:10px 0;}
+.atg-dice{width:52px;height:52px;border-radius:10px;background:#fff;border:1px solid #bfc8e0;display:flex;align-items:center;justify-content:center;flex:none;}
