@@ -1564,6 +1564,103 @@ else init();
   GAMES.push({ id: 'ludo', name: '飞行棋', desc: '掷骰子，吃子回起点', mount: mountLudo });
 })();
 
+/* ── 6. 真心话大冒险：情侣向，点一下随机抽一张卡 ── */
+(function () {
+  var TRUTHS = [
+    '第一次见到我的时候，你心里在想什么？',
+    '你最喜欢我身上的哪一点？',
+    '如果可以回到过去，你最想改变和我之间的一件事是什么？',
+    '你有没有偷偷做过让我感动的事？',
+    '我们在一起之后，你最大的改变是什么？',
+    '你觉得我什么时候最可爱？',
+    '如果明天是世界末日，你最想和我做什么？',
+    '你手机里最喜欢的一张我的照片是哪张？',
+    '你有没有吃过我的醋？是因为谁？',
+    '用三个词形容我。',
+    '你最想带我去哪里旅行？',
+    '你睡觉前最后一个想的人是谁？',
+    '如果我变成了一只猫，你还会认出我吗？',
+    '你最想对我说的一句肉麻的话是什么？',
+    '我们第一次牵手是什么时候？',
+    '你觉得我们之间最默契的一件事是什么？',
+    '如果可以交换身体一天，你最想体验什么？',
+    '你有没有梦见过我？梦里发生了什么？',
+    '你最喜欢我们一起做的一件小事是什么？',
+    '如果给你一个超能力，你想用它为我做什么？'
+  ];
+  var DARES = [
+    '对着我唱一句你最喜欢的歌。',
+    '给我一个大大的拥抱，持续 10 秒不许松手。',
+    '模仿我平时说话的样子说一句话。',
+    '亲一下我的额头。',
+    '用三种不同的方式说“我喜欢你”。',
+    '给我讲一个你小时候的糗事。',
+    '闭上眼睛，让我喂你吃一口东西。',
+    '学猫叫三声，要很像的那种。',
+    '在我手心上画一颗爱心。',
+    '说出你今天最想对我做的一件事。',
+    '让我给你扎一个小辫子（或戴一个发卡）。',
+    '和我对视 10 秒，谁先笑谁输。',
+    '给我起一个专属的外号。',
+    '模仿我走路的样子走三步。',
+    '打电话给你的好朋友说“我谈恋爱了，她特别好”。',
+    '用身体摆一个爱心的形状。',
+    '让我在你脸上画一颗小星星。',
+    '连续说五遍“你最可爱”，不能笑场。',
+    '给我做一个 30 秒的肩膀按摩。',
+    '选一首歌，和我一起跳一段即兴舞。'
+  ];
+  function mountTruth(stage, ctx) {
+    stage.innerHTML =
+      '<div class="atg-xq-wrap"><p class="atg-status" id="atg-t-status">点一下，抽一张真心话或大冒险</p>'
+      + '<div class="atg-card-stage" id="atg-t-stage"><div class="atg-card atg-card-idle"><div style="font-size:34px;line-height:1;">?</div><p style="margin:0;">真心话 · 大冒险</p></div></div>'
+      + '<div class="atg-row"><button type="button" class="atg-btn atg-btn-pri" id="atg-t-draw">抽一张</button>'
+      + '<button type="button" class="atg-btn" id="atg-t-again">换一张</button></div>'
+      + '<div class="atg-note" id="atg-t-count">还没抽过卡</div></div>';
+    var stageEl = document.getElementById('atg-t-stage');
+    var elStatus = document.getElementById('atg-t-status');
+    var elCount = document.getElementById('atg-t-count');
+
+    var S = { count: 0, type: '', text: '', lastKey: '' };
+    function drawCard() {
+      var key = '', type = '', text = '';
+      for (var i = 0; i < 5; i++) {
+        type = Math.random() < 0.5 ? 'truth' : 'dare';
+        var list = type === 'truth' ? TRUTHS : DARES;
+        var idx = Math.floor(Math.random() * list.length);
+        key = type + ':' + idx;
+        if (key !== S.lastKey) { text = list[idx]; break; }
+        text = list[idx];
+      }
+      S.lastKey = key;
+      S.count++;
+      S.type = type;
+      S.text = text;
+      var label = type === 'truth' ? '真心话' : '大冒险';
+      stageEl.innerHTML = '<div class="atg-card ' + (type === 'truth' ? 'atg-card-truth' : 'atg-card-dare') + ' atg-card-in">'
+        + '<span class="atg-card-tag">' + label + '</span>'
+        + '<div class="atg-card-text">' + esc(text) + '</div>'
+        + '<div class="atg-card-num">第 ' + S.count + ' 张 · 共 ' + (TRUTHS.length + DARES.length) + ' 张卡</div></div>';
+      elStatus.textContent = label + '：照卡上说的做';
+      elCount.textContent = '已抽 ' + S.count + ' 张';
+    }
+    document.getElementById('atg-t-draw').addEventListener('click', drawCard);
+    document.getElementById('atg-t-again').addEventListener('click', drawCard);
+
+    window.__atgTruth = {
+      state: function () { return { count: S.count, type: S.type, text: S.text }; },
+      draw: function () { drawCard(); return S.text; }
+    };
+    return {
+      stop: function () {
+        try { delete window.__atgTruth; } catch (e) { window.__atgTruth = undefined; }
+      },
+      getState: function () { try { return window.__atgTruth ? window.__atgTruth.state() : null; } catch (e) { return null; } }
+    };
+  }
+  GAMES.push({ id: 'truth', name: '真心话大冒险', desc: '情侣向，抽一张卡', mount: mountTruth });
+})();
+
 window.AhToyGames = {
   version: MARK,
   cardsHTML: cardsHTML,

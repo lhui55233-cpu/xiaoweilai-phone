@@ -66,3 +66,16 @@
 @keyframes atg-ludo-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
 .atg-ludo-row{display:flex;gap:10px;align-items:center;margin:10px 0;}
 .atg-dice{width:52px;height:52px;border-radius:10px;background:#fff;border:1px solid #bfc8e0;display:flex;align-items:center;justify-content:center;flex:none;}
+/* ── 真心话大冒险 ── */
+.atg-card-stage{perspective:600px;min-height:220px;display:flex;align-items:center;justify-content:center;padding:6px 0;}
+.atg-card{width:252px;min-height:200px;border-radius:16px;padding:20px;box-shadow:0 8px 24px rgba(30,39,72,.15);display:flex;flex-direction:column;gap:12px;}
+.atg-card-truth{background:linear-gradient(160deg,#fff0f3,#ffd6de);border:1px solid #f8b4c4;}
+.atg-card-dare{background:linear-gradient(160deg,#f3efff,#ddd0ff);border:1px solid #c3aef5;}
+.atg-card-idle{background:#faf7f2;border:1px dashed #d8cfc0;align-items:center;justify-content:center;color:#8a8a8e;box-shadow:none;}
+.atg-card-in{animation:atg-card-in .45s cubic-bezier(.22,1,.36,1);}
+@keyframes atg-card-in{from{opacity:0;transform:translateY(14px) scale(.94) rotate(-2deg)}to{opacity:1;transform:none}}
+.atg-card-tag{align-self:flex-start;font-size:11px;padding:3px 10px;border-radius:20px;background:#fff;font-weight:700;}
+.atg-card-truth .atg-card-tag{color:#e84393;}
+.atg-card-dare .atg-card-tag{color:#7c5cd6;}
+.atg-card-text{font-size:17px;line-height:1.6;color:#1e2748;font-weight:600;}
+.atg-card-num{font-size:11px;color:#8a8a8e;margin-top:auto;}
