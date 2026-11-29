@@ -1067,7 +1067,7 @@ class AsciiRenderer {
         this.rows = 0;
         this.fontFamily = "ui-monospace, Menlo, monospace";
         this.mode = "ascii";
-        this.pal = { bg: "#ffffff", light: true, fish: "67,65,73", fishScale: 1 };
+        this.pal = { bg: "#ffffff", light: false, fish: "67,65,73", fishScale: 1 };
         this.dotKind = new Uint8Array(0); // 0 none, 1 blue, 2 green, 3 red, 4 pale
         this.dotPhase = new Float32Array(0);
         this.dotFreq = new Float32Array(0);
@@ -1106,8 +1106,9 @@ class AsciiRenderer {
         this.frameId = 0;
         /** Fish cells bucketed by brightness, so each bucket is one fillStyle. */
         this.fishBuckets = FISH_ALPHAS.map(() => []);
-        // [REF-ALIGNED] Default matches the reference light small-fish colour.
-        this.fishStyles = FISH_ALPHAS.map((a) => `rgba(230,238,255,${a})`);
+        // [HIGH-CONTRAST 图2] Default small-fish colour is dark ink (67,65,73),
+        // matching pal.fish — not the reference near-white, which is invisible on white.
+        this.fishStyles = FISH_ALPHAS.map((a) => `rgba(67,65,73,${a})`);
         const ctx = canvas.getContext("2d", { alpha: false });
         if (!ctx)
             throw new Error("2D canvas unavailable");
@@ -2239,11 +2240,10 @@ var FISH_BG_PRESETS = [
     { id: "#f3eef7", name: "浅紫" },
     { id: "#0b3d5c", name: "深海蓝" }
 ];
-/* Small-fish colours, aligned to character-ocean (renderer.ts:379,417):
-   light bg uses the reference's native near-white rgba(230,238,255,α);
-   dark bg uses the reference's dark value rgba(139,182,196,α*0.85).
-   FISH_INK / FISH_FOAM below are only contrast probes for picking
-   light vs dark in fishPaletteFor — they are not the fish colours. */
+/* Fish colours for the high-contrast 图2 look (white bg + dark fish).
+   Light bg uses dark ink rgba(67,65,73,α); dark bg uses the light foam
+   rgba(139,182,196,α*0.85). FISH_INK / FISH_FOAM below are the contrast
+   probes for picking light vs dark bg in fishPaletteFor. */
 var FISH_INK = { r: 67, g: 65, b: 73 };
 var FISH_FOAM = { r: 139, g: 182, b: 196 };
 
@@ -2261,15 +2261,24 @@ function fishContrast(l1, l2) {
     var a = Math.max(l1, l2), b = Math.min(l1, l2);
     return (a + 0.05) / (b + 0.05);
 }
-/* Palette for one bg colour: light/dark is whichever fish colour contrasts better. */
+/* Palette for one bg colour.
+   [HIGH-CONTRAST 图2] Target is white bg + dark, clear fish. The reference
+   light theme (presentLight) renders fish faint by design — it inverts a
+   dark scene over white — so on a light bg the fish use the dark branches
+   (light:false) with dark ink, not the near-white reference fish. The bg
+   itself stays the chosen colour; only the fish go dark. Dark bg keeps the
+   light foam fish (already high contrast). */
 function fishPaletteFor(bg) {
     var lum = fishRelLum(fishHexRgb(bg));
     var cInk = fishContrast(lum, fishRelLum(FISH_INK));
     var cFoam = fishContrast(lum, fishRelLum(FISH_FOAM));
-    var light = cInk >= cFoam;
-    // [REF-ALIGNED] Light small fish use the reference's native near-white
-    // rgba(230,238,255,α); dark keeps the reference's dark value.
-    return { bg: bg, light: light, fish: light ? "230,238,255" : "139,182,196", fishScale: light ? 1 : 0.85 };
+    var lightBg = cInk >= cFoam;
+    return {
+        bg: bg,
+        light: false,
+        fish: lightBg ? "67,65,73" : "139,182,196",
+        fishScale: lightBg ? 1 : 0.85
+    };
 }
 function fishEsc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -2312,9 +2321,12 @@ function fishModeById(id) {
  * when the water is off). When the water is on, this module composites it
  * through a WebGL pass: refraction by the analytic water slope (4 sine waves
  * + tap ripples), two Dave_Hoskins tileable-caustic layers advected by the
- * slope (6:4, big/slow + small/fast), a drifting dappled-leaf-light mask, and
- * a faint Beer-Lambert tint (white-first) with pale leaf reflection toward
- * the top + a soft sun glint.
+ * slope (6:4, big/slow + small/fast), a drifting dappled-leaf-light mask,
+ * and a soft sun glint. [HIGH-CONTRAST 图2] No Beer-Lambert tint: the old
+ * faint tint (0.06,0.02,0.015) turned the white bg blue-grey (~210); the
+ * target bg is pure white, so the tint coefficients are 0 — the water
+ * still refracts (ripples), shimmers (caustics) and glints, but the bg
+ * stays the canvas colour. Pale leaf reflection toward the top is kept.
  * No WebGL (context or shader failure) → ok=false and the plain 2D fish
  * canvas is used, with zero behaviour change. All GLSL is inline strings;
  * no new files, no new dependencies. */
@@ -2392,7 +2404,7 @@ var FISH_WATER_FS =
     "  vec2 ruv = clamp(suv + slope * uRefract, 0.0, 1.0);\n" +
     "  vec3 col = texture2D(uTex, ruv).rgb;\n" +
     "  float depth = uDepth * (0.6 + 0.8 * suv.y);\n" +
-    "  col *= exp(-vec3(0.06, 0.02, 0.015) * depth);\n" +
+    "  col *= exp(-vec3(0.0, 0.0, 0.0) * depth);\n" +
     "  float dap = texture2D(uDapple, fract(suv * 1.5 + uDappleOff)).r;\n" +
     "  float dapM = smoothstep(0.2, 0.7, dap);\n" +
     "  vec2 cuv = suv + slope * 0.35;\n" +
@@ -2407,6 +2419,24 @@ var FISH_WATER_FS =
     "  gl_FragColor = vec4(col, 1.0);\n" +
     "}\n";
 
+/* [HIGH-CONTRAST 图2] Keep a wallpaper canvas out of the phone brightness
+   filter. js/00 applyWallpaperBrightness (default 70% -> 0.875) sets
+   brightness() on every #sys-shell canvas on load, on control-center open
+   and on slider drag — whichever runs last wins, so a one-time clear in
+   sync() does not stick. A MutationObserver resets filter to none whenever
+   it is set, so the fish wallpaper bg stays pure white regardless of
+   ordering. Guarded so resetting to none does not re-trigger itself. */
+function fishKeepWhite(el) {
+    if (!el || typeof MutationObserver === "undefined") return;
+    try {
+        if (el.style.filter && el.style.filter !== "none") el.style.filter = "none";
+        var mo = new MutationObserver(function () {
+            try { if (el.style.filter && el.style.filter !== "none") el.style.filter = "none"; } catch (e) {}
+        });
+        mo.observe(el, { attributes: true, attributeFilter: ["style"] });
+    } catch (e) {}
+}
+
 var FishWater = {
     ok: false, visible: false,
     gl: null, canvas: null, fishCanvas: null,
@@ -2420,13 +2450,20 @@ var FishWater = {
         if (!fishCanvas || !shell) return;
         var cv = document.createElement("canvas");
         cv.setAttribute("aria-hidden", "true");
-        cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;";
+        cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;filter:none;";
+        fishKeepWhite(cv);
         try { shell.insertBefore(cv, fishCanvas.nextSibling); } catch (e) { return; }
         this.canvas = cv;
         var gl = null;
         try { gl = cv.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false }) || cv.getContext("experimental-webgl", { alpha: false, antialias: false, depth: false, stencil: false }); } catch (e) { gl = null; }
         if (!gl) { this.ok = false; return; }
         this.gl = gl;
+        /* [HIGH-CONTRAST 图2] No colourspace conversion on texture upload:
+           the 2D fish canvas is sRGB; the browser default converts it to
+           linear on upload and the shader output is then displayed as-is,
+           which darkens the whole image ~30 points (white 250 -> grey 220).
+           NONE keeps the canvas values verbatim so the white bg stays white. */
+        try { gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); } catch (e) {}
         var vs = this.compile(gl, gl.VERTEX_SHADER, FISH_WATER_VS);
         var fs = this.compile(gl, gl.FRAGMENT_SHADER, FISH_WATER_FS);
         if (!vs || !fs) { this.ok = false; return; }
@@ -2537,7 +2574,15 @@ var FishWater = {
 
     setVisible: function (v) {
         this.visible = !!v;
-        if (this.canvas) { try { this.canvas.style.display = this.visible ? "block" : "none"; } catch (e) {} }
+        if (this.canvas) {
+            try { this.canvas.style.display = this.visible ? "block" : "none"; } catch (e) {}
+            /* [HIGH-CONTRAST 图2] The phone brightness filter (js/00
+               applyWallpaperBrightness, default 70% -> 0.875) dims every
+               #sys-shell canvas, turning the white bg grey (255 -> 223).
+               The fish wallpaper bg must stay pure white, so the water
+               canvas is exempt: keep its filter off whenever it is shown. */
+            try { if (this.visible) this.canvas.style.filter = "none"; } catch (e) {}
+        }
     },
 
     addRipple: function (u, v) {
@@ -2585,6 +2630,7 @@ var FishWater = {
         gl.vertexAttribPointer(this.loc.aPos, 2, gl.FLOAT, false, 0, 0);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, this.fishTex);
+        try { gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); } catch (e) {}
         try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, fc); } catch (e) { return; }
         gl.uniform1i(this.loc.uTex, 0);
         gl.activeTexture(gl.TEXTURE1);
@@ -2640,6 +2686,7 @@ var FishWallpaper = {
         this.canvas = document.getElementById("xwl-fish-canvas");
         this.shell = document.getElementById("sys-shell");
         if (!this.canvas || !this.shell) return;
+        fishKeepWhite(this.canvas);
         try {
             this.engine = new OceanEngine(this.canvas, FISH_ROSTER.map(function (s) { return { kind: s.kind, size: s.size }; }));
             this.available = true;
@@ -2769,6 +2816,11 @@ var FishWallpaper = {
         var waterShown = show && waterOn && FishWater.ok;
         FishWater.setVisible(waterShown);
         if (this.canvas) { try { this.canvas.style.visibility = waterShown ? "hidden" : "visible"; } catch (e) {} }
+        /* [HIGH-CONTRAST 图2] Same brightness exemption for the 2D fish
+           canvas (visible when the water is off): its bg must stay pure
+           white, not dimmed to grey by the phone brightness filter. */
+        if (this.canvas) { try { this.canvas.style.filter = "none"; } catch (e) {} }
+        if (FishWater.canvas) { try { FishWater.canvas.style.filter = "none"; } catch (e) {} }
         if (waterShown) { try { FishWater.draw(performance.now()); } catch (e) {} }
         var appOpen = false;
         try {

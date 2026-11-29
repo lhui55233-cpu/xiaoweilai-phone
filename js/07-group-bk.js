@@ -2803,7 +2803,7 @@ GD._gdApp = gdApp;
            屏幕 230×230 方形（border-box），银色金属边框改真机造型（SVG 画：上下沿中央
            各一个浅尖角缺口 + 内圈细深线），占机身约 68% 宽、62% 高，粉身包住屏幕；
            宠物图 72px，圆钮真机小白圆钮 36px；
-           372 = 顶垫 54 + 屏幕 230 + 钮行 68（间距 32 + 钮 36）+ 底垫 20。
+           372 = 顶垫 54 + 屏幕 230 + 钮行 87（间距 51 + 钮 36）+ 底垫 1；钮在机身最底部（y 335–371，占机身高 90.1%–99.7%，底边只剩 1px 薄粉边，像真机）；机子上边距 44（整机在页面上下移）。
            屏内内容高 190（230 − 边框 24 − 内边距 16），五项菜单约 162、带气泡的宠物画面约 149，
            都在固定高度里垂直居中，机子尺寸各视图一致。
            机身：亮面塑料（左上高光 + 右下加深 + 内嵌光影）+ 盖子缝 + 11 颗爱心
@@ -2829,7 +2829,7 @@ GD._gdApp = gdApp;
             return '<svg ' + s + '><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
         };
         /* 机身爱心 11 颗（圆胖身 340×372）：只放露出来的粉色机身（顶沿、左右窄边、底部两侧），
-           避开屏幕（x 55–285、y 54–284）、圆钮（y 316–352、x 94–246）、
+           避开屏幕（x 55–285、y 54–284）、圆钮（y 335–371、x 94–246）、
            天线（左上 x 24–54、y -14–24）、链子（右侧 y 48–174）。 */
         var tamBodyHearts = [
             ['left:96px;top:1px', 13, '#d14d6e', -12],
@@ -2849,7 +2849,7 @@ GD._gdApp = gdApp;
         var html = '<div style="position:relative;">'
             + '<div style="max-width:340px;margin:0 auto;">'
             + '<div id="gd-tam-wrap" style="position:relative;">'
-            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:340px;margin:14px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:170px 170px 160px 160px/186px 186px 174px 174px;padding:54px 55px 20px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
+            + '<div id="gd-tam-device" style="position:relative;z-index:2;max-width:340px;margin:44px auto 0;background:radial-gradient(130% 115% at 50% 42%,rgba(255,255,255,0) 55%,rgba(170,90,105,.32) 100%),radial-gradient(120% 90% at 22% 12%,#fff0f1 0%,#fce2e6 28%,#f5c3cd 58%,#eaa6b5 100%);border-radius:170px 170px 160px 160px/186px 186px 174px 174px;padding:54px 55px 1px;box-shadow:0 26px 44px rgba(190,120,130,.45),0 8px 16px rgba(190,120,130,.24),inset 0 2px 0 rgba(255,255,255,.9),inset -14px -18px 28px rgba(160,80,95,.32),inset 0 -18px 28px rgba(160,80,95,.3),inset 6px 8px 14px rgba(255,255,255,.4);text-align:center;">'
             + '<style>@keyframes gdTamNameFlash{0%{opacity:0;max-height:24px;margin-top:4px}12%{opacity:1;max-height:24px;margin-top:4px}68%{opacity:1;max-height:24px;margin-top:4px}100%{opacity:0;visibility:hidden;max-height:0;margin-top:0}}@keyframes gdTamNameRename{0%{opacity:1;max-height:24px;margin-top:4px}70%{opacity:1;max-height:24px;margin-top:4px}100%{opacity:0;visibility:hidden;max-height:0;margin-top:0}}</style>'
             + '<div style="position:absolute;top:8px;left:50%;width:200px;height:44px;margin-left:-100px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
             + '<div style="position:absolute;top:14px;left:50%;width:70px;height:20px;margin-left:-35px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);border-radius:50%;pointer-events:none;"></div>'
@@ -2866,7 +2866,7 @@ GD._gdApp = gdApp;
             + '</div>'
             + '<div style="position:absolute;right:-8px;bottom:-8px;width:32px;height:32px;pointer-events:none;z-index:2;transform:rotate(8deg);" aria-hidden="true"><svg viewBox="0 0 22 20" style="width:32px;height:32px;display:block;filter:drop-shadow(0 1px 2px rgba(120,70,80,.3));" fill="#fffdf8" stroke="#e5a3b1" stroke-width="1"><path d="M4 9 L5.5 2.5 L10 5.5 L12 5.5 L16.5 2.5 L18 9 C18 14 15.5 17.5 11 17.5 C6.5 17.5 4 14 4 9 Z"/><circle cx="8" cy="10.5" r="1" fill="#7a3b47" stroke="none"/><circle cx="14" cy="10.5" r="1" fill="#7a3b47" stroke="none"/></svg></div>'
             + '</div>'
-            + '<div style="position:relative;display:flex;gap:22px;justify-content:center;margin-top:32px;">'
+            + '<div style="position:relative;display:flex;gap:22px;justify-content:center;margin-top:51px;">'
             + '<div style="position:absolute;left:calc(50% - 35px);top:12px;width:11px;height:11px;pointer-events:none;opacity:.9;" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:11px;height:11px;display:block;" fill="#e87a95"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>'
             + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-prev" style="' + tamBtn + '" aria-label="上一个" title="上一个"><svg viewBox="0 0 24 24" style="width:16px;height:16px;display:block;" fill="none" stroke="#9aa0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19"/></svg></button></div>'
             + '<div class="gd-tam" style="' + tamWrap + '"><button class="gd-btn" data-act="nav-ok" style="' + tamBtn + '" aria-label="确认" title="确认"><svg viewBox="0 0 24 24" style="width:16px;height:16px;display:block;" fill="none" stroke="#e87a95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7"/></svg></button></div>'
