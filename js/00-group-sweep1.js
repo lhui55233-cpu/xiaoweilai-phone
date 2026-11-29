@@ -7643,7 +7643,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           .wx-sim-form-card { background: #ffffff; border: 1px solid #ececef; border-radius: 6px; padding: 10px; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; text-align: left; margin-bottom: 8px; }
           .wx-sim-form-card span { font-size: 11px; color: #8a8b91; font-weight: bold; }
           
-          .wx-moments-cover { height: 260px; background-color: #e2e2e2; background-image: url('https://img.imgos.cn/cdn/20260505/dbcae39ea9cc856722ad97ab83e5e523.png'); background-size: cover; background-position: center; position: relative; cursor: pointer; }
+          .wx-moments-cover { height: 260px; background-color: #e6dcf3; background-image: linear-gradient(155deg, #d6def8 0%, #e6dcf3 48%, #f6e3ea 100%); background-size: cover; background-position: center; position: relative; cursor: pointer; }
           .wx-moments-avatar-box { position: absolute; right: 15px; bottom: -20px; display: flex; align-items: flex-end; gap: 12px; }
           .wx-moments-nick { font-size: 16px; font-weight: bold; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.6); margin-bottom: 5px; }
           .wx-moments-feed { padding: 35px 15px 20px; display: flex; flex-direction: column; gap: 20px; background: #ffffff; }
@@ -9109,7 +9109,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
               
               <div class="wechat-modal-clean" id="wechat-modal-innervoice" onclick="NavigationManager.back()">
                   <div class="wechat-ticket-box" onclick="event.stopPropagation()">
-                      <div style="height:90px;background-image:url('https://img.imgos.cn/cdn/20260505/dbcae39ea9cc856722ad97ab83e5e523.png');background-size:cover;background-position:center;position:relative;">
+                      <div style="height:90px;background-image:linear-gradient(155deg, #d6def8 0%, #e6dcf3 48%, #f6e3ea 100%);background-size:cover;background-position:center;position:relative;">
                           <div class="wx-avatar-wrapper" style="width:50px;height:50px;border:2px solid #fff;position:absolute;bottom:-20px;left:20px;background:#e2e2e2;"></div>
                       </div>
                       <div style="padding:30px 15px 15px;text-align:left;font-size:13px;line-height:1.6;">
@@ -9553,7 +9553,7 @@ const sBox = document.getElementById('wx-sessions-container');
               streamBox.style.backgroundSize = 'cover';
               streamBox.style.backgroundPosition = 'center';
           } else if (_bg === 'galgame') {
-              streamBox.style.backgroundImage = "url('https://img.imgos.cn/cdn/20260505/dbcae39ea9cc856722ad97ab83e5e523.png')";
+              streamBox.style.backgroundImage = "linear-gradient(155deg, #d6def8 0%, #e6dcf3 48%, #f6e3ea 100%)";
               streamBox.style.backgroundSize = 'cover';
               streamBox.style.backgroundPosition = 'center';
           } else if (_bg === 'dreamcore') {
@@ -12297,6 +12297,18 @@ sysPrompt += `\n
       viewDom.classList.add('wx-active');
       const feedDomNode = document.getElementById('wx-moments-container');
       if (feedDomNode) feedDomNode.setAttribute('data-scope', scopeType);
+      // [MOMENTS-COVER] Restore a user-uploaded cover (localStorage wx_moments_cover).
+      // uploadMomentsCover saves it but nothing ever read it back, so a cover was
+      // lost on refresh and the dead default image showed grey.
+      try {
+          var _mc = null;
+          try { _mc = localStorage.getItem('wx_moments_cover'); } catch (e) {}
+          if (!_mc && _store && _store.momentsCover) _mc = _store.momentsCover;
+          if (_mc) {
+              var _cov = viewDom.querySelector('.wx-moments-cover');
+              if (_cov) _cov.style.backgroundImage = 'url(' + _mc + ')';
+          }
+      } catch (e) {}
       const titleDomNode = document.getElementById('wx-moments-top-title');
       if (titleDomNode) titleDomNode.innerText = scopeType === '全部' ? '朋友圈' : '相册';
       requestAnimationFrame(() => WeChatAppEngine.renderMomentsFeedSandbox());

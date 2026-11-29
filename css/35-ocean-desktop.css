@@ -25,14 +25,15 @@
 #sys-shell.fish-ocean-default .sys-page-indicator .sys-dot { background: rgba(68,111,126,.28) !important; }
 #sys-shell.fish-ocean-default .sys-page-indicator .sys-dot.sys-active { background: #648d9c !important; }
 
-/* Keep lock-screen text readable on the light built-in ocean wallpaper. */
+/* [PALE 图2] Lock-screen text stays white on the white fish wallpaper,
+   like the reference: solid white with a soft shadow, not dark teal. */
 #sys-shell.fish-ocean-default .sys-lock-time {
-  color: rgba(44, 83, 99, .88) !important;
+  color: rgba(255, 255, 255, 0.95) !important;
   -webkit-text-stroke: 0 !important;
-  text-shadow: 0 2px 12px rgba(255, 255, 255, .8) !important;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.12) !important;
 }
 #sys-shell.fish-ocean-default .sys-lock-date,
 #sys-shell.fish-ocean-default .sys-signature {
-  color: #365e6e !important;
-  text-shadow: 0 1px 5px rgba(255, 255, 255, .9) !important;
+  color: rgba(255, 255, 255, 0.95) !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.25) !important;
 }

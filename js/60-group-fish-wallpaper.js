@@ -1067,7 +1067,7 @@ class AsciiRenderer {
         this.rows = 0;
         this.fontFamily = "ui-monospace, Menlo, monospace";
         this.mode = "ascii";
-        this.pal = { bg: "#ffffff", light: false, fish: "67,65,73", fishScale: 1 };
+        this.pal = { bg: "#ffffff", light: false, fish: "128,131,135", fishScale: 1 };
         this.dotKind = new Uint8Array(0); // 0 none, 1 blue, 2 green, 3 red, 4 pale
         this.dotPhase = new Float32Array(0);
         this.dotFreq = new Float32Array(0);
@@ -1106,9 +1106,9 @@ class AsciiRenderer {
         this.frameId = 0;
         /** Fish cells bucketed by brightness, so each bucket is one fillStyle. */
         this.fishBuckets = FISH_ALPHAS.map(() => []);
-        // [HIGH-CONTRAST 图2] Default small-fish colour is dark ink (67,65,73),
-        // matching pal.fish — not the reference near-white, which is invisible on white.
-        this.fishStyles = FISH_ALPHAS.map((a) => `rgba(67,65,73,${a})`);
+        // [PALE 图2] Default small-fish colour is pale grey (128,131,135),
+        // matching pal.fish — light like the reference, seen through water.
+        this.fishStyles = FISH_ALPHAS.map((a) => `rgba(128,131,135,${a})`);
         const ctx = canvas.getContext("2d", { alpha: false });
         if (!ctx)
             throw new Error("2D canvas unavailable");
@@ -1997,7 +1997,7 @@ class AsciiRenderer {
                 continue;
             const col = i % cols;
             const row = (i / cols) | 0;
-            ctx.fillStyle = this.mode === "type" ? (this.pal.light ? `rgba(67,65,73,${Math.min(1, h).toFixed(2)})` : `rgba(210,231,239,${Math.min(1, h).toFixed(2)})`)
+            ctx.fillStyle = this.mode === "type" ? (this.pal.light ? `rgba(128,131,135,${Math.min(1, h).toFixed(2)})` : `rgba(210,231,239,${Math.min(1, h).toFixed(2)})`)
                 : h > 0.5 ? `rgba(255,120,60,${h.toFixed(2)})` : `rgba(220,40,40,${(h * 1.6).toFixed(2)})`;
             ctx.fillText(h > 0.6 ? "*" : "·", col * cw + cw / 2, row * ch + ch / 2 + 1);
         }
@@ -2240,11 +2240,11 @@ var FISH_BG_PRESETS = [
     { id: "#f3eef7", name: "浅紫" },
     { id: "#0b3d5c", name: "深海蓝" }
 ];
-/* Fish colours for the high-contrast 图2 look (white bg + dark fish).
-   Light bg uses dark ink rgba(67,65,73,α); dark bg uses the light foam
+/* Fish colours for the pale through-water 图2 look (white bg + light fish).
+   Light bg uses pale grey rgba(128,131,135,α); dark bg uses the light foam
    rgba(139,182,196,α*0.85). FISH_INK / FISH_FOAM below are the contrast
    probes for picking light vs dark bg in fishPaletteFor. */
-var FISH_INK = { r: 67, g: 65, b: 73 };
+var FISH_INK = { r: 128, g: 131, b: 135 };
 var FISH_FOAM = { r: 139, g: 182, b: 196 };
 
 function fishHexRgb(hex) {
@@ -2262,12 +2262,11 @@ function fishContrast(l1, l2) {
     return (a + 0.05) / (b + 0.05);
 }
 /* Palette for one bg colour.
-   [HIGH-CONTRAST 图2] Target is white bg + dark, clear fish. The reference
-   light theme (presentLight) renders fish faint by design — it inverts a
-   dark scene over white — so on a light bg the fish use the dark branches
-   (light:false) with dark ink, not the near-white reference fish. The bg
-   itself stays the chosen colour; only the fish go dark. Dark bg keeps the
-   light foam fish (already high contrast). */
+   [PALE 图2] Target is white bg + pale fish seen through water. The fish
+   use the direct branches (light:false) with a pale grey — not the
+   near-white reference fish (too faint) and not the dark ink (too dark).
+   The bg itself stays the chosen colour. Dark bg keeps the light foam
+   fish (already high contrast). */
 function fishPaletteFor(bg) {
     var lum = fishRelLum(fishHexRgb(bg));
     var cInk = fishContrast(lum, fishRelLum(FISH_INK));
@@ -2276,7 +2275,7 @@ function fishPaletteFor(bg) {
     return {
         bg: bg,
         light: false,
-        fish: lightBg ? "67,65,73" : "139,182,196",
+        fish: lightBg ? "128,131,135" : "139,182,196",
         fishScale: lightBg ? 1 : 0.85
     };
 }
@@ -2351,6 +2350,7 @@ var FISH_WATER_FS =
     "uniform float uRefract;\n" +
     "uniform float uDepth;\n" +
     "uniform float uCaustic;\n" +
+    "uniform float uPale;\n" +
     "uniform vec2 uDappleOff;\n" +
     "uniform vec2 uGlintPos;\n" +
     "uniform vec4 uRipples[6];\n" +
@@ -2402,7 +2402,19 @@ var FISH_WATER_FS =
     "  }\n" +
     "  vec2 slope = vec2(slopeQ.x * uAspect, slopeQ.y);\n" +
     "  vec2 ruv = clamp(suv + slope * uRefract, 0.0, 1.0);\n" +
-    "  vec3 col = texture2D(uTex, ruv).rgb;\n" +
+    /* [PALE 图2] Through-water softness: a 5-tap blur on the fish texture
+       plus a pale lift that brightens dark fish toward white (gated by
+       uPale, only on light bg so a dark wallpaper stays dark). The bg is
+       white so the blur/lift effectively target the fish, not the bg. */
+    "  vec2 ftx = vec2(0.0016, 0.0016);\n" +
+    "  vec3 col = texture2D(uTex, ruv).rgb * 0.4\n" +
+    "    + texture2D(uTex, ruv + vec2(ftx.x, 0.0)).rgb * 0.15\n" +
+    "    + texture2D(uTex, ruv - vec2(ftx.x, 0.0)).rgb * 0.15\n" +
+    "    + texture2D(uTex, ruv + vec2(0.0, ftx.y)).rgb * 0.15\n" +
+    "    + texture2D(uTex, ruv - vec2(0.0, ftx.y)).rgb * 0.15;\n" +
+    "  float flum = dot(col, vec3(0.299, 0.587, 0.114));\n" +
+    "  float flift = uPale * 0.55 * (1.0 - smoothstep(0.05, 0.9, flum));\n" +
+    "  col = mix(col, vec3(1.0), flift);\n" +
     "  float depth = uDepth * (0.6 + 0.8 * suv.y);\n" +
     "  col *= exp(-vec3(0.0, 0.0, 0.0) * depth);\n" +
     "  float dap = texture2D(uDapple, fract(suv * 1.5 + uDappleOff)).r;\n" +
@@ -2438,7 +2450,7 @@ function fishKeepWhite(el) {
 }
 
 var FishWater = {
-    ok: false, visible: false,
+    ok: false, visible: false, pale: 0,
     gl: null, canvas: null, fishCanvas: null,
     prog: null, vbo: null, fishTex: null, dappleTex: null,
     loc: {}, startT: 0, width: 0, height: 0, aspect: 1,
@@ -2491,7 +2503,7 @@ var FishWater = {
         try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, this.makeDapple()); } catch (e) { this.ok = false; return; }
         this.dappleTex = dt;
         var L = {};
-        ["uTex", "uDapple", "uTime", "uAspect", "uRefract", "uDepth", "uCaustic", "uDappleOff", "uGlintPos", "uRippleCount"].forEach(function (n) { L[n] = gl.getUniformLocation(prog, n); });
+        ["uTex", "uDapple", "uTime", "uAspect", "uRefract", "uDepth", "uCaustic", "uPale", "uDappleOff", "uGlintPos", "uRippleCount"].forEach(function (n) { L[n] = gl.getUniformLocation(prog, n); });
         L.uRipples = gl.getUniformLocation(prog, "uRipples[0]");
         L.aPos = gl.getAttribLocation(prog, "aPos");
         this.loc = L;
@@ -2641,6 +2653,7 @@ var FishWater = {
         gl.uniform1f(this.loc.uRefract, 0.02);
         gl.uniform1f(this.loc.uDepth, 1.0);
         gl.uniform1f(this.loc.uCaustic, 0.25);
+        gl.uniform1f(this.loc.uPale, this.pale || 0);
         gl.uniform2f(this.loc.uDappleOff, (t * 0.004) % 1, (t * 0.0025) % 1);
         gl.uniform2f(this.loc.uGlintPos, 0.72, 0.16);
         gl.uniform4fv(this.loc.uRipples, this.rippleData);
@@ -2797,6 +2810,9 @@ var FishWallpaper = {
             if (bg !== this.lastBg) {
                 this.lastBg = bg;
                 if (this.engine) { try { this.engine.setPalette(fishPaletteFor(bg)); } catch (e) {} }
+                /* [PALE 图2] Pale lift only on light bg (white): dark bg keeps
+                   its dark water and light foam fish untouched. */
+                try { if (typeof FishWater !== "undefined") FishWater.pale = (fishRelLum(fishHexRgb(bg)) > 0.7) ? 1 : 0; } catch (e) {}
             }
             /* Keep the shell background (the canvas's underlay / fallback) on the
                same colour. applyPrefs does this too when it runs; sync() covers
