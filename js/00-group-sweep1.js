@@ -18214,9 +18214,11 @@ const GW_CSS = '.gw-hidden{display:none!important}' +
 '#desk-pet.gw-walking .gm-pet-char{animation:gw-bob .5s infinite alternate}' +
 '#desk-pet.gw-walking .gw-skin-overlay{animation:gw-bob .5s infinite alternate}' +
 '@keyframes gw-bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}' +
-/* 桌宠 5 状态（dp-*）：心情层，只挂 .gm-pet-char / .gw-skin-overlay，与 gw-reduced
+/* 桌宠 dp-*：心情层，只挂 .gm-pet-char / .gw-skin-overlay，与 gw-reduced
    现有规则同一对元素，减弱动效时即被覆盖；无新增 !important。run 用三类选择器
-   压过 gw-walking 的 bob；step 与图标晃都是一次性动画，播完即回原位。 */
+   压过 gw-walking 的 bob；step/stretch/pounce 是一次性动画，播完即回原位。
+   原地新增 sleep/doze/look（循环）+ stretch/pounce（一次性）；sleep 的 Zz 复用
+   现成 .gm-pet-zzz 的字样/颜色/位置（::after 画，夜里那只静态的藏掉）。 */
 '#desk-pet.dp-happy .gm-pet-char,#desk-pet.dp-happy .gw-skin-overlay{animation:dp-bounce .45s ease-in-out infinite alternate}' +
 '@keyframes dp-bounce{from{transform:translateY(0)}to{transform:translateY(-6px)}}' +
 '#desk-pet.dp-miss .gm-pet-char,#desk-pet.dp-miss .gw-skin-overlay{animation:dp-look 1.6s ease-in-out infinite}' +
@@ -18227,6 +18229,23 @@ const GW_CSS = '.gw-hidden{display:none!important}' +
 '@keyframes dp-step{0%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-14px) scale(1,1)}70%{transform:translateY(0) scale(1.12,.86)}100%{transform:translateY(0) scale(1,1)}}' +
 '.sys-app-icon-wrapper.dp-wobble{animation:dp-wobble .55s ease}' +
 '@keyframes dp-wobble{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-4deg)}55%{transform:rotate(3deg)}80%{transform:rotate(-1.5deg)}}' +
+/* 桌宠原地活动态（dp-* 新增 5 态）：只挂 .gm-pet-char / .gw-skin-overlay，与
+   现有 happy/miss 同一路；睡觉复用现成 .gm-pet-zzz 的字样/颜色/位置（::after
+   画，dp-sleep 时把夜里那只静态 zzz 藏掉，不重影）。舔爪/理毛不做：静态图上
+   CSS 摆不出舔的动作，硬摆只是晃一晃，骗人。 */
+'#desk-pet.dp-sleep .gm-pet-char,#desk-pet.dp-sleep .gw-skin-overlay{animation:dp-sleep 3.2s ease-in-out infinite}' +
+'@keyframes dp-sleep{0%,100%{transform:scale(1,.96) translateY(1px)}50%{transform:scale(.94,.9) translateY(3px)}}' +
+'#desk-pet.dp-sleep .gm-pet-zzz{display:none}' +
+'#desk-pet.dp-sleep::after{content:"Z z";position:absolute;top:-6px;right:-2px;font-size:13px;font-weight:800;color:#7a9cc6;animation:dp-zzz 3.2s ease-in-out infinite;pointer-events:none}' +
+'@keyframes dp-zzz{0%{opacity:0;transform:translateY(3px)}30%{opacity:1}100%{opacity:0;transform:translateY(-7px)}}' +
+'#desk-pet.dp-doze .gm-pet-char,#desk-pet.dp-doze .gw-skin-overlay{animation:dp-doze 2.6s ease-in-out infinite}' +
+'@keyframes dp-doze{0%,100%{transform:rotate(0deg) translateY(0)}30%{transform:rotate(-2.5deg) translateY(1px)}60%{transform:rotate(2deg) translateY(1px)}}' +
+'#desk-pet.dp-stretch .gm-pet-char,#desk-pet.dp-stretch .gw-skin-overlay{animation:dp-stretch 3.5s ease-in-out 1}' +
+'@keyframes dp-stretch{0%,100%{transform:scale(1,1)}40%{transform:scale(1.14,.92) translateY(1px)}70%{transform:scale(1.06,.97)}}' +
+'#desk-pet.dp-look .gm-pet-char,#desk-pet.dp-look .gw-skin-overlay{animation:dp-lookaround 2.2s ease-in-out infinite}' +
+'@keyframes dp-lookaround{0%,100%{transform:translateX(0) rotate(0deg)}25%{transform:translateX(-4px) rotate(-3deg)}75%{transform:translateX(4px) rotate(3deg)}}' +
+'#desk-pet.dp-pounce .gm-pet-char,#desk-pet.dp-pounce .gw-skin-overlay{animation:dp-pounce .9s ease 2}' +
+'@keyframes dp-pounce{0%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-12px) scale(.98,1.04)}60%{transform:translateY(0) scale(1.1,.88)}100%{transform:translateY(0) scale(1,1)}}' +
 /* 桌宠语音指令麦克风：贴在桌宠左边的圆钮（宠物贴左缘时翻到右边），跟着宠物走；
    听着时红圈脉冲。转圈 dp-spin 是一次性动画（播完即摘，不进随机轮换）。 */
 '#gw-pet-mic{position:absolute;right:100%;margin-right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid rgba(15,20,25,.12);background:rgba(255,255,255,.92);color:#1d9bf0;cursor:pointer;z-index:5;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(15,20,25,.18);padding:0}' +
@@ -18378,11 +18397,13 @@ let _pomoTab = 'timer';
 let _pomoFs = false;
 let _lastPetMode = '';
 
-/* ── 桌宠 5 状态（dp-*）：发呆 idle / 高兴 happy / 想念 miss / 奔跑 run / 踩图标 step。
-   心情层，只驱动已有渲染与物理：happy/miss 是 CSS 类（原地弹/看）；run 是 petStep
-   的高速 walk（一次横穿）；step 是 walk 到图标 x + 跳 + 图标晃。全部挂在 50ms
-   tickPet 里（时间戳比较，不新开 interval、不用 setTimeout）。减弱动效时强制 idle。
-   run/step 只在 petMode==='full'；happy/miss 任意模式。 */
+/* ── 桌宠 10 状态（dp-*）：发呆 idle + 原地 happy / miss / sleep / doze / stretch /
+   look / pounce + 移动 run / step。心情层，只驱动已有渲染与物理：原地 7 态是
+   CSS 类（单张图 + 动画，睡觉复用现成 .gm-pet-zzz 字样）；run 是 petStep 的高速
+   walk（一次横穿）；step 是 walk 到图标 x + 跳 + 图标晃。权重原地 90、移动 10，
+   宠物多在原地活动、少平移。全部挂在 50ms tickPet 里（时间戳比较，不新开
+   interval、不用 setTimeout）。减弱动效时强制 idle。run/step 只在 petMode==='full'；
+   原地态任意模式。舔爪/理毛没做：静态图上 CSS 摆不出舔的动作。 */
 let _dpState = 'idle';
 let _dpNextAt = 0;
 let _dpUntil = 0;
@@ -18390,9 +18411,9 @@ let _dpRunDir = 1;
 let _dpStepTarget = null;
 let _dpStepPhase = 0;
 let _dpStepX = 0;
-const _DP_STATES = ['happy', 'miss', 'run', 'step'];
-const _DP_WEIGHTS = { happy: 30, miss: 25, run: 25, step: 20 };
-const _DP_DUR = { happy: 3000, miss: 4000, run: 25000, step: 30000 };
+const _DP_STATES = ['happy', 'miss', 'sleep', 'doze', 'stretch', 'look', 'pounce', 'run', 'step'];
+const _DP_WEIGHTS = { happy: 15, miss: 12, sleep: 15, doze: 12, stretch: 12, look: 12, pounce: 12, run: 5, step: 5 };
+const _DP_DUR = { happy: 3000, miss: 4000, sleep: 8000, doze: 5000, stretch: 3500, look: 4500, pounce: 2000, run: 25000, step: 30000 };
 /* run/step 的时长是安全网（主出口是“到边”/“到图标”），不是定长：tickPet 的
    50ms 间隔在忙/弱机上会被拉长，petStep 按调用次数走（dt 固定 50），所以
    时长要留足余量——真机 50ms 时 run 约 1.5s 横穿、step 约 2.5s 走到图标，
@@ -18671,8 +18692,8 @@ const updatePetMonitor = () => {
   }
   checkMonScreenOverlap();
 };
-/* ── 桌宠 5 状态机（dp-*）── */
-const _dpClearClasses = (el) => { if (!el) return; el.classList.remove('dp-happy', 'dp-miss', 'dp-run', 'dp-step', 'dp-spin'); };
+/* ── 桌宠 10 状态机（dp-*）── */
+const _dpClearClasses = (el) => { if (!el) return; el.classList.remove('dp-happy', 'dp-miss', 'dp-sleep', 'dp-doze', 'dp-stretch', 'dp-look', 'dp-pounce', 'dp-run', 'dp-step', 'dp-spin'); };
 const _dpUnwobble = () => { if (_dpStepTarget) { try { _dpStepTarget.classList.remove('dp-wobble'); } catch (e) {} _dpStepTarget = null; } };
 const _dpIdleHold = (now) => { _dpState = 'idle'; _dpNextAt = now + 18000 + Math.random() * 22000; _dpUntil = 0; _dpStepPhase = 0; };
 const _dpExit = (now) => {
@@ -18712,6 +18733,13 @@ const _dpEnter = (state, now, g, prefs) => {
   _dpUntil = now + (_DP_DUR[state] || 3000);
   if (state === 'happy') { el.classList.add('dp-happy'); return true; }
   if (state === 'miss') { el.classList.add('dp-miss'); return true; }
+  /* 原地活动态：只加 CSS 类，宠物保持 sit，不动 x。dpTick 底部的通用
+     now>=_dpUntil 出口负责退场；_dpClearClasses 负责摘类。 */
+  if (state === 'sleep') { el.classList.add('dp-sleep'); return true; }
+  if (state === 'doze') { el.classList.add('dp-doze'); return true; }
+  if (state === 'stretch') { el.classList.add('dp-stretch'); return true; }
+  if (state === 'look') { el.classList.add('dp-look'); return true; }
+  if (state === 'pounce') { el.classList.add('dp-pounce'); return true; }
   if (state === 'run') {
     _dpRunDir = (_pet.x > (g.minX + g.maxX) / 2) ? -1 : 1;
     _pet.mode = 'walk';
@@ -19768,7 +19796,7 @@ return {
       micVisible: () => { const b = document.getElementById('gw-pet-mic'); return !!(b && b.style.display !== 'none'); },
       start: () => _pvStart(), stop: () => { try { if (_pvRec) _pvRec.stop(); } catch (e) {} return true; } },
     dpTest: { state: () => _dpState, visible: () => petVisible(), adopted: () => petAdopted(), mode: () => _pet ? _pet.mode : null,
-      dbg: () => ({ until: _dpUntil, walkUntil: _walkUntil, nextAt: _dpNextAt, lastWanderAt: _lastWanderAt, x: _pet ? _pet.x : 0, seatX: _pet ? _pet.seatX : 0 }),
+      dbg: () => ({ until: _dpUntil, walkUntil: _walkUntil, nextAt: _dpNextAt, lastWanderAt: _lastWanderAt, x: _pet ? _pet.x : 0, seatX: _pet ? _pet.seatX : 0, weights: Object.assign({}, _DP_WEIGHTS) }),
       trigger: (s) => { try { const now = Date.now(); const g = petGeom(); const prefs = loadPrefs(); if (_dpState !== 'idle') _dpExit(now); if (_DP_STATES.indexOf(s) < 0) return false; if (_pet && _pet.mode !== 'drag' && _pet.mode !== 'fall') _pet.mode = 'sit'; return _dpEnter(s, now, g, prefs); } catch (e) { return false; } } } }
 };
 })();
