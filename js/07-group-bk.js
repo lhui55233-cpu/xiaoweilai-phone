@@ -2738,8 +2738,8 @@ GD._gdApp = gdApp;
     };
     /* GROUP-PET-MERGE：领养子页——6 款桌宠，全部免费领养/切换；领养后桌面宠、3D 家宠、番茄钟猫
        仍是同一只（otome_home_v1.pet），只换皮肤不换猫。小猫是 FIX2 的 desksprite 真实像素猫；
-       Claude（螃蟹）、ChatGPT（黑狐）、Muse（Jolly）是本站手画的新模型（FIX2 SKINS.crab /
-       fox / jolly，各 5 张帧 + 独立调色板），不再是 boy 帧换色。
+       Claude、ChatGPT（黑狐）、Muse（Jolly）是本站手画的新模型（FIX2 SKINS.crab /
+       fox / jolly，各有独立调色板；Claude 另有 9 个心情姿势），不再是 boy 帧换色。
        item 8a：页内“宠物市场”标题删掉（壳头已有）；3D 桌宠 / 3D 世界两段挪到“设置”
        子页，这里只留领养卡片。 */
     var _homeHandle = null;
@@ -2749,7 +2749,7 @@ GD._gdApp = gdApp;
         var cur = '';
         try { cur = String((JSON.parse(localStorage.getItem('phone_ui_prefs_v1') || '{}') || {}).petSkin || ''); } catch (e) {}
         var cards = GroupPET.MARKET.map(function (m) {
-            var lic = m.id === 'cat' ? 'desksprite cat.json · MIT' : (m.img ? '内置图片皮肤' : '本站手画像素模型');
+            var lic = m.id === 'cat' ? 'desksprite cat.json · MIT' : (m.img ? '内置图片皮肤' : '本站原创');
             return '<div class="gd-card" style="margin-top:12px;" data-pet-market="' + m.id + '">'
                 + '<div style="display:flex;gap:12px;align-items:center;">'
                 + (m.img ? '<img class="gd-market-preview" src="' + m.img + '" width="56" height="56" style="width:56px;height:56px;object-fit:contain;flex:none;" aria-label="' + m.name + '">' : '<canvas class="gd-market-preview" data-preview="' + m.id + '" width="14" height="14" style="width:56px;height:56px;image-rendering:pixelated;flex:none;" aria-label="' + m.name + '"></canvas>')

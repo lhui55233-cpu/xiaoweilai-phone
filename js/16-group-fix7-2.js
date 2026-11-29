@@ -49,7 +49,7 @@ var MODES = [
    （默认小人，petSkin 'default'）。 */
 var SKINS = {
   cat: { name: '小猫', petSkin: 'cat', frame: 'cat' },
-  'pet-claude': { name: 'Claude · 螃蟹', petSkin: 'pet-claude', frame: 'crab' },
+  'pet-claude': { name: 'Claude', petSkin: 'pet-claude', frame: 'crab' },
   'pet-chatgpt': { name: 'ChatGPT · 黑狐', petSkin: 'pet-chatgpt', frame: 'fox' },
   'pet-muse': { name: 'Muse · Jolly', petSkin: 'pet-muse', frame: 'jolly' },
   'pet-wumi': { name: '五条猫猫', petSkin: 'pet-wumi', frame: null },

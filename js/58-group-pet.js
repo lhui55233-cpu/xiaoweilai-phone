@@ -3,11 +3,11 @@
    ── 直接复用（原样用，没重写）──
    · desksprite（welltilln/desksprite，MIT）真实像素皮肤数据：FIX2 SKINS.boy（blue-boy.json，
      14x14）与 SKINS.cat（cat.json，13x13）帧点阵逐字照录——本组不画一格新像素。
-   · GROUP-PET-MERGE：市场三款不再是 boy 帧换色——Claude 是本站手画的像素螃蟹
-     （FIX2 SKINS.crab，13x13，照图 3 像素风），ChatGPT 是本站手画的像素黑狐
-     （FIX2 SKINS.fox，14x13，蓝丝带占 R/r 专属键），Muse 是本站手画的 Jolly
-     像素版（FIX2 SKINS.jolly，13x13，照当前默认头像的奶油毛绒形象）；三款各
-     5 张帧 + 独立调色板，MARKET_PALETTES 换色表已随换色款一起删除。
+   · GROUP-PET-MERGE：市场三款不再是 boy 帧换色——Claude 是本站手画的方块小宠
+     （FIX2 SKINS.crab，13x13，照 TINA 参考图，9 个心情姿势），ChatGPT 是本站
+     手画的像素黑狐（FIX2 SKINS.fox，14x13，蓝丝带占 R/r 专属键），Muse 是本站
+     手画的 Jolly 像素版（FIX2 SKINS.jolly，13x13，照当前默认头像的奶油毛绒形象）；
+     三款各有独立调色板，MARKET_PALETTES 换色表已随换色款一起删除。
      旧存档里已领养 pet-claude / pet-chatgpt / pet-muse 的用户会直接看到新模型。
    · P 组 VRM 预览链路（three@0.128.0 + three-vrm@0.6.7，jsdelivr CDN，UMD 全局加载）：
      导入入口直接调 window.GroupP.importVRMFile；口型复用 GroupP.attachBoundary（TTS 词边界）
@@ -32,13 +32,13 @@
 'use strict';
 /* ── 0. 清单（唯一事实来源；桌宠设置页的皮肤注册表与这里合并，见 js/16 SKINS） ── */
 var MARKET = [
-  { id: 'cat', skin: 'cat', frame: 'cat', name: '小猫', note: 'desksprite cat.json 原始帧（13x13 橘猫），逐字照录。' },
-  { id: 'pet-claude', skin: 'pet-claude', frame: 'crab', name: 'Claude', note: '像素螃蟹（本站手画，13x13，照图 3 像素风：扁平暖色、无描边）。' },
-  { id: 'pet-chatgpt', skin: 'pet-chatgpt', frame: 'fox', name: 'ChatGPT', note: '像素黑狐（本站手画，14x13：尖耳、吻部、蓬松尾巴，脖子上系着蓝丝带）。' },
-  { id: 'pet-muse', skin: 'pet-muse', frame: 'jolly', name: 'Muse', note: 'Jolly 像素版（本站手画，13x13：圆乎乎的奶油色毛绒身子，大脸、黑眼睛、粉腮红）。' },
-  { id: 'pet-wumi', skin: 'pet-wumi', frame: null, img: 'assets/pets/wumi.png', name: '五条猫猫', note: '猫塑五条悟：白毛圆墨镜，像素风。' },
-  { id: 'pet-jiejieli', skin: 'pet-jiejieli', frame: null, img: 'assets/pets/jiejieli-pixel.png', name: '杰杰狸', note: '夏油杰小狐狸：橘毛小揪揪，闭眼得意笑。' },
-  { id: 'pet-jinzi', skin: 'pet-jinzi', frame: null, img: 'assets/pets/jinzi.png', name: '金子', note: '家里金毛狗：金棕毛、红项圈、吐舌头，任天堂小狗风（非像素风）。' }
+  { id: 'cat', skin: 'cat', frame: 'cat', name: '小猫', note: '好奇又爱闹的小橘猫，整天跑来跑去，看到什么都要凑上去闻一闻。' },
+  { id: 'pet-claude', skin: 'pet-claude', frame: 'crab', name: 'Claude', note: '好奇心重，干活认真，喜欢听音乐和看书，累了就直接躺平，玩起来又闹腾。' },
+  { id: 'pet-chatgpt', skin: 'pet-chatgpt', frame: 'fox', name: 'ChatGPT', note: '聪明机灵，话不多但点子多，喜欢安静地待在角落观察你。' },
+  { id: 'pet-muse', skin: 'pet-muse', frame: 'jolly', name: 'Muse', note: '圆乎乎软绵绵的开心果，整天笑眯眯的，看到你就想贴贴。' },
+  { id: 'pet-wumi', skin: 'pet-wumi', frame: null, img: 'assets/pets/wumi.png', name: '五条猫猫', note: '拽拽的，自信满满，最爱耍帅，偶尔冲你得意地笑。' },
+  { id: 'pet-jiejieli', skin: 'pet-jiejieli', frame: null, img: 'assets/pets/jiejieli-pixel.png', name: '杰杰狸', note: '眯眯眼，得意洋洋，围着橘围巾，稳稳当当的。' },
+  { id: 'pet-jinzi', skin: 'pet-jinzi', frame: null, img: 'assets/pets/jinzi.png', name: '金子', note: '热情又黏人，见到你就摇尾巴吐舌头，最爱被摸头。' }
 ];
 /* GROUP-PET-MERGE：MARKET_PALETTES 换色表已删除——三款不再是 boy 帧换色，
    各自有真模型（frame 指向 FIX2 SKINS 的 crab / fox / jolly）；领养与设置

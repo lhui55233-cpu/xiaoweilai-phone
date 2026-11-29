@@ -16635,7 +16635,7 @@ const ICON_STYLES = [
 const CLOCK_STYLES = [ { id: 'digital', name: '数字' }, { id: 'analog', name: '模拟表盘' }, { id: 'minimal', name: '简约' } ];
 const PET_MODES = [ { id: 'full', name: '完整（书桌 + 溜达）' }, { id: 'walk-only', name: '只走路' }, { id: 'desk-only', name: '只坐桌' } ];
 const PET_SIZES = [ { id: 'small', name: '小', px: 56 }, { id: 'medium', name: '中', px: 72 }, { id: 'large', name: '大', px: 88 } ]; /* 桌宠默认太小（中号 52，比 72px 图标还小）：整档放大到图标尺寸——小 56 / 中 72 / 大 88 */
-const PET_SKINS = [ { id: 'default', name: 'QQ 小人（默认）' }, { id: 'cat', name: '小猫' }, { id: 'cutout', name: '抠图立绘' }, { id: 'pet-claude', name: 'Claude' }, { id: 'pet-chatgpt', name: 'ChatGPT' }, { id: 'pet-muse', name: 'Muse' }, { id: 'pet-wumi', name: '五条猫猫' }, { id: 'pet-jiejieli', name: '杰杰狸' }, { id: 'pet-jinzi', name: '金子' } ]; /* GROUP-PET: 市场三款是真模型（Claude 像素螃蟹 / ChatGPT 像素黑狐 / Muse Jolly 像素化，各自 5 张帧 + 独立调色板，见 js/57 SKINS），不是 boy 帧换色；「家里的猫」改名「小猫」 */
+const PET_SKINS = [ { id: 'default', name: 'QQ 小人（默认）' }, { id: 'cat', name: '小猫' }, { id: 'cutout', name: '抠图立绘' }, { id: 'pet-claude', name: 'Claude' }, { id: 'pet-chatgpt', name: 'ChatGPT' }, { id: 'pet-muse', name: 'Muse' }, { id: 'pet-wumi', name: '五条猫猫' }, { id: 'pet-jiejieli', name: '杰杰狸' }, { id: 'pet-jinzi', name: '金子' } ]; /* GROUP-PET: 市场三款是真模型（Claude 方块小宠 / ChatGPT 像素黑狐 / Muse Jolly 像素化，各自独立调色板，见 js/57 SKINS），不是 boy 帧换色；「家里的猫」改名「小猫」 */
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const _read = (k, dflt) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return (v === null || v === undefined) ? dflt : v; } catch (e) { return dflt; } };

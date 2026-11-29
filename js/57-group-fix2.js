@@ -96,43 +96,178 @@ var CAT_HELD = [
   '.............'
 ];
 var CAT_PALETTE = { '.': null, B: '#D97B29', b: '#E89B4A', G: '#F2A950', g: '#F7BE78', W: '#FFF3E0', P: '#FF9EAD', N: '#3A2A1E' }; /* GROUP-DESKPET: 猫按截图改成橘色（只改色值，帧的行数据不动；W 仍是白胸、P 仍是粉鼻、N 仍是深色眼） */
-/* FIX2-SKIN crab 13x13 — Claude：像素螃蟹（本站手画，照图 3 像素风：扁平暖色、
-   无描边、两只竖条眼；不是 desksprite 皮肤，也不是 boy 帧换色）。
-   键位（本皮肤内含义）：B 壳、b 壳暗、H 螯、h 腿、S 肚、s 闭眼/口、e 眼、
-   W 眼光、T 螯尖、t 螯暗、o 肚光、g 携带物金。 */
-var CRAB_IDLE = [
+/* FIX2-SKIN crab 13x13 — Claude：方块小宠（本站手画，照 TINA 参考图：暖褐身体、
+   无描边、竖条黑眼；9 个心情姿势是同一只桌宠。旧像素螃蟹帧已整段删掉，不留。
+   键位（本皮肤内含义）：B 身体、b 身体暗、e 眼、Y 安全帽黄、y 安全帽暗、
+   U 蓝帽/背包、V 书蓝、D 耳机深蓝、A 眼镜棕、K 锤头灰、H 锤柄棕、
+   R 球红、N 球绿、Q 球黄、W 白、g 携带物金。 */
+var CLAUDE_P7 = [
   '.............',
   '.............',
-  '...BBBBBBB...',
-  '..BBBBBBBBB..',
-  '.HBBBeBeBBBH.',
-  'THBBBeBeBBHT.',
-  '.HBBBBBBBBBH.',
-  '..BBbSSSbBB..',
-  '..BBBBBBBBB..',
-  '.h.BBBBBBB.h.',
-  '..h.......h..',
-  '..h.......h..',
+  '.............',
+  '.BBBBBBBBBBB.',
+  '.BBBeBBBBeBB.',
+  '.BBBeBBBBeBB.',
+  'BBBBBBBBBBBBB',
+  'BBBBBBBBBBBBB',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '....B.B..B.B.',
+  '....B.B..B.B.'
+];
+var CLAUDE_WALK_A = [
+  '.............',
+  '.............',
+  '.............',
+  '.BBBBBBBBBBB.',
+  '.BBBeBBBBeBB.',
+  '.BBBeBBBBeBB.',
+  'BBBBBBBBBBBBB',
+  'BBBBBBBBBBBBB',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '...B..B.B..B.',
+  '...B..B.B..B.'
+];
+var CLAUDE_WALK_B = [
+  '.............',
+  '.............',
+  '.............',
+  '.BBBBBBBBBBB.',
+  '.BBBeBBBBeBB.',
+  '.BBBeBBBBeBB.',
+  'BBBBBBBBBBBBB',
+  'BBBBBBBBBBBBB',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.....BB...BB.',
+  '.....BB...BB.'
+];
+var CLAUDE_P1 = [
+  '.............',
+  '.............',
+  '.............',
+  'BBBBBBBBBBBB.',
+  'BBBBeBBBBeBB.',
+  '.BBBeBBBBeBBB',
+  '.BBBBBBBBBBBB',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '....B.B..B.B.',
+  '....B.B..B.B.'
+];
+var CLAUDE_P2 = [
+  '...........KK',
+  '....YYyYY..KK',
+  '...YYyyyYYYH.',
+  '.BBBBBBBBBHBB',
+  '.BBBeBBBBeHBB',
+  '.BBBeBBBBeBB.',
+  'BBBBBBBBBBBB.',
+  'BBBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '....B.B..B.B.',
+  '....B.B..B.B.'
+];
+var CLAUDE_P3 = [
+  '.............',
+  '.............',
+  '..UUUUUU.....',
+  '.UUUUBBBBBBB.',
+  '.BBBeBBBBeBB.',
+  '.BBBeBBBBeBUU',
+  'BBBBBBBBBBBQU',
+  'BBBBBBBBBBBUU',
+  '.BBBBBBBBBBUU',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '....B.B..B.B.',
+  '....B.B..B.B.'
+];
+var CLAUDE_P4 = [
+  '.............',
+  '.............',
+  '.............',
+  '.............',
+  '.............',
+  '...B.B..B.B..',
+  'BBBBBBBBBBBBB',
+  'BBBeBeBBeBeBB',
+  'BBBBeBBBBeBBB',
+  'BBBeBeBBeBeBB',
+  'BBBBBBBBBBBBB',
+  '.............',
   '.............'
 ];
-var CRAB_WALK_A = CRAB_IDLE.slice(0, 11).concat(['...h.....h...', '.............']);
-var CRAB_WALK_B = CRAB_IDLE.slice(0, 10).concat(['...h.....h...', '..h.......h..', '.............']);
-var CRAB_HELD = [
+var CLAUDE_P5 = [
   '.............',
-  '.HH.......HH.',
-  '.tH.......Ht.',
-  '...BBBBBBB...',
-  '..BBBsBsBBB..',
-  '..BBBsBsBBB..',
-  '...BBBBBBB...',
-  '..BBbSSSbBB..',
-  '..BBBBBBBBB..',
-  '.h.BBBBBBB.h.',
-  '..h.......h..',
-  '..h.......h..',
-  '.............'
+  '.............',
+  '.............',
+  '.BBBBBBBBBBB.',
+  'BBBBeBBBBeBBB',
+  'BBBBeBBBBeBBB',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '....B.B..B.B.',
+  '....B.B..B.B.'
 ];
-var CRAB_CARRY = [
+var CLAUDE_P6 = [
+  '.............',
+  '.............',
+  '...DDDDDDD...',
+  '.BBDBBBBBDBB.',
+  'DBBBBBBBBBBBD',
+  'DBBBeBBBBeBBD',
+  'BBBBBBBBBBBBB',
+  'BBBBBBBBBBBBB',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '....B.B..B.B.',
+  '....B.B..B.B.'
+];
+var CLAUDE_P8 = [
+  '.............',
+  '.............',
+  '.............',
+  '.BBAAABBAAAB.',
+  '.BBAeAAAAeAB.',
+  '.BBAeABBAeAB.',
+  '.BBAAABBAAAB.',
+  '.BVVVVVBBBBB.',
+  '.BVWWWVBBBBB.',
+  '.BVWWVVBBBBB.',
+  '.BVVVVVBBBBB.',
+  '....B.B..B.B.',
+  '....B.B..B.B.'
+];
+var CLAUDE_P9 = [
+  '.......N.....',
+  '....R.....Q..',
+  '.............',
+  '.BBBBBBBBBBB.',
+  '.BBBeBBBBeBB.',
+  '.BBBeBBBBeBB.',
+  'BBBBBBBBBBBBB',
+  'BBBBBBBBBBBBB',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '.BBBBBBBBBBB.',
+  '....B.B..B.B.',
+  '....B.B..B.B.'
+];
+/* 携带物金盒子：道具叠加层（withCarry 时叠在走路帧上），不是角色本身，行数据沿用旧值不动。 */
+var CLAUDE_CARRY = [
   '.............',
   '.............',
   '.............',
@@ -147,7 +282,7 @@ var CRAB_CARRY = [
   '.............',
   '.............'
 ];
-var CRAB_PALETTE = { '.': null, H: '#F2A950', h: '#D97B29', S: '#FBE3C8', s: '#A03A1A', e: '#1A1A2E', W: '#FFFFFF', B: '#E2603A', b: '#B8431F', T: '#E8590C', t: '#8C2F14', o: '#FFF3E0', g: '#E8C36A' };
+var CRAB_PALETTE = { '.': null, B: '#DB9678', b: '#C09080', e: '#1A1A1A', Y: '#E2AB50', y: '#BD862E', U: '#5988CC', V: '#609BD7', D: '#395C6E', A: '#8A4125', K: '#BEBEBE', H: '#8A6A4A', R: '#F07B77', N: '#70BE6C', Q: '#F4E67E', W: '#FFFFFF', g: '#E8C36A' };
 /* FIX2-SKIN fox 14x13 — ChatGPT：像素黑狐（本站手画：尖耳、吻部、蓬松尾巴、
    脖子上的蓝丝带）。蓝丝带单独占 R/r 两个键，不复用 T/t 红配饰键。
    键位：B 黑毛、b 毛暗、H 耳外、h 尾尖、S 吻部、s 灰、e 琥珀眼、W 白胸、
@@ -256,7 +391,7 @@ var JOLLY_PALETTE = { '.': null, H: '#FBF3DF', h: '#E8D5AC', S: '#FFB3A0', s: '#
 var SKINS = {
   boy: { w: 14, h: 14, palette: BOY_PALETTE, frames: { idle: BOY_IDLE, walk: [BOY_WALK_A, BOY_WALK_B], held: BOY_HELD, carry: BOY_CARRY } },
   cat: { w: 13, h: 13, palette: CAT_PALETTE, frames: { idle: CAT_IDLE, walk: [CAT_WALK_A, CAT_WALK_B], held: CAT_HELD, carry: null } },
-  crab: { w: 13, h: 13, palette: CRAB_PALETTE, frames: { idle: CRAB_IDLE, walk: [CRAB_WALK_A, CRAB_WALK_B], held: CRAB_HELD, carry: CRAB_CARRY } },
+  crab: { w: 13, h: 13, palette: CRAB_PALETTE, frames: { idle: CLAUDE_P7, walk: [CLAUDE_WALK_A, CLAUDE_WALK_B], held: CLAUDE_P1, carry: CLAUDE_CARRY, poses: { P1: CLAUDE_P1, P2: CLAUDE_P2, P3: CLAUDE_P3, P4: CLAUDE_P4, P5: CLAUDE_P5, P6: CLAUDE_P6, P7: CLAUDE_P7, P8: CLAUDE_P8, P9: CLAUDE_P9 } } },
   fox: { w: 14, h: 13, palette: FOX_PALETTE, frames: { idle: FOX_IDLE, walk: [FOX_WALK_A, FOX_WALK_B], held: FOX_HELD, carry: FOX_CARRY } },
   jolly: { w: 13, h: 13, palette: JOLLY_PALETTE, frames: { idle: JOLLY_IDLE, walk: [JOLLY_WALK_A, JOLLY_WALK_B], held: JOLLY_HELD, carry: JOLLY_CARRY } }
 };
@@ -490,6 +625,45 @@ var drawSkin = function (canvas, skinId, rows, withCarry) {
   if (withCarry && sk.frames.carry) paint(sk.frames.carry);
   return true;
 };
+/* ── Claude 心情姿势（只活在模块内存里，不持久化）：心情桶 → 姿势池 → 随机挑，
+   hold 20–40 秒；桶一变立刻重挑；走路/抱起不切姿势，睡觉不换帧。
+   只读现有状态，不新增 store、不新增定时器（切换检查搭 160ms 轮询）。 ── */
+var _claudePose = 'P7', _claudePoseUntil = 0, _claudeBucket = '', _claudeForceBucket = '';
+var _CLAUDE_POOLS = { tired: ['P4'], working: ['P2'], focused: ['P8'], celebrating: ['P5'], play: ['P9', 'P5', 'P6'], curious: ['P1', 'P3'], happy: ['P6', 'P5'], content: ['P7', 'P1', 'P3'] };
+var _claudeBucketNow = function () {
+  if (_claudeForceBucket) return _claudeForceBucket;
+  var sat = 70;
+  try { var home = readJSON('otome_home_v1', null); if (home && home.pet && typeof home.pet.satiety === 'number') sat = home.pet.satiety; } catch (e) {}
+  if (sat < 25) return 'tired';
+  var working = false;
+  try { var pet = $id('desk-pet'); working = !!(pet && pet.dataset && pet.dataset.gwWorking === '1'); } catch (e) {}
+  if (!working) { try { if (window.GroupW && GroupW.charActivity) { var act = GroupW.charActivity(Date.now()); if (act && act.status === 'working') working = true; } } catch (e) {} }
+  if (working) return 'working';
+  var mood = '';
+  try { if (window.GroupAB && GroupAB.pet && GroupAB.pet.moodNow) mood = String(GroupAB.pet.moodNow() || ''); } catch (e) {}
+  if (!mood) { try { var ab = readJSON('pet_state_ab_v1', null); if (ab && ab.mood) mood = String(ab.mood); } catch (e) {} }
+  if (mood === 'Focused') return 'focused';
+  if (mood === 'Celebrating') return 'celebrating';
+  if (mood === 'Hyper') return 'play';
+  if (mood === 'Curious') return 'curious';
+  if (mood === 'Sleepy' || mood === 'Napping') return 'sleep';
+  var cm = '';
+  try { if (window.GroupW && GroupW.charMoodOf && GroupW.charAff) cm = String(GroupW.charMoodOf(GroupW.charAff(), new Date().getHours()) || ''); } catch (e) {}
+  if (cm === '开心') return 'happy';
+  return 'content';
+};
+var _claudePickPose = function () {
+  var now = Date.now();
+  var bucket = _claudeBucketNow();
+  if (bucket === 'sleep') return _claudePose;
+  if (bucket !== _claudeBucket || now >= _claudePoseUntil) {
+    var pool = _CLAUDE_POOLS[bucket] || _CLAUDE_POOLS.content;
+    _claudePose = pool[Math.floor(Math.random() * pool.length)];
+    _claudeBucket = bucket;
+    _claudePoseUntil = now + 20000 + Math.floor(Math.random() * 20000);
+  }
+  return _claudePose;
+};
 var drawCurrentPet = function (cv, skin) {
   try {
     var pet = $id('desk-pet');
@@ -499,18 +673,22 @@ var drawCurrentPet = function (cv, skin) {
     var walking = pet.classList.contains('gw-walking');
     var working = false;
     try { working = !!(pet && pet.dataset && pet.dataset.gwWorking === '1'); } catch (e) {}
-    var frameKey = 'idle', rows = sk.frames.idle, withCarry = false;
+    var frameKey = 'idle', rows = sk.frames.idle, withCarry = false, poseKey = '';
     if (_held) { frameKey = 'held'; rows = sk.frames.held; }
     else if (walking) {
       var idx = (Date.now() % 640 < 320) ? 0 : 1;
       frameKey = 'walk' + idx;
       rows = sk.frames.walk[idx];
       withCarry = working;
+    } else if (skin === 'crab' && sk.frames.poses) {
+      /* Claude 待机帧换姿势：心情定池子，随机定切换；走路/抱起不走这支。 */
+      poseKey = _claudePickPose();
+      rows = sk.frames.poses[poseKey] || sk.frames.idle;
     }
     var palSig = '';
     try { var lk = readJSON('cike_char_look_v1', null); palSig = lk ? (String(lk.hair || '') + '|' + String(lk.eye || '')) : ''; } catch (e) {}
     try { palSig += '|' + String(readPrefs().petSkin || ''); } catch (e) {} /* GROUP-PET: 换市场皮肤强制重画（否则 _lastPetKey 命中会跳过重绘） */
-    var key = skin + '|' + frameKey + '|' + (withCarry ? 'carry' : '') + '|' + palSig;
+    var key = skin + '|' + frameKey + '|' + poseKey + '|' + (withCarry ? 'carry' : '') + '|' + palSig;
     if (key === _lastPetKey) return;
     _lastPetKey = key;
     drawSkin(cv, skin, rows, withCarry);
@@ -695,7 +873,9 @@ var init = function () {
 window.GroupFIX2 = {
   MARKER: 'GROUP-FIX2', version: 1, SKINS: SKINS, skinKeyForPetSkin: skinKeyForPetSkin,
   applyTheme: applyTheme, repaintIcons: repaintIcons, renderHero: renderHero,
-  ensurePetCanvas: ensurePetCanvas, openApp: openApp, currentThemeId: currentThemeId
+  ensurePetCanvas: ensurePetCanvas, openApp: openApp, currentThemeId: currentThemeId,
+  claudePose: function () { return { pose: _claudePose, bucket: _claudeBucket, until: _claudePoseUntil }; },
+  claudeForceBucket: function (b) { _claudeForceBucket = (b || ''); return _claudeBucketNow(); }
 };
 init();
 })();
