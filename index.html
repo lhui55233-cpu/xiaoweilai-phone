@@ -13,6 +13,8 @@
      2026-11-27 此刻 Hub 做细：追加 Press Start 2P / VT323，只给 Hub 的拉丁字母/数字小标题
      （HUD 时间、角标数字、!）做像素感平替，中文仍用系统中文；离线回落 ui-monospace，见 js/00 .ck-px。 -->
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=LXGW+WenKai&family=Noto+Serif+SC:wght@600;700&family=Pinyon+Script&family=Special+Elite&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<!-- 锁屏静态鱼壁纸预加载：让它和 CSS 一起尽早开始下载，别等 8.3MB js/00 -->
+<link rel="preload" href="assets/wallpapers/fish-static.png" as="image">
 <!-- GROUP-AQ-ICONS · 图标许可集中注记：Tabler MIT · Phosphor MIT · Fluent MIT · Lucide ISC · IconPark Apache-2.0 · OpenMoji 图形 CC BY-SA 4.0（署名见关于本机页）；精选字典 60 图标 + 24 表情，只借做法、未复制代码、未下载图标文件；桌面 app 图标（GROUP-FIX2 起）：取自 AQ 精选字典逐个内联的 SVG（Tabler MIT 为主）。 -->
 <link rel="stylesheet" href="css/00-group-aa.css">
 
@@ -23,6 +25,7 @@
 <body>
 
 <div id="sys-shell">
+<div id="xwl-fish-static" aria-hidden="true"></div>
 <canvas id="xwl-fish-canvas" aria-hidden="true"></canvas>
 <canvas id="xwl-rain-canvas" aria-hidden="true"></canvas>
 <div class="sys-float-ball" id="sys-float-ball"><div class="sys-ball-ring"><div class="sys-ball-mid"><div class="sys-ball-core"></div></div></div></div>

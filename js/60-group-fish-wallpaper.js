@@ -2705,6 +2705,10 @@ var FishWallpaper = {
             show = true;
         }
         if (this.shell) this.shell.classList.toggle("fish-on", show);
+        /* 锁屏静态鱼壁纸：鱼壁纸时留着（live 画布不透明，盖住它；首帧未画出前它顶着，不留白底）；
+           非鱼壁纸时藏起，别挡用户自选壁纸。 */
+        var _fishStatic = document.getElementById("xwl-fish-static");
+        if (_fishStatic) { try { _fishStatic.style.display = show ? "" : "none"; } catch (e) {} }
         if (this.shell) this.shell.classList.toggle("fish-ocean-default", show && fishEffectiveBg(p).toLowerCase() === "#ffffff");
         if (show) {
             var bg = fishEffectiveBg(p);
