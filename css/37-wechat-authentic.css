@@ -545,63 +545,178 @@
 :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root #wx-view-otome #wx-otome-home {
   position: absolute; inset: 0;
 }
-/* ── 卡包 CardFolder（beui 设计参考翻成原生） ───────────────────────────── */
-/* 卡横放在缝线卡套里，只露出上沿；点一下卡从套里托出来，卡套压成底边一条缝。 */
+/* ── 卡包 CardFolder（beui 原版复刻：beui.dev/r/card-folder/raw） ─────────────── */
+/* 三层：后卡套 top 10% + 卡 top 0 左右各缩 4.7% + 前卡套 top 50% 带波浪 SVG 口袋；
+   点卡套 → 后层压成 scaleY 0.18 底缝，前层绕底边 rotateX -72° 折下并末段淡出，
+   卡中途轻跳 -8% 后回位。数值照抄原版：morph 0.28s cubic-bezier(.77,0,.175,1)。 */
 :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf + .wx-cf {
   margin-top: 10px;
 }
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf {
+  position: relative; aspect-ratio: 1029 / 592; width: 100%; max-width: 384px; margin: 0 auto;
+  perspective: 1200px; user-select: none; -webkit-user-select: none;
+}
 :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-stage {
-  position: relative; height: 196px; cursor: pointer;
+  position: absolute; inset: 0; display: block; padding: 0; border: 0; background: none;
+  border-radius: 16px; cursor: pointer; text-align: left; outline: none;
   -webkit-tap-highlight-color: transparent;
+  transition: transform .12s cubic-bezier(.16,1,.3,1);
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-stage:active {
+  transform: scale(.96);
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-stage:focus-visible {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1f5ae8;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-back {
+  position: absolute; left: 0; right: 0; bottom: 0; top: 10%;
+  border-radius: 16px; border: 1px solid rgba(0,0,0,.1);
+  background: var(--wx-bg, #ededed); transform-origin: center bottom;
+  will-change: transform, opacity;
 }
 :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-card {
-  position: absolute; left: 0; right: 0; top: 64px; height: 132px; z-index: 1;
-  border-radius: 12px; padding: 14px 16px 12px; color: #ffffff; box-sizing: border-box;
+  position: absolute; left: 4.7%; right: 4.7%; top: 0; z-index: 10;
+  aspect-ratio: 1.586 / 1; overflow: hidden; border-radius: 12px;
+  border: 1px solid rgba(0,0,0,.1); color: #fff; box-sizing: border-box;
+  transform-origin: center bottom; will-change: transform;
   box-shadow: 0 2px 8px rgba(0,0,0,.14);
-  transition: transform .45s cubic-bezier(.22,.9,.3,1), box-shadow .45s cubic-bezier(.22,.9,.3,1);
 }
-:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-card-top {
-  display: flex; justify-content: space-between; align-items: baseline;
-  font-size: 16px; font-weight: 600;
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-art {
+  position: absolute; inset: 0; pointer-events: none;
 }
-:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-card-type {
-  font-size: 12px; font-weight: 400; opacity: .8;
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-art svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-art-glow {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 78% 8%, rgba(255,255,255,.11), transparent 32%);
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-card-id {
+  position: absolute; left: 6%; top: 8%; display: flex; flex-direction: column; gap: 8px;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-card-holder {
+  font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .22em;
+  color: rgba(255,255,255,.55);
 }
 :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-card-num {
-  margin-top: 16px; font-size: 15px; letter-spacing: 1.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+  letter-spacing: .13em; color: rgba(255,255,255,.9); white-space: nowrap;
 }
-:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-card-foot {
-  margin-top: 12px; font-size: 12px; opacity: .85;
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-chip {
+  position: absolute; top: 8%; right: 7%; width: 13%; height: 20%;
+  overflow: hidden; border-radius: 18%; border: 1px solid rgba(0,0,0,.3);
+  background: linear-gradient(135deg,#f2f0ea 0%,#b9b7b1 45%,#e4e1d9 100%);
 }
-:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-pocket {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 86px; z-index: 2;
-  background: #f2e7d5; border-top: 2px dashed #d8c49a; border-radius: 0 0 12px 12px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  transition: height .45s cubic-bezier(.22,.9,.3,1);
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-chip-v {
+  position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(0,0,0,.3);
 }
-:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-pocket-tab {
-  width: 40px; height: 5px; border-radius: 3px; background: #d8c49a;
-  transition: opacity .3s;
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-chip-h1 {
+  position: absolute; left: 0; right: 0; top: 33.333%; height: 1px; background: rgba(0,0,0,.3);
 }
-:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-pocket-hint {
-  font-size: 12px; color: #8a7a5c; transition: opacity .3s;
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-chip-h2 {
+  position: absolute; left: 0; right: 0; bottom: 33.333%; height: 1px; background: rgba(0,0,0,.3);
 }
-:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-open .wx-cf-card {
-  transform: translateY(-52px) scale(1.02);
-  box-shadow: 0 12px 26px rgba(0,0,0,.24);
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-chip-nl {
+  position: absolute; left: 0; top: 50%; height: 34%; width: 28%; transform: translateY(-50%);
+  border: 1px solid rgba(0,0,0,.3); border-left: 0; border-radius: 0 35% 35% 0;
 }
-:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-open .wx-cf-pocket {
-  height: 24px;
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-chip-nr {
+  position: absolute; right: 0; top: 50%; height: 34%; width: 28%; transform: translateY(-50%);
+  border: 1px solid rgba(0,0,0,.3); border-right: 0; border-radius: 35% 0 0 35%;
 }
-:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-open .wx-cf-pocket-tab,
-:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-open .wx-cf-pocket-hint {
-  opacity: 0;
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-card-brand {
+  position: absolute; left: 6%; bottom: 9%; display: flex; align-items: center; gap: 6px;
+  font-size: 18px; font-weight: 500; letter-spacing: -.04em; color: #fff;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-diamond {
+  width: 10px; height: 10px; transform: rotate(45deg); border-radius: 2px;
+  background: rgba(255,255,255,.85);
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-card-type {
+  font-size: 12px; font-weight: 400; letter-spacing: 0; color: rgba(255,255,255,.65);
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-front {
+  position: absolute; left: 0; right: 0; bottom: 0; top: 50%; z-index: 20;
+  pointer-events: none; backface-visibility: hidden; transform-origin: center bottom;
+  will-change: transform, opacity;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-pocket-svg {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-pocket-outer {
+  fill: var(--wx-bg, #ededed); stroke: #000; stroke-opacity: .12;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-pocket-stitch {
+  fill: none; stroke: #000; stroke-width: 1; stroke-dasharray: 5 5;
+  stroke-linecap: round; stroke-opacity: .22;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-front-rows {
+  position: absolute; left: 5%; right: 5%; top: 0; bottom: 0; z-index: 10;
+  display: flex; flex-direction: column; justify-content: space-between; padding: 12px 0;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-front-top {
+  display: flex; align-items: flex-start; justify-content: space-between; padding-right: 8px;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-eye {
+  z-index: 30; flex: none; width: 36px; height: 36px; display: flex; align-items: center;
+  justify-content: center; border: 0; border-radius: 999px; background: none;
+  color: rgba(0,0,0,.55); cursor: pointer; pointer-events: auto; outline: none; padding: 0;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-eye:hover {
+  color: #000;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-eye:focus-visible {
+  box-shadow: 0 0 0 2px #1f5ae8 inset;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-eye svg {
+  width: 16px; height: 16px;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-front-bottom {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-width: 0;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-title {
+  font-size: 18px; font-weight: 500; line-height: 1.25; color: #111;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+  letter-spacing: .08em; color: #111; white-space: nowrap;
+}
+/* DigitSwap（原版）：每字 0.18s、stagger 0.006s、ease-out；字槽 1.1em + clip-path，数字定宽 1ch。 */
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-ds {
+  display: inline-flex; align-items: baseline; white-space: nowrap;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-ds-glyph {
+  position: relative; display: inline-block; height: 1.1em; line-height: 1.1em;
+  flex: none; clip-path: inset(0);
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-ds-digit {
+  width: 1ch; text-align: center;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-ds-space {
+  width: .7ch;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-ds-ghost {
+  visibility: hidden;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-ds-char {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  line-height: 1;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-ds-dim-d {
+  color: rgba(0,0,0,.55);
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-ds-full-d {
+  color: #111;
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-ds-dim-l {
+  color: rgba(255,255,255,.65);
+}
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-ds-full-l {
+  color: rgba(255,255,255,.9);
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-card,
-  :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-pocket,
-  :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-pocket-tab,
-  :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-pocket-hint {
+  :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-cf-stage {
     transition: none;
   }
 }

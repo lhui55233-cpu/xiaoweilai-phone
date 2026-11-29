@@ -14292,23 +14292,123 @@ handleImgUpload: (input) => {
   },
   openMyAlbum: () => { WeChatAppEngine.openMomentsPage('我的'); },
   openCardPack: () => { WeChatAppEngine.openSubPage('walletSandbox'); },
-  // ── 卡包 CardFolder（beui 设计参考翻成原生）：卡横放在缝线卡套里，只露出上沿；
-  // 点一下卡从套里托出来、卡套压成底边一条缝，再点收回。只显示已有字段，不编卡号。
+  // ── 卡包 CardFolder（beui 原版复刻：beui.dev/r/card-folder/raw，756 行） ──
+  // 三层：后卡套 top 10% + 卡 top 0 左右各缩 4.7% + 前卡套 top 50% 带波浪 SVG 口袋；
+  // 点卡套 → 后层压成 scaleY 0.18 底缝，前层绕底边 rotateX -72° 折下并末段淡出，
+  // 卡中途轻跳 -8% 后回位。数值照抄原版：morph 0.28s cubic-bezier(.77,0,.175,1)。
+  // 适配（数据限制，不编卡号）：无完整卡号/CVV/有效期，卡套上省略有效期+CVV 两块；
+  // 眼睛开关改为尾号显示/隐藏（默认显示尾号 = 原版 masked 态；按下滚成全掩码）。
+  _cfShade: (hex, amt) => {
+      const h = String(hex || '#1e2748').replace('#', '');
+      const full = h.length === 3 ? h.split('').map(x => x + x).join('') : h;
+      const n = parseInt(full, 16) || 0x1e2748;
+      const cl = v => Math.max(0, Math.min(255, v));
+      const r = cl(((n >> 16) & 255) + amt), g = cl(((n >> 8) & 255) + amt), b = cl((n & 255) + amt);
+      return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  },
+  _cfContourSVG: () => {
+      // 原版卡面：18 圈同心轮廓，半径 72+i×24，圆心 (-20,-28)，不透明度 0.32−i×0.009。
+      let circles = '';
+      for (let i = 0; i < 18; i++) {
+          circles += '<circle cx="-20" cy="-28" r="' + (72 + i * 24) + '" fill="none" stroke="currentColor" stroke-opacity="' + (0.32 - i * 0.009).toFixed(3) + '" stroke-width="1.5"/>';
+      }
+      return '<svg viewBox="0 0 640 404" aria-hidden="true">' + circles + '</svg>';
+  },
+  _cfEyeSVG: (detailsVisible) => detailsVisible
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>',
+  _cfDigitSwapHTML: (text, palette, revealed) => {
+      // 原版 DigitSwap：字槽 1.1em + clip-path，数字定宽 1ch，空格 0.7ch；后 4 位单独配色。
+      const chars = Array.from(String(text));
+      const n = chars.length;
+      const tone = (i) => revealed ? palette.full : (i >= n - 4 ? palette.full : palette.dim);
+      return '<span class="wx-cf-ds">' + chars.map((ch, i) => {
+          if (ch === ' ') return '<span class="wx-cf-ds-glyph wx-cf-ds-space"></span>';
+          const dig = /\d/.test(ch);
+          return '<span class="wx-cf-ds-glyph' + (dig ? ' wx-cf-ds-digit' : '') + '"><span class="wx-cf-ds-ghost">' + ch + '</span><span class="wx-cf-ds-char ' + tone(i) + '">' + ch + '</span></span>';
+      }).join('') + '</span>';
+  },
+  _cfDigitSwap: (el, text, direction) => {
+      // 原版 DigitSwap 动效：每字 0.18s、stagger 0.006s、ease-out，逐字从 ±45% 滚入；
+      // 减弱动效时直接换字不滚动。
+      if (!el) return;
+      const prev = el.getAttribute('data-cf-text') || '';
+      if (prev === text) return;
+      const palette = el.getAttribute('data-cf-palette') === 'dark'
+          ? { dim: 'wx-cf-ds-dim-d', full: 'wx-cf-ds-full-d' }
+          : { dim: 'wx-cf-ds-dim-l', full: 'wx-cf-ds-full-l' };
+      const revealed = el.getAttribute('data-cf-revealed') === 'true';
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.setAttribute('data-cf-text', text);
+      const chars = Array.from(String(text));
+      const slots = Array.from(el.querySelectorAll('.wx-cf-ds-glyph:not(.wx-cf-ds-space)'));
+      const items = [];
+      chars.forEach((ch, fullIdx) => { if (ch !== ' ') items.push({ ch, fullIdx }); });
+      if (!slots.length || slots.length !== items.length || reduced) {
+          el.innerHTML = WeChatAppEngine._cfDigitSwapHTML(text, palette, revealed);
+          return;
+      }
+      const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
+      const enterY = direction === 'up' ? '45%' : '-45%';
+      const exitY = direction === 'up' ? '-45%' : '45%';
+      items.forEach((item, i) => {
+          const slot = slots[i];
+          if (!slot) return;
+          slot.classList.toggle('wx-cf-ds-digit', /\d/.test(item.ch));
+          const oldChar = slot.querySelector('.wx-cf-ds-char');
+          const ghost = slot.querySelector('.wx-cf-ds-ghost');
+          if (ghost) ghost.textContent = item.ch;
+          const toneCls = revealed ? palette.full : (item.fullIdx >= chars.length - 4 ? palette.full : palette.dim);
+          const next = document.createElement('span');
+          next.className = 'wx-cf-ds-char ' + toneCls;
+          next.textContent = item.ch;
+          slot.appendChild(next);
+          if (oldChar) {
+              const out = oldChar.animate([{ opacity: '1', transform: 'translateY(0%)' }, { opacity: '0', transform: 'translateY(' + exitY + ')' }], { duration: 180, delay: i * 6, easing: EASE_OUT, fill: 'forwards' });
+              out.onfinish = () => { try { oldChar.remove(); } catch (e) {} };
+          }
+          next.animate([{ opacity: '0', transform: 'translateY(' + enterY + ')' }, { opacity: '1', transform: 'translateY(0%)' }], { duration: 180, delay: i * 6, easing: EASE_OUT, fill: 'both' });
+      });
+  },
   _cardFolderHTML: (c) => {
       const bg = (c && c.bg) || '#1e2748';
       const name = (c && c.bankName) || '中国工商银行';
       const type = (c && c.cardType) || '储蓄卡';
       const tail = (c && c.tailNum) || '6222';
       const holder = (typeof AppRegistry !== 'undefined' && AppRegistry['wechat'] && AppRegistry['wechat'].wxStore && AppRegistry['wechat'].wxStore.accountMeta && AppRegistry['wechat'].wxStore.accountMeta.nickname) || '未来';
-      return `<div class="wx-cf" data-wx-cf>
-          <div class="wx-cf-stage" onclick="WeChatAppEngine.toggleCardFolder(this)" role="button" aria-expanded="false">
-              <div class="wx-cf-card" style="background:${bg};">
-                  <div class="wx-cf-card-top"><span>${name}</span><span class="wx-cf-card-type">${type}</span></div>
-                  <div class="wx-cf-card-num">•••• •••• •••• ${tail}</div>
-                  <div class="wx-cf-card-foot"><span>持卡人 ${holder}</span></div>
-              </div>
-              <div class="wx-cf-pocket"><span class="wx-cf-pocket-tab"></span><span class="wx-cf-pocket-hint">点一下把卡托出来</span></div>
-          </div>
+      const light = WeChatAppEngine._cfShade(bg, 28);
+      const dark = WeChatAppEngine._cfShade(bg, -28);
+      const shownNum = '•••• •••• •••• ' + tail;
+      const cardNum = WeChatAppEngine._cfDigitSwapHTML(shownNum, { dim: 'wx-cf-ds-dim-l', full: 'wx-cf-ds-full-l' }, true);
+      const frontNum = WeChatAppEngine._cfDigitSwapHTML(shownNum, { dim: 'wx-cf-ds-dim-d', full: 'wx-cf-ds-full-d' }, true);
+      return `<div class="wx-cf" data-wx-cf data-open="false" data-details-visible="true" data-cf-title="${holder}" data-cf-tail="${tail}">
+          <button class="wx-cf-stage" type="button" onclick="WeChatAppEngine.toggleCardFolder(this)" aria-expanded="false" aria-label="打开 ${holder} 的卡，尾号 ${tail}">
+              <span class="wx-cf-back" aria-hidden="true"></span>
+              <span class="wx-cf-card" style="background:linear-gradient(135deg,${light} 0%,${bg} 48%,${dark} 100%);">
+                  <span class="wx-cf-art" aria-hidden="true">${WeChatAppEngine._cfContourSVG()}<span class="wx-cf-art-glow"></span></span>
+                  <span class="wx-cf-card-id">
+                      <span class="wx-cf-card-holder">${holder}</span>
+                      <span class="wx-cf-card-num" data-cf-num data-cf-palette="light" data-cf-revealed="true" data-cf-text="${shownNum}">${cardNum}</span>
+                  </span>
+                  <span class="wx-cf-chip" aria-hidden="true"><span class="wx-cf-chip-v"></span><span class="wx-cf-chip-h1"></span><span class="wx-cf-chip-h2"></span><span class="wx-cf-chip-nl"></span><span class="wx-cf-chip-nr"></span></span>
+                  <span class="wx-cf-card-brand"><span>${name}</span><span class="wx-cf-diamond"></span>${type ? '<span class="wx-cf-card-type">' + type + '</span>' : ''}</span>
+              </span>
+          </button>
+          <span class="wx-cf-front" aria-hidden="false">
+              <svg class="wx-cf-pocket-svg" viewBox="0 0 384 110" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="wx-cf-pocket-outer" vector-effect="non-scaling-stroke" d="M0 17C15 7 31 4 49 4H87C110 4 126 17 144 32L158 44C176 59 206 59 225 43L240 30C257 16 271 4 295 4H335C354 4 370 8 384 18V94C384 103 377 110 368 110H16C7 110 0 103 0 94Z" />
+                  <path class="wx-cf-pocket-stitch" vector-effect="non-scaling-stroke" d="M10 21C22 13 35 11 51 11H85C105 11 120 23 137 37L153 50C175 68 208 68 231 49L246 36C262 23 275 11 297 11H333C350 11 363 14 374 22V89C374 97 369 101 360 101H24C15 101 10 96 10 89Z" />
+              </svg>
+              <span class="wx-cf-front-rows">
+                  <span class="wx-cf-front-top">
+                      <button class="wx-cf-eye" type="button" onclick="WeChatAppEngine.toggleCardDetails(this)" aria-label="隐藏卡号" aria-pressed="true"><span class="wx-cf-eye-ico">${WeChatAppEngine._cfEyeSVG(true)}</span></button>
+                  </span>
+                  <span class="wx-cf-front-bottom">
+                      <span class="wx-cf-title">${holder}</span>
+                      <span class="wx-cf-num" data-cf-num data-cf-palette="dark" data-cf-revealed="true" data-cf-text="${shownNum}">${frontNum}</span>
+                  </span>
+              </span>
+          </span>
       </div>`;
   },
   _cardFolderListHTML: (cards) => {
@@ -14317,10 +14417,74 @@ handleImgUpload: (input) => {
       return list.map(c => WeChatAppEngine._cardFolderHTML(c)).join('');
   },
   toggleCardFolder: (stage) => {
+      // 原版 morph：0.28s cubic-bezier(.77,0,.175,1)；卡轻跳 -8% 后回位，
+      // 后层压成 scaleY 0.18 底缝，前层绕底边 rotateX -72° 折下并在 76% 后淡出。
+      // 减弱动效时卡套只 0.16s ease-out 淡入淡出，卡不跳。WAAPI 直驱，无 CSS 过渡。
       const wrap = stage && stage.closest ? stage.closest('[data-wx-cf]') : null;
       if (!wrap) return;
       const open = wrap.classList.toggle('wx-cf-open');
+      const card = wrap.querySelector('.wx-cf-card');
+      const back = wrap.querySelector('.wx-cf-back');
+      const front = wrap.querySelector('.wx-cf-front');
+      const eye = wrap.querySelector('.wx-cf-eye');
+      const title = wrap.getAttribute('data-cf-title') || '';
+      const tail = wrap.getAttribute('data-cf-tail') || '';
+      wrap.setAttribute('data-open', open ? 'true' : 'false');
       stage.setAttribute('aria-expanded', open ? 'true' : 'false');
+      stage.setAttribute('aria-label', open ? ('收起 ' + title + ' 的卡，尾号 ' + tail) : ('打开 ' + title + ' 的卡，尾号 ' + tail));
+      if (front) { try { front.inert = open; } catch (e) {} front.setAttribute('aria-hidden', open ? 'true' : 'false'); }
+      if (eye) eye.tabIndex = open ? -1 : 0;
+      (wrap._cfAnims || []).forEach((a) => { try { a.cancel(); } catch (e) {} });
+      const anims = [];
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
+      const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
+      const dir = open ? 'normal' : 'reverse';
+      if (reduced) {
+          [back, front].forEach((el) => {
+              if (!el) return;
+              anims.push(el.animate([{ opacity: open ? '1' : '0' }, { opacity: open ? '0' : '1' }], { duration: 160, easing: EASE_OUT, fill: 'forwards' }));
+          });
+      } else {
+          if (card) anims.push(card.animate([
+              { transform: 'translateY(0%) scale(1)' },
+              { transform: 'translateY(-8%) scale(1.01)', offset: 0.5 },
+              { transform: 'translateY(0%) scale(1)' },
+          ], { duration: 280, easing: EASE_IN_OUT, fill: 'forwards', direction: dir }));
+          if (back) anims.push(back.animate([
+              { transform: 'translateY(0%) scaleY(1)' },
+              { transform: 'translateY(18%) scaleY(0.18)' },
+          ], { duration: 280, easing: EASE_IN_OUT, fill: 'forwards', direction: dir }));
+          if (front) anims.push(front.animate([
+              { transform: 'translateY(0%) rotateX(0deg)', opacity: '1' },
+              { transform: 'translateY(18%) rotateX(-72deg)', opacity: '1', offset: 0.76 },
+              { transform: 'translateY(18%) rotateX(-72deg)', opacity: '0' },
+          ], { duration: 280, easing: EASE_IN_OUT, fill: 'forwards', direction: dir }));
+      }
+      wrap._cfAnims = anims;
+  },
+  toggleCardDetails: (btn) => {
+      // 原版眼睛开关：图标 0.3s scale .25 + blur 4px → 1 切换；卡号 DigitSwap 上/下滚动。
+      // 本机只存尾号：显示尾号 = 原版 masked 态；按下后滚成全掩码（图标 EyeOff→Eye）。
+      const wrap = btn && btn.closest ? btn.closest('[data-wx-cf]') : null;
+      if (!wrap) return;
+      const visible = wrap.getAttribute('data-details-visible') === 'true';
+      const next = !visible;
+      wrap.setAttribute('data-details-visible', next ? 'true' : 'false');
+      btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+      btn.setAttribute('aria-label', next ? '隐藏卡号' : '显示卡号');
+      const icon = btn.querySelector('.wx-cf-eye-ico');
+      if (icon) {
+          icon.innerHTML = WeChatAppEngine._cfEyeSVG(next);
+          const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (!reduced) icon.animate([{ opacity: '0', transform: 'scale(0.25)', filter: 'blur(4px)' }, { opacity: '1', transform: 'scale(1)', filter: 'blur(0px)' }], { duration: 300, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+      }
+      const tail = wrap.getAttribute('data-cf-tail') || '6222';
+      const text = next ? ('•••• •••• •••• ' + tail) : '•••• •••• •••• ••••';
+      wrap.querySelectorAll('[data-cf-num]').forEach((el) => {
+          el.setAttribute('data-cf-revealed', next ? 'true' : 'false');
+          WeChatAppEngine._cfDigitSwap(el, text, next ? 'up' : 'down');
+      });
   },
   openStickersPage: () => {
       const store = AppRegistry['wechat']?.wxStore;
