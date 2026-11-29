@@ -13938,15 +13938,17 @@ handleImgUpload: (input) => {
       const root = document.getElementById('wx-app-root') || document.body;
       const mask = document.createElement('div');
       mask.id = 'wx-loc-sheet-mask'; mask.className = 'wx-loc-sheet-mask';
+      mask.classList.add('bs051-scrim');
       mask.setAttribute('onclick', 'WeChatAppEngine.closeLocationSheet()');
       const sheet = document.createElement('div');
-      sheet.id = 'wx-loc-sheet'; sheet.className = 'wx-loc-sheet';
+      sheet.id = 'wx-loc-sheet'; sheet.className = 'wx-loc-sheet bs051';
       const manualHtml = places.length ? places.map((p, idx) => {
           const sub = (p.source ? '来自此刻 · ' + p.source : '') + (p.daysAgo != null ? ' · ' + p.daysAgo + ' 天前' : '') + (p.isSample ? ' · 示例地点' : '');
           return `<button type="button" class="wx-loc-opt" data-loc-action="manual" data-loc-idx="${idx}"><span>${esc(p.place)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
       }).join('') : '<div style="font-size:12px;color:#999;padding:8px 2px;">暂无可选地点</div>';
       const lastSmall = last ? ('上次：' + Number(last.lat).toFixed(5) + ', ' + Number(last.lng).toFixed(5) + ' · ' + Math.max(1, Math.round((Date.now() - last.ts) / 60000)) + '分钟前') : '暂无上次位置记录';
       sheet.innerHTML = `
+          <div class="bs051-grab"></div>
           <div class="wx-loc-sheet-title">${esc(title)}</div>
           <div class="wx-loc-sheet-sub">没有拿到你的真实位置，不会发送假坐标。<br>你可以手动选一个地点，或稍后再试。</div>
           <div style="font-size:12px;color:#888;margin:12px 2px 0;">手动选地点（来自此刻已有记录，不编新地名）</div>
@@ -13956,6 +13958,7 @@ handleImgUpload: (input) => {
           <button type="button" class="wx-loc-opt" data-loc-action="cancel" style="text-align:center;">取消</button>`;
       root.appendChild(mask);
       root.appendChild(sheet);
+      if (window.BS051) window.BS051.attach(sheet, { onClose: () => WeChatAppEngine.closeLocationSheet(), scrim: mask });
       sheet.querySelectorAll('[data-loc-action="manual"]').forEach((btn) => {
           btn.addEventListener('click', () => { const p = places[Number(btn.getAttribute('data-loc-idx'))]; WeChatAppEngine.sendManualLocation(p); });
       });
@@ -13966,7 +13969,7 @@ handleImgUpload: (input) => {
       const cancelBtn = sheet.querySelector('[data-loc-action="cancel"]');
       if (cancelBtn) cancelBtn.addEventListener('click', () => WeChatAppEngine.closeLocationSheet());
   },
-  closeLocationSheet: () => { document.getElementById('wx-loc-sheet')?.remove(); document.getElementById('wx-loc-sheet-mask')?.remove(); },
+  closeLocationSheet: () => { const sh = document.getElementById('wx-loc-sheet'); const mk = document.getElementById('wx-loc-sheet-mask'); const done = () => { document.getElementById('wx-loc-sheet')?.remove(); document.getElementById('wx-loc-sheet-mask')?.remove(); }; if (window.BS051 && sh) window.BS051.closeAnimated(sh, done, mk); else done(); },
 
   // ── J组 · 手动选地点：地点本身无真实经纬度，只有当 30 分钟内有过一次真实定位时才附上那次坐标，并注明“几分钟前最后一次定位，仅供参考”，否则 lat/lng 为 null，卡片显示“坐标未提供” ──
   sendManualLocation: (place) => {
@@ -28765,9 +28768,11 @@ const FloatBall = (() => {
 
         panel = document.createElement('div');
         panel.id = 'fb-api-switcher';
-        panel.style.cssText = 'position:absolute;inset:0;z-index:99999;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;';
+        panel.classList.add('bs051-scrim');
+        panel.style.cssText = 'position:absolute;inset:0;z-index:99999;background:rgba(18,20,28,.36);display:flex;align-items:center;justify-content:center;';
         panel.innerHTML = `
-        <div style="width:280px;background:#fff;border-radius:18px;overflow:hidden;font-family:-apple-system,sans-serif;">
+        <div class="bs051" style="width:280px;background:#fff;border-radius:18px;overflow:hidden;font-family:-apple-system,sans-serif;">
+            <div class="bs051-grab" style="margin-top:10px"></div>
             <div style="padding:16px;text-align:center;font-size:16px;font-weight:700;border-bottom:0.5px solid #eee;">切换 API 模型</div>
             <div style="max-height:320px;overflow-y:auto;">
                 ${models.map(m => `
@@ -28780,9 +28785,15 @@ const FloatBall = (() => {
         </div>`;
         const shell = document.getElementById('sys-shell');
         if (shell) shell.appendChild(panel);
+        const closeSwitcher = () => {
+            const card = panel.firstElementChild;
+            if (window.BS051 && card) window.BS051.closeAnimated(card, () => panel.remove(), panel);
+            else panel.remove();
+        };
+        if (window.BS051) window.BS051.attach(panel.firstElementChild, { onClose: closeSwitcher, scrim: panel });
         panel.addEventListener('click', (e) => {
             const m = e.target.closest('[data-fbm]')?.getAttribute('data-fbm');
-            if (m === '__cancel' || e.target === panel) { panel.remove(); return; }
+            if (m === '__cancel' || e.target === panel) { closeSwitcher(); return; }
             if (m) {
                 // 写入全局 API 配置
                 if (window.GlobalAPI) {
@@ -28790,7 +28801,7 @@ const FloatBall = (() => {
                     cfg.model = m;
                     try { localStorage.setItem('global_api_config_v1', JSON.stringify(cfg)); } catch(err){}
                 }
-                panel.remove();
+                closeSwitcher();
                 showToast('已切换模型：' + m);
             }
         });

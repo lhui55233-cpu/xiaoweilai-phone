@@ -83,15 +83,21 @@
   function closePicker() {
     var panel = document.getElementById(PANEL_ID);
     if (!panel) return;
-    panel.remove();
-    if (activeSelect) {
-      var trigger = activeSelect.closest('.' + WRAPPER_CLASS)?.querySelector('.' + TRIGGER_CLASS);
-      if (trigger) {
-        trigger.setAttribute('aria-expanded', 'false');
-        trigger.focus({ preventScroll: true });
+    var sheet = panel.querySelector('.fb-model-sheet');
+    var finish = function () {
+      panel.remove();
+      if (activeSelect) {
+        var trigger = activeSelect.closest('.' + WRAPPER_CLASS)?.querySelector('.' + TRIGGER_CLASS);
+        if (trigger) {
+          trigger.setAttribute('aria-expanded', 'false');
+          trigger.focus({ preventScroll: true });
+        }
       }
-    }
-    activeSelect = null;
+      activeSelect = null;
+    };
+    /* #051：下滑动画关闭，否则直接移除。 */
+    if (window.BS051 && sheet) window.BS051.closeAnimated(sheet, finish, panel);
+    else finish();
   }
 
   function checkMark(isCurrent) {
@@ -142,7 +148,7 @@
 
     var panel = document.createElement('div');
     panel.id = PANEL_ID;
-    panel.className = 'wx-model-picker';
+    panel.className = 'wx-model-picker bs051-scrim';
     panel.setAttribute('role', 'presentation');
 
     var sheet = document.createElement('section');
@@ -276,6 +282,7 @@
       }
     });
     (document.getElementById('sys-shell') || document.body).appendChild(panel);
+    if (window.BS051) window.BS051.attach(sheet, { onClose: closePicker, scrim: panel });
     trigger.setAttribute('aria-expanded', 'true');
   }
 

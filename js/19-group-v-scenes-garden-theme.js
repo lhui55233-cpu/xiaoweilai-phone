@@ -429,13 +429,22 @@ var openThemeSheet = function () {
   closeThemeSheet();
   var ov = document.createElement('div');
   ov.id = 'gv-theme-sheet';
-  ov.innerHTML = '<div class="gv-sheet"><div class="gv-sheet-grab"></div><div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;font-size:20px;font-weight:600;">主题</h3><button type="button" class="ot-btn ot-btn-ghost" onclick="window.GroupV.closeThemeSheet()">' + GV_X_SVG + '</button></div>' + themeSectionHTML({ noTitle: true }) + '<div class="ot-muted" style="margin-top:8px;">主题改全机配色，插画场景保持原画风。</div></div>';
+  ov.classList.add('bs051-scrim');
+  ov.innerHTML = '<div class="gv-sheet bs051"><div class="bs051-grab"></div><div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;font-size:20px;font-weight:600;">主题</h3><button type="button" class="ot-btn ot-btn-ghost" onclick="window.GroupV.closeThemeSheet()">' + GV_X_SVG + '</button></div>' + themeSectionHTML({ noTitle: true }) + '<div class="ot-muted" style="margin-top:8px;">主题改全机配色，插画场景保持原画风。</div></div>';
   document.body.appendChild(ov);
+  if (window.BS051) window.BS051.attach(ov.querySelector('.gv-sheet'), { onClose: closeThemeSheet, scrim: ov });
   cfInit();
   cfIntro();
   return true;
 };
-var closeThemeSheet = function () { _cfCancelIntro(); var el = document.getElementById('gv-theme-sheet'); if (el) el.remove(); return true; };
+var closeThemeSheet = function () {
+  _cfCancelIntro();
+  var el = document.getElementById('gv-theme-sheet'); if (!el) return true;
+  var sh = el.querySelector('.gv-sheet');
+  if (window.BS051 && sh) window.BS051.closeAnimated(sh, function () { el.remove(); }, el);
+  else el.remove();
+  return true;
+};
 /* 点「自定义」卡片：展开高级里的取色器，让用户直接改两色。 */
 var openCustomTheme = function () {
   var d = document.getElementById('gv-adv');
@@ -998,8 +1007,7 @@ var GV_CSS = [
   '.gv-cf-colors{display:flex;gap:12px;flex-wrap:wrap;}',
   '.gv-cf-color{width:44px;height:44px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ddd;cursor:pointer;padding:0;}',
   '.gv-cf-color-on{box-shadow:0 0 0 2px #171717;}',
-  '.gv-sheet-grab{width:36px;height:4px;border-radius:999px;background:#e5e5e5;margin:0 auto 12px;}',
-  '#gv-theme-sheet{position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:flex-end;justify-content:center;}',
+  '#gv-theme-sheet{position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(18,20,28,.36);z-index:99999;display:flex;align-items:flex-end;justify-content:center;}',
   '#gv-theme-sheet .gv-sheet{width:100%;max-width:480px;max-height:70vh;overflow:auto;background:#fff;border:none;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;font-size:16px;color:#171717;box-shadow:0 4px 16px rgba(23,23,23,.12);}',
   '.gv-garden{margin-top:12px;background:rgba(255,255,255,.82);border-radius:18px;padding:12px 14px;box-shadow:0 8px 24px rgba(160,110,80,.14),0 0 0 1px rgba(255,255,255,.9);}',
   '.gv-garden-head{font-weight:700;font-size:14px;margin-bottom:8px;}',

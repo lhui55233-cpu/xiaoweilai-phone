@@ -168,8 +168,18 @@ html[data-theme-resolved="light"] .al-theme-toggle .al-ico-moon, html:not([data-
 /* ── 21/22. 底部抽屉、动作面板、拖动视觉层（AK 未合入：只有视觉层，无拖拽机制）── */
 .al-bottom-sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--al-bg); color: var(--al-fg);
   border-radius: 18px 18px 0 0; border: var(--al-bw) solid var(--al-border); padding: 16px 16px 32px; z-index: 10001; /* GROUP-BM BM-2：底垫 16px→32px，避开 Home 条 */
-  transform: translateY(105%); transition: transform .25s ease; }
+  transform: translateY(105%); transition: transform .4s cubic-bezier(.215,.61,.355,1); /* #051：开场 0.4s easeOutCubic */ }
 .al-bottom-sheet[data-state="open"] { transform: translateY(0); }
+.al-bottom-sheet[data-state="closing"] { transform: translateY(105%); transition: transform .4s cubic-bezier(.645,.045,.355,1); /* #051：下滑关闭 easeInOutCubic */ }
+/* ── #051 底部半页动效共享层（Motion Prompt #051）：开场 0.4s easeOutCubic、遮罩 rgba(18,20,28,.36)、把手 52×6、下滑关闭 easeInOutCubic。
+ * 开场用 backwards 填充：动画结束不留 transform，BS051.attach 的下滑拖动才能接管。 */
+@keyframes bs051-in { from { transform: translateY(102%); } to { transform: translateY(0); } }
+@keyframes bs051-scrim-in { from { background-color: rgba(18,20,28,0); } to { background-color: rgba(18,20,28,.36); } }
+.bs051-grab { width: 52px; height: 6px; border-radius: 99px; background: #d5d9de; margin: 0 auto 12px; flex: none; touch-action: none; cursor: grab; }
+.bs051 { animation: bs051-in .4s cubic-bezier(.215,.61,.355,1) backwards; }
+.bs051-scrim { animation: bs051-scrim-in .4s cubic-bezier(.215,.61,.355,1) both; }
+.bs051-scrim-out { background-color: rgba(18,20,28,0) !important; transition: background-color .4s cubic-bezier(.645,.045,.355,1); }
+@media (prefers-reduced-motion: reduce) { .bs051, .bs051-scrim { animation: none; } }
 .al-action-panel { background: var(--al-bg); border: var(--al-bw) solid var(--al-border); border-radius: var(--al-radius);
   box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 6px; }
 .al-dragging { transform: scale(1.08); opacity: .6; z-index: 5; }

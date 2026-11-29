@@ -186,9 +186,7 @@
   align-items: flex-end !important;
   justify-content: center !important;
   padding: 0 !important;
-  background: rgba(18, 24, 31, .38) !important;
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: rgba(18, 20, 28, .36);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 #fb-api-switcher .fb-model-sheet {
@@ -199,14 +197,14 @@
   overflow: hidden;
   box-sizing: border-box;
   padding: 9px 16px calc(16px + env(safe-area-inset-bottom));
-  border-radius: 24px 24px 0 0;
+  border-radius: 18px 18px 0 0;
   background: #f7f8fa;
   box-shadow: 0 -8px 36px rgba(0, 0, 0, .16);
-  animation: fbModelSheetIn .2s ease-out both;
+  animation: bs051-in .4s cubic-bezier(.215,.61,.355,1) backwards; /* #051：开场 0.4s easeOutCubic */
 }
 #fb-api-switcher .fb-sheet-handle {
-  width: 36px;
-  height: 4px;
+  width: 52px;
+  height: 6px;
   margin: 0 auto 12px;
   border-radius: 99px;
   background: #d5d9de;
@@ -258,7 +256,6 @@
 #fb-api-switcher .fb-model-option:active { background: #f4f7f9; }
 #fb-api-switcher .fb-model-option[aria-current="true"] { color: #147a5a; font-weight: 600; }
 #fb-api-switcher .fb-model-check { width: 20px; height: 20px; color: #178f68; flex: 0 0 auto; }
-@keyframes fbModelSheetIn { from { transform: translateY(18px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   #fb-api-switcher .fb-model-sheet { animation: none; }
 }
@@ -326,9 +323,7 @@
   align-items: flex-end !important;
   justify-content: center !important;
   padding: 0 !important;
-  background: rgba(18, 24, 31, .38) !important;
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: rgba(18, 20, 28, .36);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 #wx-api-model-picker .wx-model-picker-sheet {
@@ -370,14 +365,14 @@
   overflow: hidden;
   box-sizing: border-box;
   padding: 9px 16px calc(16px + env(safe-area-inset-bottom));
-  border-radius: 24px 24px 0 0;
+  border-radius: 18px 18px 0 0;
   background: #f7f8fa;
   box-shadow: 0 -8px 36px rgba(0, 0, 0, .16);
-  animation: fbModelSheetIn .2s ease-out both;
+  animation: bs051-in .4s cubic-bezier(.215,.61,.355,1) backwards; /* #051：开场 0.4s easeOutCubic */
 }
 #wx-api-model-picker .fb-sheet-handle {
-  width: 36px;
-  height: 4px;
+  width: 52px;
+  height: 6px;
   margin: 0 auto 12px;
   border-radius: 99px;
   background: #d5d9de;

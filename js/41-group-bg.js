@@ -44,6 +44,14 @@
   function srAvailable() { try { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); } catch (e) { return false; } }
   function closeEl(id) { var el = document.getElementById(id); if (el) { try { el.remove(); } catch (e) {} } }
 
+  /* #051：半页带下滑动画关闭（BS051 在时），否则直接移除。 */
+  function closeSheetAnimated(id) {
+    var el = document.getElementById(id); if (!el) return;
+    var sh2 = el.querySelector('.bg-sheet');
+    if (window.BS051 && sh2) window.BS051.closeAnimated(sh2, function () { closeEl(id); }, el);
+    else closeEl(id);
+  }
+
   /* ── 权限被拒后的底部选择页：重新请求权限 / 替代入口 / 取消（唯一关闭键在页内） ── */
   function showPermSheet(kind, opts) {
     opts = opts || {};
@@ -51,7 +59,8 @@
     var isCam = kind === 'camera';
     var sh = document.createElement('div');
     sh.id = 'bg-perm-sheet';
-    sh.innerHTML = '<div class="bg-sheet">'
+    sh.classList.add('bs051-scrim');
+    sh.innerHTML = '<div class="bg-sheet bs051"><div class="bs051-grab"></div>'
       + '<div class="bg-sheet-title">' + (isCam ? '相机权限' : '麦克风权限') + '</div>'
       + '<div class="bg-sheet-body">' + (isCam ? CAM_DENIED_TEXT : MIC_DENIED_TEXT) + '。'
       + (isCam ? '拍照只在你点按时请求，照片只存本机，不上传。' : '录音只在你点按/按住时请求，录音只存本机，不上传。')
@@ -60,9 +69,10 @@
       + '<button type="button" class="bg-btn" id="bg-perm-alt">' + (isCam ? '改用文件上传' : '改用打字') + '</button>'
       + '<button type="button" class="bg-btn" id="bg-perm-close">取消</button></div></div>';
     document.body.appendChild(sh);
-    sh.querySelector('#bg-perm-close').onclick = function () { closeEl('bg-perm-sheet'); };
+    if (window.BS051) window.BS051.attach(sh.querySelector('.bg-sheet'), { onClose: function () { closeSheetAnimated('bg-perm-sheet'); }, scrim: sh });
+    sh.querySelector('#bg-perm-close').onclick = function () { closeSheetAnimated('bg-perm-sheet'); };
     sh.querySelector('#bg-perm-alt').onclick = function () {
-      closeEl('bg-perm-sheet');
+      closeSheetAnimated('bg-perm-sheet');
       if (isCam) {
         if (opts.fallbackInputId) { var inp = document.getElementById(opts.fallbackInputId); if (inp) inp.click(); }
         else if (opts.onFileFallback) opts.onFileFallback();
@@ -74,7 +84,7 @@
       }
     };
     sh.querySelector('#bg-perm-retry').onclick = function () {
-      closeEl('bg-perm-sheet');
+      closeSheetAnimated('bg-perm-sheet');
       clearDenied(kind);
       if (isCam) openCamera(Object.assign({}, opts, { retry: true }));
       else if (opts.onRetryMic) opts.onRetryMic();
@@ -262,14 +272,16 @@
     closeEl('bg-avatar-sheet');
     var sh = document.createElement('div');
     sh.id = 'bg-avatar-sheet';
-    sh.innerHTML = '<div class="bg-sheet"><div class="bg-sheet-title">更换头像</div>'
+    sh.classList.add('bs051-scrim');
+    sh.innerHTML = '<div class="bg-sheet bs051"><div class="bs051-grab"></div><div class="bg-sheet-title">更换头像</div>'
       + '<div class="bg-sheet-row"><button type="button" class="bg-btn bg-btn-pri" id="bg-av-cam">拍照</button>'
       + '<button type="button" class="bg-btn" id="bg-av-file">从相册选</button>'
       + '<button type="button" class="bg-btn" id="bg-av-close">取消</button></div></div>';
     document.body.appendChild(sh);
-    sh.querySelector('#bg-av-close').onclick = function () { closeEl('bg-avatar-sheet'); };
-    sh.querySelector('#bg-av-file').onclick = function () { closeEl('bg-avatar-sheet'); try { if (window.WeChatAppEngine) WeChatAppEngine.changeMeAvatar(); } catch (e) {} };
-    sh.querySelector('#bg-av-cam').onclick = function () { closeEl('bg-avatar-sheet'); meAvatarCamera(); };
+    if (window.BS051) window.BS051.attach(sh.querySelector('.bg-sheet'), { onClose: function () { closeSheetAnimated('bg-avatar-sheet'); }, scrim: sh });
+    sh.querySelector('#bg-av-close').onclick = function () { closeSheetAnimated('bg-avatar-sheet'); };
+    sh.querySelector('#bg-av-file').onclick = function () { closeSheetAnimated('bg-avatar-sheet'); try { if (window.WeChatAppEngine) WeChatAppEngine.changeMeAvatar(); } catch (e) {} };
+    sh.querySelector('#bg-av-cam').onclick = function () { closeSheetAnimated('bg-avatar-sheet'); meAvatarCamera(); };
   }
 
   /* ── 自拍相机（实拍）：复用已有场景模板，只作标签说明；明确标注是实拍 ── */
@@ -366,12 +378,14 @@
     var STOP_SQ = '<span style="display:inline-block;width:9px;height:9px;background:#1e2748;vertical-align:0;"></span>';
     var ov = document.createElement('div');
     ov.id = 'bg-memo-overlay';
-    ov.innerHTML = '<div class="bg-sheet bg-memo-sheet"><div class="bg-sheet-title"><span>语音备忘</span><button type="button" class="bg-cam-x" id="bg-memo-close">' + BG_X_SVG + '</button></div>'
+    ov.classList.add('bs051-scrim');
+    ov.innerHTML = '<div class="bg-sheet bg-memo-sheet bs051"><div class="bs051-grab"></div><div class="bg-sheet-title"><span>语音备忘</span><button type="button" class="bg-cam-x" id="bg-memo-close">' + BG_X_SVG + '</button></div>'
       + '<div class="bg-sheet-body">点按才请求麦克风；录音只存本机，不上传。最多保存 ' + MAX_MEMOS + ' 条。</div>'
       + '<div id="bg-memo-list"></div>'
       + '<div class="bg-sheet-row"><button type="button" class="bg-btn bg-btn-pri" id="bg-memo-rec">' + REC_DOT + ' 录一段</button><span id="bg-memo-rec-state" style="font-size:12px;color:#888;"></span></div></div>';
     document.body.appendChild(ov);
-    ov.querySelector('#bg-memo-close').onclick = function () { closeEl('bg-memo-overlay'); };
+    if (window.BS051) window.BS051.attach(ov.querySelector('.bg-sheet'), { onClose: function () { closeSheetAnimated('bg-memo-overlay'); }, scrim: ov });
+    ov.querySelector('#bg-memo-close').onclick = function () { closeSheetAnimated('bg-memo-overlay'); };
     function renderList() {
       var list = loadMemos();
       var box = ov.querySelector('#bg-memo-list');

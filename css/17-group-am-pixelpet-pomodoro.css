@@ -42,7 +42,7 @@
 #am-focus-mini .am-mini-cat{display:flex;justify-content:center;}
 #am-focus-mini.am-celebrate{animation:am-celebrate .9s ease-in-out 2;}
 @keyframes am-celebrate{0%,100%{transform:translateY(0) rotate(0);}30%{transform:translateY(-8px) rotate(-4deg);}60%{transform:translateY(-4px) rotate(4deg);}}
-#am-settings-modal,#am-search-overlay{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center;}
+#am-settings-modal,#am-search-overlay{position:fixed;inset:0;z-index:10001;background:rgba(18,20,28,.36);display:flex;align-items:flex-end;justify-content:center;}
 #am-settings-modal .am-sheet,#am-search-overlay .am-sheet{background:#fffdf9;border-radius:18px 18px 0 0;width:100%;max-width:520px;max-height:82vh;overflow-y:auto;padding:16px 16px 28px;font-size:13px;color:#3a2e22;line-height:1.6;}
 #am-settings-modal h3,#am-search-overlay h3{margin:4px 0 8px;font-size:15px;}
 #am-settings-modal h4{margin:14px 0 6px;font-size:13px;color:#7a4a28;}

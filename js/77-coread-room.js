@@ -1513,8 +1513,10 @@ var styleBlock = '<style>'
   + '.cr-cmt .row-user{background:rgba(232,201,208,.28);border-radius:8px;padding:2px 6px}'
   + '.cr-cmt .row-ai{background:rgba(191,200,224,.30);border-radius:8px;padding:2px 6px}'
   + '.cr-pill{position:absolute;right:14px;bottom:76px;background:var(--mdm-ink,#1e2748);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;z-index:9;box-shadow:0 4px 16px rgba(0,0,0,.18)}'
-  + '.cr-modal{position:absolute;inset:0;background:rgba(30,39,72,.35);display:none;align-items:flex-end;z-index:10}'
+  + '.cr-modal{position:absolute;inset:0;background:rgba(18,20,28,.36);display:none;align-items:flex-end;z-index:10}'
   + '.cr-modal.open{display:flex}'
+  + '.cr-modal.open{animation:bs051-scrim-in .4s cubic-bezier(.215,.61,.355,1) both}'
+  + '.cr-modal.open .cr-sheet{animation:bs051-in .4s cubic-bezier(.215,.61,.355,1) backwards}'
   + '.cr-sheet{background:#fff;color:#25262a;border-radius:18px 18px 0 0;width:100%;padding:16px;max-height:80%;overflow-y:auto}'
   + '.cr-sheet textarea,.cr-sheet input[type=text]{width:100%;border:1px solid var(--app-line,#e5e5e5);border-radius:10px;padding:10px;font-size:14px;font-family:inherit}'
   + '.cr-row{display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px}'
@@ -1583,9 +1585,15 @@ var toast = function (win, msg) {
 var openSheet = function (win, html) {
   var m = win.querySelector('#coread-modal'), s = win.querySelector('#coread-sheet');
   if (!m || !s) return;
-  s.innerHTML = html; m.classList.add('open');
+  s.innerHTML = '<div class="bs051-grab"></div>' + html; m.classList.add('open');
+  if (window.BS051) window.BS051.attach(s, { onClose: function () { closeSheet(win); }, scrim: m });
 };
-var closeSheet = function (win) { var m = win && win.querySelector('#coread-modal'); if (m) m.classList.remove('open'); };
+var closeSheet = function (win) {
+  var m = win && win.querySelector('#coread-modal'); if (!m) return;
+  var s = win.querySelector('#coread-sheet');
+  if (window.BS051 && s && m.classList.contains('open')) window.BS051.closeAnimated(s, function () { m.classList.remove('open'); }, m);
+  else m.classList.remove('open');
+};
 
 /* ── 正在阅读页：当前在读书 + 阅读目标卡（Apple Books Mac 版式）+ 最近批注 + 统计 ── */
 var currentBook = function () {

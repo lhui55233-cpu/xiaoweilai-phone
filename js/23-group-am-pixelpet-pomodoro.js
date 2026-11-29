@@ -1002,7 +1002,8 @@ function openSearchOverlay() {
   closeSearchOverlay();
   var ov = document.createElement('div');
   ov.id = 'am-search-overlay';
-  ov.innerHTML = '<div class="am-sheet"><h3><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m15.8 15.8 5 5"/></svg> 桌面搜索 · Quick Tools</h3>'
+  ov.classList.add('bs051-scrim');
+  ov.innerHTML = '<div class="am-sheet bs051"><div class="bs051-grab"></div><h3><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m15.8 15.8 5 5"/></svg> 桌面搜索 · Quick Tools</h3>'
     + '<input type="text" id="am-search-input" placeholder="试试：计时25 / 待办 / 2+3*4 / 微信">'
     + '<div class="am-res" id="am-search-res"><div style="font-size:12px;color:#8a8580;">命令：计时（番茄）、待办（当日最多 5 条）、算式；其他文字搜应用。</div></div>'
     + '<div style="margin-top:10px;"><button type="button" onclick="window.GroupAM.openSettings()"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg> 宠物与专注设置</button> <button type="button" onclick="window.GroupAM.closeSearchOverlay()">关闭</button></div>'
@@ -1024,9 +1025,16 @@ function openSearchOverlay() {
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { runQuickTool(inp.value); } });
   setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
   ov.addEventListener('click', function (e) { if (e.target === ov) closeSearchOverlay(); });
+  if (window.BS051) window.BS051.attach(ov.querySelector('.am-sheet'), { onClose: closeSearchOverlay, scrim: ov });
   return true;
 }
-function closeSearchOverlay() { var ov = document.getElementById('am-search-overlay'); if (ov) ov.remove(); return true; }
+function closeSearchOverlay() {
+  var ov = document.getElementById('am-search-overlay'); if (!ov) return true;
+  var sh = ov.querySelector('.am-sheet');
+  if (window.BS051 && sh) window.BS051.closeAnimated(sh, function () { ov.remove(); }, ov);
+  else ov.remove();
+  return true;
+}
 
 /* ── 9. 影院反应（接 X 组 GroupX；只包 pause/nextScene/prevScene/jumpTo，不改影院主逻辑）── */
 var _cxWrapped = false;
@@ -1112,7 +1120,8 @@ function openSettings(section) {
   var tone = toneFor(new Date());
   var ov = document.createElement('div');
   ov.id = 'am-settings-modal';
-  ov.innerHTML = '<div class="am-sheet"><h3><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg> 宠物与专注设置（AM）</h3>'
+  ov.classList.add('bs051-scrim');
+  ov.innerHTML = '<div class="am-sheet bs051"><div class="bs051-grab"></div><h3><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg> 宠物与专注设置（AM）</h3>'
     + '<h4><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16.4" rx="5.5" ry="4.2"/><ellipse cx="5.8" cy="9.2" rx="1.8" ry="2.5"/><ellipse cx="10.1" cy="6.7" rx="1.8" ry="2.5"/><ellipse cx="14.4" cy="6.7" rx="1.8" ry="2.5"/><ellipse cx="18.6" cy="9.2" rx="1.8" ry="2.5"/></svg> 桌宠皮肤（长按宠物也能打开这里）</h4><div>' + skinBtns + '</div>'
     + '<div class="am-note">皮肤注册表是 AM 自备的（AB 组未合入）；一份定义共用桌宠、番茄小浮窗的猫和这里的圆点。猫 / 狗 / QQ boy 待机动作各不相同，不只是换颜色。</div>'
     + '<h4><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-4.5-1-5.3-4.2-3.2-5.3 1.5-.8 3.1.4 3.2 3.3.1-2.9 1.7-4.1 3.2-3.3 2.1 1.1 1.3 4.3-3.2 5.3 4.5-1 6.2 1.8 4.3 3.5-1.3 1.2-3.2.4-4.3-2.4 1.1 2.8.2 4.6-1.6 4.4-2.4-.2-3-3.4 1.6-6.2-4.6 2.8-7.1.7-5.8-1.5 1-1.6 3-.9 5.8 1.5Z"/><circle cx="12" cy="12" r="2"/></svg> 宠物周围季节小天气</h4><label><input type="checkbox"' + (weatherEnabled() ? ' checked' : '') + ' onchange="window.GroupAM.setWeather(this.checked)"> 开启小天气</label> '
@@ -1129,9 +1138,16 @@ function openSettings(section) {
     + '<div style="margin-top:14px;text-align:center;"><button type="button" onclick="window.GroupAM.closeSettings()">完成</button></div></div>';
   document.body.appendChild(ov);
   ov.addEventListener('click', function (e) { if (e.target === ov) closeSettings(); });
+  if (window.BS051) window.BS051.attach(ov.querySelector('.am-sheet'), { onClose: closeSettings, scrim: ov });
   return true;
 }
-function closeSettings() { var ov = document.getElementById('am-settings-modal'); if (ov) ov.remove(); return true; }
+function closeSettings() {
+  var ov = document.getElementById('am-settings-modal'); if (!ov) return true;
+  var sh = ov.querySelector('.am-sheet');
+  if (window.BS051 && sh) window.BS051.closeAnimated(sh, function () { ov.remove(); }, ov);
+  else ov.remove();
+  return true;
+}
 
 /* ── 12. 初始化 ── */
 var _inited = false;

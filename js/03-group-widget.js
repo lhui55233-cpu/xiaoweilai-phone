@@ -529,7 +529,7 @@ var calOpenDay = function (win, dateStr) {
     var ts = t ? p2(t.getHours()) + ':' + p2(t.getMinutes()) : '';
     return '<div class="xwl-cal-markrow"><span>' + esc(TOOL_LABEL[m.tool] || m.tool) + (ts ? ' · ' + ts : '') + '</span><button type="button" data-cal-mark-del="' + esc(m.id) + '">删除</button></div>';
   }).join('') : '<div class="xwl-cal-empty">这一天还没有画过标记。</div>';
-  sheet.innerHTML = '<div class="xwl-cal-sheet-h"><div><div class="xwl-cal-sheet-title">' + (+md[1]) + '月' + (+md[2]) + '日 ' + wd + '</div>'
+  sheet.innerHTML = '<div class="bs051-grab"></div><div class="xwl-cal-sheet-h"><div><div class="xwl-cal-sheet-title">' + (+md[1]) + '月' + (+md[2]) + '日 ' + wd + '</div>'
     + '<div class="xwl-cal-sheet-sub">' + esc(dateStr) + '</div></div>'
     + '<button type="button" data-cal-close-sheet>关闭</button></div>'
     + (hasTogether ? '<div class="xwl-cal-together">已圈出想一起记住的日子，要不要记成记忆？<button type="button" data-cal-together>记成记忆</button></div>' : '')
@@ -544,6 +544,9 @@ var calOpenDay = function (win, dateStr) {
     + (note ? '<button type="button" data-cal-del-note>删除日常</button>' : '')
     + '</div>';
   sheet.hidden = false;
+  /* #051：每次打开重播 0.4s easeOutCubic 上滑；下滑把手关闭。 */
+  sheet.classList.remove('bs051'); void sheet.offsetWidth; sheet.classList.add('bs051');
+  if (window.BS051) window.BS051.attach(sheet, { onClose: function () { calCloseDay(win); } });
   var ta = sheet.querySelector('#xwl-cal-note');
   if (ta) ta.addEventListener('input', function () {
     var c = sheet.querySelector('#xwl-cal-count');
@@ -638,7 +641,7 @@ var calMount = function (win) {
         calRefresh(win);
         return;
       }
-      if (e.target.closest('[data-cal-close-sheet]')) { calCloseDay(win); return; }
+      if (e.target.closest('[data-cal-close-sheet]')) { var _cs = win.querySelector('#xwl-cal-sheet'); if (window.BS051 && _cs) window.BS051.closeAnimated(_cs, function () { calCloseDay(win); }); else calCloseDay(win); return; }
       var delMark = e.target.closest('[data-cal-mark-del]');
       if (delMark) {
         var mid = delMark.getAttribute('data-cal-mark-del');
@@ -1026,7 +1029,7 @@ var WIDGET_CSS = [
   '.xwl-cal-tools button.on{background:#1e2748;color:#fff;border-color:#1e2748}',
   '.xwl-cal-foot{padding:6px 14px 10px;font-size:11px;color:#8E8E93;line-height:1.6}',
   '.xwl-cal-foot button{border:1px solid #ececef;background:#fff;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer}',
-  '.xwl-cal-sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;overflow-y:auto;background:#fff;border-top:1px solid #ececef;border-radius:16px 16px 0 0;padding:14px 16px 20px;box-shadow:0 -6px 24px rgba(0,0,0,.14);z-index:5;box-sizing:border-box}',
+  '.xwl-cal-sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;overflow-y:auto;background:#fff;border-top:1px solid #ececef;border-radius:18px 18px 0 0;padding:14px 16px 20px;box-shadow:0 -6px 24px rgba(0,0,0,.14);z-index:5;box-sizing:border-box}',
   '.xwl-cal-sheet-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}',
   '.xwl-cal-sheet-title{font-size:17px;font-weight:700}',
   '.xwl-cal-sheet-sub{font-size:11px;color:#8E8E93;margin-top:2px}',
