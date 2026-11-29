@@ -37,7 +37,7 @@ var FLIP_MS = 850, COMMIT_P = 0.35, FLING_V = 0.4, TAP_PX = 8;
 
 /* ── 状态 ── */
 var _open = false, _busy = false, _reduced = false, _disposed = false;
-var _overlay = null, _stage = null, _headCover = null, _headRoom = null, _hint = null, _loadBox = null;
+var _overlay = null, _stage = null, _headCover = null, _headRoom = null, _hint = null, _loadBox = null, _diaryBtn = null, _diaryPanel = null;
 var _renderer = null, _scene = null, _camera = null, _three = null;
 var _raf = 0, _loopOn = false, _resizeHandler = null;
 var _pet = null;                 /* { skin, id, name, frame, img } */
@@ -125,7 +125,24 @@ function _ensureCss() {
     '.phb-zoom-load .phb-load-txt{font-size:13px;color:#5a4a52;line-height:1.7;word-break:break-all;}' +
     '.phb-zoom-load .phb-bar{width:150px;height:4px;border-radius:2px;background:#f0e6dc;overflow:hidden;margin-top:0;}' +
     '.phb-zoom-load .phb-bar i{display:block;height:100%;width:0;background:#e59aa9;border-radius:2px;transition:width .3s ease;}' +
-    '.phb-zoom-load button{border:1px solid #e3ddd6;background:#fff;border-radius:999px;padding:8px 20px;font-size:13px;color:#5a4a52;}';
+    '.phb-zoom-load button{border:1px solid #e3ddd6;background:#fff;border-radius:999px;padding:8px 20px;font-size:13px;color:#5a4a52;}' +
+    '.phb-diary-btn{position:absolute;top:14px;right:60px;height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;padding:0 16px;z-index:3;opacity:0;transition:opacity .4s ease;}' +
+    '.phb-diary{position:absolute;inset:0;z-index:5;background:#f3edde;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:70px 20px 44px;}' +
+    '.phb-diary-close{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:20px;line-height:36px;text-align:center;padding:0;z-index:2;}' +
+    '.phb-diary-frame{position:relative;max-width:340px;margin:0 auto;background:#e7bd73;border:3px solid #8a6a3b;border-radius:12px;padding:10px;box-shadow:0 10px 24px rgba(90,70,40,.25);}' +
+    '.phb-diary-frame:before{content:"";position:absolute;top:-26px;left:50%;width:10px;height:10px;margin-left:-5px;border:3px solid #8a6a3b;border-radius:50%;background:#f3edde;}' +
+    '.phb-diary-nail{position:absolute;top:6px;width:12px;height:12px;border-radius:50%;background:#8a6a3b;opacity:.55;}' +
+    '.phb-diary-pic{position:relative;height:180px;border-radius:8px;background:linear-gradient(180deg,#d8ecdf 0%,#f6ecd7 100%);overflow:hidden;}' +
+    '.phb-diary-pic img{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:150px;object-fit:contain;}' +
+    '.phb-diary-pic .phb-diary-noname{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Georgia,"Songti SC",serif;font-size:26px;color:#6a5a44;}' +
+    '.phb-diary-paper{margin-top:10px;background:#fffdf4;border-radius:8px;padding:14px 16px 16px;}' +
+    '.phb-diary-title{text-align:center;font-size:18px;font-weight:700;color:#3d3226;}' +
+    '.phb-diary-date{text-align:center;font-size:12px;color:#8a8580;margin-top:4px;}' +
+    '.phb-diary-text{margin-top:10px;padding-top:10px;border-top:1px solid #eee3d8;font-size:14px;line-height:1.9;color:#4a3b2a;}' +
+    '.phb-diary-list{max-width:340px;margin:18px auto 0;}' +
+    '.phb-diary-list h3{font-size:13px;color:#8a8580;font-weight:600;margin:0 0 8px;}' +
+    '.phb-diary-item{background:#fffdf4;border:1px solid #eee3d8;border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:13px;line-height:1.7;color:#4a3b2a;}' +
+    '.phb-diary-item b{display:block;font-size:12px;color:#8a8580;font-weight:600;margin-bottom:2px;}';
   document.head.appendChild(s);
 }
 
@@ -149,7 +166,9 @@ function _buildOverlay() {
       '<div class="phb-page-no">01 / 04</div>' +
     '</div>' +
     '<button class="phb-back" type="button" aria-label="返回">‹</button>' +
+    '<button class="phb-diary-btn" type="button" aria-label="日记">日记</button>' +
     '<button class="phb-close" type="button" aria-label="关闭">×</button>' +
+    '<div class="phb-diary" style="display:none;"></div>' +
     '<div class="phb-hint">翻开第一页 ↗</div>' +
     '<div class="phb-load" style="display:none;">' +
       '<div class="phb-load-txt">正在打开 ' + esc(_coverTitle()) + '…</div>' +
@@ -162,6 +181,9 @@ function _buildOverlay() {
   _loadBox = ov.querySelector('.phb-load');
   ov.querySelector('.phb-back').addEventListener('click', function () { close(); });
   ov.querySelector('.phb-close').addEventListener('click', function () { close(); });
+  _diaryBtn = ov.querySelector('.phb-diary-btn');
+  _diaryPanel = ov.querySelector('.phb-diary');
+  if (_diaryBtn) _diaryBtn.addEventListener('click', function () { _diaryOpen(); });
   return ov;
 }
 function _barEl() {
@@ -356,7 +378,7 @@ function _showBuildError(e) {
 }
 function _teardownOverlay() {
   try { if (_overlay && _overlay.parentNode) _overlay.parentNode.removeChild(_overlay); } catch (e) {}
-  _overlay = null; _stage = null; _headCover = null; _headRoom = null; _hint = null; _loadBox = null;
+  _overlay = null; _stage = null; _headCover = null; _headRoom = null; _hint = null; _loadBox = null; _diaryBtn = null; _diaryPanel = null;
 }
 
 /* ── 水彩纸纹（Canvas 纹理生成器：底色 → 纸纹颗粒 → 水彩晕染 → 细描边） ── */
@@ -839,6 +861,7 @@ function _applyPose() {
   /* 页眉 crossfade + 底色 + 灯光按页插值。 */
   if (_headCover) _headCover.style.opacity = (1 - e).toFixed(2);
   if (_headRoom) _headRoom.style.opacity = e.toFixed(2);
+  if (_diaryBtn) _diaryBtn.style.opacity = e.toFixed(2);
   if (_hint) _hint.textContent = _page === 'bedroom' ? '向右拖回封面 · 点地毯上的宠物' : '翻开第一页 ↗';
   if (_overlay) _overlay.style.backgroundColor = _mixColor(TINT.cover, TINT.room, e);
   if (_pose.amb) _pose.amb.intensity = lerp(0.85, 0.95, e);
@@ -1045,6 +1068,101 @@ function _disposeGL() {
   _disposed = true;
 }
 
+
+/* ── 宠物日记：木框 + 小画 + 一行字，每天一条，存在本机 ── */
+var DIARY_KEY = 'phone_pet_diary_v1';
+function _diaryLoad() {
+  try { var v = JSON.parse(localStorage.getItem(DIARY_KEY) || 'null'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+function _diarySave(list) {
+  try { localStorage.setItem(DIARY_KEY, JSON.stringify((list || []).slice(0, 30))); } catch (e) {}
+}
+function _diaryToday() {
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+function _diaryDateLabel(ds) {
+  var p = (ds || '').split('-');
+  if (p.length !== 3) return ds || '';
+  return (+p[1]) + '月' + (+p[2]) + '日';
+}
+function _diaryCat() {
+  var c = null;
+  try { if (window.GroupW && GroupW.catLoad) c = GroupW.catLoad() || null; } catch (e) {}
+  if (!c) { try { var o = JSON.parse(localStorage.getItem('otome_home_v1') || 'null'); c = (o && o.pet) || null; } catch (e2) {} }
+  return c || {};
+}
+function _diaryWeather() {
+  try {
+    if (window.AFWeather && AFWeather.loadCache) {
+      var c = AFWeather.loadCache();
+      if (c && isFinite(+c.temp)) return +c.temp;
+    }
+  } catch (e) {}
+  return null;
+}
+function _diaryMakeText(name, temp, cat) {
+  var w, s;
+  if (temp == null) w = '今天天气不错，' + name + '在屋里转了一圈。';
+  else if (temp >= 24) w = '今天暖和，' + name + '在窗边晒了会太阳。';
+  else if (temp >= 18) w = '今天不冷不热，' + name + '在屋里转了一圈。';
+  else if (temp >= 12) w = '今天有点凉，' + name + '找了个暖和的角落趴着。';
+  else w = '今天很冷，' + name + '缩在被窝里没出来。';
+  var sat = +cat.satiety, mood = +cat.mood, aff = +cat.affection;
+  if (isFinite(sat) && sat < 40) s = '有点饿了，等着喂食。';
+  else if (isFinite(mood) && mood >= 75) s = '心情很好，玩了一下午。';
+  else if (isFinite(mood) && mood < 40) s = '今天有点蔫蔫的，提不起劲。';
+  else if (isFinite(aff) && aff >= 80) s = '越来越粘人了，走到哪跟到哪。';
+  else s = '吃得饱饱的，心情也不错。';
+  return w + s;
+}
+function _diaryEnsureToday() {
+  var list = _diaryLoad();
+  var today = _diaryToday();
+  if (list.length && list[0].d === today) return list;
+  var pet = _currentPet();
+  var cat = _diaryCat();
+  var temp = _diaryWeather();
+  list.unshift({ d: today, text: _diaryMakeText(pet.name || '阿橘', temp, cat), temp: temp });
+  _diarySave(list);
+  return list;
+}
+function _diaryPicHTML(pet) {
+  var img = (pet && pet.img) || '';
+  if (img) return '<div class="phb-diary-pic"><img src="' + esc(img) + '" alt=""></div>';
+  return '<div class="phb-diary-pic"><div class="phb-diary-noname">' + esc((pet && pet.name) || '阿橘') + '</div></div>';
+}
+function _diaryOpen() {
+  if (!_diaryPanel) return;
+  var list = _diaryEnsureToday();
+  var pet = _currentPet();
+  var first = list[0] || { d: _diaryToday(), text: '' };
+  var html = '<button class="phb-diary-close" type="button" aria-label="关闭日记">×</button>' +
+    '<div class="phb-diary-frame">' +
+      '<i class="phb-diary-nail" style="left:8px;"></i><i class="phb-diary-nail" style="right:8px;"></i>' +
+      _diaryPicHTML(pet) +
+      '<div class="phb-diary-paper">' +
+        '<div class="phb-diary-title">' + esc(pet.name || '阿橘') + '的日记</div>' +
+        '<div class="phb-diary-date">' + esc(_diaryDateLabel(first.d)) + (first.temp != null ? ' · ' + first.temp + '°C' : '') + '</div>' +
+        '<div class="phb-diary-text">' + esc(first.text) + '</div>' +
+      '</div>' +
+    '</div>';
+  if (list.length > 1) {
+    html += '<div class="phb-diary-list"><h3>以前的日记</h3>';
+    list.slice(1).forEach(function (it) {
+      html += '<div class="phb-diary-item"><b>' + esc(_diaryDateLabel(it.d)) + '</b>' + esc(it.text || '') + '</div>';
+    });
+    html += '</div>';
+  }
+  _diaryPanel.innerHTML = html;
+  _diaryPanel.style.display = '';
+  var c = _diaryPanel.querySelector('.phb-diary-close');
+  if (c) c.addEventListener('click', function () { _diaryClose(); });
+}
+function _diaryClose() {
+  if (_diaryPanel) _diaryPanel.style.display = 'none';
+}
+
 /* ── 对外 ── */
 function _testState() {
   return {
@@ -1052,7 +1170,7 @@ function _testState() {
     pet: _pet ? { skin: _pet.skin, id: _pet.id, name: _pet.name } : null,
     hasRenderer: !!_renderer, hasScene: !!_scene, reduced: _reduced,
     coverTitle: _pet ? _coverTitle() : null,
-    stretching: !!_stretch, petAsleep: _petAsleep,
+    stretching: !!_stretch, petAsleep: _petAsleep, diaryOpen: !!(_diaryPanel && _diaryPanel.style.display !== 'none'),
     petRot: _pose.petPivot ? +_pose.petPivot.rotation.x.toFixed(3) : null,
     zoomActive: !!_zoom, zoomDone: _zoomDone, threeDone: _threeDone
   };
