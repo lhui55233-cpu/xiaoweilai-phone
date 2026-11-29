@@ -51,7 +51,35 @@ var IC07 = {
   views: ['f', '<rect x="4" y="10" width="3.4" height="10" rx="1"/><rect x="10.3" y="4" width="3.4" height="16" rx="1"/><rect x="16.6" y="13" width="3.4" height="7" rx="1"/>'],
   share: ['s', '<path d="M12 15V3m0 0L8 7m4-4l4 4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'],
   search: ['s', '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'],
-  xlogo: ['f', '<path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>']
+  xlogo: ['f', '<path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>'],
+  /* X 再改版新增：底部导航 / 顶栏 / Grok / 抽屉（真机截图 4913–4919） */
+  home: ['s', '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>'],
+  homeF: ['f', '<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>'],
+  bell: ['s', '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>'],
+  bellF: ['f', '<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.1-1.6-5.6-4.5-6.3V4.5a1.5 1.5 0 0 0-3 0v.2C7.6 5.4 6 8 6 11v5l-2 2v1h16v-1l-2-2z"/>'],
+  mail: ['s', '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'],
+  mailF: ['f', '<path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4.2-8 5-8-5V6l8 5 8-5v2.2z"/>'],
+  gear: ['s', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'],
+  personPlus: ['s', '<circle cx="10" cy="7" r="3.2"/><path d="M3.5 20c.5-3.6 2.7-5.4 6.5-5.4 1.5 0 2.8.3 3.9.9"/><path d="M18 8v6M15 11h6"/>'],
+  grok: ['s', '<circle cx="12" cy="12" r="8.5"/><path d="M20 4 4.5 19.5"/>'],
+  history: ['f', '<path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 1 1 7 7 7 7 0 0 1-7-7H4a9 9 0 1 0 9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>'],
+  edit: ['s', '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'],
+  chevD: ['s', '<path d="m6 9 6 6 6-6"/>'],
+  dotsV: ['f', '<circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>'],
+  link: ['s', '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'],
+  video: ['s', '<path d="m23 7-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>'],
+  image: ['s', '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>'],
+  micWave: ['f', '<rect x="3.5" y="10" width="2.6" height="4" rx="1.3"/><rect x="8.2" y="6.5" width="2.6" height="11" rx="1.3"/><rect x="12.9" y="9" width="2.6" height="6" rx="1.3"/><rect x="17.6" y="10.5" width="2.6" height="3" rx="1.3"/>'],
+  paperclip: ['s', '<path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/>'],
+  zap: ['s', '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>'],
+  xclose: ['s', '<path d="M18 6 6 18M6 6l12 12"/>'],
+  people: ['s', '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'],
+  list: ['s', '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'],
+  send: ['s', '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>'],
+  badgeCheck: ['s', '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-6"/>'],
+  dollar: ['s', '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
+  mic: ['s', '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>'],
+  msgPlus: ['s', '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M17.5 14v5M15 16.5h5"/>']
 };
 var icSvg = function (n, sz) { var e = IC07[n]; if (!e) return ''; var s = sz || 14; if (e[0] === 'f') return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false" style="vertical-align:-2px;flex:none;" fill="currentColor" stroke="none">' + e[1] + '</svg>'; return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false" style="vertical-align:-2px;flex:none;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + e[1] + '</svg>'; };
 var fmtDT = function (ts) { try { var d = new Date(ts); return (d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); } catch (e) { return ''; } };
@@ -199,14 +227,12 @@ var GD_CSS = '<style>'
 + '/* X app：X 自有品牌色（白/黑/#1d9bf0），不套 GD 暖纸壳；深色纯黑 #000。 */'
 + '.gd-root[data-gd="x"] .gd-head{display:none;}'
 + '.gd-root[data-gd="x"]{background:#fff;color:#0f1419;}'
-+ '.gd-root[data-gd="x"] .gd-body{padding:0 0 30px;}'
-+ '.x-top{position:sticky;top:0;z-index:6;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #eff3f4;}'
-+ '.x-toplogo{display:flex;justify-content:center;padding:10px 0 2px;}'
-+ '.x-toplogo svg{width:26px;height:26px;fill:#0f1419;}'
++ '.gd-root[data-gd="x"] .gd-body{padding:var(--sys-island-safe-top,62px) 0 30px;}'
++ '.x-top{position:sticky;top:var(--sys-island-safe-top,62px);z-index:6;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #eff3f4;}'
 + '.x-tabs{display:flex;}'
-+ '.x-tab{flex:1;text-align:center;padding:12px 0 13px;font-size:15px;font-weight:600;color:#536471;cursor:pointer;position:relative;background:none;border:0;}'
++ '.gd-root[data-gd="x"] .x-tab{flex:1;text-align:center;padding:12px 0 13px;font-size:15px;font-weight:600;color:#536471;cursor:pointer;position:relative;background:none;border:0;}'
 + '.x-tab.on{color:#0f1419;}'
-+ '.x-tab.on:after{content:"";position:absolute;left:50%;bottom:0;width:56px;height:4px;margin-left:-28px;border-radius:4px;background:#1d9bf0;}'
++ '.x-tab.on:after{content:"";position:absolute;left:50%;bottom:0;width:56px;height:4px;margin-left:-28px;border-radius:4px;background:#0f1419;}'
 + '.x-post{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid #eff3f4;cursor:pointer;}'
 + '.x-post:active{background:#f7f9f9;}'
 + '.x-av{width:40px;height:40px;border-radius:50%;background:#8a9ba8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;flex:none;overflow:hidden;}'
@@ -232,10 +258,14 @@ var GD_CSS = '<style>'
 + '@keyframes x-ping{0%{transform:scale(.5);opacity:.8;}100%{transform:scale(1.6);opacity:0;}}'
 + '.x-empty{text-align:center;color:#536471;font-size:15px;line-height:1.8;padding:48px 24px;}'
 + '.x-empty b{display:block;font-size:19px;color:#0f1419;margin-bottom:4px;}'
-+ '.x-bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #eff3f4;padding:6px 0 30px;}'
-+ '.x-navbtn{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#536471;cursor:pointer;padding:6px 0;position:relative;}'
-+ '.x-navbtn svg{width:24px;height:24px;}'
-+ '.x-navbtn.on{color:#0f1419;font-weight:700;}'
++ '.x-bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #eff3f4;padding:10px 0 30px;}'
++ '.gd-root[data-gd="x"] .x-navbtn{flex:1;background:none;border:0;display:flex;align-items:center;justify-content:center;color:#0f1419;cursor:pointer;padding:4px 0;position:relative;}'
++ '.x-navbtn svg{width:26px;height:26px;}'
++ '.x-navbtn .x-navic{display:flex;align-items:center;justify-content:center;padding:4px 10px;border-radius:999px;}'
++ '.x-navbtn.on[data-nav="search"] .x-navic{background:#eff3f4;}'
++ '.x-navbtn .x-grok-ic{display:flex;align-items:center;justify-content:center;padding:5px;border-radius:9px;color:#0f1419;}'
++ '.x-navbtn.on[data-nav="grok"] .x-grok-ic{background:#0f1419;color:#fff;}'
++ '.x-navbtn.on{color:#0f1419;}'
 + '.x-dot{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:#f91880;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;}'
 + '.x-fab{position:fixed;right:16px;bottom:108px;z-index:7;width:56px;height:56px;border-radius:50%;border:0;background:#1d9bf0;color:#fff;font-size:30px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(29,155,240,.45);display:flex;align-items:center;justify-content:center;}'
 + '.x-fab:active{transform:scale(.94);}'
@@ -282,11 +312,7 @@ var GD_CSS = '<style>'
 + '.x-pf-tabs{display:flex;border-bottom:1px solid #eff3f4;}'
 + '.x-pf-tab{flex:1;text-align:center;padding:13px 0;font-size:15px;font-weight:600;color:#536471;cursor:pointer;background:none;border:0;position:relative;}'
 + '.x-pf-tab.on{color:#0f1419;}'
-+ '.x-pf-tab.on:after{content:"";position:absolute;left:50%;bottom:0;width:48px;height:4px;margin-left:-24px;border-radius:4px;background:#1d9bf0;}'
-+ '.x-searchbar{position:sticky;top:0;z-index:6;padding:10px 16px;background:rgba(255,255,255,.9);border-bottom:1px solid #eff3f4;}'
-+ '.x-searchbar input{width:100%;box-sizing:border-box;border:0;border-radius:999px;background:#eff3f4;padding:11px 16px 11px 40px;font-size:15px;outline:none;color:#0f1419;}'
-+ '.x-searchbar svg{position:absolute;left:30px;top:22px;width:18px;height:18px;color:#536471;pointer-events:none;}'
-+ '.x-searchwrap{position:relative;}'
++ '.x-pf-tab.on:after{content:"";position:absolute;left:50%;bottom:0;width:48px;height:4px;margin-left:-24px;border-radius:4px;background:#0f1419;}'
 + '.x-trend{padding:14px 16px;border-bottom:1px solid #eff3f4;cursor:pointer;}'
 + '.x-trend small{color:#536471;font-size:13px;}'
 + '.x-trend b{display:block;font-size:15px;margin:2px 0;}'
@@ -309,9 +335,88 @@ var GD_CSS = '<style>'
 + '.x-menu button:disabled{color:#a8b8c8;cursor:default;}'
 + '.x-menu button.danger{color:#f4212e;}'
 + '.x-input{width:100%;box-sizing:border-box;border:1px solid #cfd9de;border-radius:12px;padding:11px 13px;font-size:15px;outline:none;background:#fff;color:#0f1419;margin-bottom:10px;}'
++ '.x-topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;}'
++ '.x-topav{background:none;border:0;padding:0;cursor:pointer;display:flex;flex:none;}'
++ '.x-topav .x-av{width:32px;height:32px;font-size:14px;}'
++ '.x-topcenter{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;font-size:17px;font-weight:800;}'
++ '.x-topcenter>svg{width:26px;height:26px;fill:#0f1419;}'
++ '.x-topright{display:flex;align-items:center;gap:2px;flex:none;}'
++ '.x-topicon{background:none;border:0;color:#0f1419;cursor:pointer;padding:6px;display:flex;position:relative;}'
++ '.x-topicon svg{width:24px;height:24px;}'
++ '.x-geardot{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#1d9bf0;border:2px solid #fff;}'
++ '.x-tabchev{display:inline-flex;vertical-align:-3px;margin-left:3px;}'
++ '.x-tabchev svg{width:16px;height:16px;}'
++ '.x-tabplus{flex:none;width:46px;background:none;border:0;font-size:22px;line-height:1;color:#536471;cursor:pointer;padding:10px 0;}'
++ '.x-toppill{flex:1;display:flex;align-items:center;gap:8px;background:#eff3f4;border-radius:999px;padding:9px 14px;color:#536471;min-width:0;}'
++ '.x-toppill svg{width:18px;height:18px;flex:none;}'
++ '.x-toppill input{flex:1;border:0;background:none;outline:none;font-size:15px;color:#0f1419;min-width:0;text-align:center;}'
++ '.x-xtabs{display:flex;overflow-x:auto;border-bottom:1px solid #eff3f4;scrollbar-width:none;}'
++ '.x-xtabs::-webkit-scrollbar{display:none;}'
++ '.x-xtab{flex:none;padding:13px 16px;font-size:15px;font-weight:600;color:#536471;cursor:pointer;background:none;border:0;position:relative;white-space:nowrap;}'
++ '.x-xtab.on{color:#0f1419;}'
++ '.x-xtab.on:after{content:"";position:absolute;left:50%;bottom:0;width:48px;height:4px;margin-left:-24px;border-radius:4px;background:#0f1419;}'
++ '.x-trend{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}'
++ '.x-trend-more{color:#536471;font-size:16px;line-height:1;padding:2px 0;flex:none;}'
++ '.x-grok-intro{margin:16px;border:1px solid #cfd9de;border-radius:20px;padding:18px 16px 16px;position:relative;}'
++ '.x-grok-intro h3{margin:0 0 6px;font-size:17px;font-weight:800;}'
++ '.x-grok-intro p{margin:0 0 14px;font-size:14px;line-height:1.6;color:#536471;}'
++ '.x-grok-x{position:absolute;top:8px;right:8px;background:none;border:0;color:#536471;cursor:pointer;padding:6px;display:flex;}'
++ '.x-grok-x svg{width:18px;height:18px;}'
++ '.x-grok-logo{width:44px;height:44px;border-radius:50%;background:#0f1419;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;}'
++ '.x-grok-logo svg{width:26px;height:26px;}'
++ '.gd-root[data-gd="x"] .x-grok-try{display:block;width:100%;background:#0f1419;color:#fff;border:0;border-radius:999px;padding:13px;font-size:16px;font-weight:700;cursor:pointer;}'
++ '.x-grok-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 16px;margin-top:4px;}'
++ '.x-grok-card{background:#fff;border:1px solid #cfd9de;border-radius:16px;padding:14px 10px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:10px;align-items:flex-start;color:#0f1419;}'
++ '.x-grok-card.hot{background:#dbeafe;border-color:#dbeafe;color:#1d9bf0;}'
++ '.x-grok-card svg{width:22px;height:22px;}'
++ '.x-grok-card span{font-size:14px;font-weight:600;color:#0f1419;}'
++ '.x-grok-card.hot span{color:#1d9bf0;}'
++ '.x-grok-input{margin:16px 16px 0;background:#f7f9f9;border-radius:20px;padding:14px 16px 12px;}'
++ '.x-grok-bottom{position:fixed;left:0;right:0;bottom:92px;z-index:6;background:rgba(255,255,255,.96);padding-bottom:6px;}'
++ '.x-grok-input textarea{width:100%;border:0;background:none;outline:none;resize:none;font-size:17px;line-height:1.5;color:#0f1419;font-family:inherit;min-height:52px;display:block;}'
++ '.x-grok-input-row{display:flex;align-items:center;gap:4px;margin-top:6px;}'
++ '.x-grok-tool{background:none;border:0;color:#0f1419;cursor:pointer;padding:8px;display:flex;}'
++ '.x-grok-tool svg{width:22px;height:22px;}'
++ '.x-grok-fast{margin-left:auto;display:flex;align-items:center;gap:3px;background:none;border:0;font-size:15px;font-weight:600;color:#0f1419;cursor:pointer;padding:8px;}'
++ '.x-grok-fast svg{width:18px;height:18px;}'
++ '.x-grok-mic{width:44px;height:44px;border-radius:50%;background:#0f1419;color:#fff;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;}'
++ '.x-grok-mic svg{width:22px;height:22px;}'
++ '.x-grok-msgs{padding:16px;display:flex;flex-direction:column;gap:12px;}'
++ '.x-grok-msg{max-width:85%;padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word;}'
++ '.x-grok-msg.me{margin-left:auto;background:#1d9bf0;color:#fff;border-bottom-right-radius:4px;}'
++ '.x-grok-msg.ai{background:#eff3f4;color:#0f1419;border-bottom-left-radius:4px;}'
++ '.x-scrim{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);}'
++ '.x-drawer{position:fixed;top:0;left:0;bottom:0;z-index:81;width:min(82vw,340px);background:#fff;color:#0f1419;overflow-y:auto;padding:18px 0 24px;box-shadow:8px 0 28px rgba(0,0,0,.18);animation:x-drawer-in .25s ease;}'
++ '@keyframes x-drawer-in{from{transform:translateX(-100%);}to{transform:translateX(0);}}'
++ '.x-drawer-head{display:flex;align-items:flex-start;justify-content:space-between;padding:0 20px;}'
++ '.x-drawer-av{width:48px;height:48px;border-radius:50%;background:#8a9ba8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;overflow:hidden;}'
++ '.x-drawer-more{background:none;border:0;color:#0f1419;cursor:pointer;padding:6px;display:flex;}'
++ '.x-drawer-more svg{width:24px;height:24px;}'
++ '.x-drawer-name{font-size:22px;font-weight:800;padding:14px 20px 0;}'
++ '.x-drawer-handle{color:#536471;font-size:15px;padding:2px 20px 0;}'
++ '.x-drawer-counts{padding:12px 20px 0;font-size:15px;color:#536471;}'
++ '.x-drawer-counts b{color:#0f1419;}'
++ '.x-drawer-sep{border-top:1px solid #eff3f4;margin:18px 0 6px;}'
++ '.x-drawer-item{display:flex;align-items:center;gap:18px;width:100%;background:none;border:0;text-align:left;padding:13px 20px;font-size:19px;font-weight:600;color:#0f1419;cursor:pointer;}'
++ '.x-drawer-item svg{width:24px;height:24px;flex:none;}'
++ '.x-drawer-item:active{background:#f7f9f9;}'
++ '.x-dmpill{display:flex;align-items:center;gap:4px;background:none;border:1px solid #cfd9de;border-radius:999px;padding:7px 14px;font-size:15px;font-weight:600;color:#0f1419;cursor:pointer;}'
++ '.x-dmpill svg{width:16px;height:16px;}'
++ '.x-dmsearch{margin:12px 16px 4px;display:flex;align-items:center;gap:8px;background:#eff3f4;border-radius:999px;padding:10px 16px;color:#536471;}'
++ '.x-dmsearch svg{width:18px;height:18px;flex:none;}'
++ '.x-dmsearch input{flex:1;border:0;background:none;outline:none;font-size:15px;color:#0f1419;min-width:0;text-align:center;}'
++ '.x-reco h3{margin:0;padding:14px 16px 6px;font-size:17px;font-weight:800;}'
++ '.x-reco-row{display:flex;align-items:center;gap:12px;padding:12px 16px;}'
++ '.x-reco-ic{width:52px;height:52px;border-radius:50%;background:#eff3f4;color:#0f1419;display:flex;align-items:center;justify-content:center;flex:none;}'
++ '.x-reco-ic svg{width:26px;height:26px;}'
++ '.x-reco-btn{flex:none;background:#0f1419;color:#fff;border:0;border-radius:999px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;}'
++ '.x-reco-chat{flex:none;background:#eff3f4;color:#0f1419;border:0;border-radius:999px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;}'
++ '.x-fab-dm{position:fixed;right:16px;bottom:108px;z-index:7;width:56px;height:56px;border-radius:50%;border:0;background:#1d9bf0;color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(29,155,240,.45);display:flex;align-items:center;justify-content:center;}'
++ '.x-fab-dm svg{width:26px;height:26px;}'
++ '.x-fab-dm:active{transform:scale(.94);}'
++ '.x-toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:90;background:rgba(0,0,0,.85);color:#fff;font-size:14px;line-height:1.5;border-radius:999px;padding:10px 18px;max-width:82vw;text-align:center;pointer-events:none;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"],html[data-theme-resolved="dark"] .gd-root[data-gd="x"]{background:#000;color:#e7e9ea;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-top,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-top{background:rgba(0,0,0,.85);border-bottom-color:#2f3336;}'
-+ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-toplogo svg,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-toplogo svg{fill:#e7e9ea;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-tab,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-tab{color:#71767b;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-tab.on,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-tab.on{color:#e7e9ea;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-post,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-post{border-bottom-color:#2f3336;}'
@@ -350,8 +455,6 @@ var GD_CSS = '<style>'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-pf-tabs,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-pf-tabs{border-bottom-color:#2f3336;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-pf-tab,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-pf-tab{color:#71767b;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-pf-tab.on,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-pf-tab.on{color:#e7e9ea;}'
-+ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-searchbar,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-searchbar{background:rgba(0,0,0,.9);border-bottom-color:#2f3336;}'
-+ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-searchbar input,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-searchbar input{background:#16181c;color:#e7e9ea;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-trend,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-trend{border-bottom-color:#2f3336;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-trend small,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-trend small{color:#71767b;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-trend span,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-trend span{color:#71767b;}'
@@ -365,6 +468,45 @@ var GD_CSS = '<style>'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-menu button,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-menu button{color:#e7e9ea;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-menu button:active,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-menu button:active{background:#1d1f23;}'
 + 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-input,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-input{background:#16181c;border-color:#2f3336;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-topcenter>svg,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-topcenter>svg{fill:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-topicon,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-topicon{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-geardot,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-geardot{border-color:#000;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-tabplus,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-tabplus{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-toppill,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-toppill{background:#16181c;color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-toppill input,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-toppill input{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-xtabs,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-xtabs{border-bottom-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-xtab,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-xtab{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-xtab.on,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-xtab.on{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-trend-more,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-trend-more{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-intro,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-intro{border-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-intro p,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-intro p{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-x,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-x{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-try,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-try{background:#eff3f4;color:#0f1419;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-card,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-card{background:#000;border-color:#2f3336;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-card span,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-card span{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-card.hot,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-card.hot{background:#0a2a4a;border-color:#0a2a4a;color:#1d9bf0;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-input,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-input{background:#16181c;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-bottom,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-bottom{background:rgba(0,0,0,.96);}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-input textarea,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-input textarea{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-tool,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-tool{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-fast,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-fast{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-mic,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-mic{background:#eff3f4;color:#0f1419;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-grok-msg.ai,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-grok-msg.ai{background:#2f3336;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-drawer,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-drawer{background:#000;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-drawer-more,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-drawer-more{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-drawer-handle,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-drawer-handle{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-drawer-counts,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-drawer-counts{color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-drawer-counts b,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-drawer-counts b{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-drawer-sep,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-drawer-sep{border-top-color:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-drawer-item,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-drawer-item{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-drawer-item:active,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-drawer-item:active{background:#16181c;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-dmpill,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-dmpill{border-color:#2f3336;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-dmsearch,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-dmsearch{background:#16181c;color:#71767b;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-dmsearch input,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-dmsearch input{color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-reco-ic,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-reco-ic{background:#2f3336;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-reco-chat,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-reco-chat{background:#2f3336;color:#e7e9ea;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-navbtn.on[data-nav="search"] .x-navic,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-navbtn.on[data-nav="search"] .x-navic{background:#2f3336;}'
++ 'html[data-theme="dark"] .gd-root[data-gd="x"] .x-navbtn.on[data-nav="grok"] .x-grok-ic,html[data-theme-resolved="dark"] .gd-root[data-gd="x"] .x-navbtn.on[data-nav="grok"] .x-grok-ic{background:#e7e9ea;color:#0f1419;}'
 + '</style>';
 
 /* ── 应用壳工厂：render/mount/resume 与设置/论坛同构 ── */
@@ -1276,13 +1418,25 @@ GD._gdApp = gdApp;
         /* 不放任何写死的示例帖子：没有内容就是空时间线（朋友圈/世界书派生的分支保留，那是用户自己的内容）。 */
         save(posts); return posts;
     };
-    var getPosts = function () { migrateOnce(); var p = loadPosts(); if (!Array.isArray(p)) p = seed(); return p; };
+    var _idMigrated = false;
+    var migrateIdentity = function (ps) {
+        if (_idMigrated || !Array.isArray(ps)) return ps;
+        _idMigrated = true;
+        var me = getProfile(); var changed = false;
+        ps.forEach(function (pp) {
+            if (pp && pp.author === '机主' && pp.handle === '@机主') { pp.author = me.name; pp.handle = me.handle; changed = true; }
+            (pp && pp.comments || []).forEach(function (cc) { if (cc && cc.author === '机主' && (cc.handle || ('@' + cc.author)) === '@机主') { cc.author = me.name; cc.handle = me.handle; changed = true; } });
+        });
+        if (changed) savePosts(ps);
+        return ps;
+    };
+    var getPosts = function () { migrateOnce(); var p = loadPosts(); if (!Array.isArray(p)) p = seed(); return migrateIdentity(p); };
     var getProfile = function () {
         var p = null;
         try { p = store.get(PROFILE_KEY, null); } catch (e) {}
-        if (!p || typeof p !== 'object') p = { name: '机主', handle: '@机主', bio: '' };
-        if (!p.handle) p.handle = '@机主';
-        if (!p.name) p.name = '机主';
+        if (!p || typeof p !== 'object') p = { name: 'Hui Liu', handle: '@LiuHui21531', bio: '' };
+        if (!p.handle) p.handle = '@LiuHui21531';
+        if (!p.name) p.name = 'Hui Liu';
         return p;
     };
     var saveProfile = function (p) { try { store.set(PROFILE_KEY, p); } catch (e) {} };
@@ -1306,6 +1460,7 @@ GD._gdApp = gdApp;
         if (diff < 86400000 * 7) return Math.floor(diff / 86400000) + '天前';
         try { var d = new Date(ts); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; } catch (e) { return ''; }
     };
+    var xCountOpt = function (n) { return (n || 0) > 0 ? xCount(n) : ''; };
     var xCount = function (n) {
         n = n || 0;
         if (n >= 10000) { var v = Math.round(n / 1000) / 10; return (String(v).replace(/\.0$/, '')) + '万'; }
@@ -1316,6 +1471,70 @@ GD._gdApp = gdApp;
     /* ── 视图状态 ── */
     var _view = { name: 'home', tab: 'foryou', detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' };
     var _hist = [];
+    /* 再改版新增的子状态（不进 _view，导航不重置）：探索 tab / 私信筛选 / Grok 对话（仅内存） */
+    var _exploreTab = 'explore';
+    var _dmFilter = 'all';
+    var _dmSearch = '';
+    var _grokMsgs = [];
+    var _grokIntroOff = false;
+    var _grokFast = true;
+    var _drawerEl = null;
+    var _toastTimer = null;
+    /* 轻提示：Grok / Premium / Money 等本机没有的功能，如实告知，不编假功能。 */
+    var showXToast = function (msg) {
+        try {
+            var old = document.querySelector('.x-toast');
+            if (old) old.remove();
+            if (_toastTimer) { clearTimeout(_toastTimer); _toastTimer = null; }
+            var t = document.createElement('div');
+            t.className = 'x-toast';
+            t.textContent = msg;
+            document.body.appendChild(t);
+            _toastTimer = setTimeout(function () { try { t.remove(); } catch (e) {} _toastTimer = null; }, 2600);
+        } catch (e) {}
+    };
+    /* 侧边抽屉（真机截图 4919）：头像+名字+@handle+关注数，菜单进个人资料或如实提示未开放。 */
+    var closeDrawer = function () {
+        try { if (_drawerEl) { _drawerEl.remove(); _drawerEl = null; } } catch (e) {}
+    };
+    var openDrawer = function () {
+        closeMenu();
+        closeDrawer();
+        var me = getProfile();
+        var follows = getFollows();
+        var wrap = document.createElement('div');
+        wrap.innerHTML = '<div class="x-scrim" data-xd="close"></div>'
+            + '<div class="x-drawer"><div class="x-drawer-head"><div class="x-drawer-av">' + avLetter(me.name) + '</div>'
+            + '<button class="x-drawer-more" data-xd="more" aria-label="账号选项">' + icSvg('dotsV', 24) + '</button></div>'
+            + '<div class="x-drawer-name">' + esc(me.name) + '</div><div class="x-drawer-handle">' + esc(me.handle) + '</div>'
+            + '<div class="x-drawer-counts"><b>' + follows.length + '</b> 正在关注 &nbsp; <b>0</b> 关注者</div>'
+            + '<div class="x-drawer-sep"></div>'
+            + '<button class="x-drawer-item" data-xd="profile">' + icSvg('person', 24) + '个人资料</button>'
+            + '<button class="x-drawer-item" data-xd="soon" data-why="Premium 需在 X 官方 App 内开通">' + icSvg('badgeCheck', 24) + 'Premium</button>'
+            + '<button class="x-drawer-item" data-xd="soon" data-why="Money 需在 X 官方 App 内开通">' + icSvg('dollar', 24) + 'Money</button>'
+            + '<button class="x-drawer-item" data-xd="soon" data-why="通话需在 X 官方 App 内使用">' + icSvg('phone', 24) + '通话</button>'
+            + '<button class="x-drawer-item" data-xd="soon" data-why="社群暂未开放">' + icSvg('people', 24) + '社群</button>'
+            + '<button class="x-drawer-item" data-xd="soon" data-why="历史暂未开放">' + icSvg('bookmark', 24) + '历史</button>'
+            + '<button class="x-drawer-item" data-xd="soon" data-why="列表暂未开放">' + icSvg('list', 24) + '列表</button>'
+            + '<button class="x-drawer-item" data-xd="soon" data-why="空间暂未开放">' + icSvg('mic', 24) + '空间</button>'
+            + '<button class="x-drawer-item" data-xd="soon" data-why="创作者工作室需在 X 官方 App 内打开">' + icSvg('send', 24) + '创作者工作室</button>'
+            + '</div>';
+        wrap.addEventListener('click', function (e) {
+            var c = e.target.closest ? e.target.closest('[data-xd]') : null;
+            if (!c) return;
+            var k = c.getAttribute('data-xd');
+            if (k === 'close') { closeDrawer(); return; }
+            if (k === 'more') { showXToast('账号管理暂未开放'); return; }
+            if (k === 'soon') { showXToast(c.getAttribute('data-why') || '暂未开放'); return; }
+            if (k === 'profile') {
+                closeDrawer();
+                go({ name: 'profile', tab: _view.tab, detailId: null, profileHandle: myHandle(), pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' });
+                return;
+            }
+        });
+        document.body.appendChild(wrap);
+        _drawerEl = wrap;
+    };
     var _composeMedia = [];
     var _composeText = '';
     var go = function (v) {
@@ -1364,25 +1583,39 @@ GD._gdApp = gdApp;
             + (media ? '<div class="x-media">' + media + '</div>' : '')
             + quote
             + '<div class="x-acts">'
-            + '<button class="x-act" data-x="reply" data-id="' + p.id + '">' + xIco('reply') + '<span>' + xCount((inner.comments || []).length) + '</span></button>'
-            + '<button class="x-act' + (inner.reposted ? ' on-repost' : '') + '" data-x="repost" data-id="' + inner.id + '">' + xIco('repost') + '<span>' + xCount(inner.reposts) + '</span></button>'
-            + '<button class="x-act' + (inner.liked ? ' on-like' : '') + '" data-x="like" data-id="' + inner.id + '">' + xIco('heart' + (inner.liked ? '' : 'O')) + '<span>' + xCount(inner.likes) + '</span></button>'
-            + '<button class="x-act" data-x="views" data-id="' + inner.id + '">' + xIco('views') + '<span>' + xCount(inner.views) + '</span></button>'
-            + '<button class="x-act' + (inner.bookmarked ? ' on-bookmark' : '') + '" data-x="bookmark" data-id="' + inner.id + '">' + xIco('bookmark') + '<span>' + xCount(inner.bookmarks) + '</span></button>'
+            + '<button class="x-act" data-x="reply" data-id="' + p.id + '">' + xIco('reply') + '<span>' + xCountOpt((inner.comments || []).length) + '</span></button>'
+            + '<button class="x-act' + (inner.reposted ? ' on-repost' : '') + '" data-x="repost" data-id="' + inner.id + '">' + xIco('repost') + '<span>' + xCountOpt(inner.reposts) + '</span></button>'
+            + '<button class="x-act' + (inner.liked ? ' on-like' : '') + '" data-x="like" data-id="' + inner.id + '">' + xIco('heart' + (inner.liked ? '' : 'O')) + '<span>' + xCountOpt(inner.likes) + '</span></button>'
+            + '<button class="x-act" data-x="views" data-id="' + inner.id + '">' + xIco('views') + '<span>' + xCountOpt(inner.views) + '</span></button>'
+            + '<button class="x-act' + (inner.bookmarked ? ' on-bookmark' : '') + '" data-x="bookmark" data-id="' + inner.id + '">' + xIco('bookmark') + '<span>' + xCountOpt(inner.bookmarks) + '</span></button>'
             + '<button class="x-act" data-x="share" data-id="' + inner.id + '">' + xIco('share') + '</button>'
             + '</div></div></div>';
     };
     var bottomNav = function (active) {
         var unread = getNotifs().filter(function (n) { return !n.read; }).length;
-        var btn = function (name, ico, label) {
-            return '<button class="x-navbtn' + (active === name ? ' on' : '') + '" data-x="nav" data-nav="' + name + '">' + icSvg(ico, 24) + '<span>' + label + '</span>' + (name === 'notifs' && unread ? '<span class="x-dot">' + (unread > 99 ? '99+' : unread) + '</span>' : '') + '</button>';
+        var b = function (name, iconHtml) {
+            return '<button class="x-navbtn' + (active === name ? ' on' : '') + '" data-x="nav" data-nav="' + name + '"><span class="x-navic">' + iconHtml + '</span>' + (name === 'notifs' && unread ? '<span class="x-dot">' + (unread > 99 ? '99+' : unread) + '</span>' : '') + '</button>';
         };
-        return '<div class="x-bottomnav">' + btn('home', 'home', '主页') + btn('search', 'search', '搜索') + btn('notifs', 'heartO', '通知') + btn('dms', 'reply', '私信') + '</div>';
+        return '<div class="x-bottomnav">'
+            + b('home', icSvg(active === 'home' ? 'homeF' : 'home', 26))
+            + b('search', icSvg('search', 26))
+            + b('grok', '<span class="x-grok-ic">' + icSvg('grok', 26) + '</span>')
+            + b('notifs', icSvg(active === 'notifs' ? 'bellF' : 'bell', 26))
+            + b('dms', icSvg(active === 'dms' ? 'mailF' : 'mail', 26))
+            + '</div>';
+    };
+    /* 主 tab 通用顶栏：头像（左，开抽屉）+ 居中内容 + 右侧操作（真机截图 4913–4919） */
+    var topBarMain = function (center, right) {
+        var me = getProfile();
+        return '<div class="x-topbar"><button class="x-topav" data-x="drawer" aria-label="打开菜单"><span class="x-av">' + avLetter(me.name) + '</span></button>'
+            + '<div class="x-topcenter">' + center + '</div>'
+            + '<div class="x-topright">' + (right || '') + '</div></div>';
     };
     var topBar = function () {
-        return '<div class="x-top"><div class="x-toplogo">' + X_LOGO + '</div>'
-            + '<div class="x-tabs"><button class="x-tab' + (_view.tab === 'foryou' ? ' on' : '') + '" data-x="tab" data-tab="foryou">为你推荐</button>'
-            + '<button class="x-tab' + (_view.tab === 'following' ? ' on' : '') + '" data-x="tab" data-tab="following">正在关注</button></div></div>';
+        return '<div class="x-top">' + topBarMain(X_LOGO, '<button class="x-topicon" data-x="find-people" aria-label="查找好友">' + icSvg('personPlus', 24) + '</button>')
+            + '<div class="x-tabs"><button class="x-tab' + (_view.tab === 'foryou' ? ' on' : '') + '" data-x="tab" data-tab="foryou">为你推荐<span class="x-tabchev">' + icSvg('chevD', 16) + '</span></button>'
+            + '<button class="x-tab' + (_view.tab === 'following' ? ' on' : '') + '" data-x="tab" data-tab="following">正在关注</button>'
+            + '<button class="x-tabplus" data-x="tab-plus" aria-label="添加时间线">+</button></div></div>';
     };
     /* ── 各视图 ── */
     var renderHome = function () {
@@ -1447,11 +1680,11 @@ GD._gdApp = gdApp;
             + quote
             + '<div class="x-detail-meta">' + fmtDT(p.time) + (p.from && p.from !== '本地帖子' ? ' · 来自' + esc(p.from) : '') + ' · <b style="color:#0f1419;">' + xCount(p.views) + '</b> 浏览</div>'
             + '<div class="x-detail-acts"><div class="x-acts" style="max-width:none;">'
-            + '<button class="x-act" data-x="reply-focus" data-id="' + p.id + '">' + xIco('reply') + '<span>' + xCount((p.comments || []).length) + '</span></button>'
-            + '<button class="x-act' + (p.reposted ? ' on-repost' : '') + '" data-x="repost" data-id="' + p.id + '">' + xIco('repost') + '<span>' + xCount(p.reposts) + '</span></button>'
-            + '<button class="x-act' + (p.liked ? ' on-like' : '') + '" data-x="like" data-id="' + p.id + '">' + xIco('heart' + (p.liked ? '' : 'O')) + '<span>' + xCount(p.likes) + '</span></button>'
-            + '<button class="x-act" data-x="views" data-id="' + p.id + '">' + xIco('views') + '<span>' + xCount(p.views) + '</span></button>'
-            + '<button class="x-act' + (p.bookmarked ? ' on-bookmark' : '') + '" data-x="bookmark" data-id="' + p.id + '">' + xIco('bookmark') + '<span>' + xCount(p.bookmarks) + '</span></button>'
+            + '<button class="x-act" data-x="reply-focus" data-id="' + p.id + '">' + xIco('reply') + '<span>' + xCountOpt((p.comments || []).length) + '</span></button>'
+            + '<button class="x-act' + (p.reposted ? ' on-repost' : '') + '" data-x="repost" data-id="' + p.id + '">' + xIco('repost') + '<span>' + xCountOpt(p.reposts) + '</span></button>'
+            + '<button class="x-act' + (p.liked ? ' on-like' : '') + '" data-x="like" data-id="' + p.id + '">' + xIco('heart' + (p.liked ? '' : 'O')) + '<span>' + xCountOpt(p.likes) + '</span></button>'
+            + '<button class="x-act" data-x="views" data-id="' + p.id + '">' + xIco('views') + '<span>' + xCountOpt(p.views) + '</span></button>'
+            + '<button class="x-act' + (p.bookmarked ? ' on-bookmark' : '') + '" data-x="bookmark" data-id="' + p.id + '">' + xIco('bookmark') + '<span>' + xCountOpt(p.bookmarks) + '</span></button>'
             + '<button class="x-act" data-x="share" data-id="' + p.id + '">' + xIco('share') + '</button>'
             + '</div></div>';
         var comments = (p.comments || []).slice().sort(function (a, b) { return (a.time || 0) - (b.time || 0); });
@@ -1524,14 +1757,29 @@ GD._gdApp = gdApp;
     var renderSearch = function () {
         var q = (_view.searchQ || '').trim();
         var posts = getPosts().slice().sort(function (a, b) { return b.time - a.time; });
-        var html = '<div class="x-searchwrap"><div class="x-searchbar">' + icSvg('search', 18) + '<input id="x-search-input" placeholder="搜索 X" value="' + esc(q) + '"></div></div>';
+        var html = '<div class="x-top">' + topBarMain(
+            '<div class="x-toppill">' + icSvg('search', 18) + '<input id="x-search-input" placeholder="搜索" value="' + esc(q) + '"></div>',
+            '<button class="x-topicon" data-x="search-gear" aria-label="搜索设置">' + icSvg('gear', 24) + '<span class="x-geardot"></span></button>')
+            + '</div>';
         if (!q) {
+            var tabs = [['explore', '探索'], ['trending', '当前趋势'], ['news', '新闻'], ['sports', '体育'], ['ent', '娱乐']];
+            html += '<div class="x-xtabs">' + tabs.map(function (t) {
+                return '<button class="x-xtab' + (_exploreTab === t[0] ? ' on' : '') + '" data-x="explore-tab" data-tab="' + t[0] + '">' + t[1] + '</button>';
+            }).join('') + '</div>';
             var tags = {};
             posts.forEach(function (p) { (String(p.text).match(/#[^\s#]{1,20}/g) || []).forEach(function (t) { tags[t] = (tags[t] || 0) + 1; }); });
-            var keys = Object.keys(tags).sort(function (a, b) { return tags[b] - tags[a]; }).slice(0, 10);
-            html += '<div style="padding:14px 16px 6px;font-size:19px;font-weight:800;">正在热议</div>';
-            if (!keys.length) html += '<div class="x-empty"><b>还没有热议话题</b>发帖时加上 #话题，它会出现在这里。</div>';
-            keys.forEach(function (t) { html += '<div class="x-trend" data-x="trend" data-q="' + esc(t) + '"><small>话题</small><b>' + esc(t) + '</b><span>' + tags[t] + ' 条帖子</span></div>'; });
+            var keys = Object.keys(tags).sort(function (a, b) { return tags[b] - tags[a]; });
+            var catWords = { news: ['新闻', '时政', '热点', '社会'], sports: ['体育', '足球', '篮球', '运动'], ent: ['娱乐', '明星', '综艺', '影视', '音乐'] };
+            if (_exploreTab !== 'explore' && _exploreTab !== 'trending') {
+                var words = catWords[_exploreTab] || [];
+                keys = keys.filter(function (t) { return words.some(function (w) { return t.indexOf(w) !== -1; }); });
+            }
+            keys = keys.slice(0, 10);
+            if (!keys.length) {
+                var noCat = (_exploreTab === 'explore' || _exploreTab === 'trending');
+                html += '<div class="x-empty"><b>' + (noCat ? '还没有热议话题' : '还没有这类话题') + '</b>' + (noCat ? '发帖时加上 #话题，它会出现在这里。' : '发帖时加上相关 #话题，它会出现在这里。') + '</div>';
+            }
+            keys.forEach(function (t) { html += '<div class="x-trend" data-x="trend" data-q="' + esc(t) + '"><div style="min-width:0;"><small>话题</small><b>' + esc(t) + '</b></div><span class="x-trend-more">···</span></div>'; });
         } else {
             var low = q.toLowerCase();
             var authors = {};
@@ -1547,8 +1795,45 @@ GD._gdApp = gdApp;
             if (!matched.length && !users.length) html += '<div class="x-empty"><b>没有找到“' + esc(q) + '”</b>换个关键词试试。</div>';
             matched.forEach(function (p) { html += postRow(p); });
         }
+        html += '<button class="x-fab" data-x="compose" aria-label="发帖">+</button>';
         html += bottomNav('search');
         html += '<div style="height:104px"></div>';
+        return html;
+    };
+    /* Grok 页（真机截图 4916）：介绍卡 + 4 张功能卡 + 底部输入框。Grok 未接进本机，问了如实说，不编 AI 回答。 */
+    var renderGrok = function () {
+        var html = '<div class="x-top">' + topBarMain('Grok',
+            '<button class="x-topicon" data-x="grok-history" aria-label="历史对话">' + icSvg('history', 24) + '</button>'
+            + '<button class="x-topicon" data-x="grok-new" aria-label="新对话">' + icSvg('edit', 24) + '</button>')
+            + '</div>';
+        if (_grokMsgs.length) {
+            html += '<div class="x-grok-msgs">';
+            _grokMsgs.forEach(function (m) {
+                html += '<div class="x-grok-msg ' + (m.from === 'me' ? 'me' : 'ai') + '">' + esc(m.text) + '</div>';
+            });
+            html += '</div>';
+        } else if (!_grokIntroOff) {
+            html += '<div class="x-grok-intro"><button class="x-grok-x" data-x="grok-close-intro" aria-label="关闭">' + icSvg('xclose', 18) + '</button>'
+                + '<div style="display:flex;gap:12px;"><div class="x-grok-logo">' + icSvg('grok', 26) + '</div>'
+                + '<div style="min-width:0;"><h3>介绍 Grok Bot</h3><p>描述你拥有的任何目标，看看你的日常手动工作是如何被自动化的。</p></div></div>'
+                + '<button class="x-grok-try" data-x="grok-try">免费试用</button></div>';
+        }
+        html += '<div class="x-grok-bottom">';
+        if (!_grokMsgs.length) {
+            html += '<div class="x-grok-cards">'
+                + '<button class="x-grok-card hot" data-x="grok-card" data-k="link">' + icSvg('link', 22) + '<span>关联账号</span></button>'
+                + '<button class="x-grok-card" data-x="grok-card" data-k="video">' + icSvg('video', 22) + '<span>创建视频</span></button>'
+                + '<button class="x-grok-card" data-x="grok-card" data-k="image">' + icSvg('image', 22) + '<span>创建图片</span></button>'
+                + '<button class="x-grok-card" data-x="grok-card" data-k="edit">' + icSvg('edit', 22) + '<span>编辑图片</span></button></div>';
+        }
+        html += '<div class="x-grok-input"><textarea id="x-grok-input" placeholder="随便问点什么" rows="2"></textarea>'
+            + '<div class="x-grok-input-row"><button class="x-grok-tool" data-x="grok-attach" aria-label="添加附件">' + icSvg('paperclip', 22) + '</button>'
+            + '<button class="x-grok-fast" data-x="grok-fast">' + icSvg('zap', 18) + '<span id="x-grok-fast-label">' + (_grokFast ? '快速' : '深度思考') + '</span>' + icSvg('chevD', 16) + '</button>'
+            + '<button class="x-grok-mic" id="x-grok-mic" data-x="grok-mic" aria-label="语音输入">' + icSvg('micWave', 22) + '</button>'
+            + '<button class="x-grok-mic" id="x-grok-send" data-x="grok-send" aria-label="发送" style="display:none;">' + icSvg('up', 22) + '</button>'
+            + '</div></div></div>';
+        html += bottomNav('grok');
+        html += '<div style="height:' + (_grokMsgs.length ? 230 : 320) + 'px"></div>';
         return html;
     };
     var renderNotifs = function () {
@@ -1556,9 +1841,11 @@ GD._gdApp = gdApp;
         var list = all;
         if (_view.notifTab === 'mentions') list = all.filter(function (n) { return n.type === 'reply' || n.type === 'mention'; });
         if (_view.notifTab === 'verified') list = all.filter(function (n) { return n.verified; });
-        var tab = function (id, label) { return '<button class="x-pf-tab' + (_view.notifTab === id ? ' on' : '') + '" data-x="notif-tab" data-tab="' + id + '">' + label + '</button>'; };
-        var html = '<div class="x-subhead"><button class="x-back" data-x="back">‹</button><h2>通知</h2></div>'
-            + '<div class="x-pf-tabs">' + tab('all', '全部') + tab('verified', '已验证') + tab('mentions', '提及') + '</div>';
+        var tab = function (id, label, ico) { return '<button class="x-pf-tab' + (_view.notifTab === id ? ' on' : '') + '" data-x="notif-tab" data-tab="' + id + '">' + (ico ? '<span style="display:inline-flex;vertical-align:-4px;margin-right:4px;">' + icSvg(ico, 18) + '</span>' : '') + label + '</button>'; };
+        var html = '<div class="x-top">' + topBarMain('通知',
+            '<button class="x-topicon" data-x="notif-gear" aria-label="通知设置">' + icSvg('gear', 24) + '</button>')
+            + '</div>'
+            + '<div class="x-pf-tabs">' + tab('all', '全部', 'bell') + tab('mentions', '提及') + tab('verified', '已认证') + '</div>';
         if (!list.length) {
             html += '<div class="x-empty"><b>还没有通知</b>有人喜欢、转帖或回复你的帖子时，通知会出现在这里。</div>';
         } else {
@@ -1573,15 +1860,28 @@ GD._gdApp = gdApp;
                     + '<div style="font-size:13px;color:#536471;margin-top:4px;">' + xRel(n.time) + '</div></div></div>';
             });
         }
+        html += '<button class="x-fab" data-x="compose" aria-label="发帖">+</button>';
         html += bottomNav('notifs');
         html += '<div style="height:104px"></div>';
         return html;
     };
+    var nameOfHandle = function (handle) {
+        var nm = (handle || '').replace(/^@/, '');
+        var posts = getPosts();
+        for (var i = 0; i < posts.length; i++) if (posts[i].handle === handle) { nm = posts[i].author; break; }
+        return nm;
+    };
     var renderDMs = function () {
         var threads = getDMs().slice().sort(function (a, b) { return (b.lastTime || 0) - (a.lastTime || 0); });
-        var html = '<div class="x-subhead"><button class="x-back" data-x="back">‹</button><h2>私信</h2></div>';
+        if (_dmFilter === 'unread') threads = threads.filter(function (t) { return t.unread; });
+        var dq = (_dmSearch || '').trim().toLowerCase();
+        if (dq) threads = threads.filter(function (t) { return (t.name || '').toLowerCase().indexOf(dq) !== -1 || (t.handle || '').toLowerCase().indexOf(dq) !== -1; });
+        var html = '<div class="x-top">' + topBarMain('聊天',
+            '<button class="x-dmpill" data-x="dm-filter">' + (_dmFilter === 'unread' ? '未读' : '全部') + ' ' + icSvg('chevD', 16) + '</button>')
+            + '</div>'
+            + '<div class="x-dmsearch">' + icSvg('search', 18) + '<input id="x-dm-search-input" placeholder="搜索" value="' + esc(_dmSearch || '') + '"></div>';
         if (!threads.length) {
-            html += '<div class="x-empty"><b>还没有私信</b>从别人的个人主页点“私信”开始聊天。</div>';
+            html += '<div class="x-empty"><b>' + (dq ? '没有找到相关私信' : _dmFilter === 'unread' ? '没有未读私信' : '还没有私信') + '</b>' + (dq ? '换个关键词试试。' : _dmFilter === 'unread' ? '新私信来了会显示在这里。' : '从别人的个人主页点“私信”开始聊天。') + '</div>';
         } else {
             threads.forEach(function (t) {
                 var last = (t.messages || [])[(t.messages || []).length - 1];
@@ -1590,6 +1890,27 @@ GD._gdApp = gdApp;
                     + '<div class="x-dmprev">' + (last ? esc(last.text) : '') + '</div></div></div>';
             });
         }
+        /* 推荐：已关注的人（本机真实关注数据，不编假账号） */
+        var follows = getFollows();
+        if (dq) follows = follows.filter(function (h) { return nameOfHandle(h).toLowerCase().indexOf(dq) !== -1 || (h || '').toLowerCase().indexOf(dq) !== -1; });
+        html += '<div class="x-reco"><h3>推荐</h3>';
+        if (!dq) {
+            html += '<div class="x-reco-row"><div class="x-reco-ic">' + icSvg('people', 26) + '</div>'
+                + '<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:700;">在 X 上查找好友</div><div style="font-size:14px;color:#536471;line-height:1.45;margin-top:2px;">同步你的通讯录，看看谁在 X 上</div></div>'
+                + '<button class="x-reco-btn" data-x="dm-sync">同步</button></div>';
+        }
+        if (!follows.length) {
+            html += '<div style="padding:6px 16px 14px;font-size:14px;color:#536471;">' + (dq ? '没有找到相关的人。' : '关注别人之后，他们会出现在这里。') + '</div>';
+        } else {
+            follows.forEach(function (h) {
+                var nm = nameOfHandle(h);
+                html += '<div class="x-reco-row"><div class="x-av">' + avLetter(nm) + '</div>'
+                    + '<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:700;">' + esc(nm) + '</div><div style="font-size:14px;color:#536471;margin-top:2px;">你已关注他们</div></div>'
+                    + '<button class="x-reco-chat" data-x="open-dm" data-handle="' + esc(h) + '">聊天</button></div>';
+            });
+        }
+        html += '</div>';
+        html += '<button class="x-fab-dm" data-x="new-dm" aria-label="新建私信">' + icSvg('msgPlus', 26) + '</button>';
         html += bottomNav('dms');
         html += '<div style="height:104px"></div>';
         return html;
@@ -1626,6 +1947,7 @@ GD._gdApp = gdApp;
         if (_view.name === 'detail') return renderDetail();
         if (_view.name === 'profile') return renderProfile();
         if (_view.name === 'search') return renderSearch();
+        if (_view.name === 'grok') return renderGrok();
         if (_view.name === 'notifs') return renderNotifs();
         if (_view.name === 'dms') return renderDMs();
         if (_view.name === 'dm') return renderDMThread();
@@ -1771,6 +2093,57 @@ GD._gdApp = gdApp;
                 if (act === 'back') { back(); return; }
                 if (act === 'nav') { navTo(t.getAttribute('data-nav')); return; }
                 if (act === 'tab') { _view.tab = t.getAttribute('data-tab'); try { app._refresh(); } catch (e2) {} return; }
+                if (act === 'drawer') { openDrawer(); return; }
+                if (act === 'find-people') { navTo('search'); return; }
+                if (act === 'tab-plus') { showXToast('自定义时间线暂未开放'); return; }
+                if (act === 'explore-tab') { _exploreTab = t.getAttribute('data-tab') || 'explore'; try { app._refresh(); } catch (e2) {} return; }
+                if (act === 'search-gear') { showXToast('搜索设置暂未开放'); return; }
+                if (act === 'notif-gear') { showXToast('通知设置暂未开放'); return; }
+                if (act === 'dm-filter') {
+                    openMenu([
+                        { label: '全部', fn: function () { _dmFilter = 'all'; try { app._refresh(); } catch (e2) {} } },
+                        { label: '未读', fn: function () { _dmFilter = 'unread'; try { app._refresh(); } catch (e2) {} } }
+                    ], e.clientX, e.clientY);
+                    return;
+                }
+                if (act === 'dm-sync') { showXToast('通讯录同步需在 X 官方 App 内完成'); return; }
+                if (act === 'new-dm') {
+                    var fl = getFollows();
+                    if (!fl.length) { showXToast('还没有关注任何人，去个人主页关注别人再发私信'); return; }
+                    openMenu(fl.map(function (h) {
+                        return { label: nameOfHandle(h) + ' ' + h, fn: function () { go({ name: 'dm', tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: h, quoteOf: null, searchQ: '' }); } };
+                    }), e.clientX, e.clientY);
+                    return;
+                }
+                if (act === 'grok-history') { showXToast(_grokMsgs.length ? '对话记录只存在本次打开期间' : '还没有 Grok 对话记录'); return; }
+                if (act === 'grok-new') { _grokMsgs = []; try { app._refresh(); } catch (e2) {} return; }
+                if (act === 'grok-close-intro') { _grokIntroOff = true; try { app._refresh(); } catch (e2) {} return; }
+                if (act === 'grok-try') { showXToast('Grok 免费试用需在 X 官方 App 内开通'); return; }
+                if (act === 'grok-card') {
+                    var gk = t.getAttribute('data-k');
+                    if (gk === 'link') showXToast('关联账号需在 X 官方 App 内完成');
+                    else if (gk === 'video') showXToast('Grok 视频生成尚未接入本机');
+                    else if (gk === 'image') showXToast('Grok 图片生成尚未接入本机');
+                    else showXToast('Grok 图片编辑尚未接入本机');
+                    return;
+                }
+                if (act === 'grok-attach') { showXToast('Grok 附件功能尚未接入本机'); return; }
+                if (act === 'grok-fast') {
+                    _grokFast = !_grokFast;
+                    var lb = win.querySelector('#x-grok-fast-label');
+                    if (lb) lb.textContent = _grokFast ? '快速' : '深度思考';
+                    return;
+                }
+                if (act === 'grok-mic') { showXToast('语音输入尚未接入本机'); return; }
+                if (act === 'grok-send') {
+                    var gi = win.querySelector('#x-grok-input');
+                    var gt = ((gi && gi.value) || '').trim();
+                    if (!gt) return;
+                    _grokMsgs.push({ from: 'me', text: gt.slice(0, 500) });
+                    _grokMsgs.push({ from: 'ai', text: 'Grok 尚未接入本机，暂时答不了。如需使用 Grok，请在 X 官方 App 内打开。' });
+                    try { app._refresh(); } catch (e2) {}
+                    return;
+                }
                 if (act === 'compose') { _composeMedia = []; _composeText = ''; go({ name: 'compose', tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' }); return; }
                 if (act === 'publish') { doPublish(); return; }
                 if (act === 'open-post') {
@@ -1816,7 +2189,12 @@ GD._gdApp = gdApp;
                     return;
                 }
                 if (act === 'dm') { go({ name: 'dm', tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: handle, quoteOf: null, searchQ: '' }); return; }
-                if (act === 'open-dm') { go({ name: 'dm', tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: handle, quoteOf: null, searchQ: '' }); return; }
+                if (act === 'open-dm') {
+                    var _th = getDMs();
+                    _th.forEach(function (x) { if (x.handle === handle) x.unread = false; });
+                    saveDMs(_th);
+                    go({ name: 'dm', tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: handle, quoteOf: null, searchQ: '' }); return;
+                }
                 if (act === 'send-dm') { doSendDM(handle, win.querySelector('#x-dm-input')); return; }
                 if (act === 'pf-tab') { _view.pfTab = t.getAttribute('data-tab'); try { app._refresh(); } catch (e2) {} return; }
                 if (act === 'notif-tab') { _view.notifTab = t.getAttribute('data-tab'); try { app._refresh(); } catch (e2) {} return; }
@@ -1836,8 +2214,8 @@ GD._gdApp = gdApp;
                 if (act === 'audience') { return; }
                 if (act === 'edit-profile') { go({ name: 'editprofile', tab: _view.tab, detailId: null, profileHandle: null, pfTab: 'posts', notifTab: 'all', dmHandle: null, quoteOf: null, searchQ: '' }); return; }
                 if (act === 'save-profile') {
-                    var nm2 = ((win.querySelector('#x-pf-name') || {}).value || '').trim() || '机主';
-                    var hd2 = ((win.querySelector('#x-pf-handle') || {}).value || '').trim() || '@机主';
+                    var nm2 = ((win.querySelector('#x-pf-name') || {}).value || '').trim() || 'Hui Liu';
+                    var hd2 = ((win.querySelector('#x-pf-handle') || {}).value || '').trim() || '@LiuHui21531';
                     if (hd2[0] !== '@') hd2 = '@' + hd2;
                     var bio2 = ((win.querySelector('#x-pf-bio') || {}).value || '').trim();
                     var oldHandle = myHandle();
@@ -1859,6 +2237,7 @@ GD._gdApp = gdApp;
                 if (e.key === 'Enter' && e.target && e.target.id === 'x-reply-input') { var b = body.querySelector('[data-x="send-reply"]'); if (b) b.click(); }
                 if (e.key === 'Enter' && e.target && e.target.id === 'x-dm-input') { var b2 = body.querySelector('[data-x="send-dm"]'); if (b2) b2.click(); }
                 if (e.key === 'Enter' && e.target && e.target.id === 'x-search-input') { _view.searchQ = e.target.value || ''; try { app._refresh(); } catch (e2) {} }
+                if (e.key === 'Enter' && e.target && e.target.id === 'x-dm-search-input') { _dmSearch = e.target.value || ''; try { app._refresh(); } catch (e2) {} }
             });
         }
         /* 发帖器：字数环 + 自动增高（每次重渲染后重新接线，节点是新的，不会重绑）。
@@ -1904,6 +2283,27 @@ GD._gdApp = gdApp;
         if (si) {
             si.addEventListener('input', function () { _view.searchQ = si.value || ''; });
             si.addEventListener('change', function () { try { app._refresh(); } catch (e) {} });
+        }
+        var dsi = win.querySelector('#x-dm-search-input');
+        if (dsi) {
+            dsi.addEventListener('input', function () { _dmSearch = dsi.value || ''; });
+            dsi.addEventListener('change', function () { try { app._refresh(); } catch (e) {} });
+        }
+        /* Grok 输入框：有字时麦克风变发送键（真机行为），Enter 发送。 */
+        var gi2 = win.querySelector('#x-grok-input');
+        if (gi2) {
+            var syncGrok = function () {
+                var has = (gi2.value || '').trim().length > 0;
+                var mic = win.querySelector('#x-grok-mic');
+                var snd = win.querySelector('#x-grok-send');
+                if (mic) mic.style.display = has ? 'none' : '';
+                if (snd) snd.style.display = has ? '' : 'none';
+            };
+            gi2.addEventListener('input', syncGrok);
+            gi2.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); var sb = win.querySelector('#x-grok-send'); if (sb) sb.click(); }
+            });
+            syncGrok();
         }
         /* 详情页打开时浏览量已在 open-post 里 +1；这里不再重复加。 */
     };
