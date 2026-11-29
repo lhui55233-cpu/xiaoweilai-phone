@@ -678,6 +678,9 @@ GD._gdApp = gdApp;
     var saveLog = function (a) { store.set(LOG_KEY, a); };
     var tab = 'keypad'; var dial = ''; var callState = null; var callTimer = null;
     var bhMuted = false; var bhSpeaker = false; var bhInKeypad = false; var bhInCallDial = '';
+    var recQ = '';
+    var fmtMD = function (ts) { try { var d = new Date(ts); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; } catch (e) { return ''; } };
+    var dayBucket = function (ts) { try { var d = new Date(ts); var n = new Date(); var d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); var n0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(); var diff = Math.round((n0 - d0) / 86400000); if (diff <= 0) return '今天'; if (diff === 1) return '昨天'; if (diff <= 7) return '7天内'; return '更早'; } catch (e) { return '更早'; } };
     var endCall = function (win) {
         if (callTimer) { clearInterval(callTimer); callTimer = null; }
         if (callState) {
@@ -713,12 +716,13 @@ GD._gdApp = gdApp;
     };
     var renderBody = function () {
         var html = '';
-        var tabbar = '<div class="bh-tabbar">'
+        var tabbar = '<div class="bh-bottombar"><div class="bh-tabbar">'
             + '<div class="bh-tab' + (tab === 'favorites' ? ' on' : '') + '" data-tab="favorites"><span class="bh-tab-ic">' + icSvg('star',16) + '</span>个人收藏</div>'
             + '<div class="bh-tab' + (tab === 'recents' ? ' on' : '') + '" data-tab="recents"><span class="bh-tab-ic">' + icSvg('clock',16) + '</span>最近通话</div>'
             + '<div class="bh-tab' + (tab === 'contacts' ? ' on' : '') + '" data-tab="contacts"><span class="bh-tab-ic">' + icSvg('person',16) + '</span>通讯录</div>'
             + '<div class="bh-tab' + (tab === 'keypad' ? ' on' : '') + '" data-tab="keypad"><span class="bh-tab-ic">' + icSvg('grid',16) + '</span>拨号键盘</div>'
-            + '<div class="bh-tab' + (tab === 'voicemail' ? ' on' : '') + '" data-tab="voicemail"><span class="bh-tab-ic">' + icSvg('radio',16) + '</span>语音留言</div></div>';
+            + '<div class="bh-tab' + (tab === 'voicemail' ? ' on' : '') + '" data-tab="voicemail"><span class="bh-tab-ic">' + icSvg('radio',16) + '</span>语音留言</div></div>'
+            + (tab === 'keypad' ? '<div class="bh-setbar"><span class="bh-setbar-pill" data-act="bh-ringtone">电话拨号设置</span></div>' : '') + '</div>';
         if (callState) {
             html += '<div class="bh-incall">'
                 + '<div class="bh-incall-av">' + esc((callState.name || '?')[0]) + '</div>'
@@ -740,30 +744,28 @@ GD._gdApp = gdApp;
             var favList = allContacts().filter(function (c) { return favNames.indexOf(c.name) !== -1; });
             if (!favList.length) { html += '<div class="gd-empty">还没有个人收藏<br><span style="font-size:12px;">去通讯录点星标收藏一个人，这里会置顶显示。</span></div>'; }
             favList.forEach(function (c) {
-                html += '<div class="gd-card gd-row" data-act="call-contact" data-name="' + esc(c.name) + '" data-num="' + esc(c.number || c.name) + '">'
-                    + '<div class="gd-av">' + (c.avatarImg ? '<img src="' + esc(c.avatarImg) + '">' : esc(c.avatar)) + '</div>'
+                html += '<div class="bh-flat-row" data-act="call-contact" data-name="' + esc(c.name) + '" data-num="' + esc(c.number || c.name) + '">'
+                    + '<div class="bh-flat-av">' + (c.avatarImg ? '<img src="' + esc(c.avatarImg) + '">' : esc(c.avatar)) + '</div>'
                     + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;">' + esc(c.name) + '</div>'
                     + '<div style="font-size:12px;color:#5f6b7a;">个人收藏 · ' + esc(c.manual ? '手动添加' : (c.preview || '微信联系人')) + '</div></div>'
                     + '<span style="font-size:20px;color:#FF9500;">' + icSvg('star',18) + '</span></div>';
             });
         } else if (tab === 'keypad') {
             var keys = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['*', ''], ['0', '+'], ['#', '']];
-            html += '<div style="text-align:center;font-size:30px;font-weight:300;letter-spacing:3px;min-height:40px;margin-top:18px;">' + esc(dial || ' ') + '</div>'
+            html += '<div style="text-align:center;font-size:30px;font-weight:300;letter-spacing:3px;min-height:56px;margin-top:24px;">' + esc(dial || ' ') + '</div>'
                 + '<div class="gd-keypad">' + keys.map(function (k) { return '<div class="gd-key" data-key="' + k[0] + '">' + k[0] + (k[1] ? '<small>' + k[1] + '</small>' : '') + '</div>'; }).join('') + '</div>'
-                + '<div class="bh-dial-actions"><button class="bh-call-btn" data-act="call" aria-label="拨打">' + icSvg('phone',20) + '</button>'
-                + '<button class="bh-del-btn" data-act="backspace" aria-label="删除">' + icSvg('backspace',20) + '</button></div>'
-                + '<div style="text-align:center;margin-top:18px;"><button class="gd-btn-ghost" data-act="emergency">紧急呼叫演练（模拟）</button></div>'
-                + '<div style="text-align:center;margin-top:12px;"><button class="gd-btn-ghost" data-act="bh-ringtone" style="font-size:13px;">电话铃声设置</button></div>';
+                + '<div class="bh-dial-actions"><button class="bh-call-btn" data-act="call" aria-label="拨打">' + icSvg('phone',26) + '</button>'
+                + '<button class="bh-del-btn" data-act="backspace" aria-label="删除">' + icSvg('backspace',20) + '</button></div>';
         } else if (tab === 'contacts') {
             var list = allContacts();
             html += '<div style="display:flex;gap:8px;"><input class="gd-input" id="gd-man-name" placeholder="手动添加联系人姓名" style="flex:1;"><input class="gd-input" id="gd-man-num" placeholder="号码" style="width:120px;"><button class="gd-btn" data-act="add-contact">添加</button></div>';
             if (!list.length) { html += '<div class="gd-empty">还没有联系人<br><span style="font-size:12px;">去微信添加好友后会出现在这里，也可以上面手动添加。</span></div>'; }
             list.forEach(function (c) {
-                html += '<div class="gd-card gd-row" data-act="call-contact" data-name="' + esc(c.name) + '" data-num="' + esc(c.number || c.name) + '">'
-                    + '<div class="gd-av">' + (c.avatarImg ? '<img src="' + esc(c.avatarImg) + '">' : esc(c.avatar)) + '</div>'
+                html += '<div class="bh-flat-row" data-act="call-contact" data-name="' + esc(c.name) + '" data-num="' + esc(c.number || c.name) + '">'
+                    + '<div class="bh-flat-av">' + (c.avatarImg ? '<img src="' + esc(c.avatarImg) + '">' : esc(c.avatar)) + '</div>'
                     + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;">' + esc(c.name) + '</div>'
                     + '<div style="font-size:12px;color:#5f6b7a;">' + esc(c.manual ? '手动添加' : (c.preview || '微信联系人')) + '</div></div>'
-                    + '<span style="font-size:20px;color:#FF9500;cursor:pointer;" data-act="fav-toggle" data-name="' + esc(c.name) + '">' + ((window.GroupBH && window.GroupBH.isFavorite(c.name)) ? icSvg('star',18) : icSvg('starO',18)) + '</span><span style="font-size:20px;color:#34a853;">' + icSvg('phone',18) + '</span></div>';
+                    + '<span style="font-size:20px;color:#FF9500;cursor:pointer;" data-act="fav-toggle" data-name="' + esc(c.name) + '">' + ((window.GroupBH && window.GroupBH.isFavorite(c.name)) ? icSvg('star',18) : icSvg('starO',18)) + '</span><span style="font-size:20px;color:#34a853;">' + icSvg('phone',18) + '</span><span style="font-size:20px;color:#007AFF;cursor:pointer;" data-act="sms-recents" data-name="' + esc(c.name) + '" data-num="' + esc(c.number || c.name) + '">' + icSvg('msgPlus',18) + '</span></div>';
             });
         } else if (tab === 'voicemail') {
             var vms = (window.GroupBH && window.GroupBH.listVoicemail) ? window.GroupBH.listVoicemail() : [];
@@ -772,7 +774,7 @@ GD._gdApp = gdApp;
             html += '<div class="gd-note">来电未接时，对方没有留下语音，这里只会显示“未接来电 · 未留语音”。你也可以录一段自己的留言，存在本机，可播放、可删除。</div>';
             if (!vms.length) { html += '<div class="gd-empty">还没有语音留言<br><span style="font-size:12px;">点上面录一段，或等一通未接来电。</span></div>'; }
             vms.forEach(function (v) {
-                html += '<div class="gd-card gd-row"><div class="gd-av">' + esc((v.from || '?')[0]) + '</div>'
+                html += '<div class="bh-flat-row"><div class="bh-flat-av">' + esc((v.from || '?')[0]) + '</div>'
                     + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;">' + esc(v.from) + '</div>'
                     + '<div style="font-size:12px;color:#5f6b7a;">' + esc(v.label) + ' · ' + fmtDT(v.time) + (v.dur ? ' · ' + esc(v.dur) : '') + '</div></div>'
                     + (v.audio ? '<button class="gd-btn-ghost" data-act="vm-play" data-id="' + esc(v.id) + '" style="padding:8px 12px;font-size:13px;">' + icSvg('play',12) + ' 播放</button>' : '')
@@ -781,21 +783,39 @@ GD._gdApp = gdApp;
             html += '<div class="gd-note">录音存在本机（phone_voicemail_v1），随整屋备份走；单个录音超过 2MB 不保存。</div>';
         } else {
             var logs = loadLog();
+            html += '<div class="bh-search">' + icSvg('search',16) + '<input id="bh-rec-q" placeholder="搜索" value="' + esc(recQ) + '"></div>';
             if (!logs.length) { html += '<div class="gd-empty">还没有通话记录<br><span style="font-size:12px;">拨打一次机内模拟电话后，这里会出现记录。</span></div>'; }
-            logs.forEach(function (l) {
-                html += '<div class="gd-card gd-row" data-act="redial" data-name="' + esc(l.name) + '" data-num="' + esc(l.number) + '"><div class="gd-av">' + esc((l.name || '?')[0]) + '</div>'
-                    + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;' + (l.type === 'missed' ? 'color:#FF3B30;' : '') + '">' + esc(l.name) + '</div>'
-                    + '<div style="font-size:12px;color:' + (l.type === 'missed' ? '#FF3B30' : '#5f6b7a') + ';">' + (l.type === 'incoming' ? '接入' : (l.type === 'missed' ? '未接来电' : '拨出')) + ' · ' + fmtDT(l.time) + (l.duration ? ' · ' + esc(l.duration) : '') + '</div>' + (l.summary ? '<div style="font-size:12px;color:#5f6b7a;margin-top:2px;">' + esc(l.summary) + '</div>' : '') + '</div>'
-                    + '<button class="gd-btn-ghost" data-act="sms-recents" data-name="' + esc(l.name) + '" data-num="' + esc(l.number) + '" style="padding:8px 12px;font-size:13px;">短信</button><button class="gd-btn-ghost" data-act="redial" data-name="' + esc(l.name) + '" data-num="' + esc(l.number) + '" style="padding:8px 12px;font-size:13px;">回拨</button></div>';
-            });
+            else {
+                // 同号同日合并：取最新一条 + 计数（分组键 = 号码 + 日期）
+                var merged = [], mIdx = {};
+                logs.forEach(function (l) {
+                    var dk = new Date(l.time); var key = (l.number || l.name) + '|' + dk.getFullYear() + '-' + (dk.getMonth() + 1) + '-' + dk.getDate();
+                    if (mIdx[key] === undefined) { mIdx[key] = merged.length; merged.push({ l: l, n: 1 }); } else { merged[mIdx[key]].n++; }
+                });
+                var q = (recQ || '').toLowerCase();
+                if (q) merged = merged.filter(function (m) { return ((m.l.name || '') + ' ' + (m.l.number || '')).toLowerCase().indexOf(q) !== -1; });
+                if (!merged.length) { html += '<div class="gd-empty">没有匹配的通话记录</div>'; }
+                var seenB = {};
+                merged.forEach(function (m) {
+                    var b = dayBucket(m.l.time);
+                    if (!seenB[b]) { seenB[b] = true; html += '<div class="bh-group-h">' + b + '</div>'; }
+                    html += '<div class="bh-flat-row" data-act="redial" data-name="' + esc(m.l.name) + '" data-num="' + esc(m.l.number) + '"><div class="bh-flat-av">' + icSvg('person',24) + '</div>'
+                        + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;' + (m.l.type === 'missed' ? 'color:#FF3B30;' : '') + '">' + esc(m.l.name) + (m.n > 1 ? '<span class="bh-count">' + m.n + '</span>' : '') + '</div>'
+                        + '<div style="font-size:12px;color:' + (m.l.type === 'missed' ? '#FF3B30' : '#5f6b7a') + ';">' + (m.l.type === 'incoming' ? '接入' : (m.l.type === 'missed' ? '未接来电' : '呼出')) + ' · ' + fmtMD(m.l.time) + (m.l.duration ? ' · ' + esc(m.l.duration) : '') + '</div>' + (m.l.summary ? '<div style="font-size:12px;color:#5f6b7a;margin-top:2px;">' + esc(m.l.summary) + '</div>' : '') + '</div>'
+                        + '<span class="bh-chev"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" style="vertical-align:-2px;flex:none;" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></div>';
+                });
+            }
             if (logs.length) html += '<button class="gd-btn-ghost" data-act="clear-log" style="width:100%;">清空通话记录</button>';
             html += '<button class="gd-btn-ghost" data-act="ao-test-call" style="width:100%;margin-top:8px;">让 TA 打来（模拟来电）</button>';
+            html += '<button class="gd-btn-ghost" data-act="emergency" style="width:100%;margin-top:8px;">紧急呼叫演练（模拟）</button>';
         }
         return html + tabbar;
     };
     var app;
     var bindBody = function (win) {
         win.querySelectorAll('[data-tab]').forEach(function (t) { t.onclick = function () { tab = t.getAttribute('data-tab'); app._refresh(); }; });
+        var rq = win.querySelector('#bh-rec-q');
+        if (rq) { rq.oninput = function () { recQ = rq.value || ''; app._refresh(); var n = win.querySelector('#bh-rec-q'); if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) {} } }; }
         win.querySelectorAll('[data-key]').forEach(function (k) { k.onclick = function () { dial += k.getAttribute('data-key'); app._refresh(); }; });
         win.querySelectorAll('[data-key2]').forEach(function (k) { k.onclick = function () { bhInCallDial += k.getAttribute('data-key2'); try { if (window.GroupBH) window.GroupBH.dtmf(k.getAttribute('data-key2')); } catch (e) {} var d = win.querySelector('#bh-inkeypad-display'); if (d) d.textContent = '已拨：' + bhInCallDial; }; });
         win.querySelectorAll('[data-act]').forEach(function (btn) {
