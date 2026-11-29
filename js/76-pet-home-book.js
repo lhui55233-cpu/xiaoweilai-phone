@@ -14,7 +14,7 @@
  * 封面标题 = [猫名]的公寓（共享猫 name，打开书时现读）；书里画的永远是当前领养
  * 的那只宠物（打开书时按 GroupPET.currentModel() 取 MARKET 项，图片皮肤用图、
  * 像素皮肤用 FIX2 idle 帧画 CanvasTexture、抠图皮肤用 localStorage data-URL）。
- * 宠物只在卧室出现（地毯上睡觉，点按伸懒腰）；其余房间没有宠物（照视频）。
+ * 宠物只在卧室出现（站立纸片，点按伸懒腰）；其余房间没有宠物（照视频）。
  * 房间状态按宠物分（localStorage phb_page_<skinId> = cover | bedroom | kitchen |
  * bath | balcony；片尾卡不记页，记回阳台）。
  * 家具全部是立在地面上的平面纸卡（第三折）：只有房间完全打开时才立起来，
@@ -33,6 +33,7 @@
 
 /* ── 常量 ── */
 var W = 0.575, D = 1.15, H = 0.9; /* 半页宽 / 进深 / 墙高（世界单位）；地板 2W×D = 正方形 */
+var CAM_OFF_Y = 0.36; /* 相机取景纵向偏移：书垂直居中。0 时房间中心仍比视口中心高约 74px（墙比地板在屏上占的纵向多，视觉中心在取景目标上方），+0.36 把它推回正中。_buildScene 与 _resize 共用，改一处即两处。 */
 var STOPS = ['cover', 'bedroom', 'kitchen', 'bath', 'balcony', 'endcard'];
 var ROOM = {
   bedroom: { kicker: '东 EAST / BEDROOM', title: '卧室', sub: '晨光落在被面，床头还有没读完的书。', no: '01 / 04', tint: '#D8D2C8' },
@@ -87,7 +88,7 @@ var _roomIdx = 0;                /* 3D 场景当前显示的房间：0 无（封
 var _turn = null;                /* { from, to, mode:'open'|'turn', f, f0, target, v0, t0, dur, dragging } */
 var _grabH = 0.5;                /* 拖拽抓点高度（0 顶 ~ 1 底），喂 foldTiltDeg */
 var _stretch = null;             /* { t0 } 宠物伸懒腰进行中 */
-var _petAsleep = true;           /* 卧室里宠物默认睡着（纸卡躺平在地毯上） */
+var _petAsleep = false;          /* 卧室里宠物默认站着（站立纸片，像立体书里弹起来的纸片人；点按伸懒腰）。之前默认 true 让它以 1.35rad 近乎躺平在地毯上，且点按伸懒腰的 !_petAsleep 守卫永远过不去。 */
 var _fridge = null;              /* { t0, phase:'open'|'hold'|'close'|'done' } 冰箱门动画 */
 var _fridgeTimer = 0;            /* 厨房停留后自动开冰箱的定时器 */
 var _door = null;                /* { t0 } 阳台玻璃门灯渐灭动画 */
@@ -296,7 +297,7 @@ function open(opts) {
   if (_pageIdx < 0) _pageIdx = 0;
   _page = STOPS[_pageIdx];
   _roomIdx = 0;
-  _petAsleep = true;
+  _petAsleep = false;
   _stretch = null;
   _turn = null;
   _fridge = null; _door = null;
@@ -1176,7 +1177,7 @@ function _buildScene(T) {
   var scene = new T.Scene();
   _scene = scene;
   var aspect = vw / vh, halfW = 0.95, halfH = halfW / aspect;
-  var camera = new T.OrthographicCamera(-halfW, halfW, halfH - 0.6, -halfH - 0.6, 0.1, 50);
+  var camera = new T.OrthographicCamera(-halfW, halfW, halfH + CAM_OFF_Y, -halfH + CAM_OFF_Y, 0.1, 50);
   camera.position.set(2.0, 3.0, 2.6);
   camera.lookAt(0, -0.02, 0);
   _camera = camera;
@@ -1485,7 +1486,7 @@ function _resize() {
   var vh = _stage.clientHeight || window.innerHeight || 844;
   var aspect = vw / vh, halfW = 0.95, halfH = halfW / aspect;
   _camera.left = -halfW; _camera.right = halfW;
-  _camera.top = halfH - 0.6; _camera.bottom = -halfH - 0.6;
+  _camera.top = halfH + CAM_OFF_Y; _camera.bottom = -halfH + CAM_OFF_Y;
   _camera.updateProjectionMatrix();
   _renderer.setSize(vw, vh);
   _renderOnce();
@@ -1835,6 +1836,18 @@ function _testState() {
     floorW: +(2 * W).toFixed(3), floorD: +D.toFixed(3),
     pet: _pet ? _pet.name : null, skinId: _pet ? _pet.skin : null,
     asleep: _petAsleep, stretch: !!_stretch,
+    petRotX: _pose.petPivot ? +_pose.petPivot.rotation.x.toFixed(3) : null, /* 宠物纸片俯仰角：站立≈0，躺平≈-1.35 */
+    petScreen: (function () { /* 宠物纸片中心在视口里的像素坐标（供 smoke 点按伸懒腰） */
+      try {
+        if (!_camera || !_pose.petOuter || !_three || !_stage) return null;
+        var v = new _three.Vector3();
+        _pose.petOuter.getWorldPosition(v);
+        v.y += 0.17; /* 纸片中心高 */
+        v.project(_camera);
+        var r = _stage.getBoundingClientRect();
+        return { x: Math.round((v.x * 0.5 + 0.5) * r.width + r.left), y: Math.round((-v.y * 0.5 + 0.5) * r.height + r.top) };
+      } catch (e) { return null; }
+    })(),
     open: _open, threeReady: !!_renderer
   };
 }
