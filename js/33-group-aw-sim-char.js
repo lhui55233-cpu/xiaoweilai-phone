@@ -737,7 +737,12 @@ function overlayHTML(page, arg) {
       + '<textarea id="aw-tr-events" rows="3" placeholder="隐藏事件（每行一个，格式：效果文本 | 概率，如：遇见一只橘猫，跟着它走了一段路 | 0.3）&#10;只会看到效果，不会看到概率和骰子。"></textarea>'
       + '<button class="aw-btn" type="button" data-aw-act="tr-create">出发</button>'
       + '<div style="font-size:12px;color:#5b6b8a">已有真实地点：' + esc(listDestinations().join('、')) + '</div></div>'
+      + '<div class="aw-card"><b>乌有乡 Nowhere</b><br><span style="color:#5b6b8a">开一扇门，落到地球真实坐标上走路。没有血条，没有任务，只有一副身体。</span><br><button class="aw-btn" type="button" data-aw-act="nw-open">开门进乌有乡</button><div style="font-size:12px;color:#5b6b8a">原作：yuyixuanfu/nowhere（CC BY-NC 4.0）· 适配：TINA（lhui55233-cpu）</div></div>'
       + '<div class="aw-card"><button class="aw-btn ghost" type="button" data-aw-act="tr-export">导出行程 JSONL</button><span id="aw-tr-export-out" style="font-size:12px;color:#5b6b8a"></span></div>';
+  }
+  if (page === 'nowhere') {
+    if (window.NowhereTravel && typeof window.NowhereTravel.pageHTML === 'function') return window.NowhereTravel.pageHTML(arg);
+    return back + '<div class="aw-empty">乌有乡模块还没加载好。</div>';
   }
   if (page === 'trip') {
     var tr = findTrip(arg); if (!tr) return back + '<div class="aw-empty">找不到这次旅行。</div>';
@@ -809,6 +814,8 @@ function overlayHTML(page, arg) {
 }
 function handleOverlayAct(act, id, btn, ov) {
   if (act === 'back') { closeOverlay(); return; }
+  /* 乌有乡 Nowhere（js/78）：nw- 开头的动作全部交给适配层处理。 */
+  if (act && act.indexOf('nw-') === 0) { if (window.NowhereTravel && typeof window.NowhereTravel.handleAct === 'function') window.NowhereTravel.handleAct(act, id, btn, ov); return; }
   /* 2026-11-27：'goto' 分支已删——它的按钮只存在于已删的“模拟人生”浮层里。 */
   if (act === 'tr-create') {
     try {
