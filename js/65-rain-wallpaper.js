@@ -11,16 +11,22 @@
     try{for(var i=0;i<w.localStorage.length;i++){var k=w.localStorage.key(i)||'';if(/low.?power|power.?save|battery.?saver/i.test(k)&&/^(1|true|on)$/i.test(w.localStorage.getItem(k)||''))return true;}}catch(_){}
     return false;
   }
+  /* [GROUP-FISH-RAIN] 雨也落在游鱼壁纸上：桌面壁纸为 fish（锁屏沿用桌面壁纸时同理）
+     且鱼雨开关开着，雨就下。返回能下雨的壁纸 id，未命中返回 ''。锁屏若设了自己的
+     壁纸图，以锁屏为准，不下雨。 */
   function activeWallpaper(){
-    var shell=d.getElementById('sys-shell'), lock=d.getElementById('sys-lockscreen-layer'); if(!shell)return false;
+    var shell=d.getElementById('sys-shell'), lock=d.getElementById('sys-lockscreen-layer'); if(!shell)return '';
     var locked=shell.classList.contains('sys-locked');
     try{locked=locked||(typeof SystemStore!=='undefined'&&SystemStore.get('isLocked'));}catch(_){}
     var lockId=lock&&lock.getAttribute('data-xwl-wallpaper-id');
     if(locked){
-      if(lockId)return lockId===RAIN_ID;
-      try{if(typeof SystemStore!=='undefined'&&SystemStore.get('lockscreen_wp'))return false;}catch(_){}
+      if(lockId)return lockId===RAIN_ID?RAIN_ID:'';
+      try{if(typeof SystemStore!=='undefined'&&SystemStore.get('lockscreen_wp'))return '';}catch(_){}
     }
-    return (shell.getAttribute('data-gw-wallpaper')||'')===RAIN_ID;
+    var gw=shell.getAttribute('data-gw-wallpaper')||'';
+    if(gw===RAIN_ID)return RAIN_ID;
+    if(gw==='fish')return 'fish';
+    return '';
   }
   function appOpen(){
     var host=d.getElementById('sys-app-host'); if(!host)return false;
@@ -53,7 +59,7 @@
   }
   function sync(){
     var shell=d.getElementById('sys-shell');if(!shell||!canvas)return;
-    var rain=activeWallpaper(),on=prefs().rainEnabled!==false;
+    var rain=activeWallpaper(), p=prefs(), on=rain==='fish'?(p.fishRain!==false):(p.rainEnabled!==false);
     shell.classList.toggle('rain-wallpaper-on',!!(rain&&on));
     if(!rain||!on){if(raf)w.cancelAnimationFrame(raf);raf=0;canvas.style.display='none';return;}
     canvas.style.display='block';resize();

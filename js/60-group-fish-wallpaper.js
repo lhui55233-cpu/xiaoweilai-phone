@@ -2624,6 +2624,15 @@ var FishWallpaper = {
     lastStyle: null,
     lastBg: null,
     lastRunning: null,
+    /* [GROUP-FISH-RAIN] 可查的诊断痕迹：引擎/水层初始化失败、看门狗（鱼开后 2s 内
+       world.time 不动）都写在这里，供电话端 console 一行查：FishWallpaper.diag。
+       减弱动效的三处关口（schedule/drawStill/sync 的 reduced 判断）没动——鱼无视
+       系统减弱动效是产品决定，等她点头再说。 */
+    diag: null,
+    _ffLastTime: null,
+    _ffDone: false,
+    _wdTimer: 0,
+    _wdTime0: null,
 
     init: function () {
         if (this.inited) return;
@@ -2637,11 +2646,12 @@ var FishWallpaper = {
         } catch (e) {
             this.engine = null;
             this.available = false;
+            try { this.diag = { where: "engine-init", error: String((e && (e.message || e)) || e), at: Date.now() }; } catch (_) {}
         }
         /* [GROUP-FISH water] Composite pass over the 2D fish canvas. Failure
            (no WebGL) leaves ok=false and the plain 2D path untouched. */
-        try { FishWater.init(this.canvas, this.shell); } catch (e) {}
-        try { if (this.engine) this.engine.onAfterRender = function (now) { FishWater.draw(now); }; } catch (e) {}
+        try { FishWater.init(this.canvas, this.shell); } catch (e) { try { this.diag = { where: "fishwater-init", error: String((e && (e.message || e)) || e), at: Date.now() }; } catch (_) {} }
+        try { if (this.engine) this.engine.onAfterRender = function (now) { FishWater.draw(now); FishWallpaper._noteFrame(); }; } catch (e) { try { this.diag = { where: "onafterrender-hook", error: String((e && (e.message || e)) || e), at: Date.now() }; } catch (_) {} }
         var self = this;
         try { document.addEventListener("visibilitychange", function () { self.sync(); }); } catch (e) {}
         try {
@@ -2667,6 +2677,31 @@ var FishWallpaper = {
             });
         } catch (e) {}
         this.sync();
+    },
+
+    /* 首帧交接：只有 rAF 真正在跑、world.time 在走，才算 live 层活了，才藏静态层。
+       drawStill 的单帧也会调 onAfterRender，但那时 lastRunning 为 false，不会误判。 */
+    _noteFrame: function () {
+        if (!this.lastRunning || !this.engine || !this.engine.world) return;
+        var t = this.engine.world.time;
+        if (this._ffLastTime !== null && t > this._ffLastTime) {
+            if (!this._ffDone) {
+                this._ffDone = true;
+                if (this._wdTimer) { try { clearTimeout(this._wdTimer); } catch (e) {} this._wdTimer = 0; }
+                var s = document.getElementById("xwl-fish-static");
+                if (s) { try { s.style.display = "none"; } catch (e) {} }
+            }
+        }
+        this._ffLastTime = t;
+    },
+    /* 看门狗：鱼开后 2s 内 world.time 不动，就记一条 diag（不断言原因）。 */
+    _checkWatchdog: function () {
+        this._wdTimer = 0;
+        if (this._ffDone || !this.lastRunning || !this.engine || !this.engine.world) return;
+        var t = this.engine.world.time;
+        if (this._wdTime0 !== null && t <= this._wdTime0) {
+            try { this.diag = { where: "watchdog", detail: "fish on 2s but world.time frozen at " + t, at: Date.now() }; } catch (e) {}
+        }
     },
 
     /* A user image applied elsewhere (BeautifyEngine / camera "设为壁纸") writes a URL
@@ -2706,9 +2741,9 @@ var FishWallpaper = {
         }
         if (this.shell) this.shell.classList.toggle("fish-on", show);
         /* 锁屏静态鱼壁纸：鱼壁纸时留着（live 画布不透明，盖住它；首帧未画出前它顶着，不留白底）；
-           非鱼壁纸时藏起，别挡用户自选壁纸。 */
+           非鱼壁纸时藏起，别挡用户自选壁纸。首帧交接：只有 rAF 真正在跑才藏它。 */
         var _fishStatic = document.getElementById("xwl-fish-static");
-        if (_fishStatic) { try { _fishStatic.style.display = show ? "" : "none"; } catch (e) {} }
+        if (_fishStatic) { try { _fishStatic.style.display = (show && !this._ffDone) ? "" : "none"; } catch (e) {} }
         if (this.shell) this.shell.classList.toggle("fish-ocean-default", show && fishEffectiveBg(p).toLowerCase() === "#ffffff");
         if (show) {
             var bg = fishEffectiveBg(p);
@@ -2753,6 +2788,14 @@ var FishWallpaper = {
         if (this.engine && shouldRun !== this.lastRunning) {
             this.lastRunning = shouldRun;
             try { this.engine.setPaused(!shouldRun); } catch (e) {}
+            if (shouldRun) {
+                try {
+                    if (this._wdTimer) clearTimeout(this._wdTimer);
+                    this._wdTime0 = this.engine.world ? this.engine.world.time : null;
+                    var selfW = this;
+                    this._wdTimer = setTimeout(function () { selfW._checkWatchdog(); }, 2000);
+                } catch (e) {}
+            } else if (this._wdTimer) { try { clearTimeout(this._wdTimer); } catch (e) {} this._wdTimer = 0; }
         }
     },
 
@@ -2773,6 +2816,12 @@ var FishWallpaper = {
         } else if (key === "water") {
             var p2 = fishPrefs();
             fishSetPref("fishWater", !(p2 && p2.fishWater !== false));
+        } else if (key === "rain") {
+            var p3 = fishPrefs();
+            fishSetPref("fishRain", !(p3 && p3.fishRain !== false));
+            /* 雨层是独立模块（js/65），localStorage 同页不触发 storage 事件，
+               改完直接叫它同步，开关立刻生效（它自己还有 1.8s 轮询兜底）。 */
+            try { if (typeof window !== "undefined" && window.XwlRainWallpaper && typeof window.XwlRainWallpaper.sync === "function") window.XwlRainWallpaper.sync(); } catch (e) {}
         }
         this.sync();
     },
@@ -2810,6 +2859,10 @@ var FishWallpaper = {
             var waterOn = !(p && p.fishWater === false);
             h += '<div class="gw-set-row"><div class="lb">水面效果<div class="sub">阳光下的水面：折射、焦散亮网与叶缝光斑；点一下空处会起涟漪。</div></div><button class="gw-switch' + (waterOn ? " on" : "") + '" data-fish-toggle="water" aria-label="水面效果"></button></div>';
         }
+        /* [GROUP-FISH-RAIN] 雨：细雨落在鱼池上，锁屏和桌面都有；关掉就只剩鱼。
+           开关与水面效果同 pattern（fishRain，默认开），走同一份 phone_ui_prefs_v1。 */
+        var rainOn = !(p && p.fishRain === false);
+        h += '<div class="gw-set-row"><div class="lb">雨<div class="sub">细雨落在鱼池上，锁屏和桌面都有；关掉就只剩鱼。</div></div><button class="gw-switch' + (rainOn ? " on" : "") + '" data-fish-toggle="rain" aria-label="雨"></button></div>';
         h += '<div class="gw-set-row"><div class="lb">关于游鱼<div class="sub">直接复用 jiezi1234/character-ocean 与 stackedlol/ascii-sharks（均为 MIT），按手机改写；底色不跟随主题时以此处为准。</div></div></div>';
         return h;
     }
