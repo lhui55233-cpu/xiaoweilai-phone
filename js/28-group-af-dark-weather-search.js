@@ -379,6 +379,8 @@ var AFScroll = {
   },
   _onScroll: function (t) {
     if (!t || t === document || typeof t.scrollTop !== 'number') return;
+    /* 日记面板是专注阅读面：它内部滚动是翻日记，不触发全局滚动反应气泡（气泡 fixed + z-index 99999，会盖住日记标题；它的碰撞避让只查 .sys-app-window，不管日记）。 */
+    try { if (t.closest && t.closest('.phb-diary')) return; } catch (e) {}
     var top = t.scrollTop;
     var prev = this._lastTop.get(t);
     this._lastTop.set(t, top);
