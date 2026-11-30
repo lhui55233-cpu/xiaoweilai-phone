@@ -1054,7 +1054,7 @@ body.app-hidden *, body.app-hidden *::before, body.app-hidden *::after {
     position: absolute;
     top: calc(var(--sys-island-safe-top, 62px) + 4px);
     left: 12px;
-    width: 36px; height: 36px;
+    width: 44px; height: 44px;
     border-radius: 50%;
     background: rgba(0,0,0,0.32);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
@@ -1087,6 +1087,8 @@ body.app-hidden *, body.app-hidden *::before, body.app-hidden *::after {
 .gB-ov:has(#gB-back-list) .gB-back { visibility: hidden !important; }
 /* [AT] 桌面编辑态不叠注入返回键（AK 组桌面编辑未合入本版，此规则为其留接线） */
 #sys-shell.is-edit-mode .sys-app-backbtn { display: none !important; }
+/* 图书设置页自带 ‹ 返回 时隐藏注入的全局返回钮（一页只留一个返回入口；cr-in-settings 由 js/77 syncTop 在切到设置页时切换） */
+.sys-app-window[data-app-sandbox="novel"].cr-in-settings .sys-app-backbtn { display: none !important; }
 
 /* ━━━ 全局灵动岛安全区:确保所有 APP 顶部留出灵动岛+状态栏空间 ━━━ */
 /* CSS 变量:灵动岛底部距顶端的距离 = env-safe-top + 3px(顶距) + island高度(38px) + 8px(余量) */

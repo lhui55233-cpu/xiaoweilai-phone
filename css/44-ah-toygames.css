@@ -10,7 +10,7 @@
 .atg-card span{display:block;font-size:12px;color:var(--st-ink-60,rgba(30,39,72,.6));margin-top:2px;}
 .atg-game{padding:0 16px 16px;}
 .atg-top{display:flex;align-items:center;gap:8px;margin:2px 0 10px;}
-.atg-back{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.atg-back{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}
 .atg-title{font-size:17px;font-weight:700;color:var(--st-ink,#1e2748);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .atg-status{font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin:0 0 8px;line-height:1.5;}
 .atg-btn{display:inline-block;padding:8px 16px;border-radius:var(--st-radius-md,8px);border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);color:var(--st-ink,#1e2748);font-size:16px;cursor:pointer;margin:2px 4px 2px 0;}
