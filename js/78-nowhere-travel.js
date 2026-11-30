@@ -1,9 +1,12 @@
 /* ══════════ GROUP-NOWHERE · 乌有乡 Nowhere 接入（适配层） ══════════
    原作：yuyixuanfu/nowhere（CC BY-NC 4.0，署名—非商业性使用）
    适配：TINA（lhui55233-cpu）
-   做法：赴约适配层。只把上游状态映射到手机的旅行页，不塞 Python 服务进
+   做法：赴约适配层。只把上游状态映射到手机里，不塞 Python 服务进
    单文件手机；上游代码一行不抄，本文件全部是本地重写。工具名与原版一致，
-   见 window.NowhereMCP。天气走 Open-Meteo（免费无 key），电台走
+   见 window.NowhereMCP。入口在微信聊天里：用户跟 char 说“开门”“往北走”
+   这类话，指令解析（parseWxCommand / tryWxCommand）接进 char 的微信会话，
+   回复进微信；模拟人生旅行页不再放操作面板，只读同一份旅程，显示成
+   char 的第一人称手记（feelingsHTML）。天气走 Open-Meteo（免费无 key），电台走
    Radio-Browser（免费无 key），地名走 Nominatim（免费无 key），问地方走
    维基百科摘要；没网或失败时走离线兜底并明确标注，不编假数据。
    写作风格按原版：短句，每句不超 20 字；第二人称现在时；体感优先；
@@ -1190,6 +1193,317 @@ function handleAct(act, id, btn, ov) {
   }
 }
 
+/* ── 微信入口（js/00 sendMsg 接管 + 号面板入口；只读写 cike_nowhere_v1，
+   不另起键；回复进微信会话，写回同一份旅程；模拟人生只读同一份数据） ──
+   约定：tryWxCommand(text, sess) 在不是乌有乡指令时同步返回 false，
+   js/00 照旧走模型/模板；在是时返回 Promise，解析成回复数组
+   [{kind:'text', text, plain, html} | {kind:'location', title, address, lat, lng, note}]，
+   js/00 按数组顺序推进会话消息。微信气泡不保留换行，文本先 esc 再把
+   换行转 <br>。容易撞日常聊天的问句（你在哪 / 问地方 / 猜地名）只在
+   旅程进行中才接，没开门时一律让给正常聊天。 */
+function wxHtml(text) { return esc(text).replace(/\n/g, '<br>'); }
+function wxHasJourney() { var s = load(); return !!activeJourney(s); }
+function helpText() {
+  var s = load(); var j = activeJourney(s);
+  if (!j) {
+    return '还没开门。\n跟我说：开门。\n或者：开门去北京。\n或者：盲开。\n开门后，跟我说：往北走。\n也可以说：听听收音机。\n想寄明信片，跟我说：寄明信片：写一句话。\n模拟人生里有我的手记。';
+  }
+  var c = simClock(j);
+  var placeName = (j.blind && j.blindPlace) ? '一个没有名字的地方' : j.place;
+  return '你在' + placeName + '，' + c.label + '。\n跟我说：往北走。\n或者：往南走、往东走、往西走。\n也可以说：听听收音机。\n想寄明信片，跟我说：寄明信片：写一句话。\n问一句：我在哪。\n模拟人生里有我的手记。';
+}
+function parseWxCommand(raw) {
+  var t = String(raw || '').replace(/^\s+|\s+$/g, '').replace(/\s+/g, ' ');
+  if (!t) return null;
+  var m;
+  var DIRS = { '北': 'N', '南': 'S', '东': 'E', '西': 'W' };
+  if (/^(乌有乡|乌有乡怎么玩|怎么玩乌有乡|玩法|乌有乡玩法)$/.test(t)) return { kind: 'help' };
+  if (/^开门$/.test(t)) return { kind: 'open' };
+  if ((m = /^开门去(.+)$/.exec(t))) return { kind: 'open', to: m[1] };
+  if (/^盲开$/.test(t)) return { kind: 'open', blind: true };
+  if ((m = /^门牌(.+)开门$/.exec(t))) return { kind: 'open', key: m[1] };
+  if ((m = /^往([北南东西])走(\d+)公里$/.exec(t))) return { kind: 'walk', dir: DIRS[m[1]], km: parseInt(m[2], 10) };
+  if ((m = /^往([北南东西])走$/.exec(t))) return { kind: 'walk', dir: DIRS[m[1]] };
+  if (/^往山上走$/.test(t)) return { kind: 'walk', dir: 'up' };
+  if (/^往海边走$/.test(t)) return { kind: 'walk', dir: 'sea' };
+  if (/^一个人走$/.test(t)) return { kind: 'alone' };
+  if ((m = /^走到(.+)$/.exec(t))) return { kind: 'walkTo', place: m[1] };
+  if (/^漂流$/.test(t)) return { kind: 'drift' };
+  if (/^继续旅程$/.test(t) || /^继续走$/.test(t)) return { kind: 'continue' };
+  if (/^向前看$/.test(t)) return { kind: 'look', dir: '前' };
+  if (/^向左看$/.test(t)) return { kind: 'look', dir: '左' };
+  if (/^向右看$/.test(t)) return { kind: 'look', dir: '右' };
+  if (/^向后看$/.test(t)) return { kind: 'look', dir: '后' };
+  if (/^(环顾四周|环顾|看看周围)$/.test(t)) return { kind: 'lookAround' };
+  if (/^(听听收音机|听电台|打开收音机)$/.test(t)) return { kind: 'listen' };
+  if (/^(等半小时|等半个小时)$/.test(t)) return { kind: 'wait', hours: 0.5 };
+  if ((m = /^等(\d+(?:\.\d+)?)小时$/.exec(t))) return { kind: 'wait', hours: parseFloat(m[1]) };
+  if ((m = /^说[:：](.+)$/.exec(t))) return { kind: 'say', text: m[1] };
+  if (/^搭话$/.test(t)) return { kind: 'talk', question: '' };
+  if ((m = /^搭话[:：](.+)$/.exec(t))) return { kind: 'talk', question: m[1] };
+  if ((m = /^标记这里叫(.+)$/.exec(t))) return { kind: 'mark', name: m[1] };
+  if ((m = /^标记[:：](.+)$/.exec(t))) return { kind: 'mark', name: m[1] };
+  if ((m = /^寄明信片[:：](.+)$/.exec(t))) return { kind: 'postcard', text: m[1] };
+  if ((m = /^寄一张明信片[:：](.+)$/.exec(t))) return { kind: 'postcard', text: m[1] };
+  if ((m = /^埋[:：](.+)$/.exec(t))) return { kind: 'bury', text: m[1] };
+  if (/^接一封信$/.test(t) || /^接信$/.test(t)) return { kind: 'errand' };
+  if (/^送信$/.test(t)) return { kind: 'deliver' };
+  if (/^(看手账|手账)$/.test(t)) return { kind: 'notebook' };
+  if (/^(看明信片|明信片)$/.test(t)) return { kind: 'postcards' };
+  if (/^(看时间线|时间线)$/.test(t)) return { kind: 'journal' };
+  if (/^世界迷雾$/.test(t)) return { kind: 'atlas' };
+  if (/^(看纪念品|纪念品)$/.test(t)) return { kind: 'souvenir' };
+  if (/^(看原话|原话)$/.test(t)) return { kind: 'quotes' };
+  if (/^揭晓$/.test(t) || /^认输$/.test(t)) { var _jb = wxHasJourney() ? activeJourney(load()) : null; if (!_jb || !_jb.blind) return null; return { kind: 'reveal' }; }
+  if ((m = /^猜(.+)$/.exec(t))) { var _jg = wxHasJourney() ? activeJourney(load()) : null; if (!_jg || !_jg.blind) return null; return { kind: 'guess', name: m[1] }; }
+  /* 容易撞日常聊天的问句：只在旅程进行中接，且排除问人/问事的口头禅。 */
+  if ((m = /^问([^你我问一下].+)$/.exec(t))) { if (!wxHasJourney()) return null; return { kind: 'ask', topic: m[1] }; }
+  if (/^(我在哪|你在哪|你现在在哪)$/.test(t)) { if (!wxHasJourney()) return null; return { kind: 'where' }; }
+  return null;
+}
+function wxSummary(kind) {
+  var s = load(); var j = activeJourney(s);
+  if (!j) return '还没开门。先开一扇门。';
+  if (kind === 'notebook') {
+    var nb = s.notebook;
+    var lines = ['手账：植物' + nb.plants.length + '条，动物' + nb.animals.length + '条。',
+      '电台' + nb.radio.length + '条，人物' + nb.people.length + '条，水文' + nb.water.length + '条。'];
+    var last = null;
+    ['plants', 'animals', 'radio', 'people'].forEach(function (b) { if (!last && nb[b].length) last = nb[b][0]; });
+    if (last) { var lt = String(last.text || '').slice(0, 12); lines.push('最近一笔：' + lt + (String(last.text || '').length > 12 ? '…' : '')); }
+    return lines.join('\n');
+  }
+  if (kind === 'postcards') {
+    var pcs = [];
+    s.journeys.forEach(function (jj) { (jj.postcards || []).forEach(function (p) { pcs.push(p); }); });
+    if (!pcs.length) return '还没有明信片。\n写一句话，从这里寄出去。';
+    var p0 = pcs[0];
+    var pt = String(p0.text || '').slice(0, 12);
+    return '明信片共' + pcs.length + '张。\n最近一张：「' + pt + (String(p0.text || '').length > 12 ? '…' : '') + '」';
+  }
+  if (kind === 'journal') {
+    var log = (j.log || []).slice(-3);
+    if (!log.length) return '这段旅程还没有时间线。\n走一步，就记一步。';
+    var out = ['时间线最近三条。'];
+    log.forEach(function (e) {
+      var first = String(e.text || '').split(/[。！？]/)[0];
+      if (first.length > 10) first = first.slice(0, 10) + '…';
+      out.push((e.clock || '') + ' ' + first + '。');
+    });
+    return out.join('\n');
+  }
+  if (kind === 'atlas') {
+    var keys = Object.keys(s.atlas);
+    if (!keys.length) return '世界还是雾。\n开一扇门，点亮一块地方。';
+    return '世界迷雾：去过' + keys.length + '个网格。\n最近点亮：' + s.atlas[keys[keys.length - 1]] + '。';
+  }
+  if (kind === 'souvenir') {
+    if (j.souvenir) return '身上带着' + j.souvenir.name + '。\n在' + j.souvenir.from + '捡到。';
+    return '身上没有纪念品。\n走走看，地上会有东西。';
+  }
+  if (kind === 'quotes') {
+    var qs = j.quotes || [];
+    if (!qs.length) return '这段旅程还没说过话。';
+    var q0 = qs[qs.length - 1];
+    var qt = String(q0.text || '').slice(0, 12);
+    return '原话共' + qs.length + '句。\n最近一句：「' + qt + (String(q0.text || '').length > 12 ? '…' : '') + '」';
+  }
+  return '还没开门。先开一扇门。';
+}
+function runWxCommand(cmd) {
+  var toReply = function (res) {
+    var t = (res && res.text) ? res.text : '';
+    return { kind: 'text', text: t, plain: t, html: wxHtml(t) };
+  };
+  if (cmd.kind === 'help') return Promise.resolve([toReply({ text: helpText() })]);
+  if (cmd.kind === 'open') return openDoor(cmd.to || null, { blind: !!cmd.blind, key: cmd.key }).then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'walk') return walk(cmd.dir, cmd.km || 2).then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'alone') {
+    var c = needJourney();
+    if (!c.j) return Promise.resolve([toReply({ text: '还没开门。先开一扇门。' })]);
+    c.j.alone = true; c.j.person = null; save(c.s);
+    return Promise.resolve([toReply({ text: '你决定一个人走。\n这段路不见人。' })]);
+  }
+  if (cmd.kind === 'walkTo') return walkTo(cmd.place).then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'drift') return drift().then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'where') return whereAmI().then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'continue') return continueJourney().then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'look') return look(cmd.dir || '前').then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'lookAround') return lookAround().then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'listen') return listen().then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'ask') return ask(cmd.topic).then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'wait') return waitHours(cmd.hours || 1).then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'say') return say(cmd.text).then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'talk') return talk(cmd.question || '').then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'mark') return mark(cmd.name, '').then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'postcard') return sendPostcard(cmd.text).then(function (res) {
+    var out = [toReply(res)];
+    var pc = res.data && res.data.postcard;
+    if (pc && pc.lat != null && pc.lon != null && !pc.blind) {
+      out.push({ kind: 'location', title: pc.place, address: pc.stamp, lat: pc.lat, lng: pc.lon, note: pc.text });
+    }
+    return out;
+  });
+  if (cmd.kind === 'bury') return bury(cmd.text).then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'errand') return takeErrand().then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'deliver') return deliver().then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'guess') return guess(cmd.name).then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'reveal') return reveal().then(function (res) { return [toReply(res)]; });
+  if (cmd.kind === 'notebook' || cmd.kind === 'postcards' || cmd.kind === 'journal' || cmd.kind === 'atlas' || cmd.kind === 'souvenir' || cmd.kind === 'quotes') {
+    return Promise.resolve([toReply({ text: wxSummary(cmd.kind) })]);
+  }
+  return Promise.resolve([toReply({ text: helpText() })]);
+}
+function tryWxCommand(text, sess) {
+  try {
+    if (!sess || sess.isGroup) return false;
+    if (sess.name === '小助手') return false;
+  } catch (e) { return false; }
+  var cmd = null;
+  try { cmd = parseWxCommand(text); } catch (e) { cmd = null; }
+  if (!cmd) return false;
+  return runWxCommand(cmd);
+}
+/* 号面板“乌有乡”入口：用户点一下，char 在当前单聊里发一条玩法说明
+   （按当前旅程现算，不是写死的假消息；群聊里不发，只 toast 一句）。 */
+function wxEntry() {
+  try {
+    var store = null;
+    try { store = (typeof AppRegistry !== 'undefined' && AppRegistry['wechat']) ? AppRegistry['wechat'].wxStore : null; } catch (e) {}
+    if (!store) return false;
+    var sess = null;
+    try { sess = (store.sessions || []).find(function (s) { return s.id === store.currentChatId; }); } catch (e) {}
+    if (!sess) return false;
+    if (sess.isGroup) { toast('群聊里玩不了乌有乡，跟他单独聊。'); return false; }
+    if (sess.name === '小助手') { toast('乌有乡在主角的聊天里玩。'); return false; }
+    var text = helpText();
+    sess.messages.push({ id: 'm_nw_entry_' + Date.now(), sender: sess.name, type: 'text', content: wxHtml(text), time: '刚刚' });
+    sess.preview = text.split('\n')[0];
+    sess.lastTime = '刚刚';
+    if (!sess.memory) sess.memory = [];
+    sess.memory.push({ role: sess.name, text: text, time: Date.now() });
+    if (sess.memory.length > 24) sess.memory.shift();
+    try { if (typeof MemoryCore !== 'undefined') MemoryCore.onCharReply(sess.name, text); } catch (e) {}
+    try { if (window.WeChatAppEngine && WeChatAppEngine.renderUpdates) WeChatAppEngine.renderUpdates(); } catch (e) {}
+    setTimeout(function () { try { var b = document.getElementById('wx-msg-stream-container'); if (b) b.scrollTop = b.scrollHeight; } catch (e) {} }, 20);
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ── 模拟人生手记（只读）：同一份 cike_nowhere_v1，写成 char 的第一人称
+   感受。日志原文是第二人称（“你往北走”），这里只转叙述句的主语，
+   「」里的原话不动；盲门地名一律不写。没有操作按钮。 ── */
+function firstPersonLine(seg, kind) {
+  var s = String(seg || '');
+  s = s.replace(/^开门，落在/, '我推开一扇门，落在');
+  s = s.replace(/^继续旅程。?/, '我回到路上。');
+  s = s.replace(/^说了一句话。?/, '我说了一句话。');
+  s = s.replace(/^问([^，。]+)，离线没有这条知识/, '我问起$1，离线没有这条知识');
+  s = s.replace(/^问([^，。]+)。?/, '我问起$1。');
+  s = s.replace(/^标记这里叫(.+?)。?$/, '我把这里记下来，叫它$1。');
+  s = s.replace(/^回到标记/, '我回到标记');
+  s = s.replace(/^走到/, '我走到');
+  s = s.replace(/^听电台：/, '我听电台：');
+  s = s.replace(/^等了/, '我等了');
+  s = s.replace(/^寄了一张明信片/, '我寄了一张明信片');
+  s = s.replace(/^埋了一件东西/, '我埋了一件东西');
+  s = s.replace(/^放下/, '我放下');
+  s = s.replace(/^朝/, '我朝');
+  s = s.replace(/^环顾/, '我环顾');
+  s = s.replace(/^漂流卡：/, '我抽了一张漂流卡。');
+  s = s.replace(/^和(.+?)搭话。?$/, '我和$1搭了话。');
+  s = s.replace(/(^|[。！？；，\n])你/g, '$1我');
+  return s;
+}
+function toFirstPerson(text, kind) {
+  var t = String(text || '');
+  if (kind === 'ask') {
+    /* 问地方的日志只有第一句是感受，维基百科摘要原文不在日志里，也不展开。 */
+    return firstPersonLine(t.split('\n')[0] || '', kind);
+  }
+  var parts = t.split(/(「[^」]*」)/g);
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i].charAt(0) === '「') continue;
+    parts[i] = firstPersonLine(parts[i], kind);
+  }
+  return parts.join('');
+}
+function bodyFeelings(j) {
+  var lines = [];
+  var c = simClock(j);
+  var placeName = (j.blind && j.blindPlace) ? '一个没有名字的地方' : j.place;
+  lines.push('我在' + placeName + '，' + c.label + '。');
+  lines.push('脚下是' + j.surface + '地。');
+  if (j.weather) {
+    lines.push('空气' + Math.round(j.weather.temp_c) + '度，体感' + Math.round(j.weather.feels_c) + '度。');
+    lines.push('风' + (j.weather.wind_ms != null ? j.weather.wind_ms : '—') + '米每秒。');
+    lines.push('天' + (j.weather.text || '') + '。');
+  } else lines.push('天气还没问到。');
+  var cold = j.body.cold || 0, hunger = j.body.hunger || 0, fatigue = j.body.fatigue || 0;
+  if (cold >= 6) lines.push('有点冷。');
+  else if (cold >= 3) lines.push('风吹过来，有点凉。');
+  else lines.push('不冷。');
+  if (hunger >= 6) lines.push('肚子饿了。');
+  else if (hunger >= 3) lines.push('有点饿。');
+  else lines.push('还不饿。');
+  if (fatigue >= 6) lines.push('腿酸了。');
+  else if (fatigue >= 3) lines.push('脚步有点沉。');
+  else lines.push('腿脚还轻。');
+  if (j.body.wet) lines.push('衣服湿了，贴在身上。');
+  if (j.radio) { var rn = String(j.radio.name || ''); if (rn.length > 20) rn = rn.slice(0, 19) + '…'; lines.push('收音机里有声音。'); lines.push(rn); }
+  if (j.souvenir) lines.push('身上带着' + j.souvenir.name + '。');
+  if (j.errand) lines.push('手里有一封信，去' + j.errand.to + '。');
+  if (j.person) lines.push('刚才遇见' + j.person.name + '。');
+  return lines.join('\n');
+}
+function trimDiaryLine(x) {
+  /* 手记只做展示层截句：单句去标点后超 20 字就截到 19 字 + …，日志原文不动。 */
+  var parts = String(x || '').split(/([。！？])/);
+  var out = '';
+  for (var i = 0; i < parts.length; i += 2) {
+    var sent = parts[i] || '';
+    var punct = parts[i + 1] || '';
+    var stripped = sent.replace(/[,，；：、\s]/g, '');
+    if (stripped.length > 20) sent = sent.slice(0, 19).replace(/[（\(\[【、，：；\s]+$/, '') + '…';
+    out += sent + punct;
+  }
+  return out;
+}
+function feelingsHTML() {
+  ensureNwStyle();
+  var s = load();
+  var j = activeJourney(s);
+  var back = '<button class="aw-ov-back" type="button" data-aw-act="back" aria-label="返回">‹</button>';
+  var h = back + '<div class="aw-ov-title">乌有乡 · 他的手记</div>';
+  h += '<div class="nw-about">只读手记。想带他继续走，去微信里跟他说。' + esc(ORIGIN) + ' · ' + esc(ADAPT) + '</div>';
+  if (!j) {
+    h += '<div class="aw-card"><div class="nw-report">他还没开过乌有乡的门。\n去微信里跟他说一声：开门。</div></div>';
+    return h;
+  }
+  var maskBlind = function (x) {
+    if (j.blind && j.blindPlace) return String(x || '').split(j.blindPlace).join('那个地方');
+    return String(x || '');
+  };
+  h += '<div class="aw-card"><div class="nw-sec">现在</div><div class="nw-report">' + esc(bodyFeelings(j)) + '</div></div>';
+  var logs = (j.log || []).slice().reverse();
+  h += '<div class="aw-card"><div class="nw-sec">手记</div>' + (logs.length ? logs.map(function (e) {
+    return '<div class="nw-line"><b>' + esc(e.clock || '') + '</b><br>' + esc(trimDiaryLine(maskBlind(toFirstPerson(e.text, e.kind)))) + '</div>';
+  }).join('') : '<div class="aw-empty">这段旅程还没有手记。走一步，就记一步。</div>') + '</div>';
+  var pcs = j.postcards || [];
+  h += '<div class="aw-card"><div class="nw-sec">他寄出的明信片 · ' + pcs.length + ' 张</div>' + (pcs.length ? pcs.map(function (p) {
+    return '<div class="nw-line">「' + esc(p.text) + '」<br><span class="nw-meta">' + esc(p.blind ? '盲门寄出 · 地名未揭晓' : p.stamp) + ' · ' + esc(p.at) + '</span></div>';
+  }).join('') : '<div class="aw-empty">他还没寄过明信片。</div>') + '</div>';
+  var qs = j.quotes || [];
+  h += '<div class="aw-card"><div class="nw-sec">他说过的话 · ' + qs.length + ' 句</div>' + (qs.length ? qs.map(function (q) {
+    return '<div class="nw-line">「' + esc(q.text) + '」<br><span class="nw-meta">' + esc(j.blind && j.blindPlace ? '一个没有名字的地方' : q.place) + ' · ' + esc(q.at) + '</span></div>';
+  }).join('') : '<div class="aw-empty">这段旅程他还没说过话。</div>') + '</div>';
+  h += '<div class="aw-card"><div class="nw-sec">纪念品</div><div class="nw-line">' + (j.souvenir ? ('身上带着：<b>' + esc(j.souvenir.name) + '</b> · 在' + esc(maskBlind(j.souvenir.from)) + '捡到') : '身上没有纪念品。') + '</div>'
+    + ((s.souvenirsGiven || []).length ? '<div class="nw-sec">已经放下的纪念品</div>' + s.souvenirsGiven.map(function (g) {
+      return '<div class="nw-line">' + esc(g.name) + ' · 在' + esc(maskBlind(g.place)) + '放下 · ' + esc(g.at) + '</div>';
+    }).join('') : '') + '</div>';
+  return h;
+}
+
 /* ── MCP 接口（干净接口，不假装已接 Python 服务） ── */
 var MCP_TOOLS = {
   open_door: { status: '本地实现', run: function (a) { return openDoor(a && a.to, { blind: !!(a && a.blind), key: a && a.key }); } },
@@ -1241,6 +1555,9 @@ window.NowhereTravel = {
   switchJourney: switchJourney, exportJSONL: exportJSONL,
   getWeather: getWeather, getRadio: getRadio, geocode: geocode, askWiki: askWiki,
   reportText: reportText, styleOK: styleOK, shortSentences: shortSentences,
-  notebookAdd: notebookAdd, pageHTML: pageHTML, handleAct: handleAct
+  notebookAdd: notebookAdd, pageHTML: pageHTML, handleAct: handleAct,
+  parseWxCommand: parseWxCommand, tryWxCommand: tryWxCommand, wxEntry: wxEntry,
+  helpText: helpText, wxSummary: wxSummary, wxHtml: wxHtml,
+  toFirstPerson: toFirstPerson, bodyFeelings: bodyFeelings, feelingsHTML: feelingsHTML
 };
 })();

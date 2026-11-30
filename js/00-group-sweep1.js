@@ -8483,6 +8483,13 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
         </div>
         <span class="wx-tool-lab" style="font-size: 12px; color: #666666;">药丸</span>
     </div>
+    <!-- 乌有乡 Nowhere（js/78）：点一下，char 在当前单聊里发玩法说明；群聊里不发 -->
+    <div onclick="WeChatAppEngine.hideExtPanels(event); window.NowhereTravel && window.NowhereTravel.wxEntry && window.NowhereTravel.wxEntry()" style="display: flex; flex-direction: column; align-items: center; cursor: pointer;">
+        <div class="wx-tool-ico" style="width: 64px; height: 64px; background: #ffffff; border-radius: 16px; display: flex; justify-content: center; align-items: center; margin-bottom: 7px; color: #4b4b4b;">
+            <svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17"/><line x1="3" y1="21" x2="21" y2="21"/><circle cx="15" cy="12" r="0.6" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <span class="wx-tool-lab" style="font-size: 12px; color: #666666;">乌有乡</span>
+    </div>
                   </div></div></div>
                   <div class="wx-tool-dots" id="wx-tool-dots"><span class="on" onclick="event.stopPropagation();WeChatAppEngine.setToolPage(0)"></span><span onclick="event.stopPropagation();WeChatAppEngine.setToolPage(1)"></span></div>
                   </div><!-- /wx-panel-tool -->
@@ -11388,6 +11395,36 @@ exitFullscreen: (e) => {
               sBar.classList.add('wx-typing');
               const baseSpeed = store.wordBank.agents[curSess.name]?.characterCore?.typingSpeed || 1200;
               setTimeout(() => {
+                  // ★ [乌有乡 Nowhere · js/78] 微信指令先行：匹配到的玩法
+                  // （开门/走路/听电台/寄明信片…）由适配层接管本轮回复，不走
+                  // 离线词库/模型/模板；没匹配到时返回 false，照旧往下走。
+                  if (window.NowhereTravel && typeof window.NowhereTravel.tryWxCommand === 'function') {
+                      var _nwP = null;
+                      try { _nwP = window.NowhereTravel.tryWxCommand(userText, curSess); } catch (e) { _nwP = null; }
+                      if (_nwP) {
+                          Promise.resolve(_nwP).then(function (replies) {
+                              sBar.classList.remove('wx-typing');
+                              var _nwNow = Date.now();
+                              (replies || []).forEach(function (r, i) {
+                                  if (!r) return;
+                                  if (r.kind === 'location' && typeof WeChatAppEngine._locPush === 'function') {
+                                      WeChatAppEngine._locPush({ lat: r.lat, lng: r.lng, placeName: r.title, title: r.title, address: r.address || '', source: 'nowhere', note: r.note || '' }, curSess.name);
+                                  } else if (r.text) {
+                                      curSess.messages.push({ id: 'm_nw_' + _nwNow + '_' + i, sender: curSess.name, type: 'text', content: r.html || r.text, time: '刚刚' });
+                                      curSess.preview = (r.plain || r.text || '').split('\n')[0].slice(0, 40);
+                                      curSess.lastTime = '刚刚';
+                                      if (!curSess.memory) curSess.memory = [];
+                                      curSess.memory.push({ role: curSess.name, text: r.plain || r.text, time: Date.now() });
+                                      if (curSess.memory.length > 24) curSess.memory.shift();
+                                      try { if (typeof MemoryCore !== 'undefined') MemoryCore.onCharReply(curSess.name, r.plain || r.text); } catch (e) {}
+                                  }
+                              });
+                              WeChatAppEngine.renderUpdates();
+                              setTimeout(() => { const b = document.getElementById('wx-msg-stream-container'); if (b) b.scrollTop = b.scrollHeight; }, 20);
+                          }).catch(function () { sBar.classList.remove('wx-typing'); });
+                          return;
+                      }
+                  }
                   const legacyLibs = store.offlineLibraries[curSess.name] || [];
                   const legacyHit = legacyLibs.find(l => l.trigger.some(t => userText.includes(t)));
                   if (legacyHit) {

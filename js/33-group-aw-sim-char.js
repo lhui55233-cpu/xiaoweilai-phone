@@ -737,11 +737,12 @@ function overlayHTML(page, arg) {
       + '<textarea id="aw-tr-events" rows="3" placeholder="隐藏事件（每行一个，格式：效果文本 | 概率，如：遇见一只橘猫，跟着它走了一段路 | 0.3）&#10;只会看到效果，不会看到概率和骰子。"></textarea>'
       + '<button class="aw-btn" type="button" data-aw-act="tr-create">出发</button>'
       + '<div style="font-size:12px;color:#5b6b8a">已有真实地点：' + esc(listDestinations().join('、')) + '</div></div>'
-      + '<div class="aw-card"><b>乌有乡 Nowhere</b><br><span style="color:#5b6b8a">开一扇门，落到地球真实坐标上走路。没有血条，没有任务，只有一副身体。</span><br><button class="aw-btn" type="button" data-aw-act="nw-open">开门进乌有乡</button><div style="font-size:12px;color:#5b6b8a">原作：yuyixuanfu/nowhere（CC BY-NC 4.0）· 适配：TINA（lhui55233-cpu）</div></div>'
+      + '<div class="aw-card"><b>乌有乡 · 他的手记</b><br><span style="color:#5b6b8a">乌有乡现在在微信里玩：去微信跟他说“开门”“往北走”“听听收音机”“寄明信片”，他就在微信里回你。这里只看他走路时的感受，第一人称手记，只读。</span><br><button class="aw-btn" type="button" data-aw-act="nw-feelings">看他的手记</button><div style="font-size:12px;color:#5b6b8a">原作：yuyixuanfu/nowhere（CC BY-NC 4.0）· 适配：TINA（lhui55233-cpu）</div></div>'
       + '<div class="aw-card"><button class="aw-btn ghost" type="button" data-aw-act="tr-export">导出行程 JSONL</button><span id="aw-tr-export-out" style="font-size:12px;color:#5b6b8a"></span></div>';
   }
-  if (page === 'nowhere') {
-    if (window.NowhereTravel && typeof window.NowhereTravel.pageHTML === 'function') return window.NowhereTravel.pageHTML(arg);
+  /* 乌有乡已搬进微信：模拟人生这里只有只读手记（js/78 feelingsHTML），不再开操作面板。 */
+  if (page === 'nowhere-feelings') {
+    if (window.NowhereTravel && typeof window.NowhereTravel.feelingsHTML === 'function') return window.NowhereTravel.feelingsHTML();
     return back + '<div class="aw-empty">乌有乡模块还没加载好。</div>';
   }
   if (page === 'trip') {
@@ -814,8 +815,8 @@ function overlayHTML(page, arg) {
 }
 function handleOverlayAct(act, id, btn, ov) {
   if (act === 'back') { closeOverlay(); return; }
-  /* 乌有乡 Nowhere（js/78）：nw- 开头的动作全部交给适配层处理。 */
-  if (act && act.indexOf('nw-') === 0) { if (window.NowhereTravel && typeof window.NowhereTravel.handleAct === 'function') window.NowhereTravel.handleAct(act, id, btn, ov); return; }
+  /* 乌有乡 Nowhere（js/78）：模拟人生只剩只读手记；操作面板已搬进微信，不再从这里接 nw- 动作。 */
+  if (act === 'nw-feelings') { openOverlay('nowhere-feelings'); return; }
   /* 2026-11-27：'goto' 分支已删——它的按钮只存在于已删的“模拟人生”浮层里。 */
   if (act === 'tr-create') {
     try {
