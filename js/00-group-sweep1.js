@@ -8519,7 +8519,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
               <div class="wx-subpage-box ot-overlay" id="wx-otome-home">
                   <div class="ot-home-top">
                       <span class="ot-back" onclick="WeChatAppEngine.closeOtomeHome()" aria-label="返回聊天">‹</span>
-                      <span class="ot-title" id="ot-home-title">我们的家</span>
+                      <span class="ot-title" id="ot-home-title"><span class="ot-title-tx">我们的家</span></span>
                       <span class="ot-aff-pill" id="ot-aff-pill" onclick="WeChatAppEngine.otomeShowPanel('perception')">好感 --</span>
                   </div>
                   <div class="ot-stage" id="ot-stage">
@@ -14794,7 +14794,7 @@ handleImgUpload: (input) => {
     const home = OtomeF.loadHome();
     st.room = home.lastRoom || 'living';
     const titleEl = document.getElementById('ot-home-title');
-    if (titleEl) titleEl.textContent = name + '的家';
+    if (titleEl) { const _tx = titleEl.querySelector('.ot-title-tx'); if (_tx) _tx.textContent = name + '的家'; else titleEl.textContent = name + '的家'; }
     const roomsEl = document.getElementById('ot-rooms');
     if (roomsEl) {
       /* GROUP-WIDGET（第 5 项）: 房间拼装抽成共享函数 window.OtomeHouse.renderRoomsHTML（唯一实现，

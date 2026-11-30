@@ -230,7 +230,8 @@ var GD_CSS = '<style>'
 + '.gd-root[data-gd="catos"] .gd-head{padding:calc(var(--sys-status-bar-height,40px) + 2px) 18px 6px;}' /* 宠物市场壳头收紧：标题已去，头里只剩返回键，28px 上边距收掉，机子贴头 */
 + '.gd-root[data-gd="catos"] .gd-body{padding-top:2px;}' /* 宠物市场体部顶边距 12→2，机子再往上贴 */
 + '.gd-root[data-gd="catos"]{padding-bottom:0;}' /* 拓麻歌子主视图锚底：外层 flex + min-height 把整块推到视口底，五键贴手势条；40px 通用根底垫会逼出 40px 滚动，catos 不要它（体部仍留 30px 底边距，内容不贴条）。 */
-+ '.gd-root[data-gd="script"] .gd-title{display:none;}' /* 剧本壳头标题已去，空标题行折叠，只留返回键与副标题 */
++ '.gd-root[data-gd="script"] .gd-title{display:none;}' /* 剧本壳头标题已去，副标题也去了（进去了都知道是剧本），头里只剩返回键 */
++ '.gd-root[data-gd="script"] .gd-head{padding:calc(var(--sys-status-bar-height,40px) + 2px) 18px 6px;}' /* 剧本壳收紧：标题已去，头里只剩返回键，28px 上边距收掉 */
 + '.gd-root[data-gd="x"]{background:#fff;color:#0f1419;}'
 + '.gd-root[data-gd="x"] .gd-body{padding:var(--sys-island-safe-top,62px) 0 30px;}'
 + '.x-top{position:sticky;top:var(--sys-island-safe-top,62px);z-index:6;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #eff3f4;}'
@@ -4879,7 +4880,7 @@ try { oaEnsure3D(win); } catch (e) {}
 /* [JB] 放映胶片条：每次重绘后把当前帧滚到条中间（直接算 scrollLeft，不用 scrollIntoView，避免拖动整页）。 */
 try { var _ff = win.querySelector('.sc-film .sc-frame.on'); if (_ff) { var _fc = win.querySelector('.sc-film'); if (_fc) { var _fr = _ff.getBoundingClientRect(), _cr = _fc.getBoundingClientRect(); _fc.scrollLeft = Math.max(0, _fc.scrollLeft + (_fr.left + _fr.width / 2) - (_cr.left + _cr.width / 2)); } } } catch (e) {}
 };
-var app = gdApp('script', '', '胶片阅读机 · 支线恋爱', '演完选「保存记忆」才会写进归巢。', renderBody, bindBody);
+var app = gdApp('script', '', '', '演完选「保存记忆」才会写进归巢。', renderBody, bindBody);
 GD.scriptApp = app;
 GD.scriptCore = { BUILTINS: SCRIPT_BUILTINS, CUSTOM_KEY: CUSTOM_KEY, SAVED_KEY: SAVED_KEY, SESSION_KEY: SESSION_KEY, GC_KEY: GC_KEY,
 allScripts: allScripts, findScript: findScript, computeEnding: computeEnding, validateScript: validateScript,
