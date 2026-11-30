@@ -878,62 +878,8 @@ function _furnitureTex(kind) {
   var ctx = cv.getContext('2d');
   var ink = 'rgba(60,40,30,0.4)';
   ctx.lineWidth = 3; ctx.strokeStyle = ink;
-  if (kind === 'bed') {
-    cv.width = 384; cv.height = 224;
-    ctx.fillStyle = '#8A6A4F';
-    ctx.fillRect(18, 26, 46, 150);
-    ctx.strokeRect(18, 26, 46, 150);
-    ctx.fillStyle = '#FFFDF8'; ctx.fillRect(64, 108, 300, 56); ctx.strokeRect(64, 108, 300, 56);
-    ctx.fillStyle = '#9B8494'; ctx.fillRect(150, 108, 214, 56); ctx.strokeRect(150, 108, 214, 56);
-    ctx.fillStyle = '#FFFDF8';
-    ctx.fillRect(74, 78, 62, 34); ctx.strokeRect(74, 78, 62, 34);
-    ctx.fillRect(142, 78, 62, 34); ctx.strokeRect(142, 78, 62, 34);
-    ctx.fillStyle = '#8A6A4F'; ctx.fillRect(30, 176, 12, 30); ctx.fillRect(340, 176, 12, 30);
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(150, 118); ctx.lineTo(364, 118); ctx.stroke();
-  } else if (kind === 'table') {
-    cv.width = 256; cv.height = 224;
-    ctx.fillStyle = '#A97E55'; ctx.fillRect(16, 66, 224, 20); ctx.strokeRect(16, 66, 224, 20);
-    ctx.fillStyle = '#8A6A4F';
-    ctx.fillRect(30, 86, 12, 110); ctx.fillRect(214, 86, 12, 110);
-    ctx.fillRect(96, 86, 10, 110); ctx.fillRect(150, 86, 10, 110);
-    ctx.fillStyle = '#6A8AB0'; ctx.fillRect(96, 44, 64, 22); ctx.strokeRect(96, 44, 64, 22);
-    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(96, 44, 64, 5);
-  } else if (kind === 'stool') {
-    cv.width = 128; cv.height = 160;
-    ctx.fillStyle = '#C97E7E';
-    ctx.beginPath(); ctx.ellipse(64, 42, 46, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#D08A8A';
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(22, 46, 84, 92, 10) : ctx.rect(22, 46, 84, 92); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(22, 66); ctx.lineTo(106, 66); ctx.stroke();
-  } else if (kind === 'plant') {
-    cv.width = 192; cv.height = 256;
-    ctx.fillStyle = '#B07A5A';
-    ctx.beginPath(); ctx.moveTo(56, 156); ctx.lineTo(136, 156); ctx.lineTo(126, 226); ctx.lineTo(66, 226); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#7A9A6A';
-    [[96, 60], [66, 96], [126, 96], [80, 130], [112, 130]].forEach(function (pt) {
-      ctx.beginPath(); ctx.ellipse(pt[0], pt[1], 16, 30, (pt[0] - 96) * 0.02, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    });
-  } else if (kind === 'nightstand') {
-    cv.width = 128; cv.height = 160;
-    ctx.fillStyle = '#A97E55'; ctx.fillRect(16, 60, 96, 86); ctx.strokeRect(16, 60, 96, 86);
-    ctx.fillStyle = '#8A6A4F'; ctx.fillRect(16, 96, 96, 6);
-    ctx.fillStyle = '#E8C86A'; ctx.beginPath(); ctx.arc(64, 82, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#8A6A4F'; ctx.fillRect(24, 146, 10, 14); ctx.fillRect(94, 146, 10, 14);
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(16, 68); ctx.lineTo(112, 68); ctx.stroke();
-  } else if (kind === 'lamp') {
-    cv.width = 128; cv.height = 192;
-    var halo = ctx.createRadialGradient(64, 62, 4, 64, 62, 62);
-    halo.addColorStop(0, 'rgba(255,217,138,0.55)');
-    halo.addColorStop(1, 'rgba(255,217,138,0)');
-    ctx.fillStyle = halo; ctx.fillRect(0, 0, 128, 140);
-    ctx.fillStyle = '#FFD98A';
-    ctx.beginPath(); ctx.moveTo(34, 92); ctx.lineTo(94, 92); ctx.lineTo(84, 34); ctx.lineTo(44, 34); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#8A6A4F'; ctx.fillRect(60, 92, 8, 62);
-    ctx.fillStyle = '#B07A5A'; ctx.beginPath(); ctx.ellipse(64, 162, 26, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  } else if (kind === 'fridge') {
+  /* 只有冰箱两支还在用（体素箱体前脸 + 薄盒门前脸）；其余家具已改体素方块，分支已删。 */
+  if (kind === 'fridge') {
     /* 桃色双门冰箱：上半是白色内里（带搁架），门板另有独立网格，合上时盖住内里。
        内里只画到门板下沿（canvas y 202），不露边。 */
     cv.width = 256; cv.height = 464;
@@ -964,72 +910,10 @@ function _furnitureTex(kind) {
     ctx.fillStyle = '#7A9A6A'; ctx.fillRect(48, 22, 18, 18);
     ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(128, 8); ctx.stroke();
-  } else if (kind === 'dining-table') {
-    cv.width = 256; cv.height = 224;
-    ctx.fillStyle = '#A97E55'; ctx.fillRect(16, 66, 224, 20); ctx.strokeRect(16, 66, 224, 20);
-    ctx.fillStyle = '#8A6A4F';
-    ctx.fillRect(30, 86, 12, 110); ctx.fillRect(214, 86, 12, 110);
-    ctx.fillStyle = '#FFFDF8'; ctx.beginPath(); ctx.ellipse(178, 62, 34, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#D08A9A'; ctx.fillRect(76, 26, 14, 40);
-    ctx.fillStyle = '#7A9A6A';
-    ctx.beginPath(); ctx.moveTo(83, 26); ctx.lineTo(83, 6); ctx.stroke();
-    ctx.beginPath(); ctx.arc(76, 8, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(90, 12, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(83, 2, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#C96A5A'; ctx.beginPath(); ctx.arc(83, 2, 6, 0, Math.PI * 2); ctx.fill();
-  } else if (kind === 'bucket') {
-    cv.width = 128; cv.height = 160;
-    ctx.fillStyle = '#A97E55';
-    ctx.beginPath(); ctx.moveTo(28, 60); ctx.lineTo(100, 60); ctx.lineTo(92, 140); ctx.lineTo(36, 140); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(60,40,30,0.35)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(52, 62); ctx.lineTo(54, 138); ctx.moveTo(76, 62); ctx.lineTo(74, 138); ctx.stroke();
-    ctx.beginPath(); ctx.arc(64, 60, 30, Math.PI, 0); ctx.stroke();
-  } else if (kind === 'armchair') {
-    cv.width = 256; cv.height = 224;
-    ctx.fillStyle = '#8F6A88';
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(52, 46, 152, 120, 26) : ctx.rect(52, 46, 152, 120); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#B08AA8';
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(64, 58, 128, 108, 20) : ctx.rect(64, 58, 128, 108); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#C79AB8';
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(78, 108, 100, 40, 14) : ctx.rect(78, 108, 100, 40); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#8F6A88';
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(36, 96, 34, 70, 12) : ctx.rect(36, 96, 34, 70); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(186, 96, 34, 70, 12) : ctx.rect(186, 96, 34, 70); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#6A5568'; ctx.fillRect(70, 166, 12, 26); ctx.fillRect(174, 166, 12, 26);
-  } else if (kind === 'round-table') {
-    cv.width = 192; cv.height = 192;
-    ctx.fillStyle = '#A97E55';
-    ctx.beginPath(); ctx.ellipse(96, 52, 78, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#8A6A4F'; ctx.fillRect(90, 62, 12, 96);
-    ctx.beginPath(); ctx.ellipse(96, 164, 34, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#FFFDF8'; ctx.fillRect(118, 22, 34, 20); ctx.strokeRect(118, 22, 34, 20);
-    ctx.fillStyle = '#6A8AB0'; ctx.fillRect(118, 22, 34, 5);
-    ctx.fillStyle = '#D08A9A'; ctx.beginPath(); ctx.arc(62, 34, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  } else if (kind === 'tub') {
-    /* 浴缸正视图：粉外壳 + 白边 + 蓝水面（椭圆）。气泡与纸船是另挂的网格。 */
-    cv.width = 384; cv.height = 256;
-    ctx.fillStyle = '#D89A9E';
-    ctx.beginPath(); ctx.moveTo(20, 110); ctx.lineTo(364, 110); ctx.lineTo(344, 220); ctx.lineTo(40, 220); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#FFFDF8';
-    ctx.beginPath(); ctx.ellipse(192, 110, 176, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#7FB8C9';
-    ctx.beginPath(); ctx.ellipse(192, 108, 156, 18, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(192, 108, 156, 18, 0, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
-    ctx.fillStyle = '#C07E84';
-    ctx.fillRect(60, 220, 22, 18); ctx.fillRect(302, 220, 22, 18);
-  } else if (kind === 'balcDoor') {
-    /* 阳台玻璃门：深框 + 两扇暗玻璃 + 圆把手；暖光是另挂的发光面。 */
-    cv.width = 128; cv.height = 256;
-    ctx.fillStyle = '#3A3358'; ctx.fillRect(0, 0, 128, 256); ctx.strokeRect(0, 0, 128, 256);
-    ctx.fillStyle = '#4A4468'; ctx.fillRect(12, 12, 104, 232);
-    ctx.strokeStyle = 'rgba(20,16,40,0.6)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(64, 12); ctx.lineTo(64, 244); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(12, 128); ctx.lineTo(116, 128); ctx.stroke();
-    ctx.fillStyle = '#FFF8EE'; ctx.beginPath(); ctx.arc(96, 132, 7, 0, Math.PI * 2); ctx.fill();
   }
   return _tex(cv);
 }
+
 function _doorLightTex() {
   var cv = document.createElement('canvas');
   cv.width = 128; cv.height = 256;
@@ -1050,8 +934,116 @@ function _pageLeafTex() {
   ctx.strokeRect(32, 32, 448, 448);
   return _tex(p.cv);
 }
-/* 宠物纸卡纹理：纸底 + 当前宠物的脸（像素帧画 canvas / 图片皮肤画图）。 */
-function _petFaceCanvas() {
+/* ── 体素 3D：像素风（方块）——6 只像素宠物直接变成立体，样子不改；房子也用方块搭。
+ * 宠物：像素帧（js/57 SKINS 的 13×13 帧 + 下面两张图宠的体素帧 + 金子手画帧）→
+ * InstancedMesh 体素浮雕（每像素一枚小方块，正面是原画、纵深 3 层、后层稍暗），
+ * 一只宠物一次 draw call。金子：做成像素风体素狗（跟其他 6 只统一；仿真照片狗
+ * 放在体素房子里会跳——方块狗保留金毛、立耳、红项圈、吐舌头、坐姿这些特征）。
+ * 家具：全部是方块搭（BoxGeometry），不用球/柱/锥——棱角明显、跟宠物统一。 */
+function _box3(w, h, d, color, x, y, z, parent) {
+  var m = _mesh(new _three.BoxGeometry(w, h, d), _lambert({ color: color }));
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  (parent || _pose.book).add(m);
+  return m;
+}
+/* 体素帧：wumi（五条猫猫，512 图 24×24 NEAREST 下采样、去首尾噪行剩 22 行）、
+   jiejieli（杰杰狸，手画 14×13：单侧刘海、眯眯眼、奶油嘴、橘围巾、粉脚）、
+   jinzi（金子，手画 14×13 坐姿金毛：立耳、红项圈、吐舌头）。 */
+var _VOXEL_FRAMES = {
+  wumi: { palette: { W: '#FFFFFF', g: '#C9C9D4', B: '#1A1A2E', b: '#2F3648', P: '#FFB3A0', p: '#FF9EAD' }, frame: [
+    '...................BgB..',
+    '.......B.WW.......B.gg..',
+    '.......B..Wg........gg..',
+    '..........WWB....WWWggB.',
+    '..........WWgWWWgWWWpgB.',
+    '.........WWWWWWWWWWWpgW.',
+    '........WWWWWWWWWWWWWgW.',
+    '........WWWWWWWWWWWWWWg.',
+    '.......WWWBBWWWWWBBWWWW.',
+    '......WWWbbBBbWWbbBBWWW.',
+    '.......WWbBBBBBBbBBBWWW.',
+    '...BB.WWgBBBBBBWBBBBWWW.',
+    '......BWggBBBWgBWBBBgWg.',
+    '.W....gWWggWWWgWWWWgWWg.',
+    '.Wgg.gBgWWWWWWWWWWWWWgg.',
+    '.WgggBWggWWWWBWgWWWWWgB.',
+    '.WWWgWWWWWWWWWgWWWWWWWB.',
+    '.WWWWWWWWWWWWgBBWWWWWWW.',
+    '.WWWWgWWWWWWWWWWWWWWWWW.',
+    '.ggWWWBWWWWWWWWWWWWWWWg.',
+    '.gggWgggWWWWWWWWWWWWWWg.',
+    '..ggggggggWWWWWWWWWWggg.'
+  ] },
+  jiejieli: { palette: { O: '#E8A04C', o: '#C07830', C: '#FFF3E0', E: '#3A2A1E', S: '#D97B29', P: '#FFB3A0' }, frame: [
+    '..O........O..',
+    '..OO......OO..',
+    '.OOOOoooooOO..',
+    '..OOOOOOOOOO..',
+    '..OOEEOOEEOO..',
+    '..OOOCCCCOOO..',
+    '...OOCCCCOO...',
+    '....SSSSSS....',
+    '..OOOOOOOOOO..',
+    '..OOCCCCOOOO..',
+    '..OOCCCCOOOO..',
+    '..OOOOOOOOOO..',
+    '...PP....PP...'
+  ] },
+  jinzi: { palette: { G: '#D9A05A', g: '#B07830', C: '#FFF3E0', E: '#3A2A1E', R: '#C0392B', P: '#FF9EAD' }, frame: [
+    '.G.........G.',
+    'GG.........GG',
+    'GGG.......GGG',
+    '.GGGGGGGGGGG.',
+    '.GGEEGGGEEGG.',
+    '.GGGCCCCGGGG.',
+    '..GGGECGGGG..',
+    '..GGGPCGGGG..',
+    '...RRRRRRR...',
+    '..GGGGGGGGGG..',
+    '.GGCCCCCCGGGG.',
+    '.GGGGGGGGGGGG.',
+    '.GG........GG.'
+  ] }
+};
+function _shadeHex(hex, f) {
+  var c = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+  return new _three.Color(Math.round(c[0] * f) / 255, Math.round(c[1] * f) / 255, Math.round(c[2] * f) / 255);
+}
+/* 像素帧 → 体素浮雕 InstancedMesh：底座 y=0、居中、朝 +z；targetH 定总高。 */
+function _voxelPet(frame, palette, targetH) {
+  var rows = frame.length, cols = 0, i, r, c;
+  for (i = 0; i < rows; i++) cols = Math.max(cols, (frame[i] || '').length);
+  var v = targetH / rows, depth = 3, count = 0;
+  for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+    var ch = (frame[r] || '').charAt(c);
+    if (ch && ch !== '.' && palette[ch]) count++;
+  }
+  var total = count * depth;
+  var geo = new _three.BoxGeometry(v, v, v);
+  _geoms.push(geo);
+  var inst = new _three.InstancedMesh(geo, _lambert({ color: 0xffffff }), total);
+  inst.castShadow = true; inst.receiveShadow = true;
+  var m4 = new _three.Matrix4(), idx = 0;
+  for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+    var ch2 = (frame[r] || '').charAt(c);
+    if (!ch2 || ch2 === '.' || !palette[ch2]) continue;
+    var x = (c - (cols - 1) / 2) * v;
+    var y = (rows - 1 - r) * v + v / 2;
+    for (var l = 0; l < depth; l++) {
+      m4.makeTranslation(x, y, -l * v);
+      inst.setMatrixAt(idx, m4);
+      inst.setColorAt(idx, _shadeHex(palette[ch2], l === 0 ? 1 : 0.82));
+      idx++;
+    }
+  }
+  inst.count = idx;
+  inst.instanceMatrix.needsUpdate = true;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  return inst;
+}
+/* 当前宠物的体素模型：像素帧皮肤用 js/57 SKINS 的 idle 帧；图宠用上面的体素帧。 */
+function _pet3D() {
   var sk = null;
   try {
     if (window.GroupFIX2 && GroupFIX2.SKINS) {
@@ -1060,56 +1052,112 @@ function _petFaceCanvas() {
       sk = GroupFIX2.SKINS[key];
     }
   } catch (e) {}
-  if (!sk || !sk.frames || !sk.frames.idle) return null;
-  var rows = sk.frames.idle, pal = sk.palette || {};
-  var cv = document.createElement('canvas');
-  cv.width = sk.w; cv.height = sk.h;
-  var ctx = cv.getContext('2d');
-  for (var y = 0; y < rows.length; y++) {
-    for (var x = 0; x < (rows[y] || '').length; x++) {
-      var c = pal[rows[y].charAt(x)];
-      if (c) { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); }
-    }
-  }
-  return cv;
+  if (sk && sk.frames && sk.frames.idle) return _voxelPet(sk.frames.idle, sk.palette || {}, 0.30);
+  /* 根因：_VOXEL_FRAMES 的键是 wumi/jiejieli/jinzi，但 _pet.skin 是 pet-wumi，
+     直接查永远落空、掉进小猫兜底。去掉 pet- 前缀再查，三只图宠都走同一条路。 */
+  var vkey = (_pet.skin || '').replace(/^pet-/, '');
+  var vf = _VOXEL_FRAMES[vkey] || _VOXEL_FRAMES[_pet.skin] || _VOXEL_FRAMES[_pet.id];
+  if (vf) return _voxelPet(vf.frame, vf.palette, 0.30);
+  /* 兜底：小猫帧。 */
+  try {
+    var cs = GroupFIX2.SKINS.cat;
+    return _voxelPet(cs.frames.idle, cs.palette || {}, 0.30);
+  } catch (e2) { return null; }
 }
-function _petTex() {
-  var p = _paper(256, 320, '#FFFDF8', [_wash(128, 150, 130, 'rgba(232,160,76,0.07)')]);
-  var ctx = p.ctx;
-  ctx.strokeStyle = 'rgba(60,40,30,0.3)'; ctx.lineWidth = 3;
-  ctx.strokeRect(8, 8, 240, 304);
-  var tex = _tex(p.cv);
-  tex.magFilter = _three.NearestFilter;
-  var face = _petFaceCanvas();
-  if (face) {
-    ctx.imageSmoothingEnabled = false;
-    var s = Math.min(200 / face.width, 200 / face.height);
-    var dw = Math.floor(face.width * s), dh = Math.floor(face.height * s);
-    ctx.drawImage(face, Math.floor((256 - dw) / 2), 44, dw, dh);
-    tex.needsUpdate = true;
-  } else if (_pet.img) {
-    var im = new Image();
-    im.onload = function () {
-      try {
-        var s2 = Math.min(200 / im.width, 200 / im.height);
-        var dw2 = Math.floor(im.width * s2), dh2 = Math.floor(im.height * s2);
-        ctx.drawImage(im, Math.floor((256 - dw2) / 2), 44, dw2, dh2);
-        tex.needsUpdate = true;
-        _renderOnce();
-      } catch (e) {}
-    };
-    im.onerror = function () {
-      try {
-        ctx.fillStyle = '#E8A04C';
-        ctx.beginPath(); ctx.arc(128, 150, 52, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(88, 118); ctx.lineTo(96, 78); ctx.lineTo(122, 106); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(168, 118); ctx.lineTo(160, 78); ctx.lineTo(134, 106); ctx.closePath(); ctx.fill();
-        tex.needsUpdate = true;
-      } catch (e) {}
-    };
-    im.src = _pet.img;
+
+/* ── 体素家具：全部方块搭（BoxGeometry），底座 y=0、朝 +z；颜色取 BED/KIT/BATH/BALC。 */
+function _furniture3D(kind) {
+  var g = new _three.Group();
+  var P = BED, Q = KIT, B = BATH, L = BALC;
+  function bx(w, h, d, c, x, y, z) { return _box3(w, h, d, c, x, y, z, g); }
+  if (kind === 'bed') {
+    bx(0.48, 0.10, 0.28, 0x8A6A4F, 0, 0.05, 0);           /* 床架 */
+    bx(0.46, 0.06, 0.26, 0xF7EEDC, 0, 0.13, 0);           /* 床垫 */
+    bx(0.46, 0.045, 0.18, 0x9B8494, 0, 0.155, 0.04);      /* 紫被子（盖下半） */
+    bx(0.16, 0.05, 0.10, 0xFFFDF8, -0.11, 0.175, -0.08);  /* 枕头左 */
+    bx(0.16, 0.05, 0.10, 0xFFFDF8, 0.11, 0.175, -0.08);   /* 枕头右 */
+    bx(0.48, 0.22, 0.03, 0x8A6A4F, 0, 0.15, -0.135);      /* 床头板 */
+  } else if (kind === 'nightstand') {
+    bx(0.20, 0.16, 0.16, 0xA97E55, 0, 0.08, 0);
+    bx(0.17, 0.06, 0.012, 0x8A6A4F, 0, 0.10, 0.082);      /* 抽屉面 */
+    bx(0.024, 0.024, 0.012, 0xE8C86A, 0, 0.10, 0.09);     /* 抽屉把手 */
+    bx(0.015, 0.02, 0.015, 0x8A6A4F, -0.085, 0.01, 0.065);
+    bx(0.015, 0.02, 0.015, 0x8A6A4F, 0.085, 0.01, 0.065);
+    bx(0.015, 0.02, 0.015, 0x8A6A4F, -0.085, 0.01, -0.065);
+    bx(0.015, 0.02, 0.015, 0x8A6A4F, 0.085, 0.01, -0.065);
+  } else if (kind === 'lamp') {
+    bx(0.06, 0.015, 0.06, 0xB07A5A, 0, 0.008, 0);         /* 底座 */
+    bx(0.012, 0.10, 0.012, 0x8A6A4F, 0, 0.065, 0);        /* 灯杆 */
+    var shade = _mesh(new _three.BoxGeometry(0.09, 0.06, 0.09),
+      _lambert({ color: 0xFFD98A, emissive: 0xFFC86A, emissiveIntensity: 0.55 }));
+    shade.position.set(0, 0.145, 0); shade.castShadow = true; g.add(shade);
+    bx(0.10, 0.012, 0.10, 0xE8A04C, 0, 0.115, 0);         /* 灯罩下沿 */
+  } else if (kind === 'table') {
+    bx(0.30, 0.02, 0.20, 0xA97E55, 0, 0.14, 0);           /* 桌面 */
+    bx(0.02, 0.14, 0.02, 0x8A6A4F, -0.13, 0.07, 0.08);
+    bx(0.02, 0.14, 0.02, 0x8A6A4F, 0.13, 0.07, 0.08);
+    bx(0.02, 0.14, 0.02, 0x8A6A4F, -0.13, 0.07, -0.08);
+    bx(0.02, 0.14, 0.02, 0x8A6A4F, 0.13, 0.07, -0.08);
+    bx(0.10, 0.02, 0.07, 0x6A8AB0, -0.05, 0.16, 0);       /* 桌上的书（蓝） */
+    bx(0.08, 0.015, 0.06, 0x9B8494, 0.07, 0.158, 0.02);   /* 桌上的书（紫） */
+  } else if (kind === 'stool') {
+    bx(0.14, 0.02, 0.14, 0xC97E7E, 0, 0.14, 0);           /* 凳面 */
+    bx(0.12, 0.12, 0.12, 0xD08A8A, 0, 0.07, 0);           /* 凳身 */
+  } else if (kind === 'plant') {
+    bx(0.10, 0.08, 0.10, 0xB07A5A, 0, 0.04, 0);           /* 花盆 */
+    bx(0.11, 0.012, 0.11, 0x8A5A3A, 0, 0.082, 0);         /* 盆口 */
+    bx(0.03, 0.09, 0.03, 0x7A9A6A, 0, 0.13, 0);           /* 叶1 直立 */
+    bx(0.025, 0.07, 0.025, 0x8AAA7A, -0.035, 0.115, 0.01);/* 叶2 左 */
+    bx(0.025, 0.07, 0.025, 0x6A8A5A, 0.035, 0.115, -0.01);/* 叶3 右 */
+    bx(0.025, 0.06, 0.025, 0x7A9A6A, 0, 0.11, 0.035);    /* 叶4 前 */
+    bx(0.025, 0.06, 0.025, 0x8AAA7A, 0.01, 0.11, -0.035); /* 叶5 后 */
+  } else if (kind === 'dining-table') {
+    bx(0.34, 0.02, 0.22, 0xA97E55, 0, 0.15, 0);           /* 桌面 */
+    bx(0.02, 0.15, 0.02, 0x8A6A4F, -0.15, 0.075, 0.09);
+    bx(0.02, 0.15, 0.02, 0x8A6A4F, 0.15, 0.075, 0.09);
+    bx(0.02, 0.15, 0.02, 0x8A6A4F, -0.15, 0.075, -0.09);
+    bx(0.02, 0.15, 0.02, 0x8A6A4F, 0.15, 0.075, -0.09);
+    bx(0.04, 0.05, 0.04, 0xD08A9A, -0.08, 0.185, 0);      /* 花瓶 */
+    bx(0.012, 0.05, 0.012, 0x7A9A6A, -0.08, 0.225, 0);    /* 花茎 */
+    bx(0.03, 0.03, 0.03, 0xC96A5A, -0.08, 0.255, 0);      /* 花 */
+    bx(0.10, 0.006, 0.10, 0xFFFDF8, 0.08, 0.163, 0.02);   /* 盘子 */
+  } else if (kind === 'bucket') {
+    bx(0.11, 0.12, 0.11, 0xA97E55, 0, 0.06, 0);           /* 桶身 */
+    bx(0.12, 0.015, 0.12, 0x8A6A4F, 0, 0.125, 0);         /* 桶口 */
+  } else if (kind === 'armchair') {
+    bx(0.22, 0.10, 0.20, 0xB08AA8, 0, 0.08, 0);           /* 椅座 */
+    bx(0.22, 0.18, 0.06, 0x8F6A88, 0, 0.18, -0.08);       /* 椅背 */
+    bx(0.05, 0.10, 0.18, 0x8F6A88, -0.115, 0.13, 0);      /* 左扶手 */
+    bx(0.05, 0.10, 0.18, 0x8F6A88, 0.115, 0.13, 0);       /* 右扶手 */
+    bx(0.18, 0.04, 0.16, 0xC79AB8, 0, 0.14, 0.01);        /* 坐垫 */
+    bx(0.02, 0.03, 0.02, 0x6A5568, -0.09, 0.015, 0.08);
+    bx(0.02, 0.03, 0.02, 0x6A5568, 0.09, 0.015, 0.08);
+    bx(0.02, 0.03, 0.02, 0x6A5568, -0.09, 0.015, -0.08);
+    bx(0.02, 0.03, 0.02, 0x6A5568, 0.09, 0.015, -0.08);
+  } else if (kind === 'round-table') {
+    bx(0.22, 0.015, 0.22, 0xA97E55, 0, 0.16, 0);          /* 桌面（方块风，棱角明显） */
+    bx(0.03, 0.15, 0.03, 0x8A6A4F, 0, 0.08, 0);           /* 桌腿 */
+    bx(0.10, 0.012, 0.10, 0x8A6A4F, 0, 0.006, 0);         /* 底座 */
+    bx(0.03, 0.02, 0.03, 0xFFFDF8, -0.05, 0.178, 0.02);   /* 杯子 */
+    bx(0.06, 0.012, 0.045, 0x6A8AB0, 0.05, 0.174, -0.02); /* 书 */
+  } else if (kind === 'stove') {
+    bx(0.22, 0.06, 0.18, 0x6A6A6A, 0, 0.03, 0);           /* 灶台（深灰） */
+    bx(0.20, 0.02, 0.16, 0x4A4A4A, 0, 0.07, 0);           /* 灶面 */
+    bx(0.05, 0.008, 0.05, 0x2A2A2A, -0.05, 0.082, 0);     /* 灶眼左 */
+    bx(0.05, 0.008, 0.05, 0x2A2A2A, 0.05, 0.082, 0);      /* 灶眼右 */
+    bx(0.09, 0.07, 0.09, 0x8A8A8A, -0.05, 0.115, 0);      /* 小锅（灰） */
+    bx(0.10, 0.01, 0.10, 0x6A6A6A, -0.05, 0.155, 0);      /* 锅盖 */
+    bx(0.02, 0.02, 0.02, 0x4A4A4A, -0.05, 0.165, 0);      /* 锅盖把手 */
   }
-  return tex;
+  return g;
+}
+/* 体素家具上架：复用 _propCard 的 pivot（立起/躺平），只把纸卡换成方块组。 */
+function _prop3D(kind, x, z, parent, lie, ry, y0) {
+  var c = _propCard(0.3, 0.3, x, z, parent, lie, ry, y0);
+  var g = _furniture3D(kind);
+  c.pivot.add(g);
+  c.group = g;
+  return c;
 }
 
 /* ── 场景搭建（OrthographicCamera，固定等距 3/4 视角，全程静止） ── */
@@ -1133,15 +1181,6 @@ function _propCard(w, h, x, z, parent, lie, ry, y0) {
   (parent || _pose.book).add(outer);
   return { outer: outer, pivot: pivot, lie: lie || 1 };
 }
-function _card(w, h, tex, x, z, parent, lie, ry, y0) {
-  var c = _propCard(w, h, x, z, parent, lie, ry, y0);
-  var mesh = _mesh(new _three.PlaneGeometry(w, h),
-    _lambert({ map: tex, transparent: true, side: _three.DoubleSide, alphaTest: 0.05 }));
-  mesh.position.set(0, h / 2, 0);
-  c.pivot.add(mesh);
-  c.mesh = mesh;
-  return c;
-}
 
 /* ── 房间内容：每间房一套材质（地板/左墙/后墙两半）+ 一组纸卡/小道具 ── */
 function _roomShell(room, floorMat, wallLMat, wallBLMat, wallBRMat) {
@@ -1162,11 +1201,6 @@ function _rugMesh(tex, w, h, x, z) {
   _pose.book.add(m);
   return m;
 }
-function _triGeo(w, h) {
-  var sh = new _three.Shape();
-  sh.moveTo(-w / 2, -h / 2); sh.lineTo(w / 2, -h / 2); sh.lineTo(0, h / 2); sh.closePath();
-  return new _three.ShapeGeometry(sh);
-}
 function _buildRoomBedroom() {
   _roomShell('bedroom',
     _lambert({ map: _floorTex(BED.floor) }),
@@ -1174,14 +1208,16 @@ function _buildRoomBedroom() {
     _lambert({ map: _wallBackLTexBed() }),
     _lambert({ map: _wallBackRTexBed() }));
   _roomShow('bedroom', _rugMesh(_rugTex(BED.rug), 0.6, 0.4, -0.10, 0.30));
-  _roomAdd('bedroom', _card(0.48, 0.30, _furnitureTex('bed'), -0.32, -0.38, _pose.book, 1));
-  _roomAdd('bedroom', _card(0.20, 0.18, _furnitureTex('nightstand'), -0.02, -0.40, _pose.book, 1));
-  /* 床头暖灯：纸卡站在床头柜上（网格抬高 0.18，pivot 仍在地面，合上时正常躺平）。 */
-  _roomAdd('bedroom', _card(0.16, 0.22, _furnitureTex('lamp'), -0.02, -0.40, _pose.book, 1, undefined, undefined, 0.18));
-  _roomAdd('bedroom', _card(0.30, 0.24, _furnitureTex('table'), 0.32, -0.38, _pose.book, 1));
-  _roomAdd('bedroom', _card(0.14, 0.16, _furnitureTex('stool'), 0.32, -0.05, _pose.book, 1));
-  _roomAdd('bedroom', _card(0.18, 0.24, _furnitureTex('plant'), 0.48, -0.20, _pose.rightFloor, 1));
-  var pet = _card(0.28, 0.34, _petTex(), -0.10, 0.32, _pose.book, -1);
+  _roomAdd('bedroom', _prop3D('bed', -0.32, -0.38, _pose.book, 1));
+  _roomAdd('bedroom', _prop3D('nightstand', -0.02, -0.40, _pose.book, 1));
+  _roomAdd('bedroom', _prop3D('lamp', -0.02, -0.40, _pose.book, 1, undefined, 0.18));
+  _roomAdd('bedroom', _prop3D('table', 0.32, -0.38, _pose.book, 1));
+  _roomAdd('bedroom', _prop3D('stool', 0.32, -0.05, _pose.book, 1));
+  _roomAdd('bedroom', _prop3D('plant', 0.48, -0.20, _pose.rightFloor, 1));
+  var petC = _propCard(0.28, 0.34, -0.10, 0.32, _pose.book, -1);
+  var petMesh = _pet3D();
+  if (petMesh) petC.pivot.add(petMesh);
+  var pet = petC; pet.mesh = petMesh; pet.group = petMesh;
   _roomAdd('bedroom', pet);
   _pose.petPivot = pet.pivot; _pose.petMesh = pet.mesh; _pose.petOuter = pet.outer;
   var slipMat = _lambert({ color: 0xC9A06A });
@@ -1202,29 +1238,35 @@ function _buildRoomKitchen() {
     _lambert({ map: _wallBackLTexKit() }),
     _lambert({ map: _wallBackRTexKit() }));
   _roomShow('kitchen', _rugMesh(_rugTex('#8FA98A'), 0.5, 0.35, 0.05, 0.15));
-  /* 冰箱：纸卡 + 独立上门（铰接在卡左缘；开 0.33s → 停 1.2s → 关 0.2s）。 */
+  /* 冰箱：体素箱体（前脸贴内部纹理）+ 薄盒上门（铰接在箱体左缘；开 0.33s → 停 1.2s → 关 0.2s）。 */
   var fr = _propCard(0.30, 0.55, -0.42, -0.25, _pose.book, 1);
-  var frMesh = _mesh(new _three.PlaneGeometry(0.30, 0.55),
-    _lambert({ map: _furnitureTex('fridge'), transparent: true, side: _three.DoubleSide, alphaTest: 0.05 }));
-  frMesh.position.set(0, 0.275, 0);
-  fr.pivot.add(frMesh);
-  fr.mesh = frMesh;
-  _pose.fridgeMesh = frMesh; /* 点按 raycast 用 */
+  var frSide = _lambert({ color: 0xE8DDC8 });
+  var frFront = _lambert({ map: _furnitureTex('fridge'), transparent: true, alphaTest: 0.05 });
+  var frBox = _mesh(new _three.BoxGeometry(0.30, 0.55, 0.24),
+    [frSide, frSide, frSide, frSide, frFront, frSide]);
+  frBox.position.set(0, 0.275, 0);
+  frBox.castShadow = true; frBox.receiveShadow = true;
+  fr.pivot.add(frBox);
+  _pose.fridgeMesh = frBox; /* 点按 raycast 用 */
   _roomData['kitchen'].cards.push(fr);
   _roomData['kitchen'].show.push(fr.outer);
   _allCards.push(fr);
   var hinge = new _three.Group();
-  hinge.position.set(-0.14, 0, 0.006);
+  hinge.position.set(-0.14, 0, 0.13);
   fr.pivot.add(hinge);
-  var doorMesh = _mesh(new _three.PlaneGeometry(0.28, 0.24),
-    _lambert({ map: _furnitureTex('fridgeDoor'), transparent: true, side: _three.DoubleSide, alphaTest: 0.05 }));
+  var doorSide = _lambert({ color: 0xE8DDC8 });
+  var doorFront = _lambert({ map: _furnitureTex('fridgeDoor'), transparent: true, alphaTest: 0.05 });
+  var doorMesh = _mesh(new _three.BoxGeometry(0.28, 0.24, 0.015),
+    [doorSide, doorSide, doorSide, doorSide, doorFront, doorSide]);
   doorMesh.position.set(0.14, 0.43, 0);
+  doorMesh.castShadow = true; doorMesh.receiveShadow = true;
   hinge.add(doorMesh);
   _pose.fridgeHinge = hinge;
   _pose.fridgeDoorMesh = doorMesh;
-  _roomAdd('kitchen', _card(0.34, 0.24, _furnitureTex('dining-table'), 0.05, 0.05, _pose.book, 1));
-  _roomAdd('kitchen', _card(0.14, 0.16, _furnitureTex('stool'), -0.30, 0.30, _pose.book, 1));
-  _roomAdd('kitchen', _card(0.14, 0.16, _furnitureTex('stool'), 0.35, 0.30, _pose.book, 1));
+  _roomAdd('kitchen', _prop3D('dining-table', 0.05, 0.05, _pose.book, 1));
+  _roomAdd('kitchen', _prop3D('stove', 0.35, -0.35, _pose.book, 1));
+  _roomAdd('kitchen', _prop3D('stool', -0.30, 0.30, _pose.book, 1));
+  _roomAdd('kitchen', _prop3D('stool', 0.35, 0.30, _pose.book, 1));
 }
 function _buildRoomBath() {
   _roomShell('bath',
@@ -1233,30 +1275,35 @@ function _buildRoomBath() {
     _lambert({ map: _wallBackLTexBath() }),
     _lambert({ map: _wallBackRTexBath() }));
   _roomShow('bath', _rugMesh(_rugTex('#D89A9E'), 0.4, 0.25, 0.15, 0.35));
-  /* 浴缸：纸卡 + 气泡（随机闪烁）+ 纸船（静止）。 */
-  var tub = _card(0.55, 0.35, _furnitureTex('tub'), -0.10, 0.05, _pose.book, 1);
-  _roomData['bath'].cards.push(tub);
-  _roomData['bath'].show.push(tub.outer);
-  _allCards.push(tub);
+  /* 浴缸：体素缸体（外壳 + 水面）+ 气泡（小方块浮在水面上，随机闪烁）+ 纸船（平放在水面上）。 */
+  var tubC = _propCard(0.55, 0.35, -0.10, 0.05, _pose.book, 1);
+  var tubG = new _three.Group();
+  _box3(0.55, 0.12, 0.30, 0xD89A9E, 0, 0.06, 0, tubG);          /* 缸体（粉，矮到 0.12） */
+  /* 缸沿：四条边框（不是整块板，否则会盖住水面） */
+  _box3(0.57, 0.02, 0.03, 0xC88A8E, 0, 0.14, 0.145, tubG);      /* 前沿 */
+  _box3(0.57, 0.02, 0.03, 0xC88A8E, 0, 0.14, -0.145, tubG);     /* 后沿 */
+  _box3(0.03, 0.02, 0.26, 0xC88A8E, -0.27, 0.14, 0, tubG);      /* 左沿 */
+  _box3(0.03, 0.02, 0.26, 0xC88A8E, 0.27, 0.14, 0, tubG);       /* 右沿 */
+  _box3(0.51, 0.01, 0.26, 0x7AB8D8, 0, 0.125, 0, tubG);         /* 水面（蓝，坐在缸体顶上 0.12–0.13，低于缸沿顶 0.15） */
+  tubC.pivot.add(tubG);
+  _roomData['bath'].cards.push(tubC);
+  _roomData['bath'].show.push(tubC.outer);
+  _allCards.push(tubC);
   _bubbles = [];
-  [[-0.16, 0.21], [-0.06, 0.22], [0.04, 0.20], [0.14, 0.22], [-0.10, 0.19], [0.08, 0.23], [0.18, 0.20]].forEach(function (bp) {
+  [[-0.16, -0.05], [-0.06, 0.02], [0.04, -0.08], [0.14, 0.03], [-0.10, 0.08], [0.08, -0.02], [0.18, 0.06]].forEach(function (bp) {
     var bm = _basic({ color: 0xFFFFFF, transparent: true, opacity: 0.85 });
-    var b = _mesh(new _three.CircleGeometry(0.008 + Math.random() * 0.006, 10), bm);
-    b.position.set(bp[0], bp[1], 0.006);
-    tub.pivot.add(b);
-    _bubbles.push({ mesh: b, mat: bm, next: 0, target: 0.85, bx: bp[0], by: bp[1], ph: Math.random() * Math.PI * 2 });
+    var b = _mesh(new _three.BoxGeometry(0.016 + Math.random() * 0.012, 0.012, 0.016 + Math.random() * 0.012), bm);
+    b.position.set(bp[0], 0.135, bp[1]);
+    tubG.add(b);
+    _bubbles.push({ mesh: b, mat: bm, next: 0, target: 0.85, bx: bp[0], bz: bp[1], ph: Math.random() * Math.PI * 2 });
   });
-  var boatMat = _basic({ color: 0xFFFFFF, side: _three.DoubleSide });
   var boat = new _three.Group();
-  var hull = _mesh(_triGeo(0.05, 0.025), boatMat);
-  boat.add(hull);
-  var sail = _mesh(_triGeo(0.02, 0.03), boatMat);
-  sail.position.set(0, 0.028, 0);
-  boat.add(sail);
-  boat.position.set(0.05, 0.21, 0.007);
-  tub.pivot.add(boat);
-  _roomAdd('bath', _card(0.12, 0.14, _furnitureTex('bucket'), -0.45, 0.35, _pose.book, 1));
-  _roomAdd('bath', _card(0.16, 0.22, _furnitureTex('plant'), 0.35, 0.30, _pose.book, 1));
+  _box3(0.06, 0.012, 0.035, 0xFFFFFF, 0, 0.006, 0, boat);       /* 纸船船身（平放） */
+  _box3(0.02, 0.035, 0.004, 0xFFF3E0, 0, 0.03, 0, boat);        /* 纸船船帆 */
+  boat.position.set(0.05, 0.13, 0.02);
+  tubG.add(boat);
+  _roomAdd('bath', _prop3D('bucket', -0.45, 0.35, _pose.book, 1));
+  _roomAdd('bath', _prop3D('plant', 0.35, 0.30, _pose.book, 1));
 }
 function _buildRoomBalcony() {
   _roomShell('balcony',
@@ -1265,8 +1312,19 @@ function _buildRoomBalcony() {
     _lambert({ map: _wallBackLTexBalc() }),
     _lambert({ map: _wallBackRTexBalc() }));
   _roomShow('balcony', _rugMesh(_rugTex(BALC.rug), 0.45, 0.32, 0.0, 0.05));
-  /* 玻璃门：纸卡（暗玻璃）+ 暖光面（0.23s 渐灭，实测 30.60–30.83s）。 */
-  var door = _card(0.32, 0.62, _furnitureTex('balcDoor'), -0.50, -0.15, _pose.book, 1);
+  /* 玻璃门：体素门框（方块）+ 玻璃 + 暖光面（0.23s 渐灭，实测 30.60–30.83s）。 */
+  var door = _propCard(0.32, 0.62, -0.50, -0.15, _pose.book, 1);
+  var doorG = new _three.Group();
+  _box3(0.03, 0.62, 0.03, 0x4A3A5A, -0.145, 0.31, 0, doorG);   /* 左立柱 */
+  _box3(0.03, 0.62, 0.03, 0x4A3A5A, 0.145, 0.31, 0, doorG);    /* 右立柱 */
+  _box3(0.32, 0.03, 0.03, 0x4A3A5A, 0, 0.605, 0, doorG);       /* 顶梁 */
+  _box3(0.32, 0.03, 0.03, 0x4A3A5A, 0, 0.015, 0, doorG);       /* 底梁 */
+  _box3(0.29, 0.02, 0.02, 0x4A3A5A, 0, 0.31, 0, doorG);        /* 中横档 */
+  var glassMat = _basic({ color: 0x2A3A5A, transparent: true, opacity: 0.55, side: _three.DoubleSide });
+  var glass = _mesh(new _three.PlaneGeometry(0.26, 0.56), glassMat);
+  glass.position.set(0, 0.31, 0);
+  doorG.add(glass);
+  door.pivot.add(doorG);
   _roomData['balcony'].cards.push(door);
   _roomData['balcony'].show.push(door.outer);
   _allCards.push(door);
@@ -1275,8 +1333,8 @@ function _buildRoomBalcony() {
   lightMesh.position.set(0, 0.31, 0.006);
   door.pivot.add(lightMesh);
   _pose.doorLightMat = lightMat;
-  _roomAdd('balcony', _card(0.30, 0.28, _furnitureTex('armchair'), -0.15, -0.15, _pose.book, 1));
-  _roomAdd('balcony', _card(0.22, 0.20, _furnitureTex('round-table'), 0.05, 0.05, _pose.book, 1));
+  _roomAdd('balcony', _prop3D('armchair', -0.15, -0.15, _pose.book, 1));
+  _roomAdd('balcony', _prop3D('round-table', 0.05, 0.05, _pose.book, 1));
   /* 栏杆：沿前右缘的木栏（顶栏 + 立柱 + 底栏）。 */
   var rail = _propCard(0.64, 0.26, 0.28, 0.28, _pose.book, 1, Math.PI / 4);
   var railMat = _lambert({ color: 0x6A5568 });
@@ -1294,8 +1352,8 @@ function _buildRoomBalcony() {
   _roomData['balcony'].cards.push(rail);
   _roomData['balcony'].show.push(rail.outer);
   _allCards.push(rail);
-  _roomAdd('balcony', _card(0.16, 0.22, _furnitureTex('plant'), -0.45, 0.30, _pose.book, 1));
-  _roomAdd('balcony', _card(0.16, 0.22, _furnitureTex('plant'), 0.45, -0.30, _pose.rightFloor, 1));
+  _roomAdd('balcony', _prop3D('plant', -0.45, 0.30, _pose.book, 1));
+  _roomAdd('balcony', _prop3D('plant', 0.45, -0.30, _pose.rightFloor, 1));
   /* 星星：贴在后墙上的小亮点（极微闪烁），按 x 分进左右两半墙，随墙折叠。 */
   _stars = [];
   [[-0.45, 0.72], [-0.20, 0.80], [-0.05, 0.65], [0.15, 0.78], [0.35, 0.68], [0.48, 0.80], [-0.32, 0.55], [0.28, 0.55]].forEach(function (sp) {
@@ -1320,6 +1378,8 @@ function _buildScene(T) {
   var renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(vw, vh);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
   stage.appendChild(renderer.domElement);
   _renderer = renderer;
   var scene = new T.Scene();
@@ -1333,6 +1393,11 @@ function _buildScene(T) {
   scene.add(amb);
   var sun = new T.DirectionalLight(0xffe0b8, 0.55);
   sun.position.set(2, 4, 3);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(512, 512);
+  sun.shadow.camera.left = -1; sun.shadow.camera.right = 1;
+  sun.shadow.camera.top = 1; sun.shadow.camera.bottom = -1;
+  sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 12;
   scene.add(sun);
   var book = new T.Group();
   scene.add(book);
@@ -1348,10 +1413,11 @@ function _buildScene(T) {
   spine.position.set(-W - 0.005, 0.028, 0);
   book.add(spine);
 
-  /* 地板：沿中央竖中缝铰接的两半（左半静止，右半随翻页折起）。材质按房间换。 */
+  /* 地板：沿中央竖中缝铰接的两半（左半静止，右半随翻页折起）。材质按房间换。接阴影。 */
   var floorL = _mesh(new T.PlaneGeometry(W, D), _lambert({ color: 0xCB9E77 }));
   floorL.rotation.x = -Math.PI / 2;
   floorL.position.set(-W / 2, 0.032, 0);
+  floorL.receiveShadow = true;
   book.add(floorL);
   _pose.floorL = floorL;
   var rightFloor = new T.Group();
@@ -1360,10 +1426,11 @@ function _buildScene(T) {
   var floorR = _mesh(new T.PlaneGeometry(W, D), _lambert({ color: 0xCB9E77 }));
   floorR.rotation.x = -Math.PI / 2;
   floorR.position.set(W / 2, 0.032, 0);
+  floorR.receiveShadow = true;
   rightFloor.add(floorR);
   _pose.floorR = floorR;
 
-  /* 墙：左墙（左页）+ 后墙两半（左半在左页，右半随右地板折）。材质按房间换。 */
+  /* 墙：左墙（左页）+ 后墙两半（左半在左页，右半随右地板折）。材质按房间换。接阴影。 */
   var wallL = new T.Group();
   wallL.position.set(-W, 0.032, 0);
   book.add(wallL);
@@ -1371,6 +1438,7 @@ function _buildScene(T) {
   var wallLMesh = _mesh(new T.PlaneGeometry(D, H), _lambert({ color: 0xC59990 }));
   wallLMesh.rotation.y = Math.PI / 2;
   wallLMesh.position.set(0, H / 2, 0);
+  wallLMesh.receiveShadow = true;
   wallL.add(wallLMesh);
   _pose.wallLMesh = wallLMesh;
   var wallBackL = new T.Group();
@@ -1379,6 +1447,7 @@ function _buildScene(T) {
   _pose.wallBackL = wallBackL;
   var wallBackLMesh = _mesh(new T.PlaneGeometry(W, H), _lambert({ color: 0xCFAC98 }));
   wallBackLMesh.position.set(0, H / 2, 0);
+  wallBackLMesh.receiveShadow = true;
   wallBackL.add(wallBackLMesh);
   _pose.wallBackLMesh = wallBackLMesh;
   var wallBackR = new T.Group();
@@ -1387,6 +1456,7 @@ function _buildScene(T) {
   _pose.wallBackR = wallBackR;
   var wallBackRMesh = _mesh(new T.PlaneGeometry(W, H), _lambert({ color: 0xCFAC98 }));
   wallBackRMesh.position.set(0, H / 2, 0);
+  wallBackRMesh.receiveShadow = true;
   wallBackR.add(wallBackRMesh);
   _pose.wallBackRMesh = wallBackRMesh;
 
@@ -1848,9 +1918,9 @@ function _ambientTick(now) {
   if (_roomIdx === 3) {
     _bubbles.forEach(function (b) {
       if (now >= b.next) { b.mat.opacity = 0.2 + Math.random() * 0.8; b.next = now + 150 + Math.random() * 600; }
-      /* 气泡缓慢漂移（照视频：位置也在动，不只是透明度闪烁）。 */
+      /* 气泡缓慢漂移（照视频：位置也在动，不只是透明度闪烁）。水面是水平的，漂 x/z，y 固定在水面。 */
       b.mesh.position.x = b.bx + 0.008 * Math.sin(now / 3000 + b.ph);
-      b.mesh.position.y = b.by + 0.005 * Math.sin(now / 4200 + b.ph * 1.7);
+      b.mesh.position.z = b.bz + 0.005 * Math.sin(now / 4200 + b.ph * 1.7);
     });
   }
   if (_roomIdx === 4) {
