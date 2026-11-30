@@ -43,7 +43,7 @@
     _throttleIdCache = id; _throttleIdAt = _now; _throttleIdRev = _rev;
     return id;
   };
-  var currentName = function () { var id = currentId(); var t = byId(id); if (t) return t.name; try { if (window.GroupV && window.GroupV.THEMES) { var all = window.GroupV.THEMES; for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i].name; } } catch (e) {} return ''; };
+  var currentName = function () { var id = currentId(); var t = byId(id); if (t) return t.name; try { if (window.GroupV && window.GroupV.themeById) { var _gt = window.GroupV.themeById(id); if (_gt) return _gt.name; } } catch (e) {} try { if (window.GroupV && window.GroupV.THEMES) { var all = window.GroupV.THEMES; for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i].name; } } catch (e) {} return ''; };
   var prefsWallpaper = function () { try { if (typeof window.getUiPrefs === 'function') { var g = window.getUiPrefs(); return (g && g.wallpaper) || ''; } var p = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null'); return (p && p.wallpaper) || ''; } catch (e) { return ''; } }; /* GROUP-CORE: 走带缓存的 getUiPrefs，不再每次直读解析 */
   var shellBg = function () { var id = currentId(); var t = byId(id); if (t) return t.c1; try { if (window.GroupV && window.GroupV.currentTheme) { var c = window.GroupV.currentTheme(); if (c && c.c1) return c.c1; } } catch (e) {} return '#ffffff'; };
   var syncShellBg = function () { var shell = document.getElementById('sys-shell'); if (!shell) return; if (prefsWallpaper()) return; shell.style.backgroundImage = 'none'; shell.style.backgroundColor = shellBg(); };

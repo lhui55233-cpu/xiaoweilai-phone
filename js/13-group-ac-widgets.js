@@ -73,13 +73,13 @@ const ACWidgets = (() => {
   const dayStr = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   const readJSON = (k, dflt) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return (v === null || v === undefined) ? dflt : v; } catch (e) { return dflt; } };
   const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
-  const defaultState = () => ({ v: 1, placed: [], dock: { weather: true, time: true, quote: true, music: true }, theme: { h: 210, s: 45, l: 55, hex: '#5b8fc9' }, wallpaperAnim: false });
+  const defaultState = () => ({ v: 1, placed: [], dock: { weather: true, time: true, quote: true, music: true }, theme: { h: 210, s: 45, l: 55, hex: '#5b8fc9' }, themePicked: false, wallpaperAnim: false });
   let state = defaultState();
   let moving = false;      /* 移动模式（内存态，不持久化） */
   let editingUid = null;   /* 正在就地编辑的组件 uid（内存态） */
   let quoteOffset = 0;     /* 一句话点按换句的偏移（内存态） */
   let uidSeq = 0;
-  const load = () => { const d = readJSON(KEY, null); if (d && typeof d === 'object') { state = Object.assign(defaultState(), d); state.dock = Object.assign({ weather: true, time: true, quote: true, music: true }, d.dock || {}); state.theme = Object.assign({ h: 210, s: 45, l: 55, hex: '#5b8fc9' }, d.theme || {}); if (!Array.isArray(state.placed)) state.placed = []; } return state; };
+  const load = () => { const d = readJSON(KEY, null); if (d && typeof d === 'object') { state = Object.assign(defaultState(), d); state.dock = Object.assign({ weather: true, time: true, quote: true, music: true }, d.dock || {}); state.theme = Object.assign({ h: 210, s: 45, l: 55, hex: '#5b8fc9' }, d.theme || {}); if (!Array.isArray(state.placed)) state.placed = []; /* 根因修（2026-11-30）：themePicked 只在用户真正选过色时为真；以前存过的非默认 HSL 也算选过（迁移）。默认 210/45/55 不算。 */ state.themePicked = !!(d.themePicked || (d.theme && typeof d.theme === 'object' && (d.theme.h !== 210 || d.theme.s !== 45 || d.theme.l !== 55))); } return state; };
   const save = () => writeJSON(KEY, state);
   const catalogById = (id) => CATALOG.find((c) => c.id === id) || null;
   const placedByUid = (uid) => state.placed.find((p) => p.uid === uid) || null;
@@ -159,12 +159,18 @@ const ACWidgets = (() => {
     try { document.documentElement.style.setProperty('--ac-accent-soft', 'hsl(' + t.h + ' ' + t.s + '% ' + Math.min(96, Number(t.l) + 38) + '%)'); } catch (e) {}
     const shell = document.getElementById('sys-shell');
     if (shell) shell.classList.toggle('ac-wall-anim', !!state.wallpaperAnim);
-    try {
-      const prefs = readJSON(PREFS_KEY, null);
-      const merged = (prefs && typeof prefs === 'object' && !Array.isArray(prefs)) ? prefs : {};
-      merged.themeCustom = { h: Number(t.h), s: Number(t.s), l: Number(t.l), hex: hex, updatedAt: Date.now() };
-      writeJSON(PREFS_KEY, merged); try { if (window.__throttlePrefsBump) window.__throttlePrefsBump(); } catch (e) {} /* GROUP-THROTTLE: 写后立即失效主题解析缓存（AC 启动即直写 themeCustom，不走 setUiPrefs） */
-    } catch (e) {}
+    /* 根因修（2026-11-30）：只有用户在色轮上真正选过色，才把 HSL 同步进 phone_ui_prefs_v1.themeCustom。
+       以前启动即直写默认 HSL（210/45/55 → #598cc0），把 js/19 写的 {c1,c2} 顶掉，js/15 apply() 的
+       tc.hex 兜底又把 --app-accent 改成这个默认蓝——主题包和 12 个内置主题的点缀色每次刷新后都变蓝。
+       --ac-accent（本组小组件用）不受影响，仍按默认 HSL 预览。 */
+    if (state.themePicked) {
+      try {
+        const prefs = readJSON(PREFS_KEY, null);
+        const merged = (prefs && typeof prefs === 'object' && !Array.isArray(prefs)) ? prefs : {};
+        merged.themeCustom = { h: Number(t.h), s: Number(t.s), l: Number(t.l), hex: hex, updatedAt: Date.now() };
+        writeJSON(PREFS_KEY, merged); try { if (window.__throttlePrefsBump) window.__throttlePrefsBump(); } catch (e) {} /* GROUP-THROTTLE: 写后立即失效主题解析缓存（AC 启动即直写 themeCustom，不走 setUiPrefs） */
+      } catch (e) {}
+    }
     const prev = document.getElementById('ac-theme-preview');
     if (prev) { prev.style.background = hex; prev.textContent = '预览：主题色 ' + hex + ' · H' + t.h + ' S' + t.s + '% L' + t.l + '%'; }
     const dot = document.getElementById('ac-wheel-dot');
@@ -173,6 +179,7 @@ const ACWidgets = (() => {
   const setTheme = (h, s, l) => {
     state.theme = { h: Math.max(0, Math.min(360, Math.round(Number(h) || 0))), s: Math.max(0, Math.min(100, Math.round((s === undefined || s === null) ? state.theme.s : Number(s)))), l: Math.max(0, Math.min(100, Math.round((l === undefined || l === null) ? state.theme.l : Number(l)))) };
     state.theme.hex = hslToHex(state.theme.h, state.theme.s, state.theme.l);
+    state.themePicked = true; /* 用户在色轮上选过色，applyTheme 才可同步 themeCustom（见上）。 */
     save(); applyTheme(); render();
     return state.theme;
   };

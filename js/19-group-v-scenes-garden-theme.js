@@ -50,7 +50,7 @@ var THEMES = [
   { id: 'bu-lavender', name: '薰衣草紫', c1: '#fbf9f4', c2: '#5c6884', desc: '奶白纸底，雾蓝点缀。', dark: false, colors: ['#5c6884', '#6e5f9e', '#8f83b5', '#b0a6cc', '#4a4468'], vars: { '--app-bg': '#fbf9f4', '--app-surface': '#fffdf8', '--app-card': '#fffdf8', '--app-text': '#171717', '--app-muted': '#6e6e6e', '--app-line': 'rgba(23,23,23,.14)', '--app-accent': '#5c6884', '--app-accent-soft': '#dce2f1' } },
   { id: 'bu-cream', name: '奶油黄', c1: '#fffdf8', c2: '#46536f', desc: '信笺纸底，墨蓝柔点缀。', dark: false, colors: ['#46536f', '#39435c', '#5f6d8c', '#8a7a52', '#b08d57'], vars: { '--app-bg': '#fffdf8', '--app-surface': '#fbf9f4', '--app-card': '#fbf9f4', '--app-text': '#171717', '--app-muted': '#6e6e6e', '--app-line': 'rgba(23,23,23,.14)', '--app-accent': '#46536f', '--app-accent-soft': '#eef0f5' } }
 ];
-var themeById = function (id) { for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i]; return null; };
+var themeById = function (id) { for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i]; var cs = customThemes(); for (var j = 0; j < cs.length; j++) if (cs[j].id === id) return cs[j]; return null; };
 /* [R3-S8c] 偏好读走 window.getUiPrefs（js/12，唯一 PREFS_DEFAULT，含 fishWater:true）。
    js/12 未加载时（本文件总在 js/12 之后加载，实践中到不了）只读已存值、不补默认值。 */
 var readPrefs = function () {
@@ -164,6 +164,8 @@ var shareCode = function () {
   var t = themeById(cur.id);
   /* 选了非原配色时用 C 码带走真实两色（否则 T 码只剩主题 id，配色会丢）。 */
   if (t && (String(cur.c1).toLowerCase() !== String(t.c1).toLowerCase() || String(cur.c2).toLowerCase() !== String(t.c2).toLowerCase())) return 'GV1-C-' + String(cur.c1).slice(1).toUpperCase() + '-' + String(cur.c2).slice(1).toUpperCase();
+  /* 自定义主题包只分享两色（GV1-C）：对方手机没有这个包文件时 GV1-T 永远解不出来。 */
+  if (t && t.custom) return 'GV1-C-' + String(cur.c1).slice(1).toUpperCase() + '-' + String(cur.c2).slice(1).toUpperCase();
   if (cur.id !== 'custom') return 'GV1-T-' + cur.id.toUpperCase();
   return 'GV1-C-' + String(cur.c1).slice(1).toUpperCase() + '-' + String(cur.c2).slice(1).toUpperCase();
 };
@@ -212,6 +214,310 @@ var importShareCodeUI = function () {
   var r = importShareCode(inp ? inp.value : '');
   setShareMsg(r ? ('已导入主题：' + r.name) : '代码不对（应为 GV1- 开头）');
   return r;
+};
+/* ══════════ 主题包导入/导出（2026-11-30，借鉴 Utopia-iOS ThemePackView/ThemePackage 的思路，自写实现）══════════
+   一份 JSON 就是一个主题包；zip 不做——仓库里唯一的 zip 处理是 js/36 文游读 epub 的 JSZip
+   CDN 加载器（离线不可用、只服务 epub），主题包不值得为它多一个网络依赖。
+   格式（version 1）：
+     { format:'xiaoweilai-theme-pack', version:1, id:'my-rose', name:'我的玫瑰', desc:'…',
+       c1:'#fff5f2', c2:'#c25a7a', colors:[5 个 #rrggbb],
+       tokens:{ canvas, surface, bubble, hairline, ink, accent, muted?, accentSoft? },
+       radius:12, wallpaper:'fish' }
+   tokens → --app-*：canvas=--app-bg，surface=--app-surface，bubble=--app-card，
+   hairline=--app-line，ink=--app-text，accent=--app-accent，muted=--app-muted，
+   accentSoft=--app-accent-soft。校验：未知键忽略、缺失键回落浅色默认（见 PACK_TOKEN_DEFAULTS）。
+   自定义主题存在 prefs.customThemes（js/12 PREFS_DEFAULT，setUiPrefs 不会丢）；themeById
+   先查 12 个内置、再查自定义包，整条应用链（currentTheme → applyTheme → AppTheme.apply）
+   不改逻辑——js/15 apply() 只多认一个“GroupV.themeById 能解析的 id”分支。
+   Coverflow 只放 12 个内置（序号数学不动）；自定义包出现在同一主题设置页的“我的主题包”列表里。 */
+var PACK_FORMAT = 'xiaoweilai-theme-pack';
+var PACK_VERSION = 1;
+var PACK_MAX = 20;
+var PACK_MAX_BYTES = 64 * 1024;
+var PACK_TOKEN_DEFAULTS = { canvas: '#ffffff', surface: '#f9f9f9', bubble: '#ffffff', hairline: '#e5e5e5', ink: '#171717', accent: '#34363b', muted: '#6e6e6e' };
+var PACK_WALLPAPERS = ['fish', '', '#fdf2f4', '#eef7f2', '#eef4fb', '#faf6ef', 'unsent-words', 'rain-letters']; /* js/00 WALLPAPERS 的 id 全集 */
+var PACK_RESERVED = {};
+THEMES.forEach(function (t) { PACK_RESERVED[t.id] = 1; });
+['dark', 'guichao-dark', 'gruvbox-dark', 'bu-night-black', 'bu-forest', 'light', 'custom'].forEach(function (x) { PACK_RESERVED[x] = 1; });
+var _packShade = function (hex, f) {
+  var rgb = hexRgb(hex);
+  var t = f >= 0 ? 255 : 0, k = Math.abs(f);
+  var h = function (v) { var s = String(Math.round(v + (t - v) * k)).toString(16); return s.length < 2 ? '0' + s : s; };
+  return '#' + h(rgb[0]) + h(rgb[1]) + h(rgb[2]);
+};
+var _packIsColor = function (v) {
+  if (isHex(v)) return true;
+  if (typeof v !== 'string') return false;
+  var m = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(0|1|0?\.\d+)\s*\)$/.exec(v);
+  if (!m) return false;
+  return +m[1] <= 255 && +m[2] <= 255 && +m[3] <= 255;
+};
+var _packSlug = function (id) {
+  return String(id || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+};
+var _packTakenIds = function () {
+  var ids = Object.keys(PACK_RESERVED);
+  customThemes().forEach(function (p) { if (ids.indexOf(p.id) < 0) ids.push(p.id); });
+  return ids;
+};
+var customThemes = function () {
+  var p = readPrefs();
+  var list = (p && Array.isArray(p.customThemes)) ? p.customThemes : [];
+  var out = [];
+  list.forEach(function (raw) { var r = normalizeThemePack(raw); if (r.ok) out.push(r.pack); });
+  return out;
+};
+var normalizeThemePack = function (raw) {
+  var warnings = [];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: 'not-object' };
+  if (raw.format !== undefined && raw.format !== PACK_FORMAT) return { ok: false, error: 'bad-format' };
+  if (raw.version !== undefined && raw.version !== PACK_VERSION) return { ok: false, error: 'bad-version' };
+  if (raw.format === undefined || raw.version === undefined) warnings.push('缺少 format/version，按 v1 解析');
+  var id = _packSlug(raw.id);
+  if (!id) return { ok: false, error: 'bad-id' };
+  if (PACK_RESERVED[id] || id.indexOf('bu-') === 0) return { ok: false, error: 'id-taken' };
+  var name = String(raw.name || '').trim().slice(0, 20) || id;
+  var desc = String(raw.desc || '').trim().slice(0, 60);
+  var tk = (raw.tokens && typeof raw.tokens === 'object' && !Array.isArray(raw.tokens)) ? raw.tokens : {};
+  var badTokens = 0;
+  var pick = function (key, fallback) {
+    var v = tk[key];
+    if (key === 'hairline' ? _packIsColor(v) : isHex(v)) return key === 'hairline' ? String(v) : String(v).toLowerCase();
+    if (v !== undefined) badTokens++;
+    return fallback;
+  };
+  var tokens = {
+    canvas: pick('canvas', PACK_TOKEN_DEFAULTS.canvas),
+    surface: pick('surface', PACK_TOKEN_DEFAULTS.surface),
+    bubble: pick('bubble', PACK_TOKEN_DEFAULTS.bubble),
+    hairline: pick('hairline', PACK_TOKEN_DEFAULTS.hairline),
+    ink: pick('ink', PACK_TOKEN_DEFAULTS.ink),
+    accent: pick('accent', PACK_TOKEN_DEFAULTS.accent),
+    muted: pick('muted', PACK_TOKEN_DEFAULTS.muted),
+    accentSoft: pick('accentSoft', null)
+  };
+  if (!tokens.accentSoft) tokens.accentSoft = _packShade(tokens.accent, 0.85);
+  if (badTokens) warnings.push(badTokens + ' 个色值无效，已回落默认');
+  var c1 = isHex(raw.c1) ? String(raw.c1).toLowerCase() : tokens.canvas;
+  var c2 = isHex(raw.c2) ? String(raw.c2).toLowerCase() : tokens.accent;
+  var colors = null;
+  if (Array.isArray(raw.colors) && raw.colors.length === 5 && raw.colors.every(isHex)) colors = raw.colors.map(function (c) { return String(c).toLowerCase(); });
+  if (!colors) colors = [c2, _packShade(c2, 0.2), _packShade(c2, 0.4), _packShade(c2, 0.55), _packShade(c2, -0.25)];
+  var radius = 12;
+  var rn = Number(raw.radius);
+  if (isFinite(rn)) radius = Math.round(Math.max(0, Math.min(32, rn)));
+  var wallpaper;
+  if (typeof raw.wallpaper === 'string') {
+    if (PACK_WALLPAPERS.indexOf(raw.wallpaper) >= 0) wallpaper = raw.wallpaper;
+    else warnings.push('壁纸引用未知，已忽略');
+  }
+  var pack = {
+    format: PACK_FORMAT, version: PACK_VERSION,
+    id: id, name: name, desc: desc, c1: c1, c2: c2, colors: colors,
+    tokens: tokens, radius: radius, custom: true, updatedAt: Date.now(),
+    vars: {
+      '--app-bg': tokens.canvas, '--app-surface': tokens.surface, '--app-card': tokens.bubble,
+      '--app-text': tokens.ink, '--app-muted': tokens.muted, '--app-line': tokens.hairline,
+      '--app-accent': tokens.accent, '--app-accent-soft': tokens.accentSoft, '--app-radius': radius + 'px'
+    }
+  };
+  if (wallpaper !== undefined) pack.wallpaper = wallpaper;
+  return { ok: true, pack: pack, warnings: warnings };
+};
+var packErrorText = function (code) {
+  return {
+    'not-object': '文件不是一个主题包对象',
+    'bad-format': 'format 不对（应为 xiaoweilai-theme-pack）',
+    'bad-version': 'version 不是 1',
+    'bad-id': 'id 缺失或不合法（只可用小写字母、数字、-）',
+    'id-taken': 'id 与内置主题重复',
+    'too-many': '自定义主题已满 20 个，先删一个再导'
+  }[code] || ('校验失败：' + code);
+};
+var packFromCurrent = function () {
+  var cur = currentTheme();
+  var stored = null;
+  customThemes().forEach(function (p) { if (p.id === cur.id) stored = p; });
+  if (stored) return stored;
+  var t = themeById(cur.id);
+  var vars = (t && t.vars) || {};
+  var colors = (t && t.colors) ? t.colors.slice() : null;
+  if (colors) colors[0] = String(cur.c2).toLowerCase();
+  var radius = 12;
+  try { var rv = parseInt((getComputedStyle(document.documentElement).getPropertyValue('--app-radius') || '').replace('px', ''), 10); if (isFinite(rv)) radius = Math.max(0, Math.min(32, rv)); } catch (e) {}
+  var raw = {
+    format: PACK_FORMAT, version: PACK_VERSION,
+    id: t ? t.id : ('custom-' + String(cur.c1).slice(1).toLowerCase() + '-' + String(cur.c2).slice(1).toLowerCase()),
+    name: t ? t.name : '自定义两色', desc: t ? t.desc : '自定义两色',
+    c1: cur.c1, c2: cur.c2, colors: colors,
+    tokens: {
+      canvas: cur.c1, surface: vars['--app-surface'] || PACK_TOKEN_DEFAULTS.surface,
+      bubble: vars['--app-card'] || PACK_TOKEN_DEFAULTS.bubble,
+      hairline: vars['--app-line'] || PACK_TOKEN_DEFAULTS.hairline,
+      ink: vars['--app-text'] || PACK_TOKEN_DEFAULTS.ink,
+      accent: cur.c2, muted: vars['--app-muted'] || PACK_TOKEN_DEFAULTS.muted,
+      accentSoft: vars['--app-accent-soft'] || _packShade(cur.c2, 0.85)
+    },
+    radius: radius
+  };
+  try { var wp = readPrefs().wallpaper; if (typeof wp === 'string' && PACK_WALLPAPERS.indexOf(wp) >= 0) raw.wallpaper = wp; } catch (e) {}
+  var r = normalizeThemePack(raw);
+  return r.ok ? r.pack : null;
+};
+var exportThemePackJson = function () {
+  var pack = packFromCurrent();
+  if (!pack) return null;
+  return JSON.stringify(pack, null, 2);
+};
+var _packDownload = function (pack) {
+  try {
+    var blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' });
+    var u = (window.URL || window.webkitURL).createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = u; a.download = 'xiaoweilai-theme-' + pack.id + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { try { (window.URL || window.webkitURL).revokeObjectURL(u); } catch (e) {} }, 1000);
+    return true;
+  } catch (e) { return false; }
+};
+var exportThemePack = function () {
+  var pack = packFromCurrent();
+  if (!pack) return { ok: false, error: 'no-theme' };
+  return _packDownload(pack) ? { ok: true, pack: pack } : { ok: false, error: 'download-failed' };
+};
+var exportThemePackUI = function () {
+  var r = exportThemePack();
+  setPackMsg(r.ok ? ('已导出「' + r.pack.name + '」（xiaoweilai-theme-' + r.pack.id + '.json）。') : '导出失败，请重试。');
+  return r;
+};
+var exportCustomPack = function (id) {
+  var pack = null;
+  customThemes().forEach(function (p) { if (p.id === id) pack = p; });
+  if (!pack) { setPackMsg('找不到这个主题包。'); return { ok: false, error: 'not-found' }; }
+  var ok = _packDownload(pack);
+  setPackMsg(ok ? ('已导出「' + pack.name + '」（xiaoweilai-theme-' + pack.id + '.json）。') : '导出失败，请重试。');
+  return ok ? { ok: true, pack: pack } : { ok: false, error: 'download-failed' };
+};
+var applyPack = function (pack) {
+  if (!pack) return null;
+  writePrefs({ theme: pack.id, themeCustom: { c1: pack.c1, c2: pack.c2 } });
+  var cur = applyTheme();
+  if (pack.wallpaper !== undefined && pack.wallpaper !== null) {
+    try { if (window.GroupW && typeof window.GroupW.setPref === 'function') window.GroupW.setPref('wallpaper', pack.wallpaper); else writePrefs({ wallpaper: pack.wallpaper }); } catch (e) {}
+  }
+  refreshOtomeSettings();
+  return cur;
+};
+var applyCustomTheme = function (id) {
+  var pack = null;
+  customThemes().forEach(function (p) { if (p.id === id) pack = p; });
+  if (!pack) { setPackMsg('找不到这个主题包。'); return null; }
+  var cur = applyPack(pack);
+  renderCustomList();
+  setPackMsg('已应用「' + pack.name + '」。');
+  return cur;
+};
+var importThemePackObject = function (raw) {
+  var r = normalizeThemePack(raw);
+  if (!r.ok && r.error === 'id-taken') {
+    var base = _packSlug(raw && raw.id) || 'theme-pack';
+    var taken = _packTakenIds();
+    var nid = base + '-pack', n = 1;
+    while (taken.indexOf(nid) >= 0) { n++; nid = base + '-pack-' + n; }
+    var raw2 = {};
+    Object.keys(raw || {}).forEach(function (k) { raw2[k] = raw[k]; });
+    raw2.id = nid;
+    r = normalizeThemePack(raw2);
+    if (r.ok) r.renamedTo = nid;
+  }
+  if (!r.ok) return { ok: false, error: r.error };
+  var pack = r.pack;
+  var list = customThemes();
+  var found = false;
+  if (list.length >= PACK_MAX && !list.some(function (p) { return p.id === pack.id; })) return { ok: false, error: 'too-many' };
+  list = list.map(function (p) { if (p.id === pack.id) { found = true; return pack; } return p; });
+  if (!found) list.push(pack);
+  writePrefs({ customThemes: list });
+  applyPack(pack);
+  renderCustomList();
+  return { ok: true, pack: pack, renamedTo: r.renamedTo || null, warnings: r.warnings || [] };
+};
+var importThemePackFileUI = function (input) {
+  var file = input && input.files && input.files[0];
+  if (!file) return;
+  setPackMsg('正在读取…');
+  if (file.size > PACK_MAX_BYTES) { setPackMsg('文件太大（超过 64KB），不是主题包。'); input.value = ''; return; }
+  var reader = new FileReader();
+  reader.onload = function () {
+    var raw = null;
+    try { raw = JSON.parse(String(reader.result || '')); } catch (e) { setPackMsg('文件不是有效的 JSON。'); input.value = ''; return; }
+    var r = importThemePackObject(raw);
+    if (r.ok) {
+      var msg = '已导入「' + r.pack.name + '」并应用。';
+      if (r.renamedTo) msg += '（id 与内置主题重复，已改名：' + r.renamedTo + '）';
+      if (r.warnings && r.warnings.length) msg += '（' + r.warnings.join('；') + '）';
+      setPackMsg(msg);
+    } else {
+      setPackMsg('导入失败：' + packErrorText(r.error) + '。');
+    }
+    input.value = '';
+  };
+  reader.onerror = function () { setPackMsg('读文件失败，请重试。'); input.value = ''; };
+  try { reader.readAsText(file); } catch (e) { setPackMsg('读文件失败，请重试。'); input.value = ''; }
+};
+var openPackFilePicker = function () {
+  var f = document.getElementById('gv-pack-file');
+  if (f) f.click();
+  return true;
+};
+var setPackMsg = function (t) {
+  $$('#gv-pack-msg').forEach(function (el) { el.textContent = t; });
+};
+var customListHTML = function () {
+  var list = customThemes();
+  var cur = null; try { cur = currentTheme(); } catch (e) {}
+  var h = '<div style="font-weight:600;font-size:14px;margin-top:4px;">我的主题包（' + list.length + '/' + PACK_MAX + '）</div>';
+  if (!list.length) return h + '<div class="ot-muted" style="margin-top:4px;">还没有导入的主题包。用上面的“导入主题包”从 .json 文件导入。</div>';
+  h += list.map(function (p) {
+    var on = cur && cur.id === p.id;
+    return '<div style="display:flex;align-items:center;gap:8px;margin-top:8px;border:1px solid var(--app-line,#e5e5e5);border-radius:10px;padding:8px 10px;">'
+      + '<span style="flex:none;width:26px;height:26px;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:linear-gradient(135deg,' + p.c1 + ' 0%,' + p.c1 + ' 49%,' + p.c2 + ' 50%,' + p.c2 + ' 100%);" title="' + esc(p.c1) + ' / ' + esc(p.c2) + '"></span>'
+      + '<span style="flex:1;min-width:0;"><span style="display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(p.name) + (on ? ' · 当前' : '') + '</span>'
+      + '<span class="ot-muted" style="display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(p.id) + (p.desc ? ' · ' + esc(p.desc) : '') + '</span></span>'
+      + '<button type="button" class="ot-btn ot-btn-ghost" style="padding:6px 10px;" onclick="window.GroupV.applyCustomTheme(\'' + esc(p.id) + '\')">应用</button>'
+      + '<button type="button" class="ot-btn ot-btn-ghost" style="padding:6px 10px;" onclick="window.GroupV.exportCustomPack(\'' + esc(p.id) + '\')">导出</button>'
+      + '<button type="button" class="ot-btn ot-btn-ghost" style="padding:6px 10px;" onclick="window.GroupV.deleteCustomThemeUI(this,\'' + esc(p.id) + '\')">删除</button></div>';
+  }).join('');
+  return h;
+};
+var renderCustomList = function () {
+  $$('#gv-custom-list').forEach(function (el) { el.innerHTML = customListHTML(); });
+};
+var deleteCustomTheme = function (id) {
+  var list = customThemes();
+  var found = null;
+  list = list.filter(function (p) { if (p.id === id) { found = p; return false; } return true; });
+  if (!found) return { ok: false, error: 'not-found' };
+  writePrefs({ customThemes: list });
+  /* 注意：不能用 currentTheme().id 判断——包删掉后它已反推不出 id，永远是 'custom'。 */
+  var wasCurrent = false;
+  try { wasCurrent = readPrefs().theme === id; } catch (e) {}
+  if (wasCurrent) setTheme('guichao');
+  renderCustomList();
+  return { ok: true, pack: found };
+};
+var deleteCustomThemeUI = function (btn, id) {
+  if (btn && btn.getAttribute('data-armed') === '1') {
+    var r = deleteCustomTheme(id);
+    setPackMsg(r.ok ? ('已删除「' + r.pack.name + '」。') : '找不到这个主题包。');
+    return r;
+  }
+  if (btn) {
+    btn.setAttribute('data-armed', '1');
+    btn.textContent = '确认删除？';
+    setTimeout(function () { try { if (btn.isConnected) { btn.removeAttribute('data-armed'); btn.textContent = '删除'; } } catch (e) {} }, 3000);
+  }
+  return null;
 };
 /* D 批禁 emoji：主题对勾/关闭/人物/刷新/调色盘/猫/背包改线稿 SVG（猫取 js/64-ui-vector-icons 的线稿）。 */
 var GV_CHECK_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>';
@@ -432,6 +738,12 @@ var themeSectionHTML = function (opts) {
     + '<div class="gv-cf-stage" id="gv-cf-stage">' + covers + '<div class="gv-cf-title" id="gv-cf-title">' + esc(THEMES[p].name) + '</div></div>'
     + '<div class="gv-cf-dots">' + dots + '</div>'
     + '<div class="ot-muted" style="margin-top:8px;">左右滑动或点按切换封面，点正中的封面进入详情选配色。</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">'
+    + '<button type="button" class="ot-btn ot-btn-ghost" onclick="window.GroupV.exportThemePackUI()">导出当前主题</button>'
+    + '<button type="button" class="ot-btn ot-btn-ghost" onclick="window.GroupV.openPackFilePicker()">导入主题包</button>'
+    + '<input type="file" id="gv-pack-file" accept=".json,application/json" style="display:none;" onchange="window.GroupV.importThemePackFileUI(this)"></div>'
+    + '<div id="gv-pack-msg" class="ot-muted" style="margin-top:6px;"></div>'
+    + '<div id="gv-custom-list">' + customListHTML() + '</div>'
     + '</div>'
     + '<div id="gv-cf-detail" hidden></div>'
     + '<details id="gv-adv" style="margin-top:12px;"' + (customOn ? ' open' : '') + '><summary style="font-size:13px;cursor:pointer;">高级</summary>'
@@ -1085,6 +1397,12 @@ window.GroupV = {
   cfTap: cfTap, cfGoTo: cfGoTo, openThemeDetail: openThemeDetail, closeThemeDetail: closeThemeDetail,
   shareCode: shareCode, decodeTheme: decodeTheme,
   importShareCode: importShareCode, copyShareCode: copyShareCode, importShareCodeUI: importShareCodeUI,
+  customThemes: customThemes, normalizeThemePack: normalizeThemePack, packFromCurrent: packFromCurrent,
+  exportThemePackJson: exportThemePackJson, exportThemePack: exportThemePack, exportThemePackUI: exportThemePackUI,
+  exportCustomPack: exportCustomPack, applyCustomTheme: applyCustomTheme, importThemePackObject: importThemePackObject,
+  importThemePackFileUI: importThemePackFileUI, openPackFilePicker: openPackFilePicker,
+  customListHTML: customListHTML, renderCustomList: renderCustomList,
+  deleteCustomTheme: deleteCustomTheme, deleteCustomThemeUI: deleteCustomThemeUI,
   themeSectionHTML: themeSectionHTML, openThemeSheet: openThemeSheet, closeThemeSheet: closeThemeSheet,
   openCustomTheme: openCustomTheme,
   refreshOtomeSettings: refreshOtomeSettings,

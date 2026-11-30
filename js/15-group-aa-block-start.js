@@ -187,7 +187,7 @@ window.AppTheme = (function () {
         var before = resolved();
         var t = resolved();
         /* GROUP-BU：主题 id 存在 phone_ui_prefs_v1.theme 里时优先用它（AC 组启动时会重写 themeCustom 两色，theme 字段不受影响，重启后主题靠它恢复）；否则跟随 V 组当前主题（两色 c1/c2 唯一标识）。 */
-        try { var _pt = prefs().theme; if (typeof _pt === 'string' && THEMES[_pt]) t = _pt; else if (window.GroupV && window.GroupV.currentTheme) { var _gv = window.GroupV.currentTheme(); if (_gv && _gv.id && THEMES[_gv.id]) t = _gv.id; } } catch (e) {}
+        try { var _pt = prefs().theme; if (typeof _pt === 'string' && THEMES[_pt]) t = _pt; else if (typeof _pt === 'string' && window.GroupV && window.GroupV.themeById && window.GroupV.themeById(_pt)) t = _pt; else if (window.GroupV && window.GroupV.currentTheme) { var _gv = window.GroupV.currentTheme(); if (_gv && _gv.id && THEMES[_gv.id]) t = _gv.id; } } catch (e) {}
         var root = document.documentElement;
         if (!root) return t;
         root.setAttribute('data-app-theme', t);
