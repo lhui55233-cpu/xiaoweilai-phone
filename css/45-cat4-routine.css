@@ -1,0 +1,36 @@
+/* CAT4-ROUTINE · 作息与主动层（maison-des-mots：墨蓝/银蓝/奶油纸/莲粉点缀，归巢白底，不许黑 UI） */
+.c4-panel{margin:12px 0 20px;padding:14px 14px 10px;background:#fffdf8;border:1px solid #dce2f1;border-radius:14px;color:#1e2748;font-size:13px;line-height:1.6;box-sizing:border-box}
+.c4-panel h4{margin:2px 0 8px;font-family:"Noto Serif SC","Songti SC",serif;font-size:16px;color:#1e2748}
+.c4-head{font-size:14px;margin-bottom:8px}
+.c4-dim{color:#5b6b8a;font-size:12px}
+.c4-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.c4-tab{border:1px solid #bfc8e0;background:#fbf9f4;color:#1e2748;border-radius:999px;padding:4px 11px;font-size:12px;cursor:pointer}
+.c4-tab.on{background:#1e2748;color:#fffdf8;border-color:#1e2748}
+.c4-body{min-height:120px}
+.c4-line{margin:6px 0}
+.c4-line.dim,.c4-dim{color:#5b6b8a}
+.c4-badge{display:inline-block;border:1px solid #e8c9d0;background:#fbf9f4;color:#8a5a6a;border-radius:999px;padding:0 8px;font-size:11px}
+.c4-badge.ok{border-color:#bfc8e0;color:#3a4a6a}
+.c4-now{display:inline-block;background:#1e2748;color:#fffdf8;border-radius:999px;padding:0 7px;font-size:11px;margin-left:6px}
+.c4-list{margin:8px 0}
+.c4-row{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px dashed #dce2f1}
+.c4-row.cur{background:#fbf9f4}
+.c4-h{flex:0 0 44px;font-variant-numeric:tabular-nums;color:#3a4a6a;font-weight:600}
+.c4-p{flex:0 0 74px;color:#1e2748}
+.c4-a{flex:1}
+.c4-tag{flex:0 0 auto;border:1px solid #bfc8e0;border-radius:999px;padding:0 7px;font-size:11px;color:#3a4a6a;background:#fbf9f4}
+.c4-btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.c4-btn{border:1px solid #1e2748;background:#1e2748;color:#fffdf8;border-radius:10px;padding:6px 14px;font-size:13px;cursor:pointer}
+.c4-btn.ghost{background:#fffdf8;color:#1e2748}
+.c4-mini{border:1px solid #bfc8e0;background:#fbf9f4;color:#1e2748;border-radius:8px;padding:2px 8px;font-size:12px;cursor:pointer;flex:0 0 auto}
+.c4-empty{color:#5b6b8a;padding:8px 0}
+.c4-edit{margin-top:10px;padding:10px;background:#fbf9f4;border:1px dashed #bfc8e0;border-radius:10px}
+.c4-edit label{display:block;margin-bottom:8px;font-size:12px;color:#5b6b8a}
+.c4-edit input,.c4-edit select{border:1px solid #bfc8e0;border-radius:8px;padding:6px 8px;font-size:13px;color:#1e2748;background:#fffdf8;box-sizing:border-box}
+.c4-erow{display:flex;gap:6px;margin-bottom:6px}
+.c4-erow input{flex:1;min-width:0}
+.c4-erow input[type=time]{flex:0 0 86px}
+.c4-day{padding:8px 0;border-bottom:1px dashed #dce2f1}
+.c4-day-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.c4-ev{padding:2px 0 2px 8px;color:#3a4a6a}
+.c4-src{margin-top:12px;padding-top:8px;border-top:1px solid #dce2f1;font-size:11px;color:#5b6b8a;line-height:1.7}
