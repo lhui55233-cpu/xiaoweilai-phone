@@ -8,7 +8,8 @@
  *  · 卷曲：window.RealFlip（js/00:21151）：curlBend / curlRadius / droop /
  *    foldTiltDeg / easeSineInOut / hermiteRelease / COMMIT_P / FLING_V；
  *  · 立体折叠：GroupPET.fold（js/58 §4）：pageAngles / pageRotations / floorApex。
- * 相机：OrthographicCamera，固定等距 3/4 视角，全程静止；拖动只翻页，不转视角。
+ * 相机：PerspectiveCamera（fov 25°，近等距），进屋是相机沿视线推近（dolly，有视差），
+ * 不是正交收窄视口；拖动只翻页，不转视角。
  * 房间是正方形方间（地板 1.15×1.15，左墙 + 后墙，两面墙交于后角，右侧扇形页边），
  * 照视频：一页一间房，共 4 间（卧室/厨房/浴室/阳台）+ 封面 + 片尾卡 = 6 站。
  * 封面标题 = [猫名]的公寓（共享猫 name，打开书时现读）；书里画的永远是当前领养
@@ -34,6 +35,7 @@
 /* ── 常量 ── */
 var W = 0.575, D = 1.15, H = 0.9; /* 半页宽 / 进深 / 墙高（世界单位）；地板 2W×D = 正方形 */
 var CAM_OFF_Y = 0.36; /* 相机取景纵向偏移：书垂直居中。0 时房间中心仍比视口中心高约 74px（墙比地板在屏上占的纵向多，视觉中心在取景目标上方），+0.36 把它推回正中。_buildScene 与 _resize 共用，改一处即两处。 */
+var CAM_FOV = 25; /* 透视相机视场角（度）：25° 近等距，dolly 推近时有轻微视差、房间不变形；太宽会透视变形，太窄则推近无视差。 */
 var STOPS = ['cover', 'bedroom', 'kitchen', 'bath', 'balcony', 'endcard'];
 var ROOM = {
   bedroom: { kicker: '东 EAST / BEDROOM', title: '卧室', sub: '晨光落在被面，床头还有没读完的书。', no: '01 / 04', tint: '#D8D2C8' },
@@ -57,8 +59,8 @@ var HINTS_ZOOM = {
   balcony: '点小房子翻页 · 点玻璃门试试'
 };
 var TINT_COVER = '#E9E5DF';
-var OPEN_MS = 950, OPEN_COVER_MS = 400, OPEN_ROOM_MS = 550, TURN_MS = 1100, CATCHUP_MS = 700; /* 开场两拍：封面 0.4s linear + 房间 0.55s ease-out（实测开场 1.20–2.17s ≈ 0.97s） */
-var COMMIT_P = 0.35, FLING_V = 0.4, TAP_PX = 8, SWAP_F = 0.55;
+var OPEN_MS = 950, TURN_MS = 1100, CATCHUP_MS = 700; /* 开场 0.95s：封面翻开（前 70%）+ 房间同步立起，相机后段推近；房间之间翻页 1.1s（参考视频约 1s） */
+var COMMIT_P = 0.35, FLING_V = 0.4, TAP_PX = 8; /* 拖拽提交阈值（p≥0.35 或 fling）；页眉在叶子转到一半（f=0.5）时切换 */
 var BED = {
   wallL: '#C59990', wallR: '#CFAC98', floor: '#CB9E77', rug: '#CD8887',
   blanket: '#9B8494', curtain: '#AF6C73', sky: '#D1D5C5', sun: '#FDDFC5',
@@ -110,7 +112,7 @@ var _roomData = {};              /* room -> { floorMat, wallLMat, wallBLMat, wal
 var _allCards = [];              /* 全部房间的纸卡（供 lie-flat 动画） */
 var _raycaster = null, _pointer = null;
 var _zoomF = 0;                  /* 进屋放大进度：0 书尺度 / 1 全屏家；由翻页进度驱动 */
-var ZOOM_HALF_W = 0.72;         /* 全屏时的相机半宽（书尺度 0.95）；0.66 会裁掉房间左右角（浴室镜子/洗手台出屏），0.72 刚好装下 */
+var ZOOM_HALF_W = 0.72;         /* 全屏时的横向半宽目标（书尺度 0.95）；透视 dolly 的推近终点按它算距离（d=halfW/(tan(fov/2)·aspect)）。0.66 会裁掉房间左右角（浴室镜子/洗手台出屏），0.72 刚好装下 */
 var _hintZoomed = false;         /* 当前提示用的是不是全屏版 */
 
 /* ── 小工具 ── */
@@ -829,15 +831,6 @@ function _doorLightTex() {
   ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 256);
   return _tex(cv);
 }
-function _pageLeafTex() {
-  var p = _paper(512, 512, '#F7EEDC', [_wash(256, 256, 240, 'rgba(232,160,76,0.06)')]);
-  var ctx = p.ctx;
-  ctx.strokeStyle = 'rgba(43,43,51,0.4)'; ctx.lineWidth = 3;
-  ctx.strokeRect(20, 20, 472, 472);
-  ctx.strokeStyle = 'rgba(43,43,51,0.2)'; ctx.lineWidth = 1.5;
-  ctx.strokeRect(32, 32, 448, 448);
-  return _tex(p.cv);
-}
 /* ── 体素 3D：像素风（方块）——6 只像素宠物直接变成立体，样子不改；房子也用方块搭。
  * 宠物：像素帧（js/57 SKINS 的 13×13 帧 + 下面两张图宠的体素帧 + 金子手画帧）→
  * InstancedMesh 体素浮雕（每像素一枚小方块，正面是原画、纵深 3 层、后层稍暗），
@@ -1551,7 +1544,7 @@ function _buildRoomBalcony() {
   });
 }
 
-/* ── 场景搭建（OrthographicCamera，固定等距 3/4 视角，全程静止） ── */
+/* ── 场景搭建（PerspectiveCamera，fov 25° 近等距；进屋是相机沿视线推近的 dolly） ── */
 function _buildScene(T) {
   _three = T;
   _raycaster = new T.Raycaster();
@@ -1568,8 +1561,8 @@ function _buildScene(T) {
   _renderer = renderer;
   var scene = new T.Scene();
   _scene = scene;
-  var aspect = vw / vh, halfW = 0.95, halfH = halfW / aspect;
-  var camera = new T.OrthographicCamera(-halfW, halfW, halfH + CAM_OFF_Y, -halfH + CAM_OFF_Y, 0.1, 50);
+  var aspect = vw / vh;
+  var camera = new T.PerspectiveCamera(CAM_FOV, aspect, 0.1, 50);
   camera.position.set(2.0, 3.0, 2.6);
   camera.lookAt(0, -0.02, 0);
   _camera = camera;
@@ -1689,27 +1682,47 @@ function _buildScene(T) {
   segB.add(boxB);
   _pose.coverB = boxB;
 
-  /* 翻页叶子：中缝铰接的空白页，房间之间翻页时扫过；平时沉在书底下看不见。 */
-  var leafTex = _pageLeafTex();
-  var turnLeaf = new T.Group();
-  turnLeaf.position.set(0, -0.04, 0);
-  book.add(turnLeaf);
-  _pose.turnLeaf = turnLeaf;
-  var leafA = new T.Group();
-  turnLeaf.add(leafA);
-  var leafBoxA = _mesh(new T.BoxGeometry(0.6 * W, 0.04, D),
-    [cream, cream, _lambert({ map: leafTex }), cream, cream, cream]);
-  leafBoxA.position.set(0.3 * W, 0, 0);
-  leafA.add(leafBoxA);
-  var leafB = new T.Group();
-  leafB.position.set(0.6 * W, 0, 0);
-  leafA.add(leafB);
-  _pose.leafB = leafB;
-  var leafBoxB = _mesh(new T.BoxGeometry(0.4 * W, 0.04, D),
-    [cream, cream, _lambert({ map: leafTex }), cream, cream, cream]);
-  leafBoxB.position.set(0.2 * W, 0, 0);
-  leafB.add(leafBoxB);
-  turnLeaf.visible = false;
+  /* 翻页叶子：铰接在左缘书脊上（跟封面同一个铰链），房间之间真翻页时把出去的
+   * 整间房（墙+地板+家具+宠物）挂到它上面，绕书脊刚性旋转 0→180°；新房预先立在
+   * 主场景下面，随叶子转走渐现。叶子自带一套壳（五片），翻页开始时换成出去那间
+   * 房的材质；壳面在法线方向微偏 0.004，避免 f=0 时与主壳共面闪烁。
+   * 注意：不能绕中缝铰接——房间横跨整页（x∈[-W,W]），中缝铰接会把左半间房甩到
+   * 书面以下（家具倒挂在书外）；左脊铰接整间房始终在书面上方扫过，跟封面一样。 */
+  var flipLeaf = new T.Group();
+  flipLeaf.position.set(-W, 0.032, 0);
+  book.add(flipLeaf);
+  _pose.flipLeaf = flipLeaf;
+  var leafShell = {};
+  var leafFloorL = _mesh(new T.PlaneGeometry(W, D), cream);
+  leafFloorL.rotation.x = -Math.PI / 2;
+  leafFloorL.position.set(W / 2, 0.004, 0);
+  leafFloorL.receiveShadow = true;
+  flipLeaf.add(leafFloorL);
+  leafShell.floorL = leafFloorL;
+  var leafFloorR = _mesh(new T.PlaneGeometry(W, D), cream);
+  leafFloorR.rotation.x = -Math.PI / 2;
+  leafFloorR.position.set(3 * W / 2, 0.004, 0);
+  leafFloorR.receiveShadow = true;
+  flipLeaf.add(leafFloorR);
+  leafShell.floorR = leafFloorR;
+  var leafWallL = _mesh(new T.PlaneGeometry(D, H), cream);
+  leafWallL.rotation.y = Math.PI / 2;
+  leafWallL.position.set(0.004, H / 2, 0);
+  leafWallL.receiveShadow = true;
+  flipLeaf.add(leafWallL);
+  leafShell.wallL = leafWallL;
+  var leafWallBL = _mesh(new T.PlaneGeometry(W, H), cream);
+  leafWallBL.position.set(W / 2, H / 2, -D / 2 + 0.004);
+  leafWallBL.receiveShadow = true;
+  flipLeaf.add(leafWallBL);
+  leafShell.wallBL = leafWallBL;
+  var leafWallBR = _mesh(new T.PlaneGeometry(W, H), cream);
+  leafWallBR.position.set(3 * W / 2, H / 2, -D / 2 + 0.004);
+  leafWallBR.receiveShadow = true;
+  flipLeaf.add(leafWallBR);
+  leafShell.wallBR = leafWallBR;
+  _pose.leafShell = leafShell;
+  flipLeaf.visible = false;
 
   _bindPointer(renderer.domElement);
   _resizeHandler = function () { _resize(); };
@@ -1764,57 +1777,73 @@ function _applyTint(stopIdx) {
   _overlay.classList.toggle('phb-night', night);
   if (_gridNight) _gridNight.style.opacity = night ? '1' : '0';
 }
-/* 姿态快照：一次翻页里的全部驱动量（开合两拍 / 翻页 1→0→1 / 叶子扫过）。 */
+/* 姿态快照：一次翻页里的全部驱动量。真翻页（方案 A）：房间之间是整间房挂在叶子上
+ * 绕左脊刚性旋转（无塌陷、无白页、无一帧弹起）；进场是封面翻开、房间同步立起、
+ * 相机后段推近（dolly 在 _tick 里算 _zoomF）。
+ * 注意：进场房间不能在 f=0 就全立——封面合着时盖在 y=0.06，立起的墙（0.93 高）
+ * 会穿出封面；所以房间随封面同步起（封面翻到 90° 时房间正好全立、正好被露出），
+ * 不是封面翻完再升的两拍。 */
 function _poseState() {
-  var st = { openF: 1, coverRot: Math.PI, coverY: -0.04, leafRot: 0, leafY: -0.04, leafVis: false, bend: 0, flat: 0, dispStop: _pageIdx, headStop: _pageIdx };
+  var st = { openF: 1, coverRot: Math.PI, coverY: 0.02, leafRot: 0, leafVis: false, bend: 0, flat: 0, dispStop: _pageIdx, headStop: _pageIdx };
   if (!_turn) {
     if (_pageIdx === 0) { st.openF = 0; st.coverRot = 0; st.coverY = 0.06; st.flat = Math.PI / 2; }
     return st;
   }
   var t = _turn, f = t.f;
   if (t.mode === 'open') {
-    /* 两拍（实测 1.20–2.17s）：封面先转 0.4s（前 400/950，linear，角速度均匀），房间再升
-     * 0.55s（后 550/950，cubic ease-out，快起慢收含轻微 settle）。主进度 f 在 _tick 里对
-     * open 模式取 linear，各拍自带缓动，不再双重 ease。 */
+    /* 封面翻开（前 70%，smoothstep 慢起）+ 房间同步立起：flat 跟封面走，
+     * 封面到 90° 时房间正好全立、被露出；无超调（旧 ease-out-back 已删）。 */
     var openF = (t.from === 0) ? f : (1 - f);
-    var coverFrac = OPEN_COVER_MS / OPEN_MS;
-    var coverU = clamp01(openF / coverFrac);
-    var coverE = coverU * coverU * (3 - 2 * coverU); /* 封面 smoothstep 缓动，不再 linear 匀速 */
-    var roomU = clamp01((openF - coverFrac) / (1 - coverFrac));
-    var roomE = 1 - Math.pow(1 - roomU, 3);
-    /* 房间升起带一点纸弹簧回弹（ease-out-back，超调约 8% 再落回），不用单一 ease-out 到点就停。 */
-    var c1 = 1.70158, c3 = c1 + 1;
-    var roomRise = 1 + c3 * Math.pow(roomU - 1, 3) + c1 * Math.pow(roomU - 1, 2);
-    st.openF = roomE;
+    var coverU = clamp01(openF / 0.7);
+    var coverE = coverU * coverU * (3 - 2 * coverU);
+    st.openF = coverE;
     st.coverRot = Math.PI * coverE;
     st.coverY = lerp(0.06, 0.02, coverE); /* 翻开的封面平放在书左侧，不沉到书底下 */
     st.bend = curlBend(f);
-    st.flat = (1 - roomRise) * Math.PI / 2;
+    st.flat = (1 - coverE) * Math.PI / 2;
     st.dispStop = 1;
     st.headStop = openF >= 0.7 ? 1 : 0;
   } else {
-    var o = 0.5 + 0.5 * Math.cos(Math.PI * f);
-    st.openF = o;
-    st.bend = curlBend(f);
-    st.flat = (1 - o) * Math.PI / 2;
-    st.leafRot = Math.PI * f; /* 叶子跟主进度走（hermite/smoothstep 已是 ease-in-out），不再套 easeIO 双重缓动；实测 26% 处墙约 35°，双重 ease 只有约 11°，太慢。 */
-    st.leafY = -0.04 + 0.10 * Math.sin(Math.PI * f);
-    st.leafVis = f > 0.001 && f < 0.999;
-    st.dispStop = f < SWAP_F ? t.from : t.to;
+    /* 房间之间：叶子带走出去那间房，刚性旋转 0→180°（跟主进度 f，hermite/手指驱动，
+     * 不再套 ease）；新房预先立在下面（_beginTurn 摆好，f≥0.05 再现）。
+     * 封面：房间之间一直开着；从封面拖进来时翻开、往封面翻时合上，房间随它同步起落。
+     * 同一间房（阳台↔片尾卡）不翻叶子。 */
+    var fromR = _roomOfStop(t.from), toR = _roomOfStop(t.to);
+    var sameRoom = (fromR === toR);
+    var involvesCover = (t.from === 0 || t.to === 0);
+    var cov = 1;
+    if (t.to === 0) cov = 1 - f;
+    else if (t.from === 0) cov = f;
+    var covU = clamp01(cov / 0.7);
+    var covE = covU * covU * (3 - 2 * covU);
+    st.coverRot = Math.PI * covE;
+    st.coverY = lerp(0.06, 0.02, covE);
+    st.bend = 0; /* 翻页时封面不卷曲；卷曲只在封面自己翻开/合上时（open 模式） */
+    st.flat = involvesCover ? (1 - covE) * Math.PI / 2 : 0;
+    st.openF = involvesCover ? covE : 1;
+    st.leafRot = sameRoom ? 0 : Math.PI * f;
+    st.leafVis = !sameRoom && fromR >= 1 && fromR <= 4 && toR >= 1 && toR <= 4;
+    /* 页眉：叶子转到一半（新房露出一半）时直接换标题，不淡出。 */
+    st.dispStop = f < 0.5 ? t.from : t.to;
     st.headStop = st.dispStop;
   }
   return st;
 }
-/* ── 姿态：翻页进度驱动一切（封面卷曲 + 地板 V 折 + 家具立起/躺平 + 页眉） ── */
+/* ── 姿态：翻页进度驱动一切（封面卷曲 + 家具立起/躺平 + 页眉） ── */
 function _applyPose() {
   var st = _poseState();
   var F = fold();
-  var alpha = st.bend * Math.PI / 2 * 0.8;
-  if (F && F.floorApex) {
-    try {
-      var ap = F.floorApex(W, 90 * (1 - st.bend));
-      alpha = Math.asin(Math.max(0, Math.min(1, ap.height / W)));
-    } catch (e2) {}
+  /* 右地板 V 折只在书合着时用（合书的折叠姿态）；翻页时地板必须平着，
+   * 否则中途竖起来露白页（旧 bug：bend 中途最大，右地板立到 90°）。 */
+  var alpha = 0;
+  if (!_turn && _pageIdx === 0) {
+    alpha = Math.PI / 2 * 0.8;
+    if (F && F.floorApex) {
+      try {
+        var ap = F.floorApex(W, 90);
+        alpha = Math.asin(Math.max(0, Math.min(1, ap.height / W)));
+      } catch (e2) {}
+    }
   }
   if (_pose.rightFloor) _pose.rightFloor.rotation.z = alpha;
   if (_pose.cover) {
@@ -1825,12 +1854,17 @@ function _applyPose() {
     _pose.cover.rotation.x = tilt;
   }
   if (_pose.segB) _pose.segB.rotation.z = st.bend * 0.5;
-  if (_pose.turnLeaf) {
-    _pose.turnLeaf.visible = st.leafVis;
-    _pose.turnLeaf.rotation.z = st.leafRot;
-    _pose.turnLeaf.position.y = st.leafY;
+  /* 翻页叶子：刚性旋转，带走出去那间房；新房在叶子转开 5%（约 9°）后再现，
+   * 避免两间房在同一位置重叠闪烁。 */
+  if (_pose.flipLeaf) {
+    _pose.flipLeaf.visible = st.leafVis;
+    _pose.flipLeaf.rotation.z = st.leafRot;
   }
-  if (_pose.leafB) _pose.leafB.rotation.z = st.bend * 0.5;
+  if (_turn && _turn.mode === 'turn' && _leafTo && !_leafRevealed && _turn.f >= 0.05) {
+    var rdTo = _roomData[_leafTo];
+    if (rdTo) rdTo.show.forEach(function (o) { if (o) o.visible = true; });
+    _leafRevealed = true;
+  }
   var flat = st.flat;
   if (_pose.wallL) _pose.wallL.rotation.z = -flat;
   if (_pose.wallBackL) _pose.wallBackL.rotation.x = flat;
@@ -1842,11 +1876,11 @@ function _applyPose() {
       _pose.fan.rotation.z = (rots[0] || 0) * 0.08;
     } catch (e3) {}
   }
-  /* 房间内容显隐（翻页中途 55% 处换房）。 */
-  if (st.dispStop !== _visStop) { _applyRoom(st.dispStop); _visStop = st.dispStop; }
-  /* 页眉：封面与房间 crossfade；房间之间翻页时中途换文案（透明度先 dip 再回升）。 */
-  var headOp = 1;
-  if (_turn && _turn.mode === 'turn') headOp = 1 - Math.sin(Math.PI * _turn.f) * 0.9;
+  /* 翻页中途不换房（只针对房间之间的 'turn'）：房间在翻页开始时已经摆好（_beginTurn），
+   * 中途只换页眉/片尾卡；落位时 _settleTurn 再 _applyRoom。旧的“55% 处换房 + 一帧弹起”已删。
+   * 进场（'open'）不在此限：要在翻页开始就摆好房间，家具跟着封面一起立起来。 */
+  if (st.dispStop !== _visStop && (!_turn || _turn.mode !== 'turn')) { _applyRoom(st.dispStop); _visStop = st.dispStop; }
+  /* 页眉：封面与房间 crossfade；房间之间翻页时叶子转到一半直接换文案，不淡出。 */
   if (st.headStop === 0) {
     if (_headCover) _headCover.style.opacity = (1 - st.openF).toFixed(2);
     if (_headRoom) _headRoom.style.opacity = '0';
@@ -1854,17 +1888,21 @@ function _applyPose() {
     if (_headCover) _headCover.style.opacity = '0';
     if (_headRoom) {
       if (_headApplied !== st.headStop) { _setRoomHead(STOPS[st.headStop]); _headApplied = st.headStop; }
-      _headRoom.style.opacity = (st.openF * headOp).toFixed(2);
+      _headRoom.style.opacity = st.openF.toFixed(2);
     }
   }
   if (st.headStop === 5) { if (_headRoom) _headRoom.style.opacity = '0'; }
   if (_diaryBtn) {
     var showDiary = st.headStop !== 0 && st.headStop !== 5;
-    _diaryBtn.style.opacity = showDiary ? (st.openF * headOp).toFixed(2) : '0';
+    _diaryBtn.style.opacity = showDiary ? st.openF.toFixed(2) : '0';
   }
   if (_flipBtn) _flipBtn.classList.toggle('on', _open && st.openF > 0.5);
-  if (_hint && _hintApplied !== STOPS[st.headStop]) { _setHint(STOPS[st.headStop]); _hintApplied = STOPS[st.headStop]; }
-  /* 片尾卡：翻页中途（55% 处）开始淡入，CSS 0.9s crossfade + 元素 stagger（实测 34.97–35.92s）。 */
+  /* 提示按当前页眉（headStop）取：stop 变或放大状态（_zoomF 跨 0.5）变都刷新。
+   * 旧版在 _tick 里按 _pageIdx（落位页）取，翻页中途 zoom 一跨 0.5 就把提示写回
+   * 出发页（从封面拖进来时，f=0.75 的提示会跳回“点一下封面，进屋”）。 */
+  var hz = _zoomF > 0.5;
+  if (_hint && (_hintApplied !== STOPS[st.headStop] || hz !== _hintZoomed)) { _setHint(STOPS[st.headStop]); _hintApplied = STOPS[st.headStop]; _hintZoomed = hz; }
+  /* 片尾卡：叶子转到一半（dispStop 切到 5）开始淡入，CSS 0.9s crossfade + 元素 stagger。 */
   if (_endCard) _endCard.classList.toggle('on', st.dispStop === 5);
 }
 function _petPose(now) {
@@ -1901,7 +1939,101 @@ function _resize() {
   _renderOnce();
 }
 
-/* ── 翻页：_flipTo(to, from, { dur, mode })；mode 'open' 是封面开合两拍，'turn' 是房间之间 ── */
+/* ── 真翻页的叶子准备/复位（方案 A） ──
+ * _beginTurn(t)：翻页开始时，把出去那间房挂到叶子上（attach 保世界变换，
+ * 另存一份局部变换供复位），叶子壳换成出去那间房的材质；主场景摆进来的房间
+ * （只换壳材质，家具先藏着，叶子转开 5% 后 _applyPose 再现）。
+ * 只在两间不同房间之间（1–4）翻页时挂叶子；涉及封面（0）或片尾卡（5，同间房）
+ * 时不挂——封面翻开/合上时房间在主场景里随封面同步起落，片尾卡 3D 场景不变。
+ * _restoreLeaf(commit)：翻页结束/取消时，把叶子上的物件放回原父级、恢复局部
+ * 变换；提交则藏起来（已不是当前房），取消则恢复可见、主壳材质复位。 */
+var _leafCarry = [];   /* [{ obj, parent, pos, rot, scl, vis }] 叶子上挂着的出去那间房的物件 */
+var _leafFrom = null;  /* 出去那间房的房名（取消时主壳材质要复位回去） */
+var _leafTo = null;    /* 进来的那间房的房名（f≥0.05 时 _applyPose 再现它） */
+var _leafRevealed = false;
+function _beginTurn(t) {
+  _leafCarry = []; _leafFrom = null; _leafTo = null; _leafRevealed = false;
+  if (!t || t.mode !== 'turn') return;
+  var fromR = _roomOfStop(t.from), toR = _roomOfStop(t.to);
+  if (fromR < 1 || fromR > 4 || toR < 1 || toR > 4) {
+    /* 涉及封面：从封面拖进来时主场景直接摆进来的房间（站着），封面翻开即现。 */
+    if (t.from === 0 && toR >= 1 && toR <= 4) {
+      var rdIn = _roomData[STOPS[toR]];
+      if (rdIn) {
+        _pose.floorL.material = rdIn.mats.floor;
+        _pose.floorR.material = rdIn.mats.floor;
+        _pose.wallLMesh.material = rdIn.mats.wallL;
+        _pose.wallBackLMesh.material = rdIn.mats.wallBL;
+        _pose.wallBackRMesh.material = rdIn.mats.wallBR;
+        rdIn.show.forEach(function (o) { if (o) o.visible = true; });
+      }
+    }
+    return;
+  }
+  if (fromR === toR) return; /* 同一间房（阳台↔片尾卡），不翻叶子 */
+  var fromName = STOPS[fromR], toName = STOPS[toR];
+  var rd = _roomData[fromName], rdTo = _roomData[toName];
+  var leaf = _pose.flipLeaf;
+  if (!rd || !rdTo || !leaf) return;
+  /* 叶子壳用出去那间房的材质。 */
+  if (_pose.leafShell) {
+    _pose.leafShell.floorL.material = rd.mats.floor;
+    _pose.leafShell.floorR.material = rd.mats.floor;
+    _pose.leafShell.wallL.material = rd.mats.wallL;
+    _pose.leafShell.wallBL.material = rd.mats.wallBL;
+    _pose.leafShell.wallBR.material = rd.mats.wallBR;
+  }
+  /* 把出去那间房的物件挂到叶子上（attach 保世界变换，另存局部变换供复位）。 */
+  try { if (_scene) _scene.updateMatrixWorld(true); else if (_pose.book) _pose.book.updateMatrixWorld(true); } catch (e0) {}
+  rd.show.forEach(function (o) {
+    if (!o || !o.parent) return;
+    _leafCarry.push({ obj: o, parent: o.parent, pos: o.position.clone(), rot: o.rotation.clone(), scl: o.scale.clone(), vis: o.visible });
+    leaf.attach(o);
+  });
+  leaf.visible = true;
+  leaf.rotation.z = 0;
+  /* 主场景摆进来的房间：只换壳材质，进来的家具先藏着（叶子转开 5% 再现）。 */
+  _pose.floorL.material = rdTo.mats.floor;
+  _pose.floorR.material = rdTo.mats.floor;
+  _pose.wallLMesh.material = rdTo.mats.wallL;
+  _pose.wallBackLMesh.material = rdTo.mats.wallBL;
+  _pose.wallBackRMesh.material = rdTo.mats.wallBR;
+  rdTo.show.forEach(function (o) { if (o) o.visible = false; });
+  _leafFrom = fromName;
+  _leafTo = toName;
+  /* 冰箱/门灯状态复位（照 _applyRoom 的做法，但 _roomIdx 不动——翻页中途仍是出去那间）。 */
+  if (_pose.fridgeHinge) _pose.fridgeHinge.rotation.y = 0;
+  _fridge = null;
+  if (_pose.doorLightMat) _pose.doorLightMat.opacity = 1;
+  _door = null;
+}
+function _restoreLeaf(commit) {
+  var leaf = _pose.flipLeaf;
+  _leafCarry.forEach(function (rec) {
+    if (!rec.obj || !rec.parent) return;
+    rec.parent.add(rec.obj);
+    rec.obj.position.copy(rec.pos);
+    rec.obj.rotation.copy(rec.rot);
+    rec.obj.scale.copy(rec.scl);
+    rec.obj.visible = commit ? false : rec.vis;
+  });
+  _leafCarry = [];
+  if (leaf) { leaf.visible = false; leaf.rotation.z = 0; }
+  if (!commit && _leafFrom) {
+    /* 取消：主壳材质复位回出去那间房。 */
+    var rd = _roomData[_leafFrom];
+    if (rd) {
+      _pose.floorL.material = rd.mats.floor;
+      _pose.floorR.material = rd.mats.floor;
+      _pose.wallLMesh.material = rd.mats.wallL;
+      _pose.wallBackLMesh.material = rd.mats.wallBL;
+      _pose.wallBackRMesh.material = rd.mats.wallBR;
+    }
+  }
+  _leafFrom = null; _leafTo = null; _leafRevealed = false;
+}
+
+/* ── 翻页：_flipTo(to, from, { dur, mode })；mode 'open' 是封面开合，'turn' 是房间之间 ── */
 function _flipTo(targetIdx, fromIdx, opts) {
   if (_turn) return false;
   targetIdx = clampIdx(targetIdx);
@@ -1910,6 +2042,7 @@ function _flipTo(targetIdx, fromIdx, opts) {
   opts = opts || {};
   _clearAmbientTimers();
   _turn = { from: fromIdx, to: targetIdx, mode: opts.mode || 'turn', f: 0, f0: 0, target: 1, v0: 0, t0: performance.now(), dur: opts.dur || TURN_MS, dragging: false };
+  _beginTurn(_turn);
   _ensureLoop();
   return true;
 }
@@ -1918,8 +2051,11 @@ function _settleTurn() {
   var t = _turn;
   if (!t) return;
   var toIdx = t.to;
+  var committed = (t.target !== 0);
+  _restoreLeaf(committed); /* 先把叶子上的物件放回原处（提交则藏起，取消则恢复可见）。 */
   _turn = null;
-  if (t.target === 0) { /* 拖拽取消：回到原页，不换页（之前直接记成 t.to，半拖也翻页）。 */
+  if (!committed) { /* 拖拽取消：回到原页，不换页；主壳/显隐复位回当前房。 */
+    _applyRoom(_pageIdx); _visStop = _pageIdx;
     _renderOnce();
     return;
   }
@@ -1937,16 +2073,25 @@ function _settleTurn() {
     else _autoChain = null;
   }
 }
-/* 相机：正交相机，放大就是收窄视口（halfW 0.95→ZOOM_HALF_W），房间铺满屏。 */
+/* 相机：透视相机（fov 25°，近等距）。进屋是相机沿视线推近（dolly），距离按屏幕
+ * 宽高比算：书尺度时横向半宽 0.95，全屏时 0.72（ZOOM_HALF_W），跟原来正交的取景
+ * 一致；推近有视差（前景相对后景位移），不是整图均匀放大。取景纵向偏移 CAM_OFF_Y
+ * 用 lookAt 目标上移实现。 */
 function _applyCamera() {
   if (!_camera || !_stage) return;
   var vw = _stage.clientWidth || window.innerWidth || 390;
   var vh = _stage.clientHeight || window.innerHeight || 844;
   var aspect = vw / vh;
-  var halfW = lerp(0.95, ZOOM_HALF_W, _zoomF);
-  var halfH = halfW / aspect;
-  _camera.left = -halfW; _camera.right = halfW;
-  _camera.top = halfH + CAM_OFF_Y; _camera.bottom = -halfH + CAM_OFF_Y;
+  if (!_camera.isPerspectiveCamera) return;
+  _camera.aspect = aspect;
+  var tanH = Math.tan(CAM_FOV * Math.PI / 360);
+  var dFar = 0.95 / (tanH * aspect);
+  var dNear = ZOOM_HALF_W / (tanH * aspect);
+  var d = lerp(dFar, dNear, _zoomF);
+  var dl = Math.sqrt(2 * 2 + 3.02 * 3.02 + 2.6 * 2.6); /* 视线方向：目标 (0,-0.02,0) → 相机 (2.0,3.0,2.6)，跟原来正交相机一致 */
+  var dx = 2 / dl, dy = 3.02 / dl, dz = 2.6 / dl;
+  _camera.position.set(0 + dx * d, -0.02 + dy * d, 0 + dz * d);
+  _camera.lookAt(0, -0.02 + CAM_OFF_Y, 0);
   _camera.updateProjectionMatrix();
 }
 /* 主循环：翻页进度（RealFlip.hermiteRelease，带释放速度）+ 环境事件 + 姿态 + 渲染。
@@ -1962,17 +2107,23 @@ function _tick(now) {
     else t.f = lerp(t.f0, t.target, easeIO(clamp01(elapsed / dur)));
     if (elapsed >= dur) { t.f = t.target; _settleTurn(); }
   }
-  /* 放大跟翻页走：房间页=全屏（1），封面/结尾卡=书尺度（0）；拖拽时跟手指。 */
+  /* 放大跟翻页走：房间页=全屏（1），封面/结尾卡=书尺度（0）；拖拽时跟手指。
+   * 进场（open）只在后段推近（f 0.4→1，房间已经露出），不要一开始就放大——
+   * 旧版 zoom 跟主进度 f 线性走，封面还没翻开相机已经推了 38%。 */
   if (_turn) {
-    var zf = _turn.f, zs = zf * zf * (3 - 2 * zf);
-    var zFrom = (_turn.from >= 1 && _turn.from <= 4) ? 1 : 0;
-    var zTo = (_turn.to >= 1 && _turn.to <= 4) ? 1 : 0;
-    _zoomF = zFrom + (zTo - zFrom) * zs;
+    if (_turn.mode === 'open') {
+      var zp = clamp01((_turn.f - 0.4) / 0.6);
+      var ze = zp * zp * (3 - 2 * zp);
+      _zoomF = (_turn.from === 0) ? ze : (1 - ze);
+    } else {
+      var zf = _turn.f, zs = zf * zf * (3 - 2 * zf);
+      var zFrom = (_turn.from >= 1 && _turn.from <= 4) ? 1 : 0;
+      var zTo = (_turn.to >= 1 && _turn.to <= 4) ? 1 : 0;
+      _zoomF = zFrom + (zTo - zFrom) * zs;
+    }
   } else {
     _zoomF = (_pageIdx >= 1 && _pageIdx <= 4) ? 1 : 0;
   }
-  var hz = _zoomF > 0.5;
-  if (hz !== _hintZoomed) { _hintZoomed = hz; _setHint(STOPS[_pageIdx]); }
   _applyCamera();
   _ambientTick(now);
   _applyPose();
@@ -2013,10 +2164,12 @@ function _bindPointer(el) {
     if (Math.abs(dx) < Math.abs(dy)) return;
     var d = (dx < 0) ? 1 : -1;
     var to = clampIdx(_pageIdx + d);
-    if (to === _pageIdx) { if (_turn && _turn.dragging) { _turn = null; _renderOnce(); } return; }
+    if (to === _pageIdx) { if (_turn && _turn.dragging) { _restoreLeaf(false); _applyRoom(_pageIdx); _visStop = _pageIdx; _turn = null; _renderOnce(); } return; }
     if (!_turn || !_turn.dragging || _turn.to !== to) {
+      if (_turn && _turn.dragging) { _restoreLeaf(false); _applyRoom(_pageIdx); _visStop = _pageIdx; }
       _clearAmbientTimers();
       _turn = { from: _pageIdx, to: to, mode: 'turn', f: 0, f0: 0, target: 1, v0: 0, t0: performance.now(), dur: TURN_MS, dragging: true };
+      _beginTurn(_turn);
       lastF = 0; lastT = performance.now(); vx = 0;
       _ensureLoop();
     }
@@ -2032,7 +2185,7 @@ function _bindPointer(el) {
     if (pid === null || (e && e.pointerId !== pid)) return;
     pid = null;
     var dx = e ? (e.clientX - startX) : lastDx;
-    if (!moved) { if (_turn && _turn.dragging) { _turn = null; _renderOnce(); } if (e) _onTap(e); return; }
+    if (!moved) { if (_turn && _turn.dragging) { _restoreLeaf(false); _applyRoom(_pageIdx); _visStop = _pageIdx; _turn = null; _renderOnce(); } if (e) _onTap(e); return; }
     if (!_turn || !_turn.dragging) {
       if (_pageIdx === 0 && dx > 40) close();
       return;
@@ -3123,6 +3276,7 @@ function _diaryOpen() {
 function _jumpTo(stop) {
   var idx = (typeof stop === 'number') ? clampIdx(stop) : STOPS.indexOf(stop);
   if (idx < 0) idx = 0;
+  if (_turn) _restoreLeaf(false); /* 保险：直接跳页时若有未落位的翻页，先把叶子上的物件放回去。 */
   _turn = null; _autoChain = null;
   _pageIdx = idx; _page = STOPS[idx];
   _zoomF = (idx >= 1 && idx <= 4) ? 1 : 0; _applyCamera();
@@ -3163,6 +3317,25 @@ function _testState() {
       return out;
     })(),
     petRotX: _pose.petPivot ? +_pose.petPivot.rotation.x.toFixed(3) : null, /* 宠物纸片俯仰角：站立≈0，躺平≈-1.35 */
+    leafRot: _pose.flipLeaf ? +_pose.flipLeaf.rotation.z.toFixed(3) : null, /* 翻页叶子刚性转角：0→π（真翻页）；塌陷是墙角不是叶子角 */
+    leafVis: _pose.flipLeaf ? !!_pose.flipLeaf.visible : null,
+    leafCarry: _leafCarry.length, /* 叶子上挂着的出去那间房的物件数 */
+    leafTo: _leafTo, leafRevealed: _leafRevealed,
+    furnVisible: (function () { /* 当前房 show 列表里可见的物件数：进场时家具要跟着封面一起立起来，中途就该 >0，不能落位才弹出 */
+      try {
+        var room = STOPS[_roomIdx] || null;
+        var rd = room && _roomData[room];
+        if (!rd) return 0;
+        var n = 0;
+        rd.show.forEach(function (o) { if (o && o.visible) n++; });
+        return n;
+      } catch (e) { return -1; }
+    })(),
+    wallFlat: _pose.wallBackL ? +_pose.wallBackL.rotation.x.toFixed(3) : null, /* 后墙俯仰角：0=立着，π/2=全塌（翻页中途必须≈0） */
+    coverRot: _pose.cover ? +_pose.cover.rotation.z.toFixed(3) : null, /* 封面转角：0=合着，π=全开 */
+    rightFloorRot: _pose.rightFloor ? +_pose.rightFloor.rotation.z.toFixed(3) : null, /* 右地板 V 折角：翻页时必须≈0（合书时才折） */
+    camType: _camera ? _camera.type : null, camFov: _camera ? _camera.fov : null,
+    camPos: _camera ? [+_camera.position.x.toFixed(2), +_camera.position.y.toFixed(2), +_camera.position.z.toFixed(2)] : null,
     petScreen: (function () { /* 宠物纸片中心在视口里的像素坐标（供 smoke 点按伸懒腰） */
       try {
         if (!_camera || !_pose.petOuter || !_three || !_stage) return null;
