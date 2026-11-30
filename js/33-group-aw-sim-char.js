@@ -582,7 +582,7 @@ function ensureStyle() {
     '.aw-btns button:active{transform:scale(.94);}',
     '#aw-overlay{position:absolute;inset:0;background:#fbf9f4;z-index:120;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 40px;box-sizing:border-box;display:none;}', // z-index 120：高于此刻子页面 .ck-sub(95)/.ck-pop(90)，低于系统级浮层（创建人物页 3200 起）
     '#aw-overlay.show{display:block;}',
-    '.aw-ov-back{border:0;background:none;color:#1e2748;font-size:15px;font-weight:700;cursor:pointer;padding:6px 0;}',
+    '.aw-ov-back{border:0;background:none;color:#1e2748;font-size:22px;font-weight:700;cursor:pointer;padding:6px 8px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;}',
     '.aw-ov-title{font-size:17px;font-weight:800;color:#1e2748;margin:4px 0 10px;}',
     '.aw-card{background:#fffdf8;border:1px solid #dce2f1;border-radius:14px;padding:12px;margin-bottom:10px;font-size:13px;line-height:1.7;color:#1e2748;box-shadow:0 1px 2px rgba(30,39,72,.05),0 4px 12px rgba(30,39,72,.06);}',
     '.aw-card input,.aw-card textarea,.aw-card select{width:100%;box-sizing:border-box;border:1px solid #dce2f1;border-radius:8px;padding:8px;font-size:13px;margin:4px 0 8px;font-family:inherit;background:#fffdf8;color:#1e2748;}',

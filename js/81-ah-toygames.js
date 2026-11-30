@@ -257,7 +257,7 @@ else init();
       d.className = 'atg-overlay';
       d.innerHTML = '<b>' + esc(title) + '</b><p>' + esc(sub) + '</p>'
         + '<div><button type="button" class="atg-btn atg-btn-pri" id="atg-m-again">' + esc(btnText) + '</button>'
-        + '<button type="button" class="atg-btn" data-atg-act="back">返回玩具盒</button></div>';
+        + '</div>';
       wrap.appendChild(d);
       var again = document.getElementById('atg-m-again');
       if (again) again.addEventListener('click', function () { newGame(); });
@@ -935,7 +935,7 @@ else init();
       d.className = 'atg-overlay';
       d.innerHTML = '<b>' + esc(youWin ? '你赢了' : '他赢了') + '</b><p>' + esc(how + ' · 战绩 ' + S.wins + ' 胜 ' + S.losses + ' 负') + '</p>'
         + '<div><button type="button" class="atg-btn atg-btn-pri" id="atg-x-again">再来一局</button>'
-        + '<button type="button" class="atg-btn" data-atg-act="back">返回玩具盒</button></div>';
+        + '</div>';
       wrap.appendChild(d);
       document.getElementById('atg-x-again').addEventListener('click', function () { newGame(); });
     }
@@ -1168,7 +1168,7 @@ else init();
       d.className = 'atg-overlay';
       d.innerHTML = '<b>' + esc(S.result) + '</b><p>' + esc('战绩 ' + S.wins + ' 胜 ' + S.losses + ' 负 ' + S.draws + ' 平') + '</p>'
         + '<div><button type="button" class="atg-btn atg-btn-pri" id="atg-g-again">再来一局</button>'
-        + '<button type="button" class="atg-btn" data-atg-act="back">返回玩具盒</button></div>';
+        + '</div>';
       wrap.appendChild(d);
       document.getElementById('atg-g-again').addEventListener('click', function () { newGame(); });
     }
@@ -1516,7 +1516,7 @@ else init();
       d.className = 'atg-overlay';
       d.innerHTML = '<b>' + esc(youWin ? '你赢了' : '他赢了') + '</b><p>' + esc('四颗棋子都到家了 · 战绩 ' + S.wins + ' 胜 ' + S.losses + ' 负') + '</p>'
         + '<div><button type="button" class="atg-btn atg-btn-pri" id="atg-l-again">再来一局</button>'
-        + '<button type="button" class="atg-btn" data-atg-act="back">返回玩具盒</button></div>';
+        + '</div>';
       wrap.appendChild(d);
       document.getElementById('atg-l-again').addEventListener('click', function () { newGame(); });
     }
@@ -1759,7 +1759,7 @@ else init();
       d.className = 'atg-overlay';
       d.innerHTML = '<b>通关！</b><p>' + esc('用时 ' + fmtTime(S.seconds) + ' · 共 ' + S.moves + ' 步') + '</p>'
         + '<div><button type="button" class="atg-btn atg-btn-pri" id="atg-m-again">再来一局</button>'
-        + '<button type="button" class="atg-btn" data-atg-act="back">返回玩具盒</button></div>';
+        + '</div>';
       wrap.appendChild(d);
       document.getElementById('atg-m-again').addEventListener('click', function () { newGame(); });
     }

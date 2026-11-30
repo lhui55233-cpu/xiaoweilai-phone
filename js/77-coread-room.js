@@ -1441,6 +1441,7 @@ var styleBlock = '<style>'
   + '.cr-avatar{width:36px;height:36px;border-radius:50%;border:1px solid var(--app-line,#e5e5e5);background:var(--mdm-paper,#fbf9f4);color:var(--mdm-ink,#1e2748);cursor:pointer;flex:none;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}'
   + '.cr-avatar img{width:100%;height:100%;object-fit:cover;display:block}'
   + '.cr-top-back{flex:none}'
+  + '.cr-top-back,.cr-rhead [data-action="reader-exit"]{min-height:44px;min-width:44px;font-size:16px}'
   + '.cr-reading .cr-tabbar{display:none}'
   + '.cr-jumpbar{display:flex;justify-content:center;padding:8px 12px;border-bottom:1px solid rgba(128,128,128,.18)}'
   + '.cr-now-card{display:flex;gap:14px;background:var(--mdm-paper,#fbf9f4);border:1px solid var(--app-line,#e5e5e5);border-radius:14px;padding:14px;margin-bottom:12px}'
@@ -1561,6 +1562,8 @@ var syncTop = function (win) {
   if (title) title.textContent = VIEW_TITLES[Reader.view] || '图书';
   var back = win.querySelector('#coread-top-back');
   if (back) back.style.display = Reader.view === 'settings' ? '' : 'none';
+  /* 设置页自带 ‹ 返回 时，窗口加标记让 css/00 的去重规则藏掉注入的全局返回钮（一页只留一个返回入口） */
+  win.classList.toggle('cr-in-settings', Reader.view === 'settings');
   var av = win.querySelector('#coread-avatar');
   if (av) { av.style.display = Reader.view === 'settings' ? 'none' : ''; av.innerHTML = avatarHtml(); }
   win.querySelectorAll('.cr-tab').forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-tab') === Reader.view); });

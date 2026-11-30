@@ -1,6 +1,6 @@
 
 /* ══════════════════════════════════════════════════════════════
-   D组 · 未上线功能上线 / 壁纸改白接线 / 控制中心同步 / 紧急呼叫
+   D组 · 未上线功能上线 / 壁纸改白接线 / 控制中心同步
    只新增 AppManager 注册与全局 GroupD，不改 A/B/C 组区域。
    新增 localStorage 键（见各应用头部注释）。
    模拟机制不在界面上逐条解释（2026-11-27 起按 TINA 要求去掉这类说明条）；诚实靠空态与“不假装生效”的行为本身保证。
@@ -276,7 +276,7 @@ var GD_CSS = '<style>'
 + '.x-fab{position:fixed;right:16px;bottom:108px;z-index:7;width:56px;height:56px;border-radius:50%;border:0;background:#1d9bf0;color:#fff;font-size:30px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(29,155,240,.45);display:flex;align-items:center;justify-content:center;}'
 + '.x-fab:active{transform:scale(.94);}'
 + '.x-subhead{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #eff3f4;}'
-+ '.x-back{width:40px;height:40px;min-width:40px;border:0;background:none;font-size:24px;line-height:1;color:#0f1419;cursor:pointer;}'
++ '.x-back{width:44px;height:44px;min-width:44px;min-height:44px;border:0;background:none;font-size:24px;line-height:1;color:#0f1419;cursor:pointer;display:flex;align-items:center;justify-content:center;}'
 + '.x-subhead h2{margin:0;font-size:17px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
 + '.x-compose-head{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(255,255,255,.9);border-bottom:1px solid #eff3f4;}'
 + '.x-compose-head button{border:0;background:none;font-size:15px;cursor:pointer;color:#0f1419;}'
@@ -788,7 +788,6 @@ GD._gdApp = gdApp;
             }
             if (logs.length) html += '<button class="gd-btn-ghost" data-act="clear-log" style="width:100%;">清空通话记录</button>';
             html += '<button class="gd-btn-ghost" data-act="ao-test-call" style="width:100%;margin-top:8px;">让 TA 打来（模拟来电）</button>';
-            html += '<button class="gd-btn-ghost" data-act="emergency" style="width:100%;margin-top:8px;">紧急呼叫演练（模拟）</button>';
         }
         return html + tabbar;
     };
@@ -832,7 +831,6 @@ GD._gdApp = gdApp;
                 else if (act === 'backspace') { dial = dial.slice(0, -1); app._refresh(); }
                 else if (act === 'hangup') { endCall(win); }
                 else if (act === 'ao-text-instead') { if (callTimer) { clearInterval(callTimer); callTimer = null; } callState = null; try { if (window.DynamicIsland) window.DynamicIsland.endActivity('call'); } catch (e) {} if (window.GroupAO) window.GroupAO.callToText(); app._refresh(); }
-                else if (act === 'emergency') { if (window.GroupD) GroupD.openEmergency(); }
                 else if (act === 'call-contact' || act === 'redial') { if (ev) ev.stopPropagation(); startCall(win, btn.getAttribute('data-name'), btn.getAttribute('data-num')); }
                 else if (act === 'add-contact') {
                     var nm = (win.querySelector('#gd-man-name') || {}).value || '';
@@ -3387,92 +3385,6 @@ GD._gdApp = gdApp;
     };
     GD.catosShared = { load: load, save: save, migrateOnce: migrateOnce };
     try { if (typeof AppManager !== 'undefined') AppManager.register('catos', app); } catch (e) {}
-})();
-
-/* ══════════ 11. 锁屏紧急呼叫 · phone_emergency_v1 ══════════
-   contacts [{id,name,number}]；拨打均为机内模拟，界面明确标注。 */
-(function () {
-    var KEY = 'phone_emergency_v1';
-    var load = function () { var a = store.get(KEY, []); return Array.isArray(a) ? a : []; };
-    var save = function (a) { store.set(KEY, a); };
-    var simCall = null; var simTimer = null;
-    function openEmergency() {
-        closeEmergency();
-        var shell = document.getElementById('sys-shell') || document.body;
-        var ov = document.createElement('div');
-        ov.id = 'gd-emergency';
-        ov.style.cssText = 'position:absolute;inset:0;z-index:20000;background:#fffdfb;color:#2b2a28;overflow-y:auto;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;';
-        var render = function () {
-            var list = load();
-            var html = '<div style="padding:18px 18px 40px;">'
-                + '<div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:22px;font-weight:700;">紧急呼叫演练（模拟）</span>'
-                + '<button id="gd-em-close" style="border:1px solid #ece7e2;background:#f4f1ee;border-radius:999px;padding:8px 14px;font-size:14px;">关闭</button></div>'
-                + '<div style="margin-top:10px;padding:10px 12px;background:#fffdf8;border:1px solid rgba(30,39,72,.28);border-radius:12px;font-size:12px;line-height:1.7;color:#1e2748;">机内模拟呼叫：这里的拨打不会接通真实电话或报警电话，仅在本机内模拟通话流程。如遇真实紧急情况，请用真机拨打 110 / 120 / 119。</div>';
-            if (simCall) {
-                html += '<div style="margin-top:16px;background:#fff;border:1px solid #f0edea;border-radius:18px;padding:22px;text-align:center;box-shadow:0 4px 16px rgba(90,75,60,.06);">'
-                    + '<div style="font-size:18px;font-weight:600;">正在模拟呼叫</div>'
-                    + '<div style="font-size:22px;font-weight:700;margin-top:10px;">' + esc(simCall.name) + '</div>'
-                    + '<div style="font-size:13px;color:#5f6b7a;margin-top:4px;">' + esc(simCall.number) + '</div>'
-                    + '<div style="font-size:15px;margin-top:8px;"><span id="gd-em-timer">0秒</span> · 机内模拟</div>'
-                    + '<button id="gd-em-hangup" style="margin-top:18px;padding:12px 32px;border-radius:999px;border:none;background:#e5484d;color:#fff;font-size:16px;">挂断</button></div>';
-            }
-            html += '<div style="font-size:12px;color:#5f6b7a;margin:18px 0 8px;font-weight:600;">紧急联系人</div>';
-            if (!list.length) html += '<div style="text-align:center;color:#5f6b7a;font-size:13px;line-height:2;padding:16px;">还没有紧急联系人<br><span style="font-size:12px;">在下面添加一位家人或朋友，紧急时可一键模拟拨打。</span></div>';
-            list.forEach(function (c) {
-                html += '<div style="display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #f0edea;border-radius:18px;padding:13px 14px;margin-bottom:8px;">'
-                    + '<div style="flex:1;"><div style="font-size:15px;font-weight:600;">' + esc(c.name) + '</div><div style="font-size:12px;color:#5f6b7a;">' + esc(c.number) + '</div></div>'
-                    + '<button data-em-call="' + esc(c.name) + '|' + esc(c.number) + '" style="padding:9px 16px;border-radius:999px;border:none;background:#34a853;color:#fff;font-size:14px;">模拟拨打</button>'
-                    + '<button data-em-del="' + c.id + '" style="padding:9px 10px;border-radius:12px;border:1px solid #f3c8c8;background:#fff;color:#d33;font-size:13px;">删除</button></div>';
-            });
-            html += '<div style="font-size:12px;color:#5f6b7a;margin:16px 0 8px;font-weight:600;">添加紧急联系人</div>'
-                + '<div style="display:flex;gap:8px;"><input id="gd-em-name" placeholder="姓名" style="flex:1;box-sizing:border-box;border:1px solid #e9e4df;border-radius:12px;padding:11px 13px;font-size:15px;">'
-                + '<input id="gd-em-num" placeholder="号码" style="width:130px;box-sizing:border-box;border:1px solid #e9e4df;border-radius:12px;padding:11px 13px;font-size:15px;">'
-                + '<button id="gd-em-add" style="padding:11px 16px;border-radius:12px;border:none;background:#1e2748;color:#fff;font-size:14px;">添加</button></div>'
-                + '<div style="font-size:12px;color:#5f6b7a;margin:18px 0 8px;font-weight:600;">公共紧急号码（同样为机内模拟）</div>'
-                + '<div style="display:flex;gap:8px;">'
-                + '<button data-em-call="报警|110" style="flex:1;padding:13px 0;border-radius:12px;border:1px solid #ece7e2;background:#fff;font-size:15px;font-weight:600;">110 报警</button>'
-                + '<button data-em-call="急救|120" style="flex:1;padding:13px 0;border-radius:12px;border:1px solid #ece7e2;background:#fff;font-size:15px;font-weight:600;">120 急救</button>'
-                + '<button data-em-call="火警|119" style="flex:1;padding:13px 0;border-radius:12px;border:1px solid #ece7e2;background:#fff;font-size:15px;font-weight:600;">119 火警</button>'
-                + '</div></div>';
-            ov.innerHTML = html;
-            var closeBtn = ov.querySelector('#gd-em-close');
-            if (closeBtn) closeBtn.onclick = closeEmergency;
-            var addBtn = ov.querySelector('#gd-em-add');
-            if (addBtn) addBtn.onclick = function () {
-                var nm = (ov.querySelector('#gd-em-name') || {}).value || '';
-                var nb = (ov.querySelector('#gd-em-num') || {}).value || '';
-                if (!nm.trim() || !nb.trim()) { alert('请填写姓名和号码'); return; }
-                var arr = load(); arr.push({ id: uid(), name: nm.trim(), number: nb.trim() }); save(arr); render();
-            };
-            ov.querySelectorAll('[data-em-call]').forEach(function (b) {
-                b.onclick = function () {
-                    var parts = (b.getAttribute('data-em-call') || '').split('|');
-                    simCall = { name: parts[0], number: parts[1] || '', startedAt: Date.now() };
-                    render();
-                    if (simTimer) clearInterval(simTimer);
-                    simTimer = setInterval(function () {
-                        var el = document.getElementById('gd-em-timer');
-                        if (el && simCall) el.textContent = fmtDur(Math.round((Date.now() - simCall.startedAt) / 1000));
-                    }, 1000);
-                };
-            });
-            ov.querySelectorAll('[data-em-del]').forEach(function (b) {
-                b.onclick = function () { save(load().filter(function (x) { return x.id !== b.getAttribute('data-em-del'); })); render(); };
-            });
-            var hang = ov.querySelector('#gd-em-hangup');
-            if (hang) hang.onclick = function () { if (simTimer) { clearInterval(simTimer); simTimer = null; } simCall = null; render(); };
-        };
-        render();
-        shell.appendChild(ov);
-    }
-    function closeEmergency() {
-        if (simTimer) { clearInterval(simTimer); simTimer = null; }
-        simCall = null;
-        var old = document.getElementById('gd-emergency');
-        if (old) old.remove();
-    }
-    GD.openEmergency = openEmergency;
-    GD.closeEmergency = closeEmergency;
 })();
 
 /* ══════════ 12. 查手机内嵌浏览器 / 音乐：本地真实记录汇总 ══════════

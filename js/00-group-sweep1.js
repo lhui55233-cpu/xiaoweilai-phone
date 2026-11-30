@@ -2443,14 +2443,6 @@ window.DynamicIsland = (() => {
                     };
                     inp.click();
                 });
-                // ── [D] 紧急呼叫：原先没有任何监听器；模拟器内无法拨打电话，诚实提示 ──
-                const emergBtn = document.querySelector('.sys-passcode-footer .sys-footer-btn');
-                if (emergBtn) emergBtn.addEventListener('click', () => {
-                    // [D组] 紧急呼叫已上线：打开机内紧急联系页（模拟拨打，明确标注）
-                    if (window.GroupD && window.GroupD.openEmergency) window.GroupD.openEmergency();
-                    else if (typeof SysDialog !== 'undefined' && SysDialog.alert) SysDialog.alert('紧急呼叫正在加载，请稍后再试。');
-                    else alert('紧急呼叫正在加载，请稍后再试。');
-                });
                 if (footerBtn) footerBtn.addEventListener('click', () => {
                     if (code.length === 0) {
                         box?.classList.remove('sys-active');
@@ -3773,7 +3765,7 @@ AppManager.register('settings', (() => {
         .st-bigtitle { font-family:"Cormorant Garamond","Noto Serif SC",serif; font-size:28px; font-weight:600; line-height:1.25; color:var(--st-ink,#171717); padding:var(--st-sp-3,12px) var(--st-sp-4,16px) var(--st-sp-2,8px); }
         .st-sub .st-bigtitle { font-size:20px; padding:var(--st-sp-3,12px) var(--st-sp-4,16px) var(--st-sp-2,8px); }
         .st-home-backrow { display:flex; align-items:center; gap:var(--st-sp-1,4px);
-            color:var(--st-ink,#171717); font-size:17px; padding:var(--st-sp-1,4px) var(--st-sp-3,12px) var(--st-sp-1,4px) var(--st-sp-2,8px); cursor:pointer; }
+            color:var(--st-ink,#171717); font-size:17px; padding:var(--st-sp-1,4px) var(--st-sp-3,12px) var(--st-sp-1,4px) var(--st-sp-2,8px); cursor:pointer; min-height:44px; }
         .st-home-backrow:active { background:var(--st-ink-08,rgba(23,23,23,.08)); }
         /* 搜索框 */
         .st-search { margin:0 var(--st-sp-4,16px) var(--st-sp-4,16px); background:var(--st-paper-cool,#f9f9f9); border-radius:var(--st-radius-md,8px);
@@ -5680,7 +5672,7 @@ AppManager.register('beautify', (() => {
                   border-bottom: 1px solid var(--st-ink-08,rgba(23,23,23,.08)); }
               .b-sub-bar-row { display: flex; align-items: center; padding: 8px 12px; height: 44px; }
               .b-sub-back { color: var(--st-ink,#171717); font-size: 17px; display: flex;
-                  align-items: center; gap: 1px; cursor: pointer; flex-shrink: 0; }
+                  align-items: center; gap: 1px; cursor: pointer; flex-shrink: 0; min-height: 44px; }
               .b-sub-back svg { margin-right: -2px; }
               .b-sub-title { position: absolute; left: 50%; transform: translateX(-50%);
                   font-size: 20px; font-weight: 600; color: var(--st-ink,#171717); }
@@ -7384,7 +7376,7 @@ const styleBlock = `
 #wx-file-viewer{position:fixed;inset:0;z-index:99998;background:#ffffff;display:none;flex-direction:column;}
 #wx-file-viewer.on{display:flex;}
 #wx-file-viewer .wx-file-viewer-head{display:flex;align-items:center;gap:8px;padding:14px 12px 10px;background:#ffffff;border-bottom:1px solid #ececef;flex-shrink:0;}
-#wx-file-viewer .wx-file-viewer-back{border:0;background:none;font-size:16px;color:#111;cursor:pointer;padding:6px 8px;flex-shrink:0;}
+#wx-file-viewer .wx-file-viewer-back{border:0;background:none;font-size:16px;color:#111;cursor:pointer;padding:6px 8px;flex-shrink:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;}
 #wx-file-viewer .wx-file-viewer-title{flex:1;min-width:0;text-align:center;font-size:15px;font-weight:600;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #wx-file-viewer .wx-file-viewer-body{flex:1;overflow-y:auto;padding:14px 16px;}
 #wx-file-viewer .wx-file-text{background:#fff;border:1px solid #ececef;border-radius:8px;padding:12px;font-size:13px;line-height:1.8;color:#222;white-space:pre-wrap;word-break:break-all;}
@@ -7815,7 +7807,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           .wx-persona-header { height:84px; background:#fff;
               display:flex; align-items:flex-end; padding:0 14px 12px;
               border-bottom:0.5px solid #ececef; position:sticky; top:0; z-index:5; }
-          .wx-persona-back { width:40px; cursor:pointer; }
+          .wx-persona-back { width:44px; height:44px; min-width:44px; min-height:44px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
           .wx-persona-htitle { flex:1; text-align:center; font-size:18px;
               font-weight:600; color:#25262a; }
           .wx-persona-body { padding:18px 16px 90px; overflow-y:auto;
@@ -7961,7 +7953,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           /* IG fix 2026-11-29：顶栏毛玻璃之前是假的。顶栏在文档流里（position:relative），消息在独立滚动容器里、永远滑不到顶栏下面，backdrop-filter 没东西可糊，看着就是白条。改成 absolute 盖住消息流顶部，消息上滑时从顶栏下面过、被 blur 糊掉，才是真毛玻璃。消息流 padding-top 顶开顶栏高度（151px），首条消息不被盖住。 */
           #wx-view-chat-detail .wx-msg-stream { padding-top: 151px; }
           #wx-view-chat-detail .wx-header-left { position: relative; width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #f0f0f0; border-radius: 50%; }
-          #wx-view-chat-detail .wx-header-left::after { content: ""; display: block; width: 16px; height: 16px; border-left: 2px solid #111111; border-bottom: 2px solid #111111; transform: rotate(45deg); }
+          #wx-view-chat-detail .wx-header-left::after { content: ""; display: block; width: 20px; height: 20px; border-left: 2px solid #111111; border-bottom: 2px solid #111111; transform: rotate(45deg); }
           #wx-view-chat-detail .wx-header-left .wx-back-glyph { display: none; }
           #wx-view-chat-detail .wx-header-title { position: static; left: auto; top: auto; transform: none; flex: 1 1 auto; width: auto; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 16.5px; font-weight: 500; color: #25262a !important; line-height: 1.2; cursor: pointer; }
           #wx-view-chat-detail .wx-header-title::after { display: none; }
@@ -23469,7 +23461,8 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
         .ck-director-chip:active { background:rgba(30,39,72,0.12); }
         .ck-sub-back { display:flex; align-items:center; gap:6px; color:#1e2748;
             font-size:15px; font-weight:600; cursor:pointer; margin-bottom:20px;
-            width:fit-content; padding:4px 0; }
+            width:fit-content; padding:4px 0; min-height:44px; }
+        .ck-sub-back svg { width:22px; height:22px; }
         .ck-sub-back:active { opacity:0.6; }
         .ck-sub-head { display:flex; align-items:center; gap:13px; margin-bottom:8px; }
         .ck-sub-av { width:54px; height:54px; border-radius:50%; overflow:hidden;
@@ -25697,9 +25690,11 @@ AppManager.register('TarotDivine', (() => {
        padding: 10px 0;
      }
      .tarot-back-icon {
-       font-size: 24px;
+       font-size: 20px;
        cursor: pointer;
        color: var(--app-text);
+       min-width: 44px; min-height: 44px;
+       display: flex; align-items: center; justify-content: center;
      }
      .tarot-step-indicator {
        display: flex;

@@ -871,7 +871,7 @@ var render = function () {
   var panel = '';
   if (state.panel === 'backlog') {
     panel = '<div style="position:absolute;inset:0;z-index:20;background:rgba(247,241,229,.97);overflow-y:auto;padding:16px;box-sizing:border-box">'
-      + '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">回望（点一句回到那里）</b><button type="button" data-aw-vn="panelback" style="padding:6px 12px;border:1px solid #d8cdb4;border-radius:14px;background:#fff;font-size:13px;cursor:pointer" aria-label="返回">‹</button></div>'
+      + '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">回望（点一句回到那里）</b><button type="button" data-aw-vn="panelback" style="min-width:44px;min-height:44px;padding:6px 12px;border:1px solid #d8cdb4;border-radius:14px;background:#fff;font-size:20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center" aria-label="返回">‹</button></div>'
       + (state.log.length ? state.log.map(function (e, idx) { return '<button type="button" data-aw-vn="blog" data-vn-log="' + idx + '" style="display:block;width:100%;text-align:left;margin-top:8px;padding:10px;border:1px solid #e6dcc3;border-radius:8px;background:#fffdf7;font-size:13px;line-height:1.7;cursor:pointer"><span style="color:#1e2748;font-size:12px">' + esc3(e.scene || '') + ' · ' + esc3(e.speaker || '旁白') + '</span><br>' + esc3(vnLangText(e, state.lang, vn.lang || 'zhs')) + '</button>'; }).join('') : '<div style="margin-top:12px;font-size:13px;color:#a08a7a">还没有读过的对白。</div>')
       + '</div>';
   } else if (state.panel === 'save' || state.panel === 'load') {
@@ -883,7 +883,7 @@ var render = function () {
       return '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;padding:10px;border:1px solid #e6dcc3;border-radius:8px;background:#fffdf7;font-size:13px"><span style="flex:1">' + '槽位 ' + n + '：' + desc + '</span><button type="button" data-aw-vn="' + (isSave ? 'slotsave' : 'slotload') + '" data-slot="' + n + '" style="padding:8px 14px;border:0;border-radius:8px;background:#1e2748;color:#fff;font-size:13px;cursor:pointer">' + (isSave ? '存到这里' : (sv ? '读档' : '空')) + '</button></div>';
     }).join('');
     panel = '<div style="position:absolute;inset:0;z-index:20;background:rgba(247,241,229,.97);overflow-y:auto;padding:16px;box-sizing:border-box">'
-      + '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">' + (isSave ? '存档（3 个槽位）' : '读档') + '</b><button type="button" data-aw-vn="panelback" style="padding:6px 12px;border:1px solid #d8cdb4;border-radius:14px;background:#fff;font-size:13px;cursor:pointer" aria-label="返回">‹</button></div>'
+      + '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">' + (isSave ? '存档（3 个槽位）' : '读档') + '</b><button type="button" data-aw-vn="panelback" style="min-width:44px;min-height:44px;padding:6px 12px;border:1px solid #d8cdb4;border-radius:14px;background:#fff;font-size:20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center" aria-label="返回">‹</button></div>'
       + slotHtml + '</div>';
   }
   var vncaKeep = null;
@@ -2010,7 +2010,7 @@ var WY_CSS = [
 '.wy-play-top{display:flex;align-items:center;gap:10px;position:sticky;top:-14px;background:#f4f4f5;padding:6px 0 10px;z-index:5;}',
 '.wy-play-top b{flex:1;text-align:center;font-size:17px;font-weight:700;color:#1c1c1e;}',
 '.wy-worldline{text-align:center;font-size:11px;color:#8a6a52;margin:-4px 0 10px;letter-spacing:1px;}',
-'.wy-play-top .wy-back,.wy-play-top .wy-more{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:#fff;color:#1c1c1e;font-size:18px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08);}',
+'.wy-play-top .wy-back,.wy-play-top .wy-more{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:#fff;color:#1c1c1e;font-size:18px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;}',
 '.wy-story{font-size:15px;line-height:2.1;}',
 '.wy-narr{font-style:italic;font-family:Georgia,"Songti SC","Noto Serif SC",serif;color:#6e6e73;font-size:14px;line-height:1.9;margin:10px 2px;}',
 '.wy-say{background:#ececee;border-radius:18px;padding:14px 16px;margin:10px 0;font-size:15px;line-height:1.8;color:#1c1c1e;max-width:92%;}',
@@ -2147,7 +2147,7 @@ var rounds = (adv.rounds || []).map(function (r) { return wyRoundHTML(r, adv); }
 var opts = adv.status === 'active' ? wyDecisionCardHTML(adv) : '';
 var st = adv.state;
 root.classList.add('wy-playing');
-root.innerHTML = '<div class="wy-play-top"><button type="button" class="wy-back" data-wy="back" aria-label="返回">' + awIc('left',16) + '</button><b>' + esc3(mainName3()) + '</b><button type="button" class="wy-more" data-wy="menu" aria-label="更多">•••</button></div>'
+root.innerHTML = '<div class="wy-play-top"><button type="button" class="wy-back" data-wy="back" aria-label="返回">' + awIc('left',20) + '</button><b>' + esc3(mainName3()) + '</b><button type="button" class="wy-more" data-wy="menu" aria-label="更多">•••</button></div>'
 + '<div class="wy-worldline">' + wyCoverThumbHTML(world, 26, 39) + ' ' + esc3(world.title) + ' · ' + esc3(st.place) + '</div>'
 + '<div data-wy-panels="1"></div>'
 + '<div class="wy-story">' + rounds + wyGroupPanel(adv) + '</div>'
@@ -2185,7 +2185,7 @@ try { if (window.XWLAudio) window.XWLAudio.stopBgm(); } catch (e) {}
 var adv = getAdventure(advId); if (!adv ||!adv.review) { wyRenderHome(win); return;}
 var rv = adv.review;
 root.classList.add('wy-playing');
-root.innerHTML = '<div class="wy-play-top"><button type="button" class="wy-back" data-wy="back" aria-label="返回">' + awIc('left',16) + '</button><b>复盘 · ' + esc3(adv.title) + '</b><span style="width:38px;flex:none"></span></div>'
+root.innerHTML = '<div class="wy-play-top"><button type="button" class="wy-back" data-wy="back" aria-label="返回">' + awIc('left',20) + '</button><b>复盘 · ' + esc3(adv.title) + '</b><span style="width:44px;flex:none"></span></div>'
 + '<div class="wy-panel"><b>结局复盘</b><br>' + esc3(rv.outcome) + '<br>一共 ' + rv.rounds + ' 轮 · 做了 ' + rv.choices.length + ' 次行动 · 好感变化 ' + (rv.affectionDelta > 0? '+': '') + rv.affectionDelta + '</div>'
 + '<div class="wy-panel"><b>隐藏线索与随机事件（现在揭示）</b><br>' + rv.hiddenEvents.map(function (e) { return (e.triggered? awIc('check',12) + ' ': awIc('cross',12) + ' ') + esc3(e.text);}).join('<br>') + '</div>'
 + '<div class="wy-panel"><b>你的选择</b><br>' + (rv.choices.length? rv.choices.map(function (c) { return '· ' + esc3(c);}).join('<br>'): '（没有行动记录）') + '</div>'

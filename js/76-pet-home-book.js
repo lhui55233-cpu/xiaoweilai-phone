@@ -190,9 +190,8 @@ function _ensureCss() {
     '.phb-overlay.phb-night .phb-page-no{color:#B9B4D6;}' +
     '.phb-overlay.phb-night .phb-hint{color:#B9B4D6;}' +
     '.phb-hint{position:absolute;left:0;right:0;bottom:28px;text-align:center;font-size:13px;color:#8a8580;pointer-events:none;transition:opacity .4s ease,color .6s ease;}' +
-    '.phb-back,.phb-close{position:absolute;top:14px;width:38px;height:38px;border-radius:50%;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:20px;line-height:36px;text-align:center;padding:0;z-index:3;}' +
+    '.phb-back{position:absolute;top:14px;width:44px;height:44px;border-radius:50%;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:20px;line-height:42px;text-align:center;padding:0;z-index:3;}' +
     '.phb-back{left:14px;}' +
-    '.phb-close{right:14px;}' +
     '.phb-load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:240px;text-align:center;background:rgba(255,253,244,.96);border:1px solid #eee3d8;border-radius:14px;padding:18px 16px;box-shadow:0 8px 24px rgba(90,75,60,.12);z-index:4;}' +
     '.phb-load-txt{font-size:14px;color:#5a4a52;line-height:1.7;word-break:break-all;}' +
     '.phb-load button{margin-top:14px;border:1px solid #e3ddd6;background:#fff;border-radius:999px;padding:8px 20px;font-size:14px;color:#5a4a52;}' +
@@ -407,7 +406,6 @@ function _buildOverlay() {
     '<button class="phb-back" type="button" aria-label="返回">‹</button>' +
     '<button class="phb-diary-btn" type="button" aria-label="日记">日记</button>' +
     '<button class="phb-flip-btn" type="button" aria-label="下一间"><svg width="34" height="34" viewBox="0 0 48 48"><polygon points="24,4 40,12 24,20 8,12" fill="#B03A2E"/><polygon points="8,12 24,20 24,38 8,30" fill="#F2A950"/><polygon points="40,12 24,20 24,38 40,30" fill="#E8C36A"/><polygon points="21,38 21,28 27,28 27,38" fill="#8E3B4D"/><polygon points="30,20 34,18 34,24 30,26" fill="#FFF8EE"/></svg></button>' +
-    '<button class="phb-close" type="button" aria-label="关闭">×</button>' +
     '<div class="phb-diary" style="display:none;"></div>' +
     '<div class="phb-endcard">' +
       '<i class="phb-ec-star" style="left:12%;top:18%;">◆</i>' +
@@ -432,7 +430,6 @@ function _buildOverlay() {
   _loadBox = ov.querySelector('.phb-load');
   _endCard = ov.querySelector('.phb-endcard');
   ov.querySelector('.phb-back').addEventListener('click', function () { close(); });
-  ov.querySelector('.phb-close').addEventListener('click', function () { close(); });
   _diaryBtn = ov.querySelector('.phb-diary-btn');
   _diaryPanel = ov.querySelector('.phb-diary');
   if (_diaryBtn) _diaryBtn.addEventListener('click', function () { _diaryOpen(); });
