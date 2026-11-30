@@ -200,24 +200,28 @@ function _ensureCss() {
     '.phb-endcard .phb-ec-line{width:64px;height:1px;background:rgba(255,248,238,.4);margin:20px 0 14px;}' +
     '.phb-endcard .phb-ec-pet{font-size:15px;color:#E8C86A;line-height:1.8;}' +
     '.phb-diary-btn{position:absolute;bottom:24px;right:14px;height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;padding:0 16px;z-index:3;opacity:0;transition:opacity .4s ease;}' +
-    '.phb-diary{position:absolute;inset:0;z-index:6;background:linear-gradient(180deg,#f5efe2 0%,#efe7d6 100%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:64px 16px 24px;opacity:0;transition:opacity .3s ease;}' +
+    '.phb-diary{position:absolute;inset:0;z-index:6;background:radial-gradient(120% 55% at 50% 0%,#faf3e3 0%,#f5efe2 45%,#eadfc6 100%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:64px 16px 24px;opacity:0;transition:opacity .3s ease;}' +
     '.phb-diary.on{opacity:1;}' +
     '.phb-diary-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:20px;line-height:34px;text-align:center;padding:0;z-index:8;}' +
-    /* Folio 册子：封面（磨砂）与内页叠在同一格，封面绕左脊翻开 0.8s ease-in-out；内页平时 visibility 藏着，只占布局高度，封面与书同高。 */
-    '.phb-folio{position:relative;max-width:360px;margin:0 auto;display:grid;perspective:1200px;}' +
-    '.phb-folio>*{grid-area:1/1;}' +
-    '.phb-folio-cover{position:relative;z-index:2;min-height:420px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-radius:16px;background:linear-gradient(155deg,rgba(255,255,255,.85) 0%,rgba(203,214,226,.55) 100%);border:1px solid rgba(255,255,255,.75);box-shadow:0 20px 44px rgba(90,80,60,.28);transform-origin:left center;transition:transform .8s cubic-bezier(.65,0,.35,1),opacity .8s ease;cursor:pointer;padding:40px 22px;}' +
-    '.phb-folio-cover-ghost{position:absolute;left:50%;top:50%;width:170px;height:220px;transform:translate(-50%,-50%) rotate(-4deg);background:rgba(255,253,244,.5);border-radius:6px;filter:blur(3px);box-shadow:0 0 0 1px rgba(255,255,255,.4);}' +
-    '.phb-folio-cover-ghost i{position:absolute;left:18px;top:20px;width:120px;height:150px;background:rgba(255,253,244,.65);border-radius:4px;transform:rotate(7deg);box-shadow:0 0 0 1px rgba(255,255,255,.35);}' +
-    '.phb-folio-cover-name{position:relative;font-family:Georgia,"Songti SC","STSong",serif;font-size:24px;font-weight:700;color:#3d3226;}' +
-    '.phb-folio-cover-sub{position:relative;margin-top:8px;font-size:12px;letter-spacing:.35em;color:#8a8580;}' +
-    '.phb-folio-cover-count{position:relative;margin-top:18px;font-size:12px;color:#8a8580;}' +
-    '.phb-folio-cover-hint{position:relative;margin-top:34px;font-size:12px;color:#a89a80;border:1px solid #ddd2bd;border-radius:999px;padding:6px 14px;background:rgba(255,253,248,.7);}' +
-    '.phb-folio.open .phb-folio-cover{transform:rotateY(-160deg);opacity:0;pointer-events:none;}' +
-    '.phb-folio-book{visibility:hidden;}' +
-    '.phb-folio.open .phb-folio-book{visibility:visible;animation:phb-folio-in .5s ease-out;}' +
-    '@keyframes phb-folio-in{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}' +
-    '.phb-folio-lead{background:#fffdf4;border-radius:14px;padding:16px;box-shadow:0 10px 26px rgba(90,70,40,.2);}' +
+    /* 桌上的日记本：书是一件放在桌面上的实体（封面磨砂、绕左脊翻开 0.8s；书身是纸面 + 左书脊 + 右页边）；纸团在书外的桌面上，不在书里；每篇日记是一页，翻页 0.6s。 */
+    '.phb-book{position:relative;max-width:360px;margin:0 auto;display:grid;perspective:1200px;filter:drop-shadow(0 18px 26px rgba(90,70,40,.30));}' +
+    '.phb-book>*{grid-area:1/1;}' +
+    '.phb-book-cover{position:relative;z-index:2;min-height:420px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-radius:6px 16px 16px 6px;background:linear-gradient(155deg,rgba(255,255,255,.85) 0%,rgba(203,214,226,.55) 100%);border:1px solid rgba(255,255,255,.75);border-left:4px solid rgba(90,70,40,.28);box-shadow:0 20px 44px rgba(90,80,60,.28);transform-origin:left center;transition:transform .8s cubic-bezier(.65,0,.35,1),opacity .8s ease;cursor:pointer;padding:40px 22px;}' +
+    '.phb-book-ghost{position:absolute;left:50%;top:50%;width:170px;height:220px;transform:translate(-50%,-50%) rotate(-4deg);background:rgba(255,253,244,.5);border-radius:6px;filter:blur(3px);box-shadow:0 0 0 1px rgba(255,255,255,.4);}' +
+    '.phb-book-ghost i{position:absolute;left:18px;top:20px;width:120px;height:150px;background:rgba(255,253,244,.65);border-radius:4px;transform:rotate(7deg);box-shadow:0 0 0 1px rgba(255,255,255,.35);}' +
+    '.phb-book-name{position:relative;font-family:Georgia,"Songti SC","STSong",serif;font-size:24px;font-weight:700;color:#3d3226;}' +
+    '.phb-book-sub{position:relative;margin-top:8px;font-size:12px;letter-spacing:.35em;color:#8a8580;}' +
+    '.phb-book-count{position:relative;margin-top:18px;font-size:12px;color:#8a8580;}' +
+    '.phb-book-hint{position:relative;margin-top:34px;font-size:12px;color:#a89a80;border:1px solid #ddd2bd;border-radius:999px;padding:6px 14px;background:rgba(255,253,248,.7);}' +
+    '.phb-book.open .phb-book-cover{transform:rotateY(-160deg);opacity:0;pointer-events:none;}' +
+    '.phb-book-body{visibility:hidden;background:linear-gradient(180deg,#fffdf4 0%,#fbf5e8 100%);border-radius:6px 14px 14px 6px;border-left:4px solid #e0d3b8;box-shadow:inset 10px 0 14px -10px rgba(90,70,40,.45);padding:14px;}' +
+    '.phb-book.open .phb-book-body{visibility:visible;animation:phb-book-in .5s ease-out;}' +
+    '@keyframes phb-book-in{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}' +
+    '.phb-book-pagewrap{position:relative;perspective:1200px;}' +
+    '.phb-page{position:relative;}' +
+    '.phb-page-leaf{position:absolute;inset:0;z-index:4;pointer-events:none;transform-origin:left center;visibility:hidden;overflow:hidden;background:linear-gradient(180deg,#fffdf4,#fbf5e8);border-radius:14px;}' +
+    '.phb-page-leaf>*{height:100%;box-sizing:border-box;}' +
+    '.phb-folio-lead{background:#fffdf4;border-radius:14px;padding:16px;box-shadow:0 10px 26px rgba(90,70,40,.2);cursor:pointer;}' +
     '.phb-folio-lead-pic{position:relative;height:150px;border-radius:8px;background:linear-gradient(180deg,#d8ecdf 0%,#f6ecd7 100%);overflow:hidden;}' +
     '.phb-folio-lead-pic img{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:128px;object-fit:contain;}' +
     '.phb-folio-lead-noname{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Georgia,"Songti SC",serif;font-size:26px;color:#6a5a44;}' +
@@ -295,10 +299,10 @@ function _ensureCss() {
     '.phb-tk-card.torn .phb-tk-stub{display:none;}' +
     '.phb-tk-card.torn .phb-tk-main{border-right:2px dashed #c9bfa9;}' +
     '.phb-tk-keep{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#fdf6ec;border:1px dashed #c9a86a;border-radius:999px;padding:6px 12px;font-size:12px;color:#6a5a44;cursor:pointer;}' +
-    /* 桌上的纸团：白球 = 高兴那天，深蓝球 = 难过那天，暖红球 = 生气那天；点开 0.5s ease-out 展成平纸。 */
-    '.phb-folio-desk{margin-top:16px;}' +
-    '.phb-folio-desk-h{font-size:12px;color:#8a8580;}' +
-    '.phb-folio-balls{display:flex;gap:18px;flex-wrap:wrap;padding:10px 4px 2px;}' +
+    /* 桌上的纸团（在日记本外面、桌面上）：白球 = 高兴那天，深蓝球 = 难过那天，暖红球 = 生气那天；点开 0.5s ease-out 展成平纸（掉的动作见 phb-sheet-drop）。 */
+    '.phb-desk-balls{position:relative;z-index:2;max-width:360px;margin:22px auto 0;}' +
+    '.phb-desk-balls-h{font-size:12px;color:#8a8580;}' +
+    '.phb-desk-balls-row{display:flex;gap:18px;flex-wrap:wrap;padding:10px 4px 2px;}' +
     '.phb-ball-wrap{position:relative;width:52px;height:52px;}' +
     '.phb-ball{position:absolute;inset:0;border-radius:50%;cursor:pointer;box-shadow:0 6px 14px rgba(60,50,35,.3),inset -4px -6px 10px rgba(0,0,0,.18),inset 4px 6px 8px rgba(255,255,255,.5);transition:transform .3s ease,opacity .3s ease;}' +
     '.phb-ball.happy{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.95),transparent 42%),radial-gradient(circle at 70% 62%,rgba(0,0,0,.13),transparent 46%),radial-gradient(circle at 55% 82%,rgba(255,255,255,.55),transparent 42%),radial-gradient(circle at 35% 30%,#ffffff,#e9e6dd 55%,#cfc9ba);}' +
@@ -315,12 +319,14 @@ function _ensureCss() {
     '.phb-ball-sheet i{display:block;font-style:normal;font-size:10px;letter-spacing:.25em;color:#b03a2e;margin-bottom:4px;}' +
     '.phb-ball-sheet b{display:block;font-size:11px;color:#8a8580;font-weight:600;margin-bottom:2px;}' +
     '.phb-ball-sheet span{display:block;font-family:Georgia,"Songti SC",serif;font-size:13px;line-height:1.8;color:#4a3b2a;}' +
-    '.phb-folio-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;}' +
-    '.phb-folio-foot button{height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;padding:0 16px;}' +
-    '.phb-folio-note{text-align:center;font-size:11px;color:#9a8f80;margin-top:14px;}' +
-    /* 详情：左上标题 + 规格表，中间卡片可翻面（0.6s），底下翻页 + 翻面/放回去。 */
-    '.phb-folio-detail{position:fixed;inset:0;z-index:7;background:#f3edde;display:none;overflow-y:auto;padding:70px 20px 30px;}' +
-    '.phb-folio-detail.on{display:block;}' +
+    '.phb-book-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;}' +
+    '.phb-book-foot button{height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;padding:0 16px;}' +
+    '.phb-book-pager{display:flex;align-items:center;gap:8px;font-size:13px;color:#8a8580;}' +
+    '.phb-book-pager button{width:30px;height:30px;border-radius:50%;padding:0;font-size:16px;line-height:28px;}' +
+    '.phb-book-pager button:disabled{opacity:.35;}' +
+    '.phb-book-acts{display:flex;gap:8px;}' +
+    '.phb-book-note{text-align:center;font-size:11px;color:#9a8f80;margin-top:14px;}' +
+    /* 详情在书里当一页：左上标题 + 规格表，中间卡片可翻面（0.6s）；翻页和翻面/放回去在书脚，不再另开全屏盖层。 */
     '.phb-folio-detail-title{font-family:Georgia,"Songti SC",serif;font-size:20px;font-weight:700;color:#3d3226;}' +
     '.phb-folio-detail-sub{font-size:12px;color:#8a8580;margin-top:4px;}' +
     '.phb-folio-spec{margin-top:14px;border-top:1px solid #ddd2bd;}' +
@@ -336,12 +342,7 @@ function _ensureCss() {
     '.phb-folio-face-txt{font-family:Georgia,"Songti SC",serif;font-size:15px;line-height:2;color:#4a3b2a;}' +
     '.phb-folio-face-date{font-size:12px;color:#8a8580;margin-bottom:8px;}' +
     '.phb-folio-face-name{font-family:Georgia,"Songti SC",serif;font-size:18px;font-weight:700;color:#3d3226;margin-top:10px;}' +
-    '.phb-folio-face-note{font-size:12px;color:#8a8580;margin-top:4px;line-height:1.8;}' +
-    '.phb-folio-detail-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;}' +
-    '.phb-folio-pager{display:flex;align-items:center;gap:8px;font-size:13px;color:#8a8580;}' +
-    '.phb-folio-pager button{width:30px;height:30px;border-radius:50%;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:16px;line-height:28px;padding:0;}' +
-    '.phb-folio-detail-foot .phb-folio-acts{display:flex;gap:8px;}' +
-    '.phb-folio-detail-foot .phb-folio-acts button{height:36px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:13px;padding:0 14px;}';
+    '.phb-folio-face-note{font-size:12px;color:#8a8580;margin-top:4px;line-height:1.8;}';
   document.head.appendChild(s);
 }
 
@@ -1906,7 +1907,7 @@ function _diaryApplyAngryToday() {
   } catch (e) {}
 }
 var TICKET_KEY = 'phone_pet_diary_tickets_v1'; /* 票根撕下状态（只记哪个行程的票根被撕下），日记条目本身不动 */
-var _folio = { list: [], trayOrder: null, detail: -1, kind: '', flipped: false, open: false, bound: false };
+var _folio = { list: [], trayOrder: null, detail: -1, kind: '', flipped: false, open: false, bound: false, page: 0, flipping: false };
 function _diaryRead() {
   try { var v = JSON.parse(localStorage.getItem(DIARY_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
 }
@@ -1946,11 +1947,16 @@ function _diaryHide() {
   _diaryPanel.classList.remove('on');
   setTimeout(function () { if (_diaryPanel) _diaryPanel.style.display = 'none'; }, 300);
 }
-/* ── Folio 册子：只改呈现，数据不动 ──
- * 动效（逐帧实测，见 ~/workspace/your_files/diary-folio-motion-spec.md）：
- *  封面绕左脊翻开 rotateY(-160deg) 0.8s cubic-bezier(.65,0,.35,1)；内页淡入上浮 0.5s ease-out；
- *  详情卡片翻面 rotateY 180° 0.6s ease-in-out，放回去 0.4s；纸团展开 0.5s
- *  cubic-bezier(.2,.9,.25,1.15)，揉回 0.4s；票根跟手拖，松手超 40% 撕下飘走 0.7s ease-in。
+/* ── 桌上的日记本：只改呈现，数据不动 ──
+ * 呈现：日记面板是桌面（暖色 + 顶部光晕）；书是一件放在桌面上的实体（磨砂封面
+ *  绕左脊翻开 rotateY(-160deg) 0.8s cubic-bezier(.65,0,.35,1)，透过能看到里面物品
+ *  的模糊影子；书身是纸面 + 左书脊 + 右页边）；每篇日记是一页，‹ n/m › 翻页 0.6s
+ *  （叶子绕左脊转，往后翻转走、往前翻转回来）；点一页进详情（标题 + 规格表，卡片
+ *  翻面 rotateY 180° 0.6s 看宠物图，放回去回到那页），详情在书里当一页，不另开
+ *  全屏盖层；托盘是书里的口袋（其他日记小卡 + 票，摇一摇洗牌）；纸团在书外的桌面
+ *  上（白球高兴、深蓝球难过、暖红球生气，最多 4 个），点开 0.5s ease-out 展成平纸
+ *  （掉的动作 phb-sheet-drop），揉回 0.4s ease-in；票根跟手拖，松手超 40% 撕下飘走
+ *  0.7s ease-in。动效逐帧实测见 ~/workspace/your_files/diary-folio-motion-spec.md。
  * 情绪依据：日记条目正文里写死的心情词（_diaryEnsure 写时按 otome_home_v1.pet.mood
  *  记：≥80 心情很好，50–79 心情不错，<50 有点想你）。很激动 = 心情很好（高兴）、
  *  有点想你（难过/想你）或生气；心情不错不算激动，不出纸团。
@@ -2267,31 +2273,75 @@ function _folioTicketHTML(trip, torn) {
     (torn ? '' : _folioStubHTML(trip)) +
     '</div></div>';
 }
-function _folioTrayCardsHTML(rest, order, trip, torn) {
+function _folioTrayCardsHTML(list, order, skipIdx, trip, torn) {
   var html = '';
-  order.forEach(function (ri) {
-    var e = rest[ri];
+  order.forEach(function (li) {
+    if (li === skipIdx) return;
+    var e = list[li];
     if (!e) return;
-    html += '<div class="phb-folio-card" data-folio="card" data-idx="' + ri + '" style="--rot:' + _folioRot(ri) + 'deg"><b>' + esc(e.date) + '</b><span>' + esc(e.text) + '</span></div>';
+    html += '<div class="phb-folio-card" data-folio="card" data-idx="' + li + '" style="--rot:' + _folioRot(li) + 'deg"><b>' + esc(e.date) + '</b><span>' + esc(e.text) + '</span></div>';
   });
   if (trip) html += _folioTicketHTML(trip, torn);
   return html;
 }
+function _folioPageHTML(idx) {
+  var list = _folio.list || [];
+  var e = list[idx];
+  var name = _pet ? _pet.name : _catName();
+  var img = _pet ? (_pet.img || '') : '';
+  var picHtml = img ? '<img src="' + esc(img) + '" alt="">' : '<div class="phb-folio-lead-noname">' + esc(name) + '</div>';
+  if (!e) return '<div class="phb-folio-lead"><div class="phb-folio-lead-text">还没有日记。</div></div>';
+  return '<div class="phb-folio-lead" data-folio="page">' +
+    '<div class="phb-folio-lead-pic">' + picHtml + '</div>' +
+    '<div class="phb-folio-lead-tag">' + (idx === 0 ? '最新一篇 · LATEST' : '第 ' + (idx + 1) + ' 篇') + '</div>' +
+    '<div class="phb-folio-lead-title">' + esc(name) + '的日记</div>' +
+    '<div class="phb-folio-lead-date">' + esc(e.date) + '</div><div class="phb-folio-lead-text">' + esc(e.text) + '</div>' +
+  '</div>';
+}
+function _folioFootHTML() {
+  var n = _folio.list.length;
+  var pager = '', acts = '';
+  if (_folio.detail >= 0 && _folio.kind === 'entry') {
+    var cur = _folio.detail + 1;
+    pager = '<div class="phb-book-pager"><button type="button" data-folio="turn-prev" aria-label="上一篇"' + (cur <= 1 ? ' disabled' : '') + '>‹</button><span>' + cur + ' / ' + n + '</span><button type="button" data-folio="turn-next" aria-label="下一篇"' + (cur >= n ? ' disabled' : '') + '>›</button></div>';
+    acts = '<div class="phb-book-acts"><button type="button" data-folio="detail-flip">翻面</button><button type="button" data-folio="detail-back">放回去</button></div>';
+  } else if (_folio.kind === 'ticket') {
+    pager = '<div class="phb-book-pager"><span>票根可以撕下来带走</span></div>';
+    acts = '<div class="phb-book-acts"><button type="button" data-folio="detail-flip">翻面</button><button type="button" data-folio="detail-back">放回去</button></div>';
+  } else if (_folio.kind === 'stub') {
+    pager = '<div class="phb-book-pager"><span>票根已带走</span></div>';
+    acts = '<div class="phb-book-acts"><button type="button" data-folio="detail-flip">翻面</button><button type="button" data-folio="detail-back">放回去</button></div>';
+  } else {
+    var cur2 = _folio.page + 1;
+    pager = '<div class="phb-book-pager"><button type="button" data-folio="turn-prev" aria-label="上一篇"' + (cur2 <= 1 ? ' disabled' : '') + '>‹</button><span>' + cur2 + ' / ' + n + '</span><button type="button" data-folio="turn-next" aria-label="下一篇"' + (cur2 >= n ? ' disabled' : '') + '>›</button></div>';
+    acts = '<div class="phb-book-acts"><button type="button" data-folio="shake">摇一摇</button><button type="button" data-folio="close-book">合上</button></div>';
+  }
+  return '<div class="phb-book-foot">' + pager + acts + '</div>';
+}
 function _folioRender() {
   if (!_diaryPanel) return;
   var list = _folio.list && _folio.list.length ? _folio.list : _diaryRead();
+  _folio.list = list;
   var name = _pet ? _pet.name : _catName();
-  var img = _pet ? (_pet.img || '') : '';
-  var latest = list[0];
-  var rest = list.slice(1);
-  if (!_folio.trayOrder || _folio.trayOrder.length !== rest.length) {
-    _folio.trayOrder = rest.map(function (_, i) { return i; });
-  }
+  if (_folio.page < 0) _folio.page = 0;
+  if (_folio.page >= list.length) _folio.page = Math.max(0, list.length - 1);
   var trip = _folioActiveTrip();
   var torn = trip ? !!(_folioTicketState()[trip.id] || {}).torn : false;
   var balls = _folioBalls(list);
-  var picHtml = img ? '<img src="' + esc(img) + '" alt="">' : '<div class="phb-folio-lead-noname">' + esc(name) + '</div>';
-  var trayHtml = _folioTrayCardsHTML(rest, _folio.trayOrder, trip, torn);
+  if (!_folio.trayOrder || _folio.trayOrder.length !== list.length) {
+    _folio.trayOrder = list.map(function (_, i) { return i; });
+  }
+  var inDetail = (_folio.detail >= 0) || (_folio.kind === 'ticket' || _folio.kind === 'stub');
+  var curIdx = (_folio.detail >= 0) ? _folio.detail : _folio.page;
+  var pageHTML = '';
+  if (inDetail) {
+    var dh = _folioDetailHTML();
+    if (dh == null) { _folio.detail = -1; _folio.kind = ''; _folio.flipped = false; curIdx = _folio.page; pageHTML = _folioPageHTML(_folio.page); }
+    else pageHTML = dh;
+  } else {
+    pageHTML = _folioPageHTML(_folio.page);
+  }
+  var trayHtml = _folioTrayCardsHTML(list, _folio.trayOrder, curIdx, trip, torn);
   var ballsHtml = balls.map(function (b, i) {
     return '<div class="phb-ball-wrap" data-ball="' + i + '">' +
       '<div class="phb-ball ' + b.kind + '" data-folio="ball" data-idx="' + i + '" role="button" aria-label="纸团"></div>' +
@@ -2301,50 +2351,42 @@ function _folioRender() {
   var keepHtml = trip ? '<div class="phb-tk-keep" data-folio="keep"' + (torn ? '' : ' style="display:none"') + '>票根 · ' + esc(trip.name) + ' · 点一下查看</div>' : '';
   var coverStyle = _folio.open ? ' style="transition:none;transform:rotateY(-160deg);opacity:0;pointer-events:none"' : '';
   var html = '<button type="button" class="phb-diary-close" data-folio="exit" aria-label="关闭">×</button>' +
-    '<div class="phb-folio' + (_folio.open ? ' open' : '') + '">' +
-      '<div class="phb-folio-cover" data-folio="cover"' + coverStyle + '>' +
-        '<div class="phb-folio-cover-ghost"><i></i></div>' +
-        '<div class="phb-folio-cover-name">' + esc(name) + '的日记</div>' +
-        '<div class="phb-folio-cover-sub">DIARY · VOL. 01</div>' +
-        '<div class="phb-folio-cover-count">共 ' + list.length + ' 篇 · 每天自动写一行</div>' +
-        '<div class="phb-folio-cover-hint">点一下打开</div>' +
+    '<div class="phb-book' + (_folio.open ? ' open' : '') + '">' +
+      '<div class="phb-book-cover" data-folio="cover"' + coverStyle + '>' +
+        '<div class="phb-book-ghost"><i></i></div>' +
+        '<div class="phb-book-name">' + esc(name) + '的日记</div>' +
+        '<div class="phb-book-sub">DIARY · VOL. 01</div>' +
+        '<div class="phb-book-count">共 ' + list.length + ' 篇 · 每天自动写一行</div>' +
+        '<div class="phb-book-hint">点一下打开</div>' +
       '</div>' +
-      '<div class="phb-folio-book">' +
-        '<div class="phb-folio-lead">' +
-          '<div class="phb-folio-lead-pic">' + picHtml + '</div>' +
-          '<div class="phb-folio-lead-tag">最新一篇 · LATEST</div>' +
-          '<div class="phb-folio-lead-title">' + esc(name) + '的日记</div>' +
-          (latest ? '<div class="phb-folio-lead-date">' + esc(latest.date) + '</div><div class="phb-folio-lead-text">' + esc(latest.text) + '</div>' : '<div class="phb-folio-lead-text">还没有日记。</div>') +
-        '</div>' +
-        '<div class="phb-folio-tray"><div class="phb-folio-tray-h">之前的日记 · 点一张拿出来看</div>' +
-          '<div class="phb-folio-tray-grid">' + (trayHtml || '<div style="grid-column:1/-1;font-size:12px;color:#8a8580;">还没有之前的日记。</div>') + '</div>' +
+      '<div class="phb-book-body">' +
+        '<div class="phb-book-pagewrap"><div class="phb-page">' + pageHTML + '</div><div class="phb-page-leaf"></div></div>' +
+        '<div class="phb-folio-tray"><div class="phb-folio-tray-h">其他的日记 · 点一张拿出来看</div>' +
+          '<div class="phb-folio-tray-grid">' + (trayHtml || '<div style="grid-column:1/-1;font-size:12px;color:#8a8580;">还没有其他的日记。</div>') + '</div>' +
           keepHtml +
         '</div>' +
-        (balls.length ? '<div class="phb-folio-desk"><div class="phb-folio-desk-h">桌上的纸团 · 只留给很纠结的那几天（点开看看，点纸揉回去）</div><div class="phb-folio-balls">' + ballsHtml + '</div></div>' : '') +
-        '<div class="phb-folio-foot"><button type="button" data-folio="shake">摇一摇</button><button type="button" data-folio="close-book">合上</button></div>' +
-        '<div class="phb-folio-note">每天自动写一行 · 只保存在本机</div>' +
+        _folioFootHTML() +
+        '<div class="phb-book-note">每天自动写一行 · 只保存在本机</div>' +
       '</div>' +
     '</div>' +
-    '<div class="phb-folio-detail" id="phb-folio-detail"></div>';
+    (balls.length ? '<div class="phb-desk-balls"><div class="phb-desk-balls-h">桌上的纸团 · 只留给很纠结的那几天（点开看看，点纸揉回去）</div><div class="phb-desk-balls-row">' + ballsHtml + '</div></div>' : '');
   _diaryPanel.innerHTML = html;
   _folioBindStub();
 }
 function _folioSetOpen(open) {
-  var f = _diaryPanel && _diaryPanel.querySelector('.phb-folio');
+  var f = _diaryPanel && _diaryPanel.querySelector('.phb-book');
   if (!f) return;
   _folio.open = open;
-  var cover = f.querySelector('.phb-folio-cover');
+  var cover = f.querySelector('.phb-book-cover');
   if (cover) { cover.style.transition = ''; cover.style.transform = ''; cover.style.opacity = ''; cover.style.pointerEvents = ''; }
   if (rm() && cover) cover.style.transition = 'none';
   f.classList.toggle('open', open);
 }
-function _folioDetailShow() {
-  var d = _diaryPanel && _diaryPanel.querySelector('#phb-folio-detail');
-  if (!d) return;
-  var title = '', sub = '', spec = '', front = '', back = '', pager = '';
+function _folioDetailHTML() {
+  var title = '', sub = '', spec = '', front = '', back = '';
   if (_folio.kind === 'ticket') {
     var trip = _folioActiveTrip();
-    if (!trip) return;
+    if (!trip) return null;
     var tk = _folioTicketKind(trip);
     var isPlane = tk.kind === 'plane';
     title = isPlane ? '机票' : '车票';
@@ -2362,10 +2404,9 @@ function _folioDetailShow() {
       '<div><span>距离</span><span>' + (tk.km == null ? '未知 · 默认车票' : _folioKmText(tk.km) + '（直线）') + '</span></div>';
     front = '<div class="phb-folio-face-date">' + esc(_diaryTodayStr()) + '</div><div class="phb-folio-face-txt">家 → ' + esc(trip.name) + '<br>' + (isPlane ? ('航班 ' + _folioFlightNo(trip.id) + ' · 登机口 ' + _folioGate(trip.id) + ' · 座位 ' + _folioPlaneSeat(trip.id) + ' · 机票') : ('车次 ' + _folioTrainNo(trip.id) + ' · 座位 ' + _folioSeat(trip.id) + ' 号 · 车票')) + '</div>';
     back = '<div class="phb-folio-face-txt">' + (trip.goal ? '目标：' + esc(trip.goal) : '这次旅行没有写目标。') + '</div>' + (trip.setting ? '<div class="phb-folio-face-note">' + esc(trip.setting) + '</div>' : '');
-    pager = '<div class="phb-folio-pager"><span>票根可以撕下来带走</span></div>';
   } else if (_folio.kind === 'stub') {
     var trip2 = _folioActiveTrip();
-    if (!trip2) return;
+    if (!trip2) return null;
     var tk2 = _folioTicketKind(trip2);
     var isPlane2 = tk2.kind === 'plane';
     title = '票根';
@@ -2377,14 +2418,12 @@ function _folioDetailShow() {
       '<div><span>状态</span><span>已撕下 · 留念</span></div>';
     front = '<div class="phb-folio-face-date">' + esc(_diaryTodayStr()) + '</div><div class="phb-folio-face-txt">' + (isPlane2 ? ('登机口 ' + _folioGate(trip2.id) + ' · 座位 ' + _folioPlaneSeat(trip2.id)) : ('座位 ' + _folioSeat(trip2.id) + ' 号')) + '<br>家 → ' + esc(trip2.name) + '</div>';
     back = '<div class="phb-folio-face-txt">这张票根是你从日记里撕下来的留念。</div><div class="phb-folio-face-note">点“放回去”可以把它贴回票上。</div>';
-    pager = '<div class="phb-folio-pager"><span>票根已带走</span></div>';
   } else {
-    var rest = _folio.list.slice(1);
-    var e = rest[_folio.detail];
-    if (!e) return;
+    var e = _folio.list[_folio.detail];
+    if (!e) return null;
     var p = _folioParse(e);
     title = e.date;
-    sub = '日记 · 第 ' + (_folio.detail + 2) + ' 篇';
+    sub = '日记 · 第 ' + (_folio.detail + 1) + ' 篇';
     spec = '<div><span>日期</span><span>' + esc(e.date) + '</span></div>' +
       '<div><span>天气</span><span>' + esc(p.weather || '—') + '</span></div>' +
       '<div><span>心情</span><span>' + esc(p.mood || '—') + '</span></div>';
@@ -2393,36 +2432,86 @@ function _folioDetailShow() {
     var name = _pet ? _pet.name : _catName();
     back = (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="phb-folio-lead-noname" style="position:static;">' + esc(name) + '</div>') +
       '<div class="phb-folio-face-name">' + esc(name) + '</div><div class="phb-folio-face-note">' + esc(e.date) + ' · 的日记</div>';
-    var m = _folio.list.length - 1;
-    pager = '<div class="phb-folio-pager"><button type="button" data-folio="detail-prev" aria-label="上一篇">‹</button><span>' + (_folio.detail + 1) + ' / ' + m + '</span><button type="button" data-folio="detail-next" aria-label="下一篇">›</button></div>';
   }
-  d.innerHTML = '<div class="phb-folio-detail-title">' + title + '</div><div class="phb-folio-detail-sub">' + sub + '</div>' +
+  return '<div><div class="phb-folio-detail-title">' + title + '</div><div class="phb-folio-detail-sub">' + sub + '</div>' +
     '<div class="phb-folio-spec">' + spec + '</div>' +
     '<div class="phb-folio-detail-card"><div class="phb-folio-flip' + (_folio.flipped ? ' flipped' : '') + '">' +
       '<div class="phb-folio-face">' + front + '</div>' +
       '<div class="phb-folio-face back">' + back + '</div>' +
-    '</div></div>' +
-    '<div class="phb-folio-detail-foot">' + pager +
-      '<div class="phb-folio-acts"><button type="button" data-folio="detail-flip">翻面</button><button type="button" data-folio="detail-back">放回去</button></div>' +
-    '</div>';
-  d.classList.add('on');
-  d.scrollTop = 0;
+    '</div></div></div>';
+}
+function _folioDetailShow() {
+  if (_folioDetailHTML() == null) return;
+  _folioRender();
 }
 function _folioDetailHide() {
-  var d = _diaryPanel && _diaryPanel.querySelector('#phb-folio-detail');
-  if (d) d.classList.remove('on');
+  if (_folio.kind === 'entry' && _folio.detail >= 0) _folio.page = _folio.detail;
+  _folio.detail = -1; _folio.kind = ''; _folio.flipped = false;
+  _folioRender();
+}
+/* 翻页：叶子（.phb-page-leaf）绕左脊转 0.6s。往后翻：叶子是当前页、转走露出目标页；
+ * 往前翻：叶子是目标页、从转开处转回来盖住当前页。减动效时直接换页不动画。 */
+function _folioTurn(dir) {
+  if (_folio.flipping) return;
+  var isDetail = (_folio.detail >= 0 && _folio.kind === 'entry');
+  var cur = isDetail ? _folio.detail : _folio.page;
+  var n = _folio.list.length;
+  var target = cur + dir;
+  if (target < 0 || target >= n) return;
+  var pagewrap = _diaryPanel && _diaryPanel.querySelector('.phb-book-pagewrap');
+  var pageEl = pagewrap && pagewrap.querySelector('.phb-page');
+  var leaf = pagewrap && pagewrap.querySelector('.phb-page-leaf');
+  var curHTML = pageEl ? pageEl.innerHTML : '';
+  if (isDetail) { _folio.detail = target; _folio.flipped = false; } else { _folio.page = target; }
+  var targetHTML = isDetail ? _folioDetailHTML() : _folioPageHTML(target);
+  if (targetHTML == null) { if (isDetail) _folio.detail = cur; else _folio.page = cur; return; }
+  if (!pageEl || !leaf || rm()) { _folioRender(); return; }
+  _folio.flipping = true;
+  var finish = function () {
+    _folio.flipping = false;
+    leaf.style.visibility = 'hidden';
+    leaf.style.transition = '';
+    leaf.style.transform = '';
+    leaf.style.opacity = '';
+    leaf.innerHTML = '';
+    _folioRender();
+  };
+  if (dir > 0) {
+    leaf.innerHTML = curHTML;
+    pageEl.innerHTML = targetHTML;
+    leaf.style.visibility = 'visible';
+    leaf.style.transition = 'none';
+    leaf.style.transform = 'rotateY(0deg)';
+    leaf.style.opacity = '1';
+    void leaf.offsetWidth;
+    leaf.style.transition = 'transform .6s cubic-bezier(.65,0,.35,1), opacity .6s ease';
+    leaf.style.transform = 'rotateY(-160deg)';
+    leaf.style.opacity = '0';
+    setTimeout(finish, 640);
+  } else {
+    leaf.innerHTML = targetHTML;
+    leaf.style.visibility = 'visible';
+    leaf.style.transition = 'none';
+    leaf.style.transform = 'rotateY(-160deg)';
+    leaf.style.opacity = '0';
+    void leaf.offsetWidth;
+    leaf.style.transition = 'transform .6s cubic-bezier(.65,0,.35,1), opacity .6s ease';
+    leaf.style.transform = 'rotateY(0deg)';
+    leaf.style.opacity = '1';
+    setTimeout(finish, 640);
+  }
 }
 function _folioShake() {
   var grid = _diaryPanel && _diaryPanel.querySelector('.phb-folio-tray-grid');
   var tray = _diaryPanel && _diaryPanel.querySelector('.phb-folio-tray');
   if (!grid || !tray) return;
-  var rest = _folio.list.slice(1);
   var order = _folio.trayOrder.slice();
   for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
   _folio.trayOrder = order;
   var trip = _folioActiveTrip();
   var torn = trip ? !!(_folioTicketState()[trip.id] || {}).torn : false;
-  grid.innerHTML = _folioTrayCardsHTML(rest, order, trip, torn);
+  var curIdx = (_folio.detail >= 0) ? _folio.detail : _folio.page;
+  grid.innerHTML = _folioTrayCardsHTML(_folio.list, order, curIdx, trip, torn);
   _folioBindStub();
   tray.classList.remove('shake'); void tray.offsetWidth; tray.classList.add('shake');
 }
@@ -2525,6 +2614,7 @@ function _folioBind() {
     if (act === 'close-book') { _folioSetOpen(false); return; }
     if (act === 'shake') { _folioShake(); return; }
     if (act === 'card') { _folio.kind = 'entry'; _folio.detail = idx; _folio.flipped = false; _folioDetailShow(); return; }
+    if (act === 'page') { _folio.kind = 'entry'; _folio.detail = _folio.page; _folio.flipped = false; _folioDetailShow(); return; }
     if (act === 'ticket') { _folio.kind = 'ticket'; _folio.detail = -1; _folio.flipped = false; _folioDetailShow(); return; }
     if (act === 'keep') { _folio.kind = 'stub'; _folio.detail = -1; _folio.flipped = false; _folioDetailShow(); return; }
     if (act === 'ball' || act === 'sheet') { _folioBallToggle(idx, t); return; }
@@ -2533,8 +2623,8 @@ function _folioBind() {
       if (_folio.kind === 'stub') _folioReattachStub();
       _folioDetailHide(); return;
     }
-    if (act === 'detail-prev') { if (_folio.kind === 'entry' && _folio.detail > 0) { _folio.detail--; _folio.flipped = false; _folioDetailShow(); } return; }
-    if (act === 'detail-next') { var m = _folio.list.length - 1; if (_folio.kind === 'entry' && _folio.detail < m - 1) { _folio.detail++; _folio.flipped = false; _folioDetailShow(); } return; }
+    if (act === 'turn-prev') { _folioTurn(-1); return; }
+    if (act === 'turn-next') { _folioTurn(1); return; }
   });
 }
 function _diaryOpen() {
@@ -2542,7 +2632,7 @@ function _diaryOpen() {
   if (_diaryPanel.style.display !== 'none') { _diaryHide(); return; }
   _folio.list = _diaryEnsure();
   _folio.trayOrder = null;
-  _folio.detail = -1; _folio.kind = ''; _folio.flipped = false; _folio.open = false;
+  _folio.detail = -1; _folio.kind = ''; _folio.flipped = false; _folio.open = false; _folio.page = 0; _folio.flipping = false;
   _folioRender();
   _diaryPanel.style.display = '';
   void _diaryPanel.offsetWidth; /* 强制重排，让 opacity transition 跑起来 */
