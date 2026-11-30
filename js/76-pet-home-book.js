@@ -42,12 +42,19 @@ var ROOM = {
   balcony: { kicker: '北 NORTH / BALCONY', title: '阳台', sub: '月亮升到栏杆上方，几盏窗灯还亮着。', no: '04 / 04', tint: '#2E2A4A' }
 };
 var HINTS = {
-  cover: '翻开第一页 ↗',
-  bedroom: '向右拖回封面 · 点地毯上的宠物',
-  kitchen: '向右拖回卧室 · 点冰箱试试',
-  bath: '向右拖回厨房',
-  balcony: '向右拖回浴室 · 再翻就是结尾',
-  endcard: '向右拖回阳台'
+  cover: '点一下封面，进屋',
+  bedroom: '点小房子翻页 · 点房间进屋',
+  kitchen: '点小房子翻页 · 点冰箱试试',
+  bath: '点小房子翻页 · 点房间进屋',
+  balcony: '点小房子翻页 · 再翻就是结尾',
+  endcard: '点小房子回阳台'
+};
+/* 进屋放大后（全屏家里）的提示。 */
+var HINTS_ZOOM = {
+  bedroom: '点小房子翻页 · 点家具试试',
+  kitchen: '点小房子翻页 · 点锅盖试试',
+  bath: '点小房子翻页 · 点浴缸试试',
+  balcony: '点小房子翻页 · 点玻璃门试试'
 };
 var TINT_COVER = '#E9E5DF';
 var OPEN_MS = 950, OPEN_COVER_MS = 400, OPEN_ROOM_MS = 550, TURN_MS = 1100, CATCHUP_MS = 700; /* 开场两拍：封面 0.4s linear + 房间 0.55s ease-out（实测开场 1.20–2.17s ≈ 0.97s） */
@@ -78,7 +85,8 @@ var FAN_COLORS = ['#7A6AA8', '#8BA391', '#E8C86A', '#D08A9A'];
 /* ── 状态 ── */
 var _open = false, _busy = false, _reduced = false, _disposed = false;
 var _overlay = null, _stage = null, _headCover = null, _headRoom = null, _hint = null,
-    _loadBox = null, _diaryBtn = null, _diaryPanel = null, _endCard = null, _gridNight = null;
+    _loadBox = null, _diaryBtn = null, _diaryPanel = null, _endCard = null, _gridNight = null, _flipBtn = null,
+    _items = {}, _fx = {}, _steams = [];
 var _renderer = null, _scene = null, _camera = null, _three = null;
 var _raf = 0, _loopOn = false, _resizeHandler = null;
 var _pet = null;                 /* { skin, id, name, frame, img } */
@@ -101,6 +109,9 @@ var _pose = {};                  /* 场景节点引用 */
 var _roomData = {};              /* room -> { floorMat, wallLMat, wallBLMat, wallBRMat, cards, extras } */
 var _allCards = [];              /* 全部房间的纸卡（供 lie-flat 动画） */
 var _raycaster = null, _pointer = null;
+var _zoomF = 0;                  /* 进屋放大进度：0 书尺度 / 1 全屏家；由翻页进度驱动 */
+var ZOOM_HALF_W = 0.72;         /* 全屏时的相机半宽（书尺度 0.95）；0.66 会裁掉房间左右角（浴室镜子/洗手台出屏），0.72 刚好装下 */
+var _hintZoomed = false;         /* 当前提示用的是不是全屏版 */
 
 /* ── 小工具 ── */
 function clamp01(x) { return Math.max(0, Math.min(1, x)); }
@@ -200,6 +211,10 @@ function _ensureCss() {
     '.phb-endcard .phb-ec-line{width:64px;height:1px;background:rgba(255,248,238,.4);margin:20px 0 14px;}' +
     '.phb-endcard .phb-ec-pet{font-size:15px;color:#E8C86A;line-height:1.8;}' +
     '.phb-diary-btn{position:absolute;bottom:24px;right:14px;height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;padding:0 16px;z-index:3;opacity:0;transition:opacity .4s ease;}' +
+    '.phb-flip-btn{position:absolute;bottom:74px;right:14px;width:52px;height:52px;border-radius:50%;border:1px solid #e3ddd6;background:rgba(255,253,248,.95);z-index:6;padding:0;box-shadow:0 4px 14px rgba(90,75,60,.18);opacity:0;pointer-events:none;transition:opacity .4s ease,transform .15s ease;}' +
+    '.phb-flip-btn.on{opacity:1;pointer-events:auto;}' +
+    '.phb-flip-btn:active{transform:scale(.92);}' +
+    '.phb-flip-btn svg{display:block;margin:0 auto;}' +
     '.phb-diary{position:absolute;inset:0;z-index:6;background:radial-gradient(120% 55% at 50% 0%,#eef0f2 0%,#e8eaec 45%,#dbe0e4 100%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:72px 26px 40px;opacity:0;transition:opacity .3s ease;}' +
     '.phb-diary.on{opacity:1;}' +
     '.phb-diary-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid #c9ced4;background:rgba(255,255,255,.92);color:#4a5560;font-size:20px;line-height:34px;text-align:center;padding:0;z-index:8;}' +
@@ -391,6 +406,7 @@ function _buildOverlay() {
     '</div>' +
     '<button class="phb-back" type="button" aria-label="返回">‹</button>' +
     '<button class="phb-diary-btn" type="button" aria-label="日记">日记</button>' +
+    '<button class="phb-flip-btn" type="button" aria-label="下一间"><svg width="34" height="34" viewBox="0 0 48 48"><polygon points="24,4 40,12 24,20 8,12" fill="#B03A2E"/><polygon points="8,12 24,20 24,38 8,30" fill="#F2A950"/><polygon points="40,12 24,20 24,38 40,30" fill="#E8C36A"/><polygon points="21,38 21,28 27,28 27,38" fill="#8E3B4D"/><polygon points="30,20 34,18 34,24 30,26" fill="#FFF8EE"/></svg></button>' +
     '<button class="phb-close" type="button" aria-label="关闭">×</button>' +
     '<div class="phb-diary" style="display:none;"></div>' +
     '<div class="phb-endcard">' +
@@ -420,6 +436,8 @@ function _buildOverlay() {
   _diaryBtn = ov.querySelector('.phb-diary-btn');
   _diaryPanel = ov.querySelector('.phb-diary');
   if (_diaryBtn) _diaryBtn.addEventListener('click', function () { _diaryOpen(); });
+  _flipBtn = ov.querySelector('.phb-flip-btn');
+  if (_flipBtn) _flipBtn.addEventListener('click', function () { _flipNext(); });
   return ov;
 }
 function _setRoomHead(stop) {
@@ -431,7 +449,10 @@ function _setRoomHead(stop) {
   _headRoom.querySelector('.phb-sub').textContent = m.sub;
   _headRoom.querySelector('.phb-page-no').textContent = m.no;
 }
-function _setHint(stop) { if (_hint) _hint.textContent = HINTS[stop] || ''; }
+function _setHint(stop) {
+  if (!_hint) return;
+  _hint.textContent = (_zoomF > 0.5 && HINTS_ZOOM[stop]) ? HINTS_ZOOM[stop] : (HINTS[stop] || '');
+}
 
 /* ── 打开：无缩放、无加载条。Three 懒加载在后台跑；就绪后淡入 0.3s → 自动开场
  * （封面旋转 0.4s + 房间升起 0.2s）；记页在卧室之后时再快翻到那间。
@@ -440,10 +461,9 @@ function open(opts) {
   if (_open || _busy) return false;
   opts = opts || {};
   _pet = _currentPet();
-  var stored = _storedPage(_pet.skin);
-  _pageIdx = STOPS.indexOf(stored);
-  if (_pageIdx < 0) _pageIdx = 0;
-  _page = STOPS[_pageIdx];
+  /* 进场就是翻页进场：每次都从封面进，点封面翻开进屋；不按记页直接跳进房间。 */
+  _pageIdx = 0;
+  _page = 'cover';
   _roomIdx = 0;
   _petAsleep = false;
   _stretch = null;
@@ -456,7 +476,7 @@ function open(opts) {
   _reduced = rm();
   _three = null;
   _textures = []; _geoms = []; _mats = []; _pose = {}; _roomData = {}; _allCards = [];
-  _bubbles = []; _stars = [];
+  _bubbles = []; _stars = []; _items = {}; _fx = {}; _steams = [];
   _ensureCss();
   _overlay = _buildOverlay();
   document.body.appendChild(_overlay);
@@ -501,16 +521,7 @@ function _cutToBook() {
   _applyPose();
   _renderOnce();
   _ensureLoop();
-  /* 淡入后自动开场：记页是封面就停在封面等她点；否则自动打开到卧室，再快翻到记页。 */
-  var storedIdx = _pageIdx;
-  var start = function () {
-    if (!_open || _disposed) return;
-    if (storedIdx === 0) return;
-    _flipTo(1, 0, { dur: OPEN_MS, mode: 'open' });
-    if (storedIdx > 1) _autoChain = { target: storedIdx };
-  };
-  if (_reduced) { _pageIdx = storedIdx; _page = STOPS[_pageIdx]; _roomIdx = _roomOfStop(_pageIdx); _applyRoom(_pageIdx); _applyTint(_pageIdx); _applyPose(); _renderOnce(); _scheduleAmbient(_pageIdx); return; }
-  setTimeout(start, 380);
+  /* 停在封面等她点：点封面（或右下角小房子）封面翻开、屋子同步放大到全屏。 */
 }
 function _showBuildError(e) {
   _busy = false;
@@ -597,40 +608,7 @@ function _rugTex(color) {
   return _tex(p.cv);
 }
 /* 拱形窗（画进后墙纹理）：拱顶 + 天空 + 太阳 + 绿山 + 窗框十字 + 两侧窗帘。 */
-function _archWindow(ctx, cx, top, wHalf, base, skyTop, skyBot, sunX, sunY, curtain) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(cx - wHalf, base); ctx.lineTo(cx - wHalf, top + wHalf);
-  ctx.arc(cx, top + wHalf, wHalf, Math.PI, 0);
-  ctx.lineTo(cx + wHalf, base); ctx.closePath(); ctx.clip();
-  var sky = ctx.createLinearGradient(0, top, 0, base);
-  sky.addColorStop(0, skyTop); sky.addColorStop(1, skyBot);
-  ctx.fillStyle = sky; ctx.fillRect(cx - wHalf, top, wHalf * 2, base - top);
-  ctx.fillStyle = '#FDDFC5'; ctx.beginPath(); ctx.arc(sunX, sunY, 16, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#8AA078';
-  ctx.beginPath(); ctx.moveTo(cx - wHalf, base); ctx.quadraticCurveTo(cx - 40, base - 60, cx + 10, base - 20); ctx.lineTo(cx + 10, base); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#7A9068';
-  ctx.beginPath(); ctx.moveTo(cx - 10, base); ctx.quadraticCurveTo(cx + 60, base - 70, cx + wHalf, base - 26); ctx.lineTo(cx + wHalf, base); ctx.closePath(); ctx.fill();
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(90,60,50,0.55)'; ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(cx - wHalf, base); ctx.lineTo(cx - wHalf, top + wHalf);
-  ctx.arc(cx, top + wHalf, wHalf, Math.PI, 0);
-  ctx.lineTo(cx + wHalf, base); ctx.closePath(); ctx.stroke();
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, base); ctx.moveTo(cx - wHalf, top + wHalf); ctx.lineTo(cx + wHalf, top + wHalf); ctx.stroke();
-  if (curtain) {
-    ctx.fillStyle = curtain;
-    ctx.fillRect(cx - wHalf - 26, top - 8, 22, base - top + 22);
-    ctx.fillRect(cx + wHalf + 4, top - 8, 22, base - top + 22);
-    ctx.strokeStyle = 'rgba(90,40,45,0.35)'; ctx.lineWidth = 2;
-    var i;
-    for (i = 0; i < 2; i++) {
-      ctx.beginPath(); ctx.moveTo(cx - wHalf - 18 + i * 8, top - 8); ctx.lineTo(cx - wHalf - 18 + i * 8, base + 14); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx + wHalf + 12 + i * 8, top - 8); ctx.lineTo(cx + wHalf + 12 + i * 8, base + 14); ctx.stroke();
-    }
-  }
-}
+/* _archWindow（画在墙上的拱窗）已删：三间房的窗都改成 3D 件 _archWindow3D，画上去的窗不再用。 */
 function _smallPic(ctx, x, y, w, h, sun) {
   ctx.fillStyle = '#FFFDF8'; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = 'rgba(60,40,30,0.45)'; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h);
@@ -640,28 +618,12 @@ function _smallPic(ctx, x, y, w, h, sun) {
   if (sun) { ctx.fillStyle = '#FDDFC5'; ctx.beginPath(); ctx.arc(x + w - 18, y + 16, 8, 0, Math.PI * 2); ctx.fill(); }
 }
 /* ── 墙面纹理：左墙 512×400（通深 D），后墙两半各 256×400（各宽 W） ── */
-/* 卧室左墙：书架（彩书 + 小绿植，照视频 4）。 */
+/* 卧室左墙：书架已改 3D 件（_bookshelf3D 挂在左墙），墙上只留踢脚线。 */
 function _wallLeftTexBed() {
   var p = _paper(512, 400, BED.wallL, [_wash(100, 100, 160, 'rgba(255,220,200,0.10)'), _wash(420, 300, 150, 'rgba(120,60,50,0.08)')]);
   var ctx = p.ctx;
   ctx.fillStyle = 'rgba(90,50,40,0.18)'; ctx.fillRect(0, 384, 512, 16);
-  ctx.fillStyle = '#8A6A4F'; ctx.fillRect(48, 118, 240, 10);
-  var books = ['#C96A5A', '#E8C86A', '#7A9A6A', '#6A8AB0', '#D08A9A', '#8A6AA8'];
-  var bx = 60, bi;
-  for (bi = 0; bi < books.length; bi++) {
-    var bh = 52 + (bi % 3) * 12;
-    ctx.fillStyle = books[bi];
-    ctx.fillRect(bx, 118 - bh, 26, bh);
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';
-    ctx.fillRect(bx, 118 - bh, 26, 4);
-    bx += 32;
-  }
-  /* 书架小绿植（polish 缺口）：陶盆 + 四片饱满叶子，比之前更显眼。 */
-  ctx.fillStyle = '#B07A5A'; ctx.fillRect(296, 86, 40, 32);
-  ctx.fillStyle = '#7A9A6A';
-  [[306, 78], [318, 66], [330, 78], [316, 84]].forEach(function (pt) { ctx.beginPath(); ctx.arc(pt[0], pt[1], 14, 0, Math.PI * 2); ctx.fill(); });
-  ctx.strokeStyle = 'rgba(60,40,30,0.30)'; ctx.lineWidth = 2;
-  ctx.strokeRect(48, 118, 240, 10);
+  /* 书架已改 3D 件（_bookshelf3D 挂在左墙），墙上不再画。 */
   return _tex(p.cv);
 }
 function _wallBackLTexBed() {
@@ -675,33 +637,16 @@ function _wallBackRTexBed() {
   var p = _paper(256, 400, BED.wallR, [_wash(150, 120, 170, 'rgba(255,235,210,0.10)')]);
   var ctx = p.ctx;
   ctx.fillStyle = 'rgba(90,50,40,0.18)'; ctx.fillRect(0, 384, 256, 16);
-  _archWindow(ctx, 128, 66, 70, 300, '#D1D5C5', '#E9E5D3', 170, 144, '#AF6C73');
+  /* 拱窗已改 3D 件（_archWindow3D 挂在后墙右），墙上只留小画。 */
   _smallPic(ctx, 202, 56, 44, 36, false);
   return _tex(p.cv);
 }
-/* 厨房左墙：木架（罐子 + 小绿植）。 */
+/* 厨房左墙：木架已改 3D 件（_wallShelf3D 挂在左墙），墙上只留踢脚线。 */
 function _wallLeftTexKit() {
   var p = _paper(512, 400, KIT.wallL, [_wash(120, 100, 170, 'rgba(255,235,200,0.10)')]);
   var ctx = p.ctx;
   ctx.fillStyle = 'rgba(90,60,40,0.18)'; ctx.fillRect(0, 384, 512, 16);
-  ctx.fillStyle = '#8A6A4F';
-  ctx.fillRect(48, 118, 240, 10);
-  ctx.fillRect(48, 208, 240, 10);
-  var jars = ['#C96A5A', '#E8C86A', '#7A9A6A', '#6A8AB0'];
-  var jx = 62, ji;
-  for (ji = 0; ji < jars.length; ji++) {
-    ctx.fillStyle = jars[ji];
-    ctx.fillRect(jx, 118 - 34, 30, 34);
-    ctx.fillStyle = 'rgba(255,255,255,0.30)'; ctx.fillRect(jx, 118 - 34, 30, 5);
-    jx += 42;
-  }
-  ctx.fillStyle = '#D08A9A'; ctx.fillRect(70, 208 - 28, 26, 28);
-  ctx.fillStyle = '#8A6AA8'; ctx.fillRect(110, 208 - 32, 26, 32);
-  ctx.fillStyle = '#B07A5A'; ctx.fillRect(296, 86, 36, 32);
-  ctx.fillStyle = '#7A9A6A';
-  [[306, 78], [318, 66], [330, 78]].forEach(function (pt) { ctx.beginPath(); ctx.arc(pt[0], pt[1], 12, 0, Math.PI * 2); ctx.fill(); });
-  ctx.strokeStyle = 'rgba(60,40,30,0.30)'; ctx.lineWidth = 2;
-  ctx.strokeRect(48, 118, 240, 10); ctx.strokeRect(48, 208, 240, 10);
+  /* 木架已改 3D 件（_wallShelf3D 挂在左墙），墙上不再画。 */
   return _tex(p.cv);
 }
 function _wallBackLTexKit() {
@@ -711,43 +656,20 @@ function _wallBackLTexKit() {
   _smallPic(ctx, 60, 90, 110, 84, true);
   return _tex(p.cv);
 }
-/* 厨房后墙右：拱形窗 + 绿色橱柜台面 + 灶上小锅（蒸汽是画上去的静态白烟，不动）。 */
+/* 厨房后墙右：窗、橱柜、灶上锅都已改 3D 件，墙上只留踢脚线。 */
 function _wallBackRTexKit() {
   var p = _paper(256, 400, KIT.wallR, [_wash(150, 120, 170, 'rgba(255,235,210,0.10)')]);
   var ctx = p.ctx;
   ctx.fillStyle = 'rgba(90,60,40,0.18)'; ctx.fillRect(0, 384, 256, 16);
-  _archWindow(ctx, 128, 56, 66, 270, '#D1D5C5', '#E9E5D3', 168, 128, null);
-  /* 橱柜：奶油台面 + 绿柜门。 */
-  ctx.fillStyle = '#EFE6D2'; ctx.fillRect(0, 270, 256, 16);
-  ctx.fillStyle = '#5E8A6A'; ctx.fillRect(0, 286, 256, 98);
-  ctx.strokeStyle = 'rgba(40,60,45,0.4)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(85, 286); ctx.lineTo(85, 384); ctx.moveTo(170, 286); ctx.lineTo(170, 384); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(30, 320); ctx.lineTo(55, 320); ctx.moveTo(115, 320); ctx.lineTo(140, 320); ctx.moveTo(200, 320); ctx.lineTo(225, 320); ctx.stroke();
-  /* 灶 + 小锅 + 静态蒸汽。 */
-  ctx.fillStyle = '#3A3A42'; ctx.fillRect(150, 266, 44, 6);
-  ctx.fillStyle = '#B07A5A';
-  ctx.beginPath(); ctx.moveTo(156, 266); ctx.lineTo(188, 266); ctx.lineTo(184, 244); ctx.lineTo(160, 244); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#8A6A4F'; ctx.fillRect(152, 240, 40, 5);
-  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(166, 236); ctx.quadraticCurveTo(160, 220, 168, 206); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(180, 236); ctx.quadraticCurveTo(186, 222, 178, 208); ctx.stroke();
+  /* 窗改 3D 件（_archWindow3D），橱柜改 3D 件（_cabinet3D），灶上锅改 3D 件（_furniture3D('stove')），墙上不再画。 */
   return _tex(p.cv);
 }
-/* 浴室左墙：毛巾架（粉/绿毛巾）+ 置物架（瓶子）+ 小画。 */
+/* 浴室左墙：毛巾架、置物架已改 3D 件，墙上只留小画和踢脚线。 */
 function _wallLeftTexBath() {
   var p = _paper(512, 400, BATH.wallL, [_wash(120, 100, 170, 'rgba(255,255,255,0.10)')]);
   var ctx = p.ctx;
   ctx.fillStyle = 'rgba(60,80,70,0.18)'; ctx.fillRect(0, 384, 512, 16);
-  ctx.fillStyle = '#8A6A4F'; ctx.fillRect(60, 140, 140, 8);
-  ctx.fillStyle = '#D89A9E'; ctx.fillRect(70, 148, 44, 74);
-  ctx.fillStyle = '#7FB8C9'; ctx.fillRect(126, 148, 44, 62);
-  ctx.strokeStyle = 'rgba(60,40,30,0.3)'; ctx.lineWidth = 2;
-  ctx.strokeRect(70, 148, 44, 74); ctx.strokeRect(126, 148, 44, 62);
-  ctx.fillStyle = '#8A6A4F'; ctx.fillRect(250, 110, 120, 8);
-  ctx.fillStyle = '#C96A5A'; ctx.fillRect(262, 82, 20, 28);
-  ctx.fillStyle = '#6A8AB0'; ctx.fillRect(292, 78, 20, 32);
-  ctx.fillStyle = '#E8C86A'; ctx.fillRect(322, 84, 20, 26);
+  /* 毛巾架改 3D 件（_towelRack3D），置物架并入墙架，墙上不再画。 */
   _smallPic(ctx, 390, 80, 90, 70, false);
   return _tex(p.cv);
 }
@@ -758,27 +680,12 @@ function _wallBackLTexBath() {
   _smallPic(ctx, 60, 90, 110, 84, true);
   return _tex(p.cv);
 }
-/* 浴室后墙右：拱形窗 + 圆镜 + 洗手台（绿柜）。 */
+/* 浴室后墙右：窗、圆镜、洗手台都已改 3D 件，墙上只留踢脚线。 */
 function _wallBackRTexBath() {
   var p = _paper(256, 400, BATH.wallR, [_wash(150, 120, 170, 'rgba(255,255,255,0.10)')]);
   var ctx = p.ctx;
   ctx.fillStyle = 'rgba(60,80,70,0.18)'; ctx.fillRect(0, 384, 256, 16);
-  _archWindow(ctx, 92, 50, 52, 190, '#CFE0D8', '#E9EFE8', 118, 108, null);
-  /* 圆镜（拱顶）+ 洗手台。 */
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(168, 300); ctx.lineTo(168, 236); ctx.arc(198, 236, 30, Math.PI, 0); ctx.lineTo(228, 300); ctx.closePath(); ctx.clip();
-  ctx.fillStyle = '#CFE0E8'; ctx.fillRect(168, 200, 60, 100);
-  ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(176, 210, 10, 60);
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(90,60,50,0.55)'; ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(168, 300); ctx.lineTo(168, 236); ctx.arc(198, 236, 30, Math.PI, 0); ctx.lineTo(228, 300); ctx.closePath(); ctx.stroke();
-  ctx.fillStyle = '#6A9A7A'; ctx.fillRect(150, 300, 96, 84);
-  ctx.fillStyle = '#F7EEDC'; ctx.fillRect(146, 294, 104, 10);
-  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.ellipse(198, 292, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(40,60,45,0.4)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(198, 304); ctx.lineTo(198, 384); ctx.stroke();
+  /* 窗改 3D 件（_archWindow3D），圆镜改 3D 件（_mirror3D），洗手台改 3D 件（_sinkVanity3D），墙上不再画。 */
   return _tex(p.cv);
 }
 /* 阳台左墙：深紫墙 + 小画 + 墙上串灯（小圆灯泡，恒亮）。 */
@@ -1010,96 +917,153 @@ function _shadeHex(hex, f) {
   var c = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
   return new _three.Color(Math.round(c[0] * f) / 255, Math.round(c[1] * f) / 255, Math.round(c[2] * f) / 255);
 }
-/* 像素帧 → 体素浮雕 InstancedMesh：底座 y=0、居中、朝 +z；targetH 定总高。 */
-function _voxelPet(frame, palette, targetH) {
+var _petDepthMax = 0, _petVoxelCount = 0; /* 供 smoke 验：真 3D 宠物的最大纵深层数 */
+/* 真 3D 体素宠物：像素帧按行分层纵深（耳薄/头中/身最厚/腿中），每只的身体/头/耳/腿/尾
+   都是各自有纵深的方块堆，不再是 2D 帧沿 z 均匀挤 3 层（那才是猫扁平的根因：厚/宽只有
+   12–23%，从等距 3/4 视角看就是一块薄板）。profile：d=每行纵深层数；front=向前凸出的
+   字符（吻/鼻/舌）；back=向后移的字符（狐狸尾巴像素）；tail=另加的尾巴体素段 [行,列,z0,z1,字符]。 */
+var _PET_PROFILES = {
+  cat: { d: [2, 2, 5, 5, 5, 5, 7, 7, 7, 7, 7, 4, 4], front: { P: 1 }, tail: [[8, 11, 0, -2, 'B'], [7, 11, -1, -3, 'B'], [6, 11, -2, -3, 'B']] },
+  crab: { d: [4, 4, 4, 6, 6, 6, 6, 6, 6, 6, 6, 4, 4] },
+  fox: { d: [2, 2, 5, 5, 5, 6, 6, 5, 7, 7, 7, 7, 4], front: { S: 1, T: 1 }, back: { h: 2, o: 2 } },
+  jolly: { d: [4, 5, 6, 7, 7, 7, 7, 7, 7, 7, 6, 5, 4] },
+  wumi: { d: [2, 2, 2, 2, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7], tail: [[16, 23, 0, -2, 'W'], [15, 23, -1, -3, 'W'], [14, 23, -2, -3, 'W']] },
+  jiejieli: { d: [2, 2, 5, 5, 5, 6, 6, 5, 7, 7, 7, 7, 4], front: { C: 1 }, tail: [[9, 12, 0, -2, 'O'], [8, 12, -1, -3, 'O'], [7, 12, -2, -3, 'O']] },
+  jinzi: { d: [2, 2, 2, 5, 5, 6, 6, 6, 5, 7, 7, 7, 4], front: { C: 1, P: 1 }, tail: [[10, 12, 0, -2, 'G'], [9, 12, -1, -3, 'G']] }
+};
+function _voxelPet(frame, palette, targetH, prof) {
   var rows = frame.length, cols = 0, i, r, c;
   for (i = 0; i < rows; i++) cols = Math.max(cols, (frame[i] || '').length);
-  var v = targetH / rows, depth = 3, count = 0;
+  var v = targetH / rows;
+  prof = prof || {};
+  var dArr = prof.d || null, front = prof.front || {}, back = prof.back || {}, tail = prof.tail || [];
+  function layersAt(rr, ch) {
+    var d = dArr ? (dArr[rr] || 4) : 3;
+    var f = front[ch] || 0, b = back[ch] || 0;
+    return { front: f, total: f + d + b };
+  }
+  var count = 0, maxD = 0;
   for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
     var ch = (frame[r] || '').charAt(c);
-    if (ch && ch !== '.' && palette[ch]) count++;
+    if (ch && ch !== '.' && palette[ch]) { var L0 = layersAt(r, ch); count += L0.total; if (L0.total > maxD) maxD = L0.total; }
   }
-  var total = count * depth;
+  for (i = 0; i < tail.length; i++) count += Math.abs(tail[i][3] - tail[i][2]) + 1;
   var geo = new _three.BoxGeometry(v, v, v);
   _geoms.push(geo);
-  var inst = new _three.InstancedMesh(geo, _lambert({ color: 0xffffff }), total);
+  var inst = new _three.InstancedMesh(geo, _lambert({ color: 0xffffff }), Math.max(count, 1));
   inst.castShadow = true; inst.receiveShadow = true;
   var m4 = new _three.Matrix4(), idx = 0;
+  function put(x, y, z, hex, k) {
+    m4.makeTranslation(x, y, z);
+    inst.setMatrixAt(idx, m4);
+    inst.setColorAt(idx, _shadeHex(hex, Math.max(0.70, 1 - 0.06 * k)));
+    idx++;
+  }
   for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
     var ch2 = (frame[r] || '').charAt(c);
     if (!ch2 || ch2 === '.' || !palette[ch2]) continue;
     var x = (c - (cols - 1) / 2) * v;
     var y = (rows - 1 - r) * v + v / 2;
-    for (var l = 0; l < depth; l++) {
-      m4.makeTranslation(x, y, -l * v);
-      inst.setMatrixAt(idx, m4);
-      inst.setColorAt(idx, _shadeHex(palette[ch2], l === 0 ? 1 : 0.82));
-      idx++;
-    }
+    var L = layersAt(r, ch2);
+    for (var l = 0; l < L.total; l++) put(x, y, (L.front - l) * v, palette[ch2], l);
+  }
+  for (i = 0; i < tail.length; i++) {
+    var t = tail[i], tr = t[0], tc = t[1], tz0 = t[2], tz1 = t[3], tch = t[4];
+    if (!palette[tch]) continue;
+    var tx = (tc - (cols - 1) / 2) * v, ty = (rows - 1 - tr) * v + v / 2;
+    var step = tz1 >= tz0 ? 1 : -1, kk = 0;
+    for (var z = tz0; ; z += step) { put(tx, ty, z * v, palette[tch], 2 + kk); kk++; if (z === tz1) break; }
   }
   inst.count = idx;
   inst.instanceMatrix.needsUpdate = true;
   if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  _petDepthMax = maxD; _petVoxelCount = idx;
   return inst;
 }
 /* 当前宠物的体素模型：像素帧皮肤用 js/57 SKINS 的 idle 帧；图宠用上面的体素帧。 */
 function _pet3D() {
-  var sk = null;
+  var sk = null, key = null;
   try {
     if (window.GroupFIX2 && GroupFIX2.SKINS) {
-      var key = _pet.frame || null;
+      key = _pet.frame || null;
       if (!key && GroupFIX2.skinKeyForPetSkin) key = GroupFIX2.skinKeyForPetSkin(_pet.skin);
       sk = GroupFIX2.SKINS[key];
     }
   } catch (e) {}
-  if (sk && sk.frames && sk.frames.idle) return _voxelPet(sk.frames.idle, sk.palette || {}, 0.30);
+  if (sk && sk.frames && sk.frames.idle) return _voxelPet(sk.frames.idle, sk.palette || {}, 0.30, _PET_PROFILES[key]);
   /* 根因：_VOXEL_FRAMES 的键是 wumi/jiejieli/jinzi，但 _pet.skin 是 pet-wumi，
      直接查永远落空、掉进小猫兜底。去掉 pet- 前缀再查，三只图宠都走同一条路。 */
   var vkey = (_pet.skin || '').replace(/^pet-/, '');
   var vf = _VOXEL_FRAMES[vkey] || _VOXEL_FRAMES[_pet.skin] || _VOXEL_FRAMES[_pet.id];
-  if (vf) return _voxelPet(vf.frame, vf.palette, 0.30);
+  if (vf) return _voxelPet(vf.frame, vf.palette, 0.30, _PET_PROFILES[vkey]);
   /* 兜底：小猫帧。 */
   try {
     var cs = GroupFIX2.SKINS.cat;
-    return _voxelPet(cs.frames.idle, cs.palette || {}, 0.30);
+    return _voxelPet(cs.frames.idle, cs.palette || {}, 0.30, _PET_PROFILES.cat);
   } catch (e2) { return null; }
 }
 
 /* ── 体素家具：全部方块搭（BoxGeometry），底座 y=0、朝 +z；颜色取 BED/KIT/BATH/BALC。 */
 function _furniture3D(kind) {
+  if (kind === 'cabinet') return _cabinet3D();
+  if (kind === 'sinkvanity') return _sinkVanity3D();
   var g = new _three.Group();
   var P = BED, Q = KIT, B = BATH, L = BALC;
   function bx(w, h, d, c, x, y, z) { return _box3(w, h, d, c, x, y, z, g); }
   if (kind === 'bed') {
     bx(0.48, 0.10, 0.28, 0x8A6A4F, 0, 0.05, 0);           /* 床架 */
     bx(0.46, 0.06, 0.26, 0xF7EEDC, 0, 0.13, 0);           /* 床垫 */
-    bx(0.46, 0.045, 0.18, 0x9B8494, 0, 0.155, 0.04);      /* 紫被子（盖下半） */
+    /* 被子：铰接在后沿，可掀开（点按）；前沿垂下一块，看着像盖着的被子不是平板。 */
+    var qHinge = new _three.Group();
+    qHinge.position.set(0, 0.155, -0.05);
+    g.add(qHinge);
+    var quilt = _mesh(new _three.BoxGeometry(0.46, 0.045, 0.18), _lambert({ color: 0x9B8494 }));
+    quilt.position.set(0, 0, 0.09); quilt.castShadow = true; quilt.receiveShadow = true;
+    qHinge.add(quilt);
+    var qDrop = _mesh(new _three.BoxGeometry(0.46, 0.09, 0.02), _lambert({ color: 0x8A7584 }));
+    qDrop.position.set(0, -0.03, 0.175); qDrop.castShadow = true;
+    qHinge.add(qDrop);
     bx(0.16, 0.05, 0.10, 0xFFFDF8, -0.11, 0.175, -0.08);  /* 枕头左 */
     bx(0.16, 0.05, 0.10, 0xFFFDF8, 0.11, 0.175, -0.08);   /* 枕头右 */
     bx(0.48, 0.22, 0.03, 0x8A6A4F, 0, 0.15, -0.135);      /* 床头板 */
+    g.userData.parts = { quiltHinge: qHinge };
   } else if (kind === 'nightstand') {
     bx(0.20, 0.16, 0.16, 0xA97E55, 0, 0.08, 0);
-    bx(0.17, 0.06, 0.012, 0x8A6A4F, 0, 0.10, 0.082);      /* 抽屉面 */
-    bx(0.024, 0.024, 0.012, 0xE8C86A, 0, 0.10, 0.09);     /* 抽屉把手 */
+    var dr = new _three.Group(); g.add(dr);               /* 抽屉：可拉开 */
+    _box3(0.17, 0.06, 0.012, 0x8A6A4F, 0, 0.10, 0.082, dr);/* 抽屉面 */
+    _box3(0.024, 0.024, 0.012, 0xE8C86A, 0, 0.10, 0.09, dr);/* 抽屉把手 */
     bx(0.015, 0.02, 0.015, 0x8A6A4F, -0.085, 0.01, 0.065);
     bx(0.015, 0.02, 0.015, 0x8A6A4F, 0.085, 0.01, 0.065);
     bx(0.015, 0.02, 0.015, 0x8A6A4F, -0.085, 0.01, -0.065);
     bx(0.015, 0.02, 0.015, 0x8A6A4F, 0.085, 0.01, -0.065);
+    g.userData.parts = { drawer: dr };
   } else if (kind === 'lamp') {
     bx(0.06, 0.015, 0.06, 0xB07A5A, 0, 0.008, 0);         /* 底座 */
     bx(0.012, 0.10, 0.012, 0x8A6A4F, 0, 0.065, 0);        /* 灯杆 */
-    var shade = _mesh(new _three.BoxGeometry(0.09, 0.06, 0.09),
-      _lambert({ color: 0xFFD98A, emissive: 0xFFC86A, emissiveIntensity: 0.55 }));
+    var shadeMat = _lambert({ color: 0xFFD98A, emissive: 0xFFC86A, emissiveIntensity: 0.55 });
+    var shade = _mesh(new _three.BoxGeometry(0.09, 0.06, 0.09), shadeMat);
     shade.position.set(0, 0.145, 0); shade.castShadow = true; g.add(shade);
     bx(0.10, 0.012, 0.10, 0xE8A04C, 0, 0.115, 0);         /* 灯罩下沿 */
+    var bulb = new _three.PointLight(0xFFD98A, 0.5, 0.9);
+    bulb.position.set(0, 0.18, 0);
+    g.add(bulb);
+    g.userData.parts = { lampMat: shadeMat, lampLight: bulb };
   } else if (kind === 'table') {
     bx(0.30, 0.02, 0.20, 0xA97E55, 0, 0.14, 0);           /* 桌面 */
     bx(0.02, 0.14, 0.02, 0x8A6A4F, -0.13, 0.07, 0.08);
     bx(0.02, 0.14, 0.02, 0x8A6A4F, 0.13, 0.07, 0.08);
     bx(0.02, 0.14, 0.02, 0x8A6A4F, -0.13, 0.07, -0.08);
     bx(0.02, 0.14, 0.02, 0x8A6A4F, 0.13, 0.07, -0.08);
-    bx(0.10, 0.02, 0.07, 0x6A8AB0, -0.05, 0.16, 0);       /* 桌上的书（蓝） */
+    bx(0.10, 0.012, 0.07, 0x6A8AB0, -0.05, 0.152, 0);     /* 蓝书书页 */
+    /* 蓝书封面：铰接在书脊上，可翻开。 */
+    var bkHinge = new _three.Group();
+    bkHinge.position.set(-0.10, 0.156, 0);
+    g.add(bkHinge);
+    var bkCover = _mesh(new _three.BoxGeometry(0.10, 0.008, 0.07), _lambert({ color: 0x5A7AB0 }));
+    bkCover.position.set(0.05, 0.006, 0); bkCover.castShadow = true;
+    bkHinge.add(bkCover);
     bx(0.08, 0.015, 0.06, 0x9B8494, 0.07, 0.158, 0.02);   /* 桌上的书（紫） */
+    g.userData.parts = { bookHinge: bkHinge };
   } else if (kind === 'stool') {
     bx(0.14, 0.02, 0.14, 0xC97E7E, 0, 0.14, 0);           /* 凳面 */
     bx(0.12, 0.12, 0.12, 0xD08A8A, 0, 0.07, 0);           /* 凳身 */
@@ -1118,9 +1082,11 @@ function _furniture3D(kind) {
     bx(0.02, 0.15, 0.02, 0x8A6A4F, -0.15, 0.075, -0.09);
     bx(0.02, 0.15, 0.02, 0x8A6A4F, 0.15, 0.075, -0.09);
     bx(0.04, 0.05, 0.04, 0xD08A9A, -0.08, 0.185, 0);      /* 花瓶 */
-    bx(0.012, 0.05, 0.012, 0x7A9A6A, -0.08, 0.225, 0);    /* 花茎 */
-    bx(0.03, 0.03, 0.03, 0xC96A5A, -0.08, 0.255, 0);      /* 花 */
+    var flG = new _three.Group(); flG.position.set(-0.08, 0.16, 0); g.add(flG); /* 花：点按摇一下 */
+    _box3(0.012, 0.05, 0.012, 0x7A9A6A, 0, 0.065, 0, flG);/* 花茎 */
+    _box3(0.03, 0.03, 0.03, 0xC96A5A, 0, 0.095, 0, flG);  /* 花 */
     bx(0.10, 0.006, 0.10, 0xFFFDF8, 0.08, 0.163, 0.02);   /* 盘子 */
+    g.userData.parts = { flower: flG };
   } else if (kind === 'bucket') {
     bx(0.11, 0.12, 0.11, 0xA97E55, 0, 0.06, 0);           /* 桶身 */
     bx(0.12, 0.015, 0.12, 0x8A6A4F, 0, 0.125, 0);         /* 桶口 */
@@ -1135,19 +1101,25 @@ function _furniture3D(kind) {
     bx(0.02, 0.03, 0.02, 0x6A5568, -0.09, 0.015, -0.08);
     bx(0.02, 0.03, 0.02, 0x6A5568, 0.09, 0.015, -0.08);
   } else if (kind === 'round-table') {
-    bx(0.22, 0.015, 0.22, 0xA97E55, 0, 0.16, 0);          /* 桌面（方块风，棱角明显） */
+    var rtTop = _mesh(new _three.CylinderGeometry(0.11, 0.11, 0.015, 8), _lambert({ color: 0xA97E55 }));
+    rtTop.position.set(0, 0.16, 0); rtTop.castShadow = true; rtTop.receiveShadow = true; g.add(rtTop); /* 圆桌：八角面，看着圆 */
     bx(0.03, 0.15, 0.03, 0x8A6A4F, 0, 0.08, 0);           /* 桌腿 */
     bx(0.10, 0.012, 0.10, 0x8A6A4F, 0, 0.006, 0);         /* 底座 */
-    bx(0.03, 0.02, 0.03, 0xFFFDF8, -0.05, 0.178, 0.02);   /* 杯子 */
+    var cup = bx(0.03, 0.02, 0.03, 0xFFFDF8, -0.05, 0.178, 0.02);   /* 杯子：点按晃一下 */
     bx(0.06, 0.012, 0.045, 0x6A8AB0, 0.05, 0.174, -0.02); /* 书 */
+    g.userData.parts = { cup: cup };
   } else if (kind === 'stove') {
     bx(0.22, 0.06, 0.18, 0x6A6A6A, 0, 0.03, 0);           /* 灶台（深灰） */
     bx(0.20, 0.02, 0.16, 0x4A4A4A, 0, 0.07, 0);           /* 灶面 */
     bx(0.05, 0.008, 0.05, 0x2A2A2A, -0.05, 0.082, 0);     /* 灶眼左 */
     bx(0.05, 0.008, 0.05, 0x2A2A2A, 0.05, 0.082, 0);      /* 灶眼右 */
     bx(0.09, 0.07, 0.09, 0x8A8A8A, -0.05, 0.115, 0);      /* 小锅（灰） */
-    bx(0.10, 0.01, 0.10, 0x6A6A6A, -0.05, 0.155, 0);      /* 锅盖 */
-    bx(0.02, 0.02, 0.02, 0x4A4A4A, -0.05, 0.165, 0);      /* 锅盖把手 */
+    var lidG = new _three.Group();                         /* 锅盖：可掀开，掀开冒蒸汽 */
+    lidG.position.set(-0.05, 0.155, 0);
+    g.add(lidG);
+    _box3(0.10, 0.01, 0.10, 0x6A6A6A, 0, 0, 0, lidG);
+    _box3(0.02, 0.02, 0.02, 0x4A4A4A, 0, 0.012, 0, lidG);
+    g.userData.parts = { potLid: lidG };
   }
   return g;
 }
@@ -1201,6 +1173,152 @@ function _rugMesh(tex, w, h, x, z) {
   _pose.book.add(m);
   return m;
 }
+/* ============ 墙面 3D 件（挂在墙上，随墙折叠；窗扇/柜门可开） ============ */
+function _windowViewTex(skyTop, skyBot) {
+  var cv = document.createElement('canvas'); cv.width = 128; cv.height = 256;
+  var c = cv.getContext('2d');
+  var gr = c.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, skyTop); gr.addColorStop(1, skyBot);
+  c.fillStyle = gr; c.fillRect(0, 0, 128, 256);
+  c.fillStyle = 'rgba(255, 232, 160, 0.95)';
+  c.beginPath(); c.arc(88, 52, 16, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  c.beginPath(); c.ellipse(34, 66, 22, 8, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(96, 110, 18, 6, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(122, 154, 106, 0.9)';
+  c.beginPath(); c.ellipse(20, 250, 70, 42, 0, Math.PI, 0); c.fill();
+  c.beginPath(); c.ellipse(110, 252, 70, 38, 0, Math.PI, 0); c.fill();
+  return _tex(cv);
+}
+/* 拱窗 3D：框（阶梯拱顶）+ 远景 + 窗帘 + 可开窗扇（铰链在左框）。w/h 是窗洞尺寸，组原点在窗台。 */
+function _archWindow3D(w, h, sky) {
+  var g = new _three.Group();
+  var frame = 0x8A6A4F;
+  _box3(0.02, h, 0.02, frame, -w / 2 + 0.01, h / 2, 0, g);
+  _box3(0.02, h, 0.02, frame, w / 2 - 0.01, h / 2, 0, g);
+  _box3(w, 0.03, 0.02, frame, 0, h - 0.015, 0, g);
+  _box3(w * 0.7, 0.03, 0.02, frame, 0, h + 0.015, 0, g);
+  _box3(w * 0.4, 0.03, 0.02, frame, 0, h + 0.045, 0, g);
+  _box3(w + 0.02, 0.025, 0.03, frame, 0, 0.012, 0, g);
+  var view = _mesh(new _three.PlaneGeometry(w - 0.04, h - 0.06),
+    _basic({ map: _windowViewTex(sky[0], sky[1]) }));
+  view.position.set(0, h / 2, 0.004);
+  g.add(view);
+  _box3(0.035, h * 0.85, 0.015, 0xAF6C73, -w / 2 - 0.028, h * 0.45, 0.012, g);
+  _box3(0.035, h * 0.85, 0.015, 0xAF6C73, w / 2 + 0.028, h * 0.45, 0.012, g);
+  var hinge = new _three.Group();
+  hinge.position.set(-w / 2 + 0.01, 0, 0.012);
+  g.add(hinge);
+  var glass = _mesh(new _three.PlaneGeometry(w - 0.04, h - 0.06),
+    _basic({ color: 0xCFE0D8, transparent: true, opacity: 0.35, side: _three.DoubleSide }));
+  glass.position.set((w - 0.04) / 2, h / 2, 0);
+  hinge.add(glass);
+  _box3(w - 0.04, 0.015, 0.012, frame, (w - 0.04) / 2, h - 0.03, 0, hinge);
+  _box3(w - 0.04, 0.015, 0.012, frame, (w - 0.04) / 2, 0.03, 0, hinge);
+  _box3(0.012, h - 0.06, 0.012, frame, w - 0.04, h / 2, 0, hinge);
+  g.userData.parts = { sash: hinge };
+  return g;
+}
+/* 书架 3D：背板 + 上下板 + 8 本竖书（中间一本可抽）+ 小盆栽。挂在左墙，沿墙走 Z。 */
+function _bookshelf3D() {
+  var g = new _three.Group();
+  var wood = 0xA97E55, dark = 0x8A6A4F;
+  _box3(0.03, 0.19, 0.54, wood, 0.015, 0.095, 0, g);
+  _box3(0.05, 0.015, 0.54, dark, 0.02, 0.02, 0, g);
+  _box3(0.05, 0.015, 0.54, dark, 0.02, 0.185, 0, g);
+  var cols = [0x6A8AB0, 0xD9714E, 0x7A9A6A, 0xC9A86A, 0x9B8494, 0x5A7AB0, 0xD08A9A, 0x8A6A4F];
+  var book = null, i;
+  for (i = 0; i < 8; i++) {
+    var bh = 0.11 + (i % 3) * 0.02;
+    var b = _box3(0.035, bh, 0.045, cols[i], 0.02, 0.028 + bh / 2, -0.20 + i * 0.055, g);
+    if (i === 3) book = b;
+  }
+  _box3(0.05, 0.04, 0.05, 0xD08A9A, 0.02, 0.21, 0.20, g);
+  _box3(0.03, 0.05, 0.03, 0x7A9A6A, 0.02, 0.255, 0.20, g);
+  g.userData.parts = { shelfBook: book };
+  return g;
+}
+/* 厨房墙架 3D：两层板 + 罐子。挂在左墙。 */
+function _wallShelf3D() {
+  var g = new _three.Group();
+  var wood = 0xA97E55;
+  _box3(0.04, 0.015, 0.58, wood, 0.02, 0.02, 0, g);
+  _box3(0.04, 0.015, 0.58, wood, 0.02, 0.17, 0, g);
+  var jarCols = [0x7AA87A, 0xD9B36A, 0x9B8494, 0x6A8AB0];
+  var i, h;
+  for (i = 0; i < 4; i++) {
+    h = 0.07 + (i % 2) * 0.02;
+    _box3(0.035, h, 0.035, jarCols[i], 0.02, 0.028 + h / 2, -0.20 + i * 0.11, g);
+  }
+  for (i = 0; i < 3; i++) {
+    _box3(0.035, 0.06, 0.035, jarCols[(i + 1) % 4], 0.02, 0.208, -0.14 + i * 0.11, g);
+  }
+  g.userData.parts = {};
+  return g;
+}
+/* 厨房橱柜 3D：柜体 + 台面 + 三扇门（中间一扇铰接可开）。落地件，走 _furniture3D('cabinet')。 */
+function _cabinet3D() {
+  var g = new _three.Group();
+  _box3(0.50, 0.28, 0.16, 0x7AA87A, 0, 0.14, 0, g);
+  _box3(0.52, 0.02, 0.18, 0xF7EEDC, 0, 0.29, 0, g);
+  _box3(0.15, 0.22, 0.012, 0x6A9A6A, -0.16, 0.14, 0.085, g);
+  _box3(0.15, 0.22, 0.012, 0x6A9A6A, 0.16, 0.14, 0.085, g);
+  _box3(0.02, 0.02, 0.012, 0xE8C86A, -0.16, 0.14, 0.093, g);
+  _box3(0.02, 0.02, 0.012, 0xE8C86A, 0.16, 0.14, 0.093, g);
+  var doorHinge = new _three.Group();
+  doorHinge.position.set(-0.075, 0.14, 0.085);
+  g.add(doorHinge);
+  _box3(0.15, 0.22, 0.012, 0x6A9A6A, 0.075, 0, 0, doorHinge);
+  _box3(0.02, 0.02, 0.012, 0xE8C86A, 0.135, 0, 0.008, doorHinge);
+  g.userData.parts = { cabDoor: doorHinge };
+  return g;
+}
+/* 浴室洗手台 3D：柜体 + 台面 + 盆 + 水龙头 + 铰接柜门。落地件，走 _furniture3D('sinkvanity')。
+   宽 0.26（居中 0.445，正好贴到房间右缘 0.575，不超出去）。 */
+function _sinkVanity3D() {
+  var g = new _three.Group();
+  _box3(0.26, 0.26, 0.16, 0xF7EEDC, 0, 0.13, 0, g);
+  _box3(0.28, 0.02, 0.18, 0xFFFDF8, 0, 0.27, 0, g);
+  _box3(0.20, 0.05, 0.14, 0xE8E8E8, 0, 0.30, 0, g);
+  _box3(0.02, 0.10, 0.02, 0xC0C0C0, 0, 0.33, -0.06, g);
+  _box3(0.06, 0.015, 0.02, 0xC0C0C0, 0, 0.38, -0.05, g);
+  var doorHinge = new _three.Group();
+  doorHinge.position.set(-0.11, 0.13, 0.085);
+  g.add(doorHinge);
+  _box3(0.22, 0.20, 0.012, 0xEFEAE0, 0.11, 0, 0, doorHinge);
+  _box3(0.02, 0.02, 0.012, 0xE8C86A, 0.20, 0, 0.008, doorHinge);
+  g.userData.parts = { sinkDoor: doorHinge };
+  return g;
+}
+/* 浴室圆镜 3D：金框圆盘 + 玻璃面。挂在后墙右，点按闪一下。 */
+function _mirror3D() {
+  var g = new _three.Group();
+  var ring = _mesh(new _three.CylinderGeometry(0.075, 0.075, 0.015, 12), _lambert({ color: 0xE8C86A }));
+  ring.rotation.x = Math.PI / 2;
+  ring.castShadow = true;
+  g.add(ring);
+  var glassMat = _basic({ color: 0xCFE0D8 });
+  var glass = _mesh(new _three.CircleGeometry(0.065, 12), glassMat);
+  glass.position.set(0, 0, 0.009);
+  g.add(glass);
+  g.userData.parts = { mirrorGlass: glass, mirrorMat: glassMat };
+  return g;
+}
+/* 浴室毛巾架 3D：挂杆 + 两条毛巾（点按摇一下）+ 置物架（瓶子）。挂在左墙。 */
+function _towelRack3D() {
+  var g = new _three.Group();
+  _box3(0.015, 0.015, 0.34, 0xC0C0C0, 0.02, 0.10, 0, g);
+  _box3(0.015, 0.015, 0.015, 0xC0C0C0, 0.02, 0.10, -0.17, g);
+  _box3(0.015, 0.015, 0.015, 0xC0C0C0, 0.02, 0.10, 0.17, g);
+  var t1 = _box3(0.012, 0.14, 0.11, 0xD9714E, 0.02, 0.03, -0.08, g);
+  var t2 = _box3(0.012, 0.11, 0.09, 0x6A8AB0, 0.02, 0.045, 0.10, g);
+  _box3(0.04, 0.015, 0.24, 0x8A6A4F, 0.02, 0.20, -0.30, g);
+  _box3(0.03, 0.06, 0.03, 0xC96A5A, 0.02, 0.237, -0.38, g);
+  _box3(0.03, 0.07, 0.03, 0x6A8AB0, 0.02, 0.242, -0.30, g);
+  _box3(0.03, 0.055, 0.03, 0xE8C86A, 0.02, 0.235, -0.22, g);
+  g.userData.parts = { towel: t1, towel2: t2 };
+  return g;
+}
 function _buildRoomBedroom() {
   _roomShell('bedroom',
     _lambert({ map: _floorTex(BED.floor) }),
@@ -1208,12 +1326,29 @@ function _buildRoomBedroom() {
     _lambert({ map: _wallBackLTexBed() }),
     _lambert({ map: _wallBackRTexBed() }));
   _roomShow('bedroom', _rugMesh(_rugTex(BED.rug), 0.6, 0.4, -0.10, 0.30));
-  _roomAdd('bedroom', _prop3D('bed', -0.32, -0.38, _pose.book, 1));
-  _roomAdd('bedroom', _prop3D('nightstand', -0.02, -0.40, _pose.book, 1));
-  _roomAdd('bedroom', _prop3D('lamp', -0.02, -0.40, _pose.book, 1, undefined, 0.18));
-  _roomAdd('bedroom', _prop3D('table', 0.32, -0.38, _pose.book, 1));
-  _roomAdd('bedroom', _prop3D('stool', 0.32, -0.05, _pose.book, 1));
-  _roomAdd('bedroom', _prop3D('plant', 0.48, -0.20, _pose.rightFloor, 1));
+  var bedC = _roomAdd('bedroom', _prop3D('bed', -0.32, -0.38, _pose.book, 1));
+  _regItem('quilt', bedC.group.userData.parts.quiltHinge, 'hinge', { axis: 'x', openVal: -1.1, dur: 450 });
+  var nsC = _roomAdd('bedroom', _prop3D('nightstand', -0.02, -0.40, _pose.book, 1));
+  _regItem('drawer', nsC.group.userData.parts.drawer, 'slide', { axis: 'z', dist: 0.06 });
+  var lampC = _roomAdd('bedroom', _prop3D('lamp', -0.02, -0.40, _pose.book, 1, undefined, 0.18));
+  _regItem('lamp', lampC.group, 'lamp', {});
+  var tableC = _roomAdd('bedroom', _prop3D('table', 0.32, -0.38, _pose.book, 1));
+  _regItem('book', tableC.group.userData.parts.bookHinge, 'hinge', { axis: 'z', openVal: 1.9 });
+  var stoolBedC = _roomAdd('bedroom', _prop3D('stool', 0.32, -0.05, _pose.book, 1));
+  _regItem('stool-bed', stoolBedC.group, 'wiggle', { axis: 'z', amp: 0.06 });
+  var plantBedC = _roomAdd('bedroom', _prop3D('plant', 0.48, -0.20, _pose.rightFloor, 1));
+  _regItem('plant-bed', plantBedC.group, 'wiggle', { axis: 'z', amp: 0.04 });
+  /* 3D 拱窗（挂在后墙右）+ 书架（挂在左墙）。 */
+  var winBed = _archWindow3D(0.30, 0.50, ['#D1D5C5', '#E9E5D3']);
+  winBed.position.set(0, 0.225, 0.012);
+  _pose.wallBackR.add(winBed);
+  _roomShow('bedroom', winBed);
+  _regItem('window-bed', winBed.userData.parts.sash, 'hinge', { axis: 'y', openVal: -1.5 });
+  var shelfBed = _bookshelf3D();
+  shelfBed.position.set(0.015, 0.60, 0.20);
+  _pose.wallL.add(shelfBed);
+  _roomShow('bedroom', shelfBed);
+  _regItem('shelfbook', shelfBed.userData.parts.shelfBook, 'slide', { axis: 'x', dist: 0.05 });
   var petC = _propCard(0.28, 0.34, -0.10, 0.32, _pose.book, -1);
   var petMesh = _pet3D();
   if (petMesh) petC.pivot.add(petMesh);
@@ -1263,10 +1398,26 @@ function _buildRoomKitchen() {
   hinge.add(doorMesh);
   _pose.fridgeHinge = hinge;
   _pose.fridgeDoorMesh = doorMesh;
-  _roomAdd('kitchen', _prop3D('dining-table', 0.05, 0.05, _pose.book, 1));
-  _roomAdd('kitchen', _prop3D('stove', 0.35, -0.35, _pose.book, 1));
-  _roomAdd('kitchen', _prop3D('stool', -0.30, 0.30, _pose.book, 1));
-  _roomAdd('kitchen', _prop3D('stool', 0.35, 0.30, _pose.book, 1));
+  var dtC = _roomAdd('kitchen', _prop3D('dining-table', 0.05, 0.05, _pose.book, 1));
+  _regItem('flower', dtC.group.userData.parts.flower, 'wiggle', { axis: 'z', amp: 0.08 });
+  var stoveC = _roomAdd('kitchen', _prop3D('stove', 0.35, -0.28, _pose.book, 1));
+  _regItem('potlid', stoveC.group.userData.parts.potLid, 'lift', { axis: 'y', dist: 0.07, steam: true, steamFrom: { parent: stoveC.group, x: -0.05, y: 0.20, z: 0 } });
+  var stoolK1 = _roomAdd('kitchen', _prop3D('stool', -0.30, 0.30, _pose.book, 1));
+  _regItem('stool-k1', stoolK1.group, 'wiggle', { axis: 'z', amp: 0.06 });
+  var stoolK2 = _roomAdd('kitchen', _prop3D('stool', 0.35, 0.30, _pose.book, 1));
+  _regItem('stool-k2', stoolK2.group, 'wiggle', { axis: 'z', amp: 0.06 });
+  /* 3D 拱窗（挂在后墙右）+ 墙架（挂在左墙）+ 橱柜（落地，贴后墙右；灶台往前挪 0.07 避开柜体）。 */
+  var winKit = _archWindow3D(0.28, 0.46, ['#D1D5C5', '#E9E5D3']);
+  winKit.position.set(0, 0.295, 0.012);
+  _pose.wallBackR.add(winKit);
+  _roomShow('kitchen', winKit);
+  _regItem('window-kit', winKit.userData.parts.sash, 'hinge', { axis: 'y', openVal: -1.5 });
+  var wshelfKit = _wallShelf3D();
+  wshelfKit.position.set(0, 0.30, 0.19);
+  _pose.wallL.add(wshelfKit);
+  _roomShow('kitchen', wshelfKit);
+  var cabC = _roomAdd('kitchen', _prop3D('cabinet', 0.2875, -0.495, _pose.book, 1));
+  _regItem('cabinet', cabC.group.userData.parts.cabDoor, 'hinge', { axis: 'y', openVal: -1.5 });
 }
 function _buildRoomBath() {
   _roomShell('bath',
@@ -1284,7 +1435,8 @@ function _buildRoomBath() {
   _box3(0.57, 0.02, 0.03, 0xC88A8E, 0, 0.14, -0.145, tubG);     /* 后沿 */
   _box3(0.03, 0.02, 0.26, 0xC88A8E, -0.27, 0.14, 0, tubG);      /* 左沿 */
   _box3(0.03, 0.02, 0.26, 0xC88A8E, 0.27, 0.14, 0, tubG);       /* 右沿 */
-  _box3(0.51, 0.01, 0.26, 0x7AB8D8, 0, 0.125, 0, tubG);         /* 水面（蓝，坐在缸体顶上 0.12–0.13，低于缸沿顶 0.15） */
+  var waterM = _box3(0.51, 0.01, 0.26, 0x7AB8D8, 0, 0.125, 0, tubG); /* 水面（蓝，坐在缸体顶上 0.12–0.13，低于缸沿顶 0.15） */
+  _regItem('tub', waterM, 'ripple', { water: waterM });
   tubC.pivot.add(tubG);
   _roomData['bath'].cards.push(tubC);
   _roomData['bath'].show.push(tubC.outer);
@@ -1302,8 +1454,30 @@ function _buildRoomBath() {
   _box3(0.02, 0.035, 0.004, 0xFFF3E0, 0, 0.03, 0, boat);        /* 纸船船帆 */
   boat.position.set(0.05, 0.13, 0.02);
   tubG.add(boat);
-  _roomAdd('bath', _prop3D('bucket', -0.45, 0.35, _pose.book, 1));
-  _roomAdd('bath', _prop3D('plant', 0.35, 0.30, _pose.book, 1));
+  _regItem('boat', boat, 'wiggle', { axis: 'z', amp: 0.08 });
+  var bucketC = _roomAdd('bath', _prop3D('bucket', -0.45, 0.35, _pose.book, 1));
+  _regItem('bucket', bucketC.group, 'wiggle', { axis: 'z', amp: 0.06 });
+  var plantBathC = _roomAdd('bath', _prop3D('plant', 0.35, 0.30, _pose.book, 1));
+  _regItem('plant-bath', plantBathC.group, 'wiggle', { axis: 'z', amp: 0.04 });
+  /* 3D 拱窗（挂在后墙右）+ 圆镜（挂在后墙右）+ 洗手台（落地）+ 毛巾架（挂在左墙）。 */
+  var winBath = _archWindow3D(0.22, 0.30, ['#CFE0D8', '#E9EFE8']);
+  winBath.position.set(-0.08, 0.47, 0.012);
+  _pose.wallBackR.add(winBath);
+  _roomShow('bath', winBath);
+  _regItem('window-bath', winBath.userData.parts.sash, 'hinge', { axis: 'y', openVal: -1.5 });
+  var mirrorBath = _mirror3D();
+  mirrorBath.position.set(0.1575, 0.26, 0.012);
+  _pose.wallBackR.add(mirrorBath);
+  _roomShow('bath', mirrorBath);
+  _regItem('mirror', mirrorBath.userData.parts.mirrorGlass, 'glint', { mat: mirrorBath.userData.parts.mirrorMat });
+  var sinkC = _roomAdd('bath', _prop3D('sinkvanity', 0.445, -0.495, _pose.book, 1));
+  _regItem('sinkdoor', sinkC.group.userData.parts.sinkDoor, 'hinge', { axis: 'y', openVal: -1.5 });
+  var rackBath = _towelRack3D();
+  rackBath.position.set(0, 0.47, 0.28);
+  _pose.wallL.add(rackBath);
+  _roomShow('bath', rackBath);
+  _regItem('towel', rackBath.userData.parts.towel, 'wiggle', { axis: 'x', amp: 0.08 });
+  _regItem('towel2', rackBath.userData.parts.towel2, 'wiggle', { axis: 'x', amp: 0.08 });
 }
 function _buildRoomBalcony() {
   _roomShell('balcony',
@@ -1319,22 +1493,33 @@ function _buildRoomBalcony() {
   _box3(0.03, 0.62, 0.03, 0x4A3A5A, 0.145, 0.31, 0, doorG);    /* 右立柱 */
   _box3(0.32, 0.03, 0.03, 0x4A3A5A, 0, 0.605, 0, doorG);       /* 顶梁 */
   _box3(0.32, 0.03, 0.03, 0x4A3A5A, 0, 0.015, 0, doorG);       /* 底梁 */
-  _box3(0.29, 0.02, 0.02, 0x4A3A5A, 0, 0.31, 0, doorG);        /* 中横档 */
+  /* 玻璃门扇：铰接在左立柱上，可向屋里打开（中横档跟着门扇走，不挡门）。 */
+  var doorHinge = new _three.Group();
+  doorHinge.position.set(-0.135, 0, 0);
+  door.pivot.add(doorHinge);
   var glassMat = _basic({ color: 0x2A3A5A, transparent: true, opacity: 0.55, side: _three.DoubleSide });
   var glass = _mesh(new _three.PlaneGeometry(0.26, 0.56), glassMat);
-  glass.position.set(0, 0.31, 0);
-  doorG.add(glass);
+  glass.position.set(0.135, 0.31, 0);
+  doorHinge.add(glass);
+  _box3(0.26, 0.02, 0.015, 0x4A3A5A, 0.135, 0.31, 0, doorHinge);/* 中横档（跟门走） */
+  _box3(0.26, 0.015, 0.012, 0x4A3A5A, 0.135, 0.595, 0, doorHinge);/* 扇顶 */
+  _box3(0.26, 0.015, 0.012, 0x4A3A5A, 0.135, 0.025, 0, doorHinge);/* 扇底 */
+  _box3(0.012, 0.56, 0.012, 0x4A3A5A, 0.26, 0.31, 0, doorHinge);/* 扇右沿 */
   door.pivot.add(doorG);
+  _regItem('door', doorHinge, 'hinge', { axis: 'y', openVal: -1.5 });
   _roomData['balcony'].cards.push(door);
   _roomData['balcony'].show.push(door.outer);
   _allCards.push(door);
   var lightMat = _basic({ map: _doorLightTex(), transparent: true, opacity: 1, depthWrite: false });
   var lightMesh = _mesh(new _three.PlaneGeometry(0.24, 0.50), lightMat);
   lightMesh.position.set(0, 0.31, 0.006);
+  lightMesh.raycast = function () {}; /* 门洞暖光不挡点按：射线穿过去点到门扇 */
   door.pivot.add(lightMesh);
   _pose.doorLightMat = lightMat;
-  _roomAdd('balcony', _prop3D('armchair', -0.15, -0.15, _pose.book, 1));
-  _roomAdd('balcony', _prop3D('round-table', 0.05, 0.05, _pose.book, 1));
+  var acC = _roomAdd('balcony', _prop3D('armchair', -0.15, -0.15, _pose.book, 1));
+  _regItem('armchair', acC.group, 'wiggle', { axis: 'x', amp: 0.05 });
+  var rtC = _roomAdd('balcony', _prop3D('round-table', 0.05, 0.05, _pose.book, 1));
+  _regItem('cup', rtC.group.userData.parts.cup, 'wiggle', { axis: 'z', amp: 0.08 });
   /* 栏杆：沿前右缘的木栏（顶栏 + 立柱 + 底栏）。 */
   var rail = _propCard(0.64, 0.26, 0.28, 0.28, _pose.book, 1, Math.PI / 4);
   var railMat = _lambert({ color: 0x6A5568 });
@@ -1352,8 +1537,10 @@ function _buildRoomBalcony() {
   _roomData['balcony'].cards.push(rail);
   _roomData['balcony'].show.push(rail.outer);
   _allCards.push(rail);
-  _roomAdd('balcony', _prop3D('plant', -0.45, 0.30, _pose.book, 1));
-  _roomAdd('balcony', _prop3D('plant', 0.45, -0.30, _pose.rightFloor, 1));
+  var plB1 = _roomAdd('balcony', _prop3D('plant', -0.45, 0.30, _pose.book, 1));
+  _regItem('plant-b1', plB1.group, 'wiggle', { axis: 'z', amp: 0.04 });
+  var plB2 = _roomAdd('balcony', _prop3D('plant', 0.45, -0.30, _pose.rightFloor, 1));
+  _regItem('plant-b2', plB2.group, 'wiggle', { axis: 'z', amp: 0.04 });
   /* 星星：贴在后墙上的小亮点（极微闪烁），按 x 分进左右两半墙，随墙折叠。 */
   _stars = [];
   [[-0.45, 0.72], [-0.20, 0.80], [-0.05, 0.65], [0.15, 0.78], [0.35, 0.68], [0.48, 0.80], [-0.32, 0.55], [0.28, 0.55]].forEach(function (sp) {
@@ -1389,6 +1576,7 @@ function _buildScene(T) {
   camera.position.set(2.0, 3.0, 2.6);
   camera.lookAt(0, -0.02, 0);
   _camera = camera;
+  _applyCamera();
   var amb = new T.AmbientLight(0xfff6ea, 0.9);
   scene.add(amb);
   var sun = new T.DirectionalLight(0xffe0b8, 0.55);
@@ -1593,13 +1781,18 @@ function _poseState() {
      * open 模式取 linear，各拍自带缓动，不再双重 ease。 */
     var openF = (t.from === 0) ? f : (1 - f);
     var coverFrac = OPEN_COVER_MS / OPEN_MS;
-    var coverE = clamp01(openF / coverFrac);
-    var roomE = 1 - Math.pow(1 - clamp01((openF - coverFrac) / (1 - coverFrac)), 3);
+    var coverU = clamp01(openF / coverFrac);
+    var coverE = coverU * coverU * (3 - 2 * coverU); /* 封面 smoothstep 缓动，不再 linear 匀速 */
+    var roomU = clamp01((openF - coverFrac) / (1 - coverFrac));
+    var roomE = 1 - Math.pow(1 - roomU, 3);
+    /* 房间升起带一点纸弹簧回弹（ease-out-back，超调约 8% 再落回），不用单一 ease-out 到点就停。 */
+    var c1 = 1.70158, c3 = c1 + 1;
+    var roomRise = 1 + c3 * Math.pow(roomU - 1, 3) + c1 * Math.pow(roomU - 1, 2);
     st.openF = roomE;
     st.coverRot = Math.PI * coverE;
-    st.coverY = lerp(0.06, -0.04, coverE);
+    st.coverY = lerp(0.06, 0.02, coverE); /* 翻开的封面平放在书左侧，不沉到书底下 */
     st.bend = curlBend(f);
-    st.flat = (1 - roomE) * Math.PI / 2;
+    st.flat = (1 - roomRise) * Math.PI / 2;
     st.dispStop = 1;
     st.headStop = openF >= 0.7 ? 1 : 0;
   } else {
@@ -1672,6 +1865,7 @@ function _applyPose() {
     var showDiary = st.headStop !== 0 && st.headStop !== 5;
     _diaryBtn.style.opacity = showDiary ? (st.openF * headOp).toFixed(2) : '0';
   }
+  if (_flipBtn) _flipBtn.classList.toggle('on', _open && st.openF > 0.5);
   if (_hint && _hintApplied !== STOPS[st.headStop]) { _setHint(STOPS[st.headStop]); _hintApplied = STOPS[st.headStop]; }
   /* 片尾卡：翻页中途（55% 处）开始淡入，CSS 0.9s crossfade + 元素 stagger（实测 34.97–35.92s）。 */
   if (_endCard) _endCard.classList.toggle('on', st.dispStop === 5);
@@ -1705,10 +1899,7 @@ function _resize() {
   if (!_renderer || !_camera || !_stage) return;
   var vw = _stage.clientWidth || window.innerWidth || 390;
   var vh = _stage.clientHeight || window.innerHeight || 844;
-  var aspect = vw / vh, halfW = 0.95, halfH = halfW / aspect;
-  _camera.left = -halfW; _camera.right = halfW;
-  _camera.top = halfH + CAM_OFF_Y; _camera.bottom = -halfH + CAM_OFF_Y;
-  _camera.updateProjectionMatrix();
+  _applyCamera();
   _renderer.setSize(vw, vh);
   _renderOnce();
 }
@@ -1731,6 +1922,10 @@ function _settleTurn() {
   if (!t) return;
   var toIdx = t.to;
   _turn = null;
+  if (t.target === 0) { /* 拖拽取消：回到原页，不换页（之前直接记成 t.to，半拖也翻页）。 */
+    _renderOnce();
+    return;
+  }
   _pageIdx = toIdx;
   _page = STOPS[toIdx];
   _applyRoom(toIdx); _visStop = toIdx;
@@ -1745,6 +1940,18 @@ function _settleTurn() {
     else _autoChain = null;
   }
 }
+/* 相机：正交相机，放大就是收窄视口（halfW 0.95→ZOOM_HALF_W），房间铺满屏。 */
+function _applyCamera() {
+  if (!_camera || !_stage) return;
+  var vw = _stage.clientWidth || window.innerWidth || 390;
+  var vh = _stage.clientHeight || window.innerHeight || 844;
+  var aspect = vw / vh;
+  var halfW = lerp(0.95, ZOOM_HALF_W, _zoomF);
+  var halfH = halfW / aspect;
+  _camera.left = -halfW; _camera.right = halfW;
+  _camera.top = halfH + CAM_OFF_Y; _camera.bottom = -halfH + CAM_OFF_Y;
+  _camera.updateProjectionMatrix();
+}
 /* 主循环：翻页进度（RealFlip.hermiteRelease，带释放速度）+ 环境事件 + 姿态 + 渲染。
  * 书开着就一直跑（呼吸、泡泡、星星都要逐帧动），关书即停。 */
 function _tick(now) {
@@ -1758,6 +1965,18 @@ function _tick(now) {
     else t.f = lerp(t.f0, t.target, easeIO(clamp01(elapsed / dur)));
     if (elapsed >= dur) { t.f = t.target; _settleTurn(); }
   }
+  /* 放大跟翻页走：房间页=全屏（1），封面/结尾卡=书尺度（0）；拖拽时跟手指。 */
+  if (_turn) {
+    var zf = _turn.f, zs = zf * zf * (3 - 2 * zf);
+    var zFrom = (_turn.from >= 1 && _turn.from <= 4) ? 1 : 0;
+    var zTo = (_turn.to >= 1 && _turn.to <= 4) ? 1 : 0;
+    _zoomF = zFrom + (zTo - zFrom) * zs;
+  } else {
+    _zoomF = (_pageIdx >= 1 && _pageIdx <= 4) ? 1 : 0;
+  }
+  var hz = _zoomF > 0.5;
+  if (hz !== _hintZoomed) { _hintZoomed = hz; _setHint(STOPS[_pageIdx]); }
+  _applyCamera();
   _ambientTick(now);
   _applyPose();
   _petPose(now);
@@ -1839,20 +2058,134 @@ function _bindPointer(el) {
     if (_turn && _turn.dragging) { _turn.dragging = false; _turn.f0 = _turn.f; _turn.target = 0; _turn.v0 = 0; _turn.t0 = performance.now(); _turn.dur = 350; _ensureLoop(); }
   });
 }
-/* 点按：宠物（卧室、醒着）→ 伸懒腰；冰箱 → 重播开门；书身 → 下一站（封面→卧室 / 阳台→片尾卡 / 片尾卡→阳台）。 */
+/* 点按：宠物（卧室、醒着）→ 伸懒腰；冰箱 → 重播开门；家具 → 各自的动作；书身 → 只有封面/结尾卡翻页。 */
+function _itemOf(o) {
+  var n = 0;
+  while (o && n < 6) { if (o.userData && o.userData.phbItem) return o.userData.phbItem; o = o.parent; n++; }
+  return null;
+}
+/* ============ 家具互动：注册表 + 开合动画（复用冰箱铰链的思路） ============
+   _regItem(id, obj, kind, opts)：给一件家具打上可点标记（userData.phbItem），
+   _onTap 的射线命中它就调 _toggleItem。kind：
+   hinge 铰链（rotation[axis] 0→openVal，如被子/窗扇/柜门/书盖/玻璃门）、
+   slide 抽拉（position[axis] base→base+dist，如抽屉/书架的书）、
+   lift 抬起（position.y base→base+dist，如锅盖，掀开时冒蒸汽）、
+   lamp 台灯开关（灯罩发光 + 点光源明暗）、
+   wiggle 摇一下（rotation[axis] 衰减正弦 650ms，如凳子/花/杯子/毛巾/绿植）、
+   ripple 水波（水面缩放脉冲 + 气泡跳一下，如浴缸）、
+   glint 镜面闪一下（玻璃面颜色亮一下）。 */
+function _regItem(id, obj, kind, opts) {
+  if (!obj) return;
+  opts = opts || {};
+  obj.userData.phbItem = id;
+  var it = { kind: kind, obj: obj, open: false, axis: opts.axis || 'y', openVal: opts.openVal || 0, dist: opts.dist || 0, amp: opts.amp || 0.06, dur: opts.dur || 380, base: 0, steam: !!opts.steam, steamFrom: opts.steamFrom || null, mat: opts.mat || null, water: opts.water || null };
+  if (kind === 'hinge') it.base = obj.rotation[it.axis];
+  else if (kind === 'slide' || kind === 'lift') it.base = obj.position[it.axis];
+  _items[id] = it;
+}
+function _toggleItem(id) {
+  var it = _items[id];
+  if (!it) return;
+  var now = performance.now();
+  if (it.kind === 'hinge' || it.kind === 'slide' || it.kind === 'lift') {
+    it.open = !it.open;
+    var cur = (it.kind === 'hinge') ? it.obj.rotation[it.axis] : it.obj.position[it.axis];
+    var to = it.open ? (it.kind === 'hinge' ? it.openVal : it.base + it.dist) : (it.kind === 'hinge' ? 0 : it.base);
+    _fx[id] = { kind: it.kind, obj: it.obj, axis: it.axis, from: cur, to: to, t0: now, dur: it.dur };
+    if (it.steam && it.open && it.steamFrom) _spawnSteam(it.steamFrom);
+  } else if (it.kind === 'lamp') {
+    it.open = !it.open;
+    var parts = it.obj.userData.parts || {};
+    if (parts.lampMat) {
+      parts.lampMat.emissiveIntensity = it.open ? 0.05 : 0.55;
+      parts.lampMat.color.setHex(it.open ? 0x8A7A6A : 0xFFD98A);
+    }
+    if (parts.lampLight) parts.lampLight.intensity = it.open ? 0 : 0.5;
+  } else if (it.kind === 'wiggle') {
+    _fx[id] = { kind: 'wiggle', obj: it.obj, axis: it.axis, amp: it.amp, t0: now, dur: 650 };
+  } else if (it.kind === 'ripple') {
+    _fx[id] = { kind: 'ripple', water: it.water, t0: now, dur: 900 };
+  } else if (it.kind === 'glint') {
+    _fx[id] = { kind: 'glint', mat: it.mat, t0: now, dur: 500 };
+  }
+}
+/* 锅盖掀开时冒三股蒸汽：小白方块上升变淡，1.2s 散掉。 */
+function _spawnSteam(from) {
+  var i, off;
+  for (i = 0; i < 3; i++) {
+    off = (i - 1) * 0.03;
+    var mat = _basic({ color: 0xFFFFFF, transparent: true, opacity: 0.85 });
+    var m = _mesh(new _three.BoxGeometry(0.02, 0.02, 0.02), mat);
+    m.position.set(from.x + off, from.y, from.z + (i % 2 ? 0.015 : -0.015));
+    from.parent.add(m);
+    _steams.push({ mesh: m, mat: mat, t0: performance.now(), dur: 1200, y0: from.y });
+  }
+}
+function _tickFx(now) {
+  var id, f, k, e;
+  for (id in _fx) {
+    f = _fx[id];
+    k = clamp01((now - f.t0) / f.dur);
+    e = k * k * (3 - 2 * k); /* smoothstep */
+    if (f.kind === 'hinge') {
+      f.obj.rotation[f.axis] = f.from + (f.to - f.from) * e;
+      if (k >= 1) delete _fx[id];
+    } else if (f.kind === 'slide' || f.kind === 'lift') {
+      f.obj.position[f.axis] = f.from + (f.to - f.from) * e;
+      if (k >= 1) delete _fx[id];
+    } else if (f.kind === 'wiggle') {
+      f.obj.rotation[f.axis] = f.amp * Math.sin(k * Math.PI * 4) * (1 - k);
+      if (k >= 1) { f.obj.rotation[f.axis] = 0; delete _fx[id]; }
+    } else if (f.kind === 'ripple') {
+      var s = 1 + 0.05 * Math.sin(Math.PI * k);
+      if (f.water) f.water.scale.set(s, 1, s);
+      if (_bubbles) _bubbles.forEach(function (b) { b.mesh.position.y = 0.135 + 0.02 * Math.sin(Math.PI * k + b.ph); });
+      if (k >= 1) {
+        if (f.water) f.water.scale.set(1, 1, 1);
+        if (_bubbles) _bubbles.forEach(function (b) { b.mesh.position.y = 0.135; });
+        delete _fx[id];
+      }
+    } else if (f.kind === 'glint') {
+      var g = Math.sin(Math.PI * k);
+      if (f.mat) f.mat.color.setHex(g > 0.5 ? 0xFFFFFF : 0xCFE0D8);
+      if (k >= 1) { if (f.mat) f.mat.color.setHex(0xCFE0D8); delete _fx[id]; }
+    }
+  }
+  for (var i = _steams.length - 1; i >= 0; i--) {
+    var st = _steams[i];
+    var sk = (now - st.t0) / st.dur;
+    if (sk >= 1) {
+      st.mesh.parent.remove(st.mesh);
+      _steams.splice(i, 1);
+    } else {
+      st.mesh.position.y = st.y0 + sk * 0.22;
+      st.mat.opacity = 0.85 * (1 - sk);
+      var ss = 1 + sk * 0.6;
+      st.mesh.scale.set(ss, ss, ss);
+    }
+  }
+}
+/* r128 的射线不认 visible：藏起来的房间也会被点到。只认当前房间里看得见的。 */
+function _isShown(o) {
+  var n = 0;
+  while (o && n < 20) { if (o.visible === false) return false; o = o.parent; n++; }
+  return true;
+}
 function _raycast(nx, ny) {
-  var out = { pet: false, fridge: false, book: false };
+  var out = { pet: false, fridge: false, book: false, item: null };
   if (!_scene || !_camera || !_raycaster || !_pointer) return out;
   _pointer.set(nx, ny);
   _raycaster.setFromCamera(_pointer, _camera);
   var hits = [];
   try { hits = _raycaster.intersectObjects(_scene.children, true); } catch (e) { return out; }
   if (!hits.length) return out;
-  out.book = true;
   for (var i = 0; i < hits.length; i++) {
     var o = hits[i].object;
+    if (!_isShown(o)) continue;
+    out.book = true;
     if (_pose.petMesh && o === _pose.petMesh) out.pet = true;
     if ((_pose.fridgeMesh && o === _pose.fridgeMesh) || (_pose.fridgeDoorMesh && o === _pose.fridgeDoorMesh)) out.fridge = true;
+    if (!out.item) { var it = _itemOf(o); if (it) out.item = it; }
     if (out.pet) break;
   }
   return out;
@@ -1870,15 +2203,28 @@ function _onTap(e) {
     return;
   }
   if (hits.fridge) { _startFridge(); return; }
+  if (hits.item) { _toggleItem(hits.item); return; }
   if (!hits.book) return;
   if (_turn) return;
-  var next = null;
-  if (_pageIdx === 0) next = 1;
-  else if (_pageIdx === 4) next = 5;
-  else if (_pageIdx === 5) next = 4;
+  /* 屋子本身不再是翻页触发器：房间里点空白处什么都不做；只有封面、结尾卡点按翻页。 */
+  if (_pageIdx === 0) { _goPage(1, 'open', OPEN_MS); return; }
+  if (_pageIdx === 5) { _goPage(4, 'turn', TURN_MS); return; }
+}
+/* 翻页（含进场）：减动画时直接跳页，否则走翻页动画。 */
+function _goPage(next, mode, dur) {
+  if (_reduced) { _jumpTo(next); return; }
+  _flipTo(next, _pageIdx, { dur: dur, mode: mode });
+}
+/* 右下角小房子按钮：翻到下一间（卧室→厨房→浴室→阳台→结尾卡→阳台）；封面则翻开进屋。 */
+function _flipNext() {
+  if (!_open || _turn) return;
+  var next = null, mode = 'turn', dur = TURN_MS;
+  if (_pageIdx === 0) { next = 1; mode = 'open'; dur = OPEN_MS; }
+  else if (_pageIdx === 5) { next = 4; }
+  else if (_pageIdx >= 1 && _pageIdx <= 3) { next = _pageIdx + 1; }
+  else if (_pageIdx === 4) { next = 5; }
   if (next === null) return;
-  if (next === 1) _flipTo(1, 0, { dur: OPEN_MS, mode: 'open' });
-  else _flipTo(next, _pageIdx, { dur: TURN_MS, mode: 'turn' });
+  _goPage(next, mode, dur);
 }
 /* ── 环境事件：每间房每次到访各一次（冰箱开门 / 门灯渐灭）；泡泡与星星持续随机闪烁 ── */
 function _scheduleAmbient(stopIdx) {
@@ -1895,6 +2241,7 @@ function _startDoorFade() {
   _door = { t0: performance.now() };
 }
 function _ambientTick(now) {
+  _tickFx(now);
   if (_fridge && _pose.fridgeHinge) {
     var e = now - _fridge.t0;
     if (_fridge.phase === 'open') {
@@ -2781,6 +3128,7 @@ function _jumpTo(stop) {
   if (idx < 0) idx = 0;
   _turn = null; _autoChain = null;
   _pageIdx = idx; _page = STOPS[idx];
+  _zoomF = (idx >= 1 && idx <= 4) ? 1 : 0; _applyCamera();
   _clearAmbientTimers();
   _applyRoom(idx); _visStop = idx;
   _applyTint(idx);
@@ -2804,6 +3152,19 @@ function _testState() {
     floorW: +(2 * W).toFixed(3), floorD: +D.toFixed(3),
     pet: _pet ? _pet.name : null, skinId: _pet ? _pet.skin : null,
     asleep: _petAsleep, stretch: !!_stretch,
+    zoomF: +_zoomF.toFixed(3),
+    petDepth: _petDepthMax, petVoxels: _petVoxelCount,
+    items: Object.keys(_items), fx: Object.keys(_fx),
+    itemState: (function () {
+      var out = {};
+      for (var k in _items) {
+        var it = _items[k];
+        if (it.kind === 'hinge') out[k] = { open: it.open, rot: +it.obj.rotation[it.axis].toFixed(2) };
+        else if (it.kind === 'slide' || it.kind === 'lift') out[k] = { open: it.open, pos: +it.obj.position[it.axis].toFixed(3) };
+        else out[k] = { open: it.open };
+      }
+      return out;
+    })(),
     petRotX: _pose.petPivot ? +_pose.petPivot.rotation.x.toFixed(3) : null, /* 宠物纸片俯仰角：站立≈0，躺平≈-1.35 */
     petScreen: (function () { /* 宠物纸片中心在视口里的像素坐标（供 smoke 点按伸懒腰） */
       try {
@@ -2831,6 +3192,29 @@ window.PetHomeBook = {
     return true;
   },
   testState: _testState,
+  /* 测试用：某件家具在视口里的像素坐标（包围盒中心，供 smoke 点按）。 */
+  itemScreen: function (id) {
+    try {
+      var it = _items[id];
+      if (!it || !_camera || !_stage || !_three) return null;
+      var box = new _three.Box3().setFromObject(it.obj);
+      var v = new _three.Vector3();
+      box.getCenter(v);
+      v.project(_camera);
+      var r = _stage.getBoundingClientRect();
+      return { x: Math.round((v.x * 0.5 + 0.5) * r.width + r.left), y: Math.round((-v.y * 0.5 + 0.5) * r.height + r.top) };
+    } catch (e) { return null; }
+  },
+  /* 测试用：某屏点射线打中了什么（供 smoke 定位点按失效）。 */
+  debugRay: function (x, y) {
+    try {
+      if (!_stage) return null;
+      var r = _stage.getBoundingClientRect();
+      var nx = ((x - r.left) / r.width) * 2 - 1;
+      var ny = -((y - r.top) / r.height) * 2 + 1;
+      return _raycast(nx, ny);
+    } catch (e) { return null; }
+  },
   markAngryToday: _diaryMarkAngryToday,
   _jumpTo: _jumpTo
 };
