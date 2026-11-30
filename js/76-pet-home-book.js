@@ -200,42 +200,47 @@ function _ensureCss() {
     '.phb-endcard .phb-ec-line{width:64px;height:1px;background:rgba(255,248,238,.4);margin:20px 0 14px;}' +
     '.phb-endcard .phb-ec-pet{font-size:15px;color:#E8C86A;line-height:1.8;}' +
     '.phb-diary-btn{position:absolute;bottom:24px;right:14px;height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;padding:0 16px;z-index:3;opacity:0;transition:opacity .4s ease;}' +
-    '.phb-diary{position:absolute;inset:0;z-index:6;background:radial-gradient(120% 55% at 50% 0%,#faf3e3 0%,#f5efe2 45%,#eadfc6 100%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:64px 16px 24px;opacity:0;transition:opacity .3s ease;}' +
+    '.phb-diary{position:absolute;inset:0;z-index:6;background:radial-gradient(120% 55% at 50% 0%,#eef0f2 0%,#e8eaec 45%,#dbe0e4 100%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:64px 16px 24px;opacity:0;transition:opacity .3s ease;}' +
     '.phb-diary.on{opacity:1;}' +
-    '.phb-diary-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:20px;line-height:34px;text-align:center;padding:0;z-index:8;}' +
+    '.phb-diary-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid #c9ced4;background:rgba(255,255,255,.92);color:#4a5560;font-size:20px;line-height:34px;text-align:center;padding:0;z-index:8;}' +
     /* 桌上的日记本：书是一件放在桌面上的实体（封面磨砂、绕左脊翻开 0.8s；书身是纸面 + 左书脊 + 右页边）；纸团在书外的桌面上，不在书里；每篇日记是一页，翻页 0.6s。 */
-    '.phb-book{position:relative;max-width:360px;margin:0 auto;display:grid;perspective:1200px;filter:drop-shadow(0 18px 26px rgba(90,70,40,.30));}' +
+    '.phb-book{position:relative;max-width:360px;margin:0 auto;display:grid;perspective:1200px;filter:drop-shadow(0 18px 26px rgba(55,65,78,.30));}' +
     '.phb-book>*{grid-area:1/1;}' +
-    '.phb-book-cover{position:relative;z-index:2;min-height:420px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-radius:6px 16px 16px 6px;background:linear-gradient(155deg,rgba(255,255,255,.85) 0%,rgba(203,214,226,.55) 100%);border:1px solid rgba(255,255,255,.75);border-left:4px solid rgba(90,70,40,.28);box-shadow:0 20px 44px rgba(90,80,60,.28);transform-origin:left center;transition:transform .8s cubic-bezier(.65,0,.35,1),opacity .8s ease;cursor:pointer;padding:40px 22px;}' +
-    '.phb-book-ghost{position:absolute;left:50%;top:50%;width:170px;height:220px;transform:translate(-50%,-50%) rotate(-4deg);background:rgba(255,253,244,.5);border-radius:6px;filter:blur(3px);box-shadow:0 0 0 1px rgba(255,255,255,.4);}' +
-    '.phb-book-ghost i{position:absolute;left:18px;top:20px;width:120px;height:150px;background:rgba(255,253,244,.65);border-radius:4px;transform:rotate(7deg);box-shadow:0 0 0 1px rgba(255,255,255,.35);}' +
-    '.phb-book-name{position:relative;font-family:Georgia,"Songti SC","STSong",serif;font-size:24px;font-weight:700;color:#3d3226;}' +
-    '.phb-book-sub{position:relative;margin-top:8px;font-size:12px;letter-spacing:.35em;color:#8a8580;}' +
-    '.phb-book-count{position:relative;margin-top:18px;font-size:12px;color:#8a8580;}' +
-    '.phb-book-hint{position:relative;margin-top:34px;font-size:12px;color:#a89a80;border:1px solid #ddd2bd;border-radius:999px;padding:6px 14px;background:rgba(255,253,248,.7);}' +
+    '.phb-book-cover{position:relative;z-index:2;min-height:420px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-radius:6px 16px 16px 6px;background:linear-gradient(155deg,rgba(255,255,255,.82) 0%,rgba(198,210,222,.55) 100%);border:1px solid rgba(255,255,255,.8);border-left:4px solid rgba(70,80,95,.30);box-shadow:0 20px 44px rgba(70,80,95,.28);transform-origin:left center;transition:transform .8s cubic-bezier(.65,0,.35,1),opacity .8s ease;cursor:pointer;padding:40px 22px;}' +
+    '.phb-book-ghost{position:absolute;left:50%;top:50%;width:170px;height:220px;transform:translate(-50%,-50%) rotate(-4deg);background:rgba(244,247,249,.5);border-radius:6px;filter:blur(3px);box-shadow:0 0 0 1px rgba(255,255,255,.4);}' +
+    '.phb-book-ghost i{position:absolute;left:18px;top:20px;width:120px;height:150px;background:rgba(244,247,249,.65);border-radius:4px;transform:rotate(7deg);box-shadow:0 0 0 1px rgba(255,255,255,.35);}' +
+    '.phb-book-card{position:relative;background:#fdfdfa;border-radius:4px;box-shadow:0 10px 24px rgba(60,70,80,.22);padding:26px 30px 20px;text-align:center;transform:rotate(-1.5deg);}' +
+    '.phb-book-card-name{font-family:Georgia,"Songti SC","STSong",serif;font-size:24px;font-weight:700;color:#23272b;}' +
+    '.phb-book-card-sub{margin-top:6px;font-size:11px;letter-spacing:.3em;color:#7a828c;}' +
+    '.phb-book-seal{display:inline-block;width:30px;height:30px;margin-top:14px;background:#b03a2e;color:#fff;font-family:Georgia,"Songti SC",serif;font-size:16px;line-height:30px;border-radius:2px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);}' +
+    '.phb-book-count{position:relative;margin-top:18px;font-size:12px;color:#7a828c;}' +
+    '.phb-book-hint{position:relative;margin-top:34px;font-size:12px;color:#7a828c;border:1px solid #c9ced4;border-radius:999px;padding:6px 14px;background:rgba(255,255,255,.65);}' +
     '.phb-book.open .phb-book-cover{transform:rotateY(-160deg);opacity:0;pointer-events:none;}' +
-    '.phb-book-body{visibility:hidden;background:linear-gradient(180deg,#fffdf4 0%,#fbf5e8 100%);border-radius:6px 14px 14px 6px;border-left:4px solid #e0d3b8;box-shadow:inset 10px 0 14px -10px rgba(90,70,40,.45);padding:14px;}' +
+    '.phb-book-body{visibility:hidden;background:linear-gradient(180deg,#f5f7f8 0%,#e9ebed 100%);border-radius:6px 14px 14px 6px;border-left:4px solid #c9ced4;box-shadow:inset 10px 0 14px -10px rgba(70,80,95,.35);padding:14px;}' +
     '.phb-book.open .phb-book-body{visibility:visible;animation:phb-book-in .5s ease-out;}' +
     '@keyframes phb-book-in{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}' +
     '.phb-book-pagewrap{position:relative;perspective:1200px;}' +
     '.phb-page{position:relative;}' +
-    '.phb-page-leaf{position:absolute;inset:0;z-index:4;pointer-events:none;transform-origin:left center;visibility:hidden;overflow:hidden;background:linear-gradient(180deg,#fffdf4,#fbf5e8);border-radius:14px;}' +
+    '.phb-page-leaf{position:absolute;inset:0;z-index:4;pointer-events:none;transform-origin:left center;visibility:hidden;overflow:hidden;background:linear-gradient(180deg,#f5f7f8,#e9ebed);border-radius:14px;}' +
     '.phb-page-leaf>*{height:100%;box-sizing:border-box;}' +
-    '.phb-folio-lead{background:#fffdf4;border-radius:14px;padding:16px;box-shadow:0 10px 26px rgba(90,70,40,.2);cursor:pointer;}' +
-    '.phb-folio-lead-pic{position:relative;height:150px;border-radius:8px;background:linear-gradient(180deg,#d8ecdf 0%,#f6ecd7 100%);overflow:hidden;}' +
+    '.phb-folio-lead{background:#f7f8f9;border-radius:14px;padding:16px;box-shadow:0 10px 26px rgba(60,70,80,.18);cursor:pointer;}' +
+    '.phb-folio-lead-pic{position:relative;height:150px;border-radius:8px;background:linear-gradient(180deg,#dfe6ea 0%,#eef0f2 100%);overflow:hidden;}' +
     '.phb-folio-lead-pic img{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:128px;object-fit:contain;}' +
-    '.phb-folio-lead-noname{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Georgia,"Songti SC",serif;font-size:26px;color:#6a5a44;}' +
-    '.phb-folio-lead-tag{display:inline-block;margin-top:12px;font-size:11px;letter-spacing:.2em;color:#a89a80;}' +
-    '.phb-folio-lead-title{text-align:center;font-family:Georgia,"Songti SC",serif;font-size:19px;font-weight:700;color:#3d3226;margin-top:4px;}' +
-    '.phb-folio-lead-date{text-align:center;font-size:12px;color:#8a8580;margin-top:4px;}' +
-    '.phb-folio-lead-text{margin-top:10px;padding-top:10px;border-top:1px solid #eee3d8;font-family:Georgia,"Songti SC",serif;font-size:15px;line-height:2;color:#4a3b2a;}' +
-    '.phb-folio-tray{margin-top:14px;background:rgba(255,253,248,.55);border:1px solid rgba(90,70,40,.12);border-radius:14px;padding:12px;}' +
-    '.phb-folio-tray-h{font-size:12px;color:#8a8580;margin-bottom:10px;}' +
-    '.phb-folio-tray-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}' +
-    '.phb-folio-card{background:#fffdf4;border-radius:10px;padding:10px 12px;box-shadow:0 4px 12px rgba(90,70,40,.14);transform:rotate(var(--rot,0deg));transition:transform .3s ease;cursor:pointer;}' +
+    '.phb-folio-lead-noname{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Georgia,"Songti SC",serif;font-size:26px;color:#4a5560;}' +
+    '.phb-folio-lead-tag{display:inline-block;margin-top:12px;font-size:11px;letter-spacing:.2em;color:#7a828c;}' +
+    '.phb-folio-lead-title{text-align:center;font-family:Georgia,"Songti SC",serif;font-size:19px;font-weight:700;color:#23272b;margin-top:4px;}' +
+    '.phb-folio-lead-date{text-align:center;font-size:12px;color:#7a828c;margin-top:4px;}' +
+    '.phb-folio-lead-text{margin-top:10px;padding-top:10px;border-top:1px solid #dde0e4;font-family:Georgia,"Songti SC",serif;font-size:15px;line-height:2;color:#3a4148;}' +
+    '.phb-folio-tray{margin-top:14px;background:rgba(255,255,255,.45);border:1px solid rgba(70,80,95,.14);border-radius:14px;padding:12px;}' +
+    '.phb-folio-tray-h{font-size:12px;color:#7a828c;margin-bottom:10px;}' +
+    '.phb-folio-tray-grid{display:block;}' +
+    '.phb-folio-card{width:88%;background:#f7f8f9;border-radius:10px;padding:10px 12px 14px;box-shadow:0 4px 12px rgba(60,70,80,.16);transform:rotate(var(--rot,0deg));transition:transform .3s ease;cursor:pointer;margin-top:-8px;}' +
+    '.phb-folio-card:first-child{margin-top:0;}' +
+    '.phb-folio-card:nth-child(3n+2){margin-left:12%;}' +
+    '.phb-folio-card:nth-child(3n+3){margin-left:5%;}' +
     '.phb-folio-card:active{transform:rotate(var(--rot,0deg)) translateY(-2px);}' +
-    '.phb-folio-card b{display:block;font-size:12px;color:#8a8580;font-weight:600;margin-bottom:2px;}' +
-    '.phb-folio-card span{display:block;font-size:13px;line-height:1.7;color:#4a3b2a;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}' +
+    '.phb-folio-card b{display:block;font-size:12px;color:#7a828c;font-weight:600;margin-bottom:2px;}' +
+    '.phb-folio-card span{display:block;font-size:13px;line-height:1.7;color:#3a4148;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}' +
     '.phb-folio-tray.shake .phb-folio-card{animation:phb-folio-shake .5s ease-out;}' +
     '@keyframes phb-folio-shake{0%,100%{transform:rotate(var(--rot,0deg));}25%{transform:rotate(calc(var(--rot,0deg) - 1.5deg));}75%{transform:rotate(calc(var(--rot,0deg) + 1.5deg));}}' +
     /* 票：按真票做的票面，只改样子、不改功能。
@@ -244,7 +249,7 @@ function _ensureCss() {
      *   大站名 + 中间车次 + 右上检票口 + 日期时间 + 车厢座位 + 二等座 + 右下二维码 + 12306 脚注。
      * 票价行程里没有，不写；距离只在详情规格表里，不上面。票根可拖撕（.phb-tk-stub），
      * 撕下后 .torn 藏票根、主票留毛边。 */
-    '.phb-tk-card{grid-column:1/-1;display:flex;flex-direction:column;background:#d8edf7;border-radius:10px;box-shadow:0 4px 12px rgba(90,70,40,.14);overflow:hidden;}' +
+    '.phb-tk-card{width:94%;margin:-8px 0 0 3%;transform:rotate(-1.2deg);display:flex;flex-direction:column;background:#d8edf7;border-radius:10px;box-shadow:0 4px 12px rgba(60,70,80,.16);overflow:hidden;}' +
     '.phb-tk-card.plane{background:#fff;}' +
     '.phb-tk-bodyrow{display:flex;flex:1;min-height:0;}' +
     '.phb-tk-main{flex:1;padding:8px 10px;min-width:0;color:#1c2b38;}' +
@@ -270,22 +275,22 @@ function _ensureCss() {
     '.phb-tk-frow{display:flex;gap:8px;}' +
     '.phb-tk-frow .phb-tk-f{flex:1;min-width:0;}' +
     '.phb-tk-f{margin-top:5px;min-width:0;}' +
-    '.phb-tk-f i{display:block;font-style:normal;font-size:8px;color:#8a8580;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+    '.phb-tk-f i{display:block;font-style:normal;font-size:8px;color:#7a828c;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
     '.phb-tk-f b{display:block;font-size:12px;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
     '.phb-tk-bprow{display:flex;align-items:flex-end;gap:5px;margin-top:5px;}' +
     '.phb-tk-bprow .phb-tk-bp{flex:1;min-width:0;}' +
-    '.phb-tk-bprow .phb-tk-bp i{display:block;font-style:normal;font-size:8px;color:#8a8580;letter-spacing:.5px;white-space:nowrap;}' +
+    '.phb-tk-bprow .phb-tk-bp i{display:block;font-style:normal;font-size:8px;color:#7a828c;letter-spacing:.5px;white-space:nowrap;}' +
     '.phb-tk-bprow .phb-tk-bp b{font-size:15px;color:#111;white-space:nowrap;}' +
     '.phb-tk-bprow .phb-tk-bp b small{font-size:10px;color:#7a8a96;font-weight:700;}' +
     '.phb-tk-bprow .phb-tk-arrow{font-size:13px;color:#1e5aa8;flex:none;padding-bottom:1px;}' +
     '.phb-tk-side{flex:none;width:78px;}' +
     '.phb-tk-box{margin-top:5px;border:1px solid #c0392b;border-radius:2px;padding:2px 5px;}' +
-    '.phb-tk-box i{display:block;font-style:normal;font-size:8px;color:#8a8580;letter-spacing:.5px;white-space:nowrap;}' +
+    '.phb-tk-box i{display:block;font-style:normal;font-size:8px;color:#7a828c;letter-spacing:.5px;white-space:nowrap;}' +
     '.phb-tk-box b{font-size:13px;color:#222;}' +
     '.phb-tk-barcode{height:16px;margin-top:7px;background:repeating-linear-gradient(90deg,#222 0 2px,transparent 2px 4px, #222 4px 5px,transparent 5px 8px);}' +
-    '.phb-tk-note{margin-top:3px;font-size:8px;color:#8a8580;}' +
-    '.phb-tk-perf{width:0;border-left:2px dashed #c9bfa9;position:relative;flex:none;}' +
-    '.phb-tk-perf:before,.phb-tk-perf:after{content:"";position:absolute;left:-7px;width:12px;height:12px;border-radius:50%;background:#f7f2e6;}' +
+    '.phb-tk-note{margin-top:3px;font-size:8px;color:#7a828c;}' +
+    '.phb-tk-perf{width:0;border-left:2px dashed #b9bfc6;position:relative;flex:none;}' +
+    '.phb-tk-perf:before,.phb-tk-perf:after{content:"";position:absolute;left:-7px;width:12px;height:12px;border-radius:50%;background:#eef0f2;}' +
     '.phb-tk-perf:before{top:-7px;}' +
     '.phb-tk-perf:after{bottom:-7px;}' +
     '.phb-tk-stub{flex:none;width:76px;background:#c2deef;text-align:center;padding:8px 5px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#1c2b38;}' +
@@ -297,19 +302,19 @@ function _ensureCss() {
     '.phb-tk-stub span{display:block;font-size:9px;color:#7a8a96;margin-top:1px;}' +
     '.phb-tk-stub .phb-tk-qr{margin-top:5px;display:flex;justify-content:center;}' +
     '.phb-tk-card.torn .phb-tk-stub{display:none;}' +
-    '.phb-tk-card.torn .phb-tk-main{border-right:2px dashed #c9bfa9;}' +
-    '.phb-tk-keep{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#fdf6ec;border:1px dashed #c9a86a;border-radius:999px;padding:6px 12px;font-size:12px;color:#6a5a44;cursor:pointer;}' +
+    '.phb-tk-card.torn .phb-tk-main{border-right:2px dashed #b9bfc6;}' +
+    '.phb-tk-keep{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#f4f6f7;border:1px dashed #aab2bb;border-radius:999px;padding:6px 12px;font-size:12px;color:#4a5560;cursor:pointer;}' +
     /* 桌上的纸团（在日记本外面、桌面上）：白球 = 高兴那天，深蓝球 = 难过那天，暖红球 = 生气那天；点开 0.5s ease-out 展成平纸（掉的动作见 phb-sheet-drop）。 */
     '.phb-desk-balls{position:relative;z-index:2;max-width:360px;margin:22px auto 0;}' +
-    '.phb-desk-balls-h{font-size:12px;color:#8a8580;}' +
+    '.phb-desk-balls-h{font-size:12px;color:#7a828c;}' +
     '.phb-desk-balls-row{display:flex;gap:18px;flex-wrap:wrap;padding:10px 4px 2px;}' +
     '.phb-ball-wrap{position:relative;width:52px;height:52px;}' +
-    '.phb-ball{position:absolute;inset:0;border-radius:50%;cursor:pointer;box-shadow:0 6px 14px rgba(60,50,35,.3),inset -4px -6px 10px rgba(0,0,0,.18),inset 4px 6px 8px rgba(255,255,255,.5);transition:transform .3s ease,opacity .3s ease;}' +
+    '.phb-ball{position:absolute;inset:0;border-radius:50%;cursor:pointer;box-shadow:0 6px 14px rgba(50,60,70,.3),inset -4px -6px 10px rgba(0,0,0,.18),inset 4px 6px 8px rgba(255,255,255,.5);transition:transform .3s ease,opacity .3s ease;}' +
     '.phb-ball.happy{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.95),transparent 42%),radial-gradient(circle at 70% 62%,rgba(0,0,0,.13),transparent 46%),radial-gradient(circle at 55% 82%,rgba(255,255,255,.55),transparent 42%),radial-gradient(circle at 35% 30%,#ffffff,#e9e6dd 55%,#cfc9ba);}' +
     '.phb-ball.sad{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.5),transparent 42%),radial-gradient(circle at 70% 62%,rgba(0,0,0,.35),transparent 46%),radial-gradient(circle at 55% 82%,rgba(255,255,255,.25),transparent 42%),radial-gradient(circle at 35% 30%,#6a7080,#3a3f4a 55%,#23262e);}' +
     '.phb-ball.angry{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.55),transparent 42%),radial-gradient(circle at 70% 62%,rgba(0,0,0,.3),transparent 46%),radial-gradient(circle at 55% 82%,rgba(255,200,180,.4),transparent 42%),radial-gradient(circle at 35% 30%,#d4695a,#a83c30 55%,#7c271e);}' +
     '@keyframes phb-sheet-drop{0%{transform:translate(var(--phb-tx,-50%),-50%) scale(.25) rotate(-14deg) translateY(-18px);opacity:0;}55%{transform:translate(var(--phb-tx,-50%),-50%) scale(.92) rotate(6deg) translateY(12px);opacity:1;}100%{transform:translate(var(--phb-tx,-50%),-50%) scale(1) rotate(-2deg) translateY(0);opacity:1;}}' +
-    '.phb-ball-sheet{position:absolute;left:50%;top:50%;--phb-tx:-50%;width:132px;background:#fffdf4;border-radius:6px;box-shadow:0 14px 30px rgba(60,50,35,.35);padding:10px 12px;transform:translate(-50%,-50%) scale(.25) rotate(-10deg);opacity:0;pointer-events:none;transition:transform .4s ease-in,opacity .3s ease;z-index:5;cursor:pointer;}' +
+    '.phb-ball-sheet{position:absolute;left:50%;top:50%;--phb-tx:-50%;width:132px;background:#f7f8f9;border-radius:6px;box-shadow:0 14px 30px rgba(50,60,70,.35);padding:10px 12px;transform:translate(-50%,-50%) scale(.25) rotate(-10deg);opacity:0;pointer-events:none;transition:transform .4s ease-in,opacity .3s ease;z-index:5;cursor:pointer;}' +
     '.phb-ball-sheet.l{left:0;--phb-tx:0;transform:translate(0,-50%) scale(.25) rotate(-10deg);}' +
     '.phb-ball-sheet.r{left:auto;right:0;--phb-tx:0;transform:translate(0,-50%) scale(.25) rotate(-10deg);}' +
     '.phb-ball-wrap.open .phb-ball{transform:scale(.2);opacity:0;pointer-events:none;}' +
@@ -317,32 +322,32 @@ function _ensureCss() {
     '.phb-ball-wrap.open .phb-ball-sheet.l{transform:translate(0,-50%) scale(1) rotate(-2deg);}' +
     '.phb-ball-wrap.open .phb-ball-sheet.r{transform:translate(0,-50%) scale(1) rotate(-2deg);}' +
     '.phb-ball-sheet i{display:block;font-style:normal;font-size:10px;letter-spacing:.25em;color:#b03a2e;margin-bottom:4px;}' +
-    '.phb-ball-sheet b{display:block;font-size:11px;color:#8a8580;font-weight:600;margin-bottom:2px;}' +
-    '.phb-ball-sheet span{display:block;font-family:Georgia,"Songti SC",serif;font-size:13px;line-height:1.8;color:#4a3b2a;}' +
+    '.phb-ball-sheet b{display:block;font-size:11px;color:#7a828c;font-weight:600;margin-bottom:2px;}' +
+    '.phb-ball-sheet span{display:block;font-family:Georgia,"Songti SC",serif;font-size:13px;line-height:1.8;color:#3a4148;}' +
     '.phb-book-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;}' +
-    '.phb-book-foot button{height:38px;border-radius:999px;border:1px solid #e3ddd6;background:rgba(255,253,248,.94);color:#5a4a52;font-size:14px;padding:0 16px;}' +
-    '.phb-book-pager{display:flex;align-items:center;gap:8px;font-size:13px;color:#8a8580;}' +
+    '.phb-book-foot button{height:38px;border-radius:999px;border:1px solid #c9ced4;background:rgba(255,255,255,.92);color:#4a5560;font-size:14px;padding:0 16px;}' +
+    '.phb-book-pager{display:flex;align-items:center;gap:8px;font-size:13px;color:#7a828c;}' +
     '.phb-book-pager button{width:30px;height:30px;border-radius:50%;padding:0;font-size:16px;line-height:28px;}' +
     '.phb-book-pager button:disabled{opacity:.35;}' +
     '.phb-book-acts{display:flex;gap:8px;}' +
-    '.phb-book-note{text-align:center;font-size:11px;color:#9a8f80;margin-top:14px;}' +
+    '.phb-book-note{text-align:center;font-size:11px;color:#8a929c;margin-top:14px;}' +
     /* 详情在书里当一页：左上标题 + 规格表，中间卡片可翻面（0.6s）；翻页和翻面/放回去在书脚，不再另开全屏盖层。 */
-    '.phb-folio-detail-title{font-family:Georgia,"Songti SC",serif;font-size:20px;font-weight:700;color:#3d3226;}' +
-    '.phb-folio-detail-sub{font-size:12px;color:#8a8580;margin-top:4px;}' +
-    '.phb-folio-spec{margin-top:14px;border-top:1px solid #ddd2bd;}' +
-    '.phb-folio-spec div{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid #eee3d8;font-size:13px;color:#4a3b2a;}' +
-    '.phb-folio-spec div span:first-child{color:#8a8580;flex:none;}' +
+    '.phb-folio-detail-title{font-family:Georgia,"Songti SC",serif;font-size:24px;font-weight:700;color:#23272b;}' +
+    '.phb-folio-detail-sub{font-size:12px;color:#7a828c;margin-top:4px;}' +
+    '.phb-folio-spec{margin-top:16px;border-top:1px solid #c9ced4;}' +
+    '.phb-folio-spec div{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid #dde0e4;font-size:13px;color:#3a4148;}' +
+    '.phb-folio-spec div span:first-child{color:#7a828c;flex:none;}' +
     '.phb-folio-spec div span:last-child{text-align:right;}' +
     '.phb-folio-detail-card{perspective:1000px;margin-top:18px;}' +
     '.phb-folio-flip{position:relative;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.65,0,.35,1);}' +
     '.phb-folio-flip.flipped{transform:rotateY(180deg);}' +
-    '.phb-folio-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;background:#fffdf4;box-shadow:0 10px 26px rgba(90,70,40,.22);padding:18px;min-height:200px;}' +
+    '.phb-folio-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;background:#f7f8f9;box-shadow:0 10px 26px rgba(60,70,80,.20);padding:18px;min-height:200px;}' +
     '.phb-folio-face.back{position:absolute;inset:0;transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}' +
     '.phb-folio-face.back img{max-height:130px;object-fit:contain;}' +
-    '.phb-folio-face-txt{font-family:Georgia,"Songti SC",serif;font-size:15px;line-height:2;color:#4a3b2a;}' +
-    '.phb-folio-face-date{font-size:12px;color:#8a8580;margin-bottom:8px;}' +
-    '.phb-folio-face-name{font-family:Georgia,"Songti SC",serif;font-size:18px;font-weight:700;color:#3d3226;margin-top:10px;}' +
-    '.phb-folio-face-note{font-size:12px;color:#8a8580;margin-top:4px;line-height:1.8;}';
+    '.phb-folio-face-txt{font-family:Georgia,"Songti SC",serif;font-size:15px;line-height:2;color:#3a4148;}' +
+    '.phb-folio-face-date{font-size:12px;color:#7a828c;margin-bottom:8px;}' +
+    '.phb-folio-face-name{font-family:Georgia,"Songti SC",serif;font-size:18px;font-weight:700;color:#23272b;margin-top:10px;}' +
+    '.phb-folio-face-note{font-size:12px;color:#7a828c;margin-top:4px;line-height:1.8;}';
   document.head.appendChild(s);
 }
 
@@ -1996,7 +2001,7 @@ function _folioParse(e) {
   else if (t.indexOf('有点想你') !== -1) mood = '有点想你';
   return { weather: weather, mood: mood };
 }
-function _folioRot(i) { return (((i * 37) % 5) - 2) * 0.9; }
+function _folioRot(i) { return (((i * 37) % 7) - 3) * 1.0; }
 function _folioActiveTrip() {
   try {
     if (window.AWGroup && AWGroup.listTravel) {
@@ -2354,15 +2359,16 @@ function _folioRender() {
     '<div class="phb-book' + (_folio.open ? ' open' : '') + '">' +
       '<div class="phb-book-cover" data-folio="cover"' + coverStyle + '>' +
         '<div class="phb-book-ghost"><i></i></div>' +
-        '<div class="phb-book-name">' + esc(name) + '的日记</div>' +
-        '<div class="phb-book-sub">DIARY · VOL. 01</div>' +
+        '<div class="phb-book-card"><div class="phb-book-card-name">' + esc(name) + '</div>' +
+        '<div class="phb-book-card-sub">的日记 · DIARY</div>' +
+        '<div class="phb-book-seal">记</div></div>' +
         '<div class="phb-book-count">共 ' + list.length + ' 篇 · 每天自动写一行</div>' +
         '<div class="phb-book-hint">点一下打开</div>' +
       '</div>' +
       '<div class="phb-book-body">' +
         '<div class="phb-book-pagewrap"><div class="phb-page">' + pageHTML + '</div><div class="phb-page-leaf"></div></div>' +
         '<div class="phb-folio-tray"><div class="phb-folio-tray-h">其他的日记 · 点一张拿出来看</div>' +
-          '<div class="phb-folio-tray-grid">' + (trayHtml || '<div style="grid-column:1/-1;font-size:12px;color:#8a8580;">还没有其他的日记。</div>') + '</div>' +
+          '<div class="phb-folio-tray-grid">' + (trayHtml || '<div style="font-size:12px;color:#7a828c;">还没有其他的日记。</div>') + '</div>' +
           keepHtml +
         '</div>' +
         _folioFootHTML() +
