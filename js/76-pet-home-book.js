@@ -237,6 +237,9 @@ function _ensureCss() {
     /* 车票：整张在托盘里占满宽；主票 + 虚线孔 + 票根（可拖撕）。 */
     '.phb-tk-card{grid-column:1/-1;display:flex;background:#fffdf4;border-radius:10px;box-shadow:0 4px 12px rgba(90,70,40,.14);overflow:hidden;}' +
     '.phb-tk-main{flex:1;padding:10px 12px;border-left:3px solid #b03a2e;min-width:0;}' +
+    '.phb-tk-card.plane .phb-tk-main{border-left-color:#1e5aa8;}' +
+    '.phb-tk-card.plane .phb-tk-stub{width:84px;}' +
+    '.phb-tk-card.plane .phb-tk-stub b{color:#1e5aa8;}' +
     '.phb-tk-route{font-family:Georgia,"Songti SC",serif;font-size:17px;font-weight:700;color:#3d3226;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
     '.phb-tk-meta{margin-top:4px;font-size:11px;color:#8a8580;}' +
     '.phb-tk-perf{width:0;border-left:2px dashed #c9bfa9;position:relative;flex:none;}' +
@@ -1887,8 +1890,12 @@ function _diaryHide() {
  *  记：≥80 心情很好，50–79 心情不错，<50 有点想你）。很激动 = 心情很好（高兴）或
  *  有点想你（难过/想你）；心情不错不算激动，不出纸团。生气没有对应的日记词，测不到。
  * 旅行依据：AWGroup.listTravel() 里 status === 'active' 的行程（与 js/51 判 traveling
- *  同一口径）；目的地 = 行程名，出发地 = 家，座位由行程 id 稳定哈希出 1–60；行程数据
- *  里没有交通方式，票默认做车票。托盘里不做自由拖拽（手机上难拖准），改成“摇一摇”洗牌。 */
+ *  同一口径）；目的地 = 行程名，出发地 = 家，座位由行程 id 稳定哈希出 1–60。
+ * 票种按距离定（她定：500 公里以上机票、以下车票）：行程数据里没有距离/坐标，
+ *  出发地取模拟日 city（默认 上海），目的地按名字在内置经纬度表里最长匹配，
+ *  两点间 Haversine 大圆距离；查不到坐标的编造地名算不出距离，默认出车票，
+ *  详情里写“距离未知 · 默认车票”，不编造距离。航班/车次/登机口/机票座位都由
+ *  行程 id 稳定哈希出。托盘里不做自由拖拽（手机上难拖准），改成“摇一摇”洗牌。 */
 function _folioMoodOf(e) {
   var t = (e && e.text) || '';
   if (t.indexOf('心情很好') !== -1) return 'happy';
@@ -1922,10 +1929,84 @@ function _folioActiveTrip() {
   } catch (e) {}
   return null;
 }
-function _folioSeat(id) {
+function _folioHash(id) {
   var h = 0, s = String(id || '');
   for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
-  return (h % 60) + 1;
+  return h;
+}
+function _folioSeat(id) { return (_folioHash(id) % 60) + 1; }
+/* ── 票种按距离定：内置城市经纬度表（真实市中心坐标，[纬度, 经度]） ──
+ * 出发地 = 模拟日 city（默认 上海）；目的地按名字最长匹配；两点间 Haversine
+ * 大圆距离；>500 公里机票，≤500 公里车票；名字查不到坐标的，算不出距离，
+ * 默认车票（不编造距离）。 */
+var _FOLIO_GAZETTEER = {
+  '上海': [31.23, 121.47], '北京': [39.90, 116.41], '天津': [39.08, 117.20], '重庆': [29.56, 106.55],
+  '广州': [23.13, 113.26], '深圳': [22.54, 114.06], '成都': [30.57, 104.07], '杭州': [30.27, 120.15],
+  '南京': [32.06, 118.80], '苏州': [31.30, 120.62], '武汉': [30.59, 114.30], '西安': [34.34, 108.94],
+  '大连': [38.91, 121.61], '青岛': [36.07, 120.38], '厦门': [24.48, 118.09], '哈尔滨': [45.80, 126.53],
+  '长春': [43.89, 125.32], '沈阳': [41.80, 123.43], '石家庄': [38.04, 114.51], '太原': [37.87, 112.55],
+  '呼和浩特': [40.84, 111.75], '济南': [36.65, 117.00], '郑州': [34.75, 113.65], '长沙': [28.23, 112.94],
+  '南昌': [28.68, 115.86], '合肥': [31.82, 117.27], '福州': [26.07, 119.30], '南宁': [22.82, 108.33],
+  '海口': [20.04, 110.35], '贵阳': [26.57, 106.71], '昆明': [24.88, 102.83], '拉萨': [29.66, 91.13],
+  '兰州': [36.06, 103.82], '西宁': [36.62, 101.78], '银川': [38.49, 106.27], '乌鲁木齐': [43.83, 87.62],
+  '三亚': [18.25, 109.50], '大理': [25.61, 100.27], '丽江': [26.88, 100.23], '桂林': [25.27, 110.29],
+  '黄山': [29.71, 118.34], '香港': [22.32, 114.17], '澳门': [22.20, 113.55], '台北': [25.03, 121.57],
+  '东京': [35.68, 139.69], '大阪': [34.69, 135.50], '京都': [35.01, 135.77], '首尔': [37.57, 126.98],
+  '曼谷': [13.76, 100.50], '新加坡': [1.35, 103.82], '吉隆坡': [3.14, 101.69], '巴黎': [48.85, 2.35],
+  '伦敦': [51.51, -0.13], '纽约': [40.71, -74.01], '洛杉矶': [34.05, -118.24], '悉尼': [-33.87, 151.21],
+  '马累': [4.18, 73.51]
+};
+function _folioCityCoords(name) {
+  var s = String(name || '').trim();
+  if (!s) return null;
+  var best = null, bestLen = 0, k;
+  for (k in _FOLIO_GAZETTEER) {
+    if (s.indexOf(k) !== -1 && k.length > bestLen) { best = _FOLIO_GAZETTEER[k]; bestLen = k.length; }
+  }
+  return best;
+}
+function _folioHomeCity() {
+  try {
+    if (window.AWGroup && AWGroup.loadDay) {
+      var d = AWGroup.loadDay() || {};
+      if (d.city && String(d.city).trim()) return String(d.city).trim();
+    }
+  } catch (e) {}
+  return '上海';
+}
+function _folioHaversineKm(a, b) {
+  var R = 6371, dLa = (b[0] - a[0]) * Math.PI / 180, dLo = (b[1] - a[1]) * Math.PI / 180;
+  var la1 = a[0] * Math.PI / 180, la2 = b[0] * Math.PI / 180;
+  var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(la1) * Math.cos(la2) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function _folioTicketKind(trip) {
+  var home = _folioHomeCity();
+  var a = _folioCityCoords(home) || _FOLIO_GAZETTEER['上海'];
+  var b = _folioCityCoords(trip && trip.name);
+  if (!a || !b) return { kind: 'train', km: null, home: home };
+  var km = Math.round(_folioHaversineKm(a, b));
+  return { kind: km > 500 ? 'plane' : 'train', km: km, home: home };
+}
+function _folioFlightNo(id) {
+  var h = _folioHash(id), h2 = (h * 7919 + 13) % 9000;
+  return ['CA', 'MU', 'CZ', 'HU', '3U', 'MF'][h % 6] + (1000 + (h2 % 8000));
+}
+function _folioTrainNo(id) {
+  var h = _folioHash(id);
+  return ['G', 'D', 'Z', 'T', 'K'][h % 5] + (100 + (h % 900));
+}
+function _folioGate(id) {
+  var h = _folioHash(id);
+  return ['A', 'B', 'C', 'D', 'E', 'F'][h % 6] + ((h % 28) + 1);
+}
+function _folioPlaneSeat(id) {
+  var h = _folioHash(id);
+  return ((h % 30) + 1) + ['A', 'B', 'C', 'D', 'E', 'F'][Math.floor(h / 30) % 6];
+}
+function _folioKmText(km) {
+  if (km == null) return '';
+  return '约 ' + String(km).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' 公里';
 }
 function _folioTicketState() {
   try { var v = JSON.parse(localStorage.getItem(TICKET_KEY) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
@@ -1939,12 +2020,24 @@ function _folioSetTicket(id, torn) {
   } catch (e) {}
 }
 function _folioStubHTML(trip) {
+  var k = _folioTicketKind(trip);
+  if (k.kind === 'plane') {
+    return '<div class="phb-tk-stub" data-folio="stub"><b>' + _folioGate(trip.id) + '</b><span>登机口 · 机票</span><div class="phb-tk-barcode"></div></div>';
+  }
   return '<div class="phb-tk-stub" data-folio="stub"><b>' + _folioSeat(trip.id) + '</b><span>座位 · 车票</span><div class="phb-tk-barcode"></div></div>';
 }
 function _folioTicketHTML(trip, torn) {
-  return '<div class="phb-tk-card' + (torn ? ' torn' : '') + '" data-trip="' + esc(trip.id) + '">' +
+  var k = _folioTicketKind(trip);
+  var kmT = _folioKmText(k.km);
+  var meta;
+  if (k.kind === 'plane') {
+    meta = esc(_diaryTodayStr()) + ' · 航班 ' + _folioFlightNo(trip.id) + ' · 登机口 ' + _folioGate(trip.id) + ' · 座位 ' + _folioPlaneSeat(trip.id) + (kmT ? ' · ' + kmT : '') + ' · 机票';
+  } else {
+    meta = esc(_diaryTodayStr()) + ' · 车次 ' + _folioTrainNo(trip.id) + ' · 座位 ' + _folioSeat(trip.id) + ' 号' + (kmT ? ' · ' + kmT : '') + ' · 车票';
+  }
+  return '<div class="phb-tk-card' + (k.kind === 'plane' ? ' plane' : '') + (torn ? ' torn' : '') + '" data-trip="' + esc(trip.id) + '">' +
     '<div class="phb-tk-main" data-folio="ticket"><div class="phb-tk-route">家 → ' + esc(trip.name) + '</div>' +
-    '<div class="phb-tk-meta">' + esc(_diaryTodayStr()) + ' · 座位 ' + _folioSeat(trip.id) + ' 号 · 车票</div></div>' +
+    '<div class="phb-tk-meta">' + meta + '</div></div>' +
     '<div class="phb-tk-perf"></div>' +
     (torn ? '' : _folioStubHTML(trip)) +
   '</div>';
@@ -2027,25 +2120,37 @@ function _folioDetailShow() {
   if (_folio.kind === 'ticket') {
     var trip = _folioActiveTrip();
     if (!trip) return;
-    title = '车票';
+    var tk = _folioTicketKind(trip);
+    var isPlane = tk.kind === 'plane';
+    title = isPlane ? '机票' : '车票';
     sub = esc(trip.name) + ' · 旅行进行中';
     spec = '<div><span>出发</span><span>家</span></div>' +
       '<div><span>到达</span><span>' + esc(trip.name) + '</span></div>' +
       '<div><span>日期</span><span>' + esc(_diaryTodayStr()) + '</span></div>' +
-      '<div><span>座位</span><span>' + _folioSeat(trip.id) + ' 号</span></div>';
-    front = '<div class="phb-folio-face-date">' + esc(_diaryTodayStr()) + '</div><div class="phb-folio-face-txt">家 → ' + esc(trip.name) + '<br>座位 ' + _folioSeat(trip.id) + ' 号 · 车票</div>';
+      (isPlane ?
+        '<div><span>航班</span><span>' + _folioFlightNo(trip.id) + '</span></div>' +
+        '<div><span>登机口</span><span>' + _folioGate(trip.id) + '</span></div>' +
+        '<div><span>座位</span><span>' + _folioPlaneSeat(trip.id) + '</span></div>'
+      :
+        '<div><span>车次</span><span>' + _folioTrainNo(trip.id) + '</span></div>' +
+        '<div><span>座位</span><span>' + _folioSeat(trip.id) + ' 号</span></div>') +
+      '<div><span>距离</span><span>' + (tk.km == null ? '未知 · 默认车票' : _folioKmText(tk.km) + '（直线）') + '</span></div>';
+    front = '<div class="phb-folio-face-date">' + esc(_diaryTodayStr()) + '</div><div class="phb-folio-face-txt">家 → ' + esc(trip.name) + '<br>' + (isPlane ? ('航班 ' + _folioFlightNo(trip.id) + ' · 登机口 ' + _folioGate(trip.id) + ' · 座位 ' + _folioPlaneSeat(trip.id) + ' · 机票') : ('车次 ' + _folioTrainNo(trip.id) + ' · 座位 ' + _folioSeat(trip.id) + ' 号 · 车票')) + '</div>';
     back = '<div class="phb-folio-face-txt">' + (trip.goal ? '目标：' + esc(trip.goal) : '这次旅行没有写目标。') + '</div>' + (trip.setting ? '<div class="phb-folio-face-note">' + esc(trip.setting) + '</div>' : '');
     pager = '<div class="phb-folio-pager"><span>票根可以撕下来带走</span></div>';
   } else if (_folio.kind === 'stub') {
     var trip2 = _folioActiveTrip();
     if (!trip2) return;
+    var tk2 = _folioTicketKind(trip2);
+    var isPlane2 = tk2.kind === 'plane';
     title = '票根';
     sub = esc(trip2.name) + ' · 已撕下留念';
     spec = '<div><span>出发</span><span>家</span></div>' +
       '<div><span>到达</span><span>' + esc(trip2.name) + '</span></div>' +
-      '<div><span>座位</span><span>' + _folioSeat(trip2.id) + ' 号</span></div>' +
+      (isPlane2 ? '<div><span>登机口</span><span>' + _folioGate(trip2.id) + '</span></div>' : '') +
+      '<div><span>座位</span><span>' + (isPlane2 ? _folioPlaneSeat(trip2.id) : _folioSeat(trip2.id) + ' 号') + '</span></div>' +
       '<div><span>状态</span><span>已撕下 · 留念</span></div>';
-    front = '<div class="phb-folio-face-date">' + esc(_diaryTodayStr()) + '</div><div class="phb-folio-face-txt">座位 ' + _folioSeat(trip2.id) + ' 号<br>家 → ' + esc(trip2.name) + '</div>';
+    front = '<div class="phb-folio-face-date">' + esc(_diaryTodayStr()) + '</div><div class="phb-folio-face-txt">' + (isPlane2 ? ('登机口 ' + _folioGate(trip2.id) + ' · 座位 ' + _folioPlaneSeat(trip2.id)) : ('座位 ' + _folioSeat(trip2.id) + ' 号')) + '<br>家 → ' + esc(trip2.name) + '</div>';
     back = '<div class="phb-folio-face-txt">这张票根是你从日记里撕下来的留念。</div><div class="phb-folio-face-note">点“放回去”可以把它贴回票上。</div>';
     pager = '<div class="phb-folio-pager"><span>票根已带走</span></div>';
   } else {
