@@ -234,23 +234,64 @@ function _ensureCss() {
     '.phb-folio-card span{display:block;font-size:13px;line-height:1.7;color:#4a3b2a;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}' +
     '.phb-folio-tray.shake .phb-folio-card{animation:phb-folio-shake .5s ease-out;}' +
     '@keyframes phb-folio-shake{0%,100%{transform:rotate(var(--rot,0deg));}25%{transform:rotate(calc(var(--rot,0deg) - 1.5deg));}75%{transform:rotate(calc(var(--rot,0deg) + 1.5deg));}}' +
-    /* 车票：整张在托盘里占满宽；主票 + 虚线孔 + 票根（可拖撕）。 */
-    '.phb-tk-card{grid-column:1/-1;display:flex;background:#fffdf4;border-radius:10px;box-shadow:0 4px 12px rgba(90,70,40,.14);overflow:hidden;}' +
-    '.phb-tk-main{flex:1;padding:10px 12px;border-left:3px solid #b03a2e;min-width:0;}' +
-    '.phb-tk-card.plane .phb-tk-main{border-left-color:#1e5aa8;}' +
-    '.phb-tk-card.plane .phb-tk-stub{width:84px;}' +
-    '.phb-tk-card.plane .phb-tk-stub b{color:#1e5aa8;}' +
-    '.phb-tk-route{font-family:Georgia,"Songti SC",serif;font-size:17px;font-weight:700;color:#3d3226;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-    '.phb-tk-meta{margin-top:4px;font-size:11px;color:#8a8580;}' +
+    /* 票：按真票做的票面，只改样子、不改功能。
+     * 机票 = 白底登机牌：蓝头条（航司 + BOARDING PASS）+ 姓名/航班/日期/舱位 + 大站名 + 三字码 +
+     *   右侧红框登机口/登机时间/座位 + 底部一维码；车票 = 浅蓝底高铁票：左上红流水号 +
+     *   大站名 + 中间车次 + 右上检票口 + 日期时间 + 车厢座位 + 二等座 + 右下二维码 + 12306 脚注。
+     * 票价行程里没有，不写；距离只在详情规格表里，不上面。票根可拖撕（.phb-tk-stub），
+     * 撕下后 .torn 藏票根、主票留毛边。 */
+    '.phb-tk-card{grid-column:1/-1;display:flex;flex-direction:column;background:#d8edf7;border-radius:10px;box-shadow:0 4px 12px rgba(90,70,40,.14);overflow:hidden;}' +
+    '.phb-tk-card.plane{background:#fff;}' +
+    '.phb-tk-bodyrow{display:flex;flex:1;min-height:0;}' +
+    '.phb-tk-main{flex:1;padding:8px 10px;min-width:0;color:#1c2b38;}' +
+    '.phb-tk-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:10px;color:#5a6a76;}' +
+    '.phb-tk-top .phb-tk-no{color:#c0392b;font-weight:700;letter-spacing:.5px;white-space:nowrap;}' +
+    '.phb-tk-top .phb-tk-gate{font-weight:700;color:#1c2b38;white-space:nowrap;}' +
+    '.phb-tk-route{display:flex;align-items:baseline;justify-content:space-between;gap:4px;margin-top:4px;}' +
+    '.phb-tk-route .phb-tk-stn{font-size:16px;font-weight:800;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}' +
+    '.phb-tk-route .phb-tk-no2{font-size:14px;font-weight:800;color:#111;white-space:nowrap;flex:none;}' +
+    '.phb-tk-sub{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:11px;color:#33454f;}' +
+    '.phb-tk-sub .phb-tk-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}' +
+    '.phb-tk-sub .phb-tk-r{text-align:right;white-space:nowrap;flex:none;}' +
+    '.phb-tk-sub small{display:block;font-size:9px;color:#7a8a96;margin-top:1px;}' +
+    '.phb-tk-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-top:6px;}' +
+    '.phb-tk-foot .phb-tk-name{font-size:11px;color:#33454f;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+    '.phb-tk-foot .phb-tk-name small{display:block;font-size:8px;color:#7a8a96;margin-top:2px;white-space:normal;}' +
+    '.phb-tk-qr{flex:none;line-height:0;}' +
+    '.phb-tk-qr svg{display:block;border:2px solid #fff;border-radius:2px;background:#fff;}' +
+    '.phb-tk-head{background:#1e5aa8;color:#fff;font-size:11px;font-weight:700;padding:5px 10px;display:flex;justify-content:space-between;gap:8px;}' +
+    '.phb-tk-head span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+    '.phb-tk-cols{display:flex;gap:8px;}' +
+    '.phb-tk-col{flex:1;min-width:0;}' +
+    '.phb-tk-frow{display:flex;gap:8px;}' +
+    '.phb-tk-frow .phb-tk-f{flex:1;min-width:0;}' +
+    '.phb-tk-f{margin-top:5px;min-width:0;}' +
+    '.phb-tk-f i{display:block;font-style:normal;font-size:8px;color:#8a8580;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+    '.phb-tk-f b{display:block;font-size:12px;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+    '.phb-tk-bprow{display:flex;align-items:flex-end;gap:5px;margin-top:5px;}' +
+    '.phb-tk-bprow .phb-tk-bp{flex:1;min-width:0;}' +
+    '.phb-tk-bprow .phb-tk-bp i{display:block;font-style:normal;font-size:8px;color:#8a8580;letter-spacing:.5px;white-space:nowrap;}' +
+    '.phb-tk-bprow .phb-tk-bp b{font-size:15px;color:#111;white-space:nowrap;}' +
+    '.phb-tk-bprow .phb-tk-bp b small{font-size:10px;color:#7a8a96;font-weight:700;}' +
+    '.phb-tk-bprow .phb-tk-arrow{font-size:13px;color:#1e5aa8;flex:none;padding-bottom:1px;}' +
+    '.phb-tk-side{flex:none;width:78px;}' +
+    '.phb-tk-box{margin-top:5px;border:1px solid #c0392b;border-radius:2px;padding:2px 5px;}' +
+    '.phb-tk-box i{display:block;font-style:normal;font-size:8px;color:#8a8580;letter-spacing:.5px;white-space:nowrap;}' +
+    '.phb-tk-box b{font-size:13px;color:#222;}' +
+    '.phb-tk-barcode{height:16px;margin-top:7px;background:repeating-linear-gradient(90deg,#222 0 2px,transparent 2px 4px, #222 4px 5px,transparent 5px 8px);}' +
+    '.phb-tk-note{margin-top:3px;font-size:8px;color:#8a8580;}' +
     '.phb-tk-perf{width:0;border-left:2px dashed #c9bfa9;position:relative;flex:none;}' +
     '.phb-tk-perf:before,.phb-tk-perf:after{content:"";position:absolute;left:-7px;width:12px;height:12px;border-radius:50%;background:#f7f2e6;}' +
     '.phb-tk-perf:before{top:-7px;}' +
     '.phb-tk-perf:after{bottom:-7px;}' +
-    '.phb-tk-stub{flex:none;width:76px;background:#fdf6ec;text-align:center;padding:10px 6px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;}' +
+    '.phb-tk-stub{flex:none;width:76px;background:#c2deef;text-align:center;padding:8px 5px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#1c2b38;}' +
+    '.phb-tk-card.plane .phb-tk-stub{width:84px;background:#eef3fa;}' +
     '.phb-tk-stub:active{cursor:grabbing;}' +
-    '.phb-tk-stub b{display:block;font-family:Georgia,"Songti SC",serif;font-size:20px;color:#3d3226;}' +
-    '.phb-tk-stub span{display:block;font-size:10px;color:#8a8580;margin-top:2px;}' +
-    '.phb-tk-barcode{height:16px;margin-top:6px;background:repeating-linear-gradient(90deg,#3d3226 0 2px,transparent 2px 4px, #3d3226 4px 5px,transparent 5px 8px);}' +
+    '.phb-tk-stub i{display:block;font-style:normal;font-size:8px;color:#7a8a96;letter-spacing:.4px;white-space:nowrap;overflow:hidden;}' +
+    '.phb-tk-stub b{display:block;font-size:12px;color:#111;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+    '.phb-tk-stub em{display:block;font-style:normal;font-size:17px;font-weight:800;color:#111;margin-top:1px;}' +
+    '.phb-tk-stub span{display:block;font-size:9px;color:#7a8a96;margin-top:1px;}' +
+    '.phb-tk-stub .phb-tk-qr{margin-top:5px;display:flex;justify-content:center;}' +
     '.phb-tk-card.torn .phb-tk-stub{display:none;}' +
     '.phb-tk-card.torn .phb-tk-main{border-right:2px dashed #c9bfa9;}' +
     '.phb-tk-keep{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#fdf6ec;border:1px dashed #c9a86a;border-radius:999px;padding:6px 12px;font-size:12px;color:#6a5a44;cursor:pointer;}' +
@@ -1854,6 +1895,7 @@ function _diaryMarkAngryToday() {
 /* 今天条目已写好、之后才生气：把今天条目结尾的心情词换成“生气”重写；只换三档心情词结尾，手写条目不匹配、不动。 */
 function _diaryApplyAngryToday() {
   try {
+    if (!_diaryAngryToday()) return; /* 没生过气不改写：之前缺这道 guard，_diaryEnsure 每次打开都把今天条目改成“生气” */
     var list = _diaryRead(), today = _diaryTodayStr();
     if (!list.length || list[0].date !== today) return;
     var t = list[0].text || '';
@@ -2036,6 +2078,114 @@ function _folioKmText(km) {
   if (km == null) return '';
   return '约 ' + String(km).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' 公里';
 }
+function _folioHash2(s) {
+  var h = 0; s = String(s || '');
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+/* 出发时间：按行程 id 稳定哈希出（06:00–20:55，5 分钟一档），和航班号/座位一样是
+ * 模拟值、不是真实班次。 */
+function _folioDepTime(id) {
+  var h = _folioHash(id);
+  var hh = 6 + (h % 15), mm = (h % 12) * 5;
+  return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+}
+/* 日期 YYYY-MM-DD → 2026年11月30日 / 11月30日（真票写法，去掉前导 0）。 */
+function _folioDateCN(iso) {
+  var p = String(iso || '').split('-');
+  if (p.length < 3) return String(iso || '');
+  return (+p[0]) + '年' + (+p[1]) + '月' + (+p[2]) + '日';
+}
+function _folioDateShort(iso) {
+  var p = String(iso || '').split('-');
+  if (p.length < 3) return String(iso || '');
+  return (+p[1]) + '月' + (+p[2]) + '日';
+}
+var _FOLIO_AIRLINES = { CA: '中国国际航空', MU: '中国东方航空', CZ: '中国南方航空', HU: '海南航空', '3U': '四川航空', MF: '厦门航空' };
+function _folioAirline(id) {
+  var code = _folioFlightNo(id).slice(0, 2);
+  return { code: code, name: _FOLIO_AIRLINES[code] || '中国民航' };
+}
+/* 舱位：按行程 id 定，八成经济舱、两成公务舱（模拟值）。 */
+function _folioCabin(id) {
+  return (_folioHash(id) % 5 === 0) ? '公务舱 C' : '经济舱 Y';
+}
+/* 机场三字码：表里有机场的城市才给码（苏州、京都没有民用机场，不给）；名字最长匹配。 */
+var _FOLIO_AIRPORTS = {
+  '上海': 'SHA', '北京': 'PEK', '天津': 'TSN', '重庆': 'CKG',
+  '广州': 'CAN', '深圳': 'SZX', '成都': 'CTU', '杭州': 'HGH',
+  '南京': 'NJG', '武汉': 'WUH', '西安': 'XIY', '大连': 'DLC',
+  '青岛': 'TAO', '厦门': 'XMN', '哈尔滨': 'HRB', '长春': 'CGQ',
+  '沈阳': 'SHE', '石家庄': 'SJW', '太原': 'TYN', '呼和浩特': 'HET',
+  '济南': 'TNA', '郑州': 'CGO', '长沙': 'CSX', '南昌': 'KHN',
+  '合肥': 'HFE', '福州': 'FOC', '南宁': 'NNG', '海口': 'HAK',
+  '贵阳': 'KWE', '昆明': 'KMG', '拉萨': 'LXA', '兰州': 'LHW',
+  '西宁': 'XNN', '银川': 'INC', '乌鲁木齐': 'URC', '三亚': 'SYX',
+  '大理': 'DLU', '丽江': 'LJG', '桂林': 'KWL', '黄山': 'TXN',
+  '香港': 'HKG', '澳门': 'MFM', '台北': 'TPE', '东京': 'HND',
+  '大阪': 'KIX', '首尔': 'ICN', '曼谷': 'BKK', '新加坡': 'SIN',
+  '吉隆坡': 'KUL', '巴黎': 'CDG', '伦敦': 'LHR', '纽约': 'JFK',
+  '洛杉矶': 'LAX', '悉尼': 'SYD', '马累': 'MLE'
+};
+function _folioAirportCode(name) {
+  var s = String(name || '').trim();
+  if (!s) return '';
+  if (_FOLIO_AIRPORTS[s]) return _FOLIO_AIRPORTS[s];
+  var best = '', bestLen = 0, k;
+  for (k in _FOLIO_AIRPORTS) {
+    if (s.indexOf(k) !== -1 && k.length > bestLen) { best = _FOLIO_AIRPORTS[k]; bestLen = k.length; }
+  }
+  return best;
+}
+function _folioAirportLabel(name) {
+  var s = String(name || '').trim();
+  var code = _folioAirportCode(s);
+  return esc(s) + (code ? ' <small>' + code + '</small>' : '');
+}
+/* 检票口：A/B + 1–8（真票如 B8、4B）。 */
+function _folioTrainGate(id) {
+  var h = _folioHash(id);
+  return (h % 2 ? 'B' : 'A') + ((h % 8) + 1);
+}
+/* 车厢座位：14车04A号（车厢 1–16；座位号与详情里的座位数一致，字母 A/B/C/D/F）。 */
+function _folioTrainSeatCode(id) {
+  var h = _folioHash(id);
+  var car = (h % 16) + 1, num = _folioSeat(id);
+  return car + '车' + (num < 10 ? '0' + num : num) + ['A', 'B', 'C', 'D', 'F'][h % 5] + '号';
+}
+function _folioTrainSeatShort(id) {
+  var h = _folioHash(id), num = _folioSeat(id);
+  return (num < 10 ? '0' + num : num) + ['A', 'B', 'C', 'D', 'F'][h % 5];
+}
+/* 票号：Z + 9 位数字（真票流水号样式，按行程 id 稳定哈希出）。 */
+function _folioTicketNo(id) {
+  return 'Z' + String(100000000 + (_folioHash2(id) % 900000000));
+}
+/* 站名：表里的城市加“站”，表外地名原样（不编站名）。 */
+function _folioStationName(name) {
+  var s = String(name || '').trim();
+  return _folioCityCoords(s) ? s + '站' : s;
+}
+/* 装饰性二维码图案（21×21，三个定位方块 + 哈希随机点）：看起来像真票的二维码，
+ * 不是可扫的真实编码，别当真码用。 */
+function _folioQR(id, px) {
+  var seed = _folioHash(id) || 1, n = 21, cell = px / n, s = '';
+  var rnd = function () { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  var fin = function (x, y) { return (x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8); };
+  var w = cell + 0.6; /* 叠一点，避免相邻黑块之间露白发丝 */
+  s = '<svg width="' + px + '" height="' + px + '" viewBox="0 0 ' + px + ' ' + px + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="' + px + '" height="' + px + '" fill="#fff"/>';
+  var fd = function (fx, fy) {
+    s += '<rect x="' + (fx * cell) + '" y="' + (fy * cell) + '" width="' + (7 * cell) + '" height="' + (7 * cell) + '" fill="#111"/>';
+    s += '<rect x="' + ((fx + 1) * cell) + '" y="' + ((fy + 1) * cell) + '" width="' + (5 * cell) + '" height="' + (5 * cell) + '" fill="#fff"/>';
+    s += '<rect x="' + ((fx + 2) * cell) + '" y="' + ((fy + 2) * cell) + '" width="' + (3 * cell) + '" height="' + (3 * cell) + '" fill="#111"/>';
+  };
+  fd(0, 0); fd(n - 7, 0); fd(0, n - 7);
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+    if (fin(x, y)) continue;
+    if (rnd() < 0.45) s += '<rect x="' + (x * cell) + '" y="' + (y * cell) + '" width="' + w + '" height="' + w + '" fill="#111"/>';
+  }
+  return s + '</svg>';
+}
 function _folioTicketState() {
   try { var v = JSON.parse(localStorage.getItem(TICKET_KEY) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
 }
@@ -2049,26 +2199,72 @@ function _folioSetTicket(id, torn) {
 }
 function _folioStubHTML(trip) {
   var k = _folioTicketKind(trip);
+  var dateShort = _folioDateShort(_diaryTodayStr());
   if (k.kind === 'plane') {
-    return '<div class="phb-tk-stub" data-folio="stub"><b>' + _folioGate(trip.id) + '</b><span>登机口 · 机票</span><div class="phb-tk-barcode"></div></div>';
+    return '<div class="phb-tk-stub" data-folio="stub">' +
+      '<i>登机牌</i>' +
+      '<b>' + _folioFlightNo(trip.id) + '</b>' +
+      '<em>座位 ' + _folioPlaneSeat(trip.id) + '</em>' +
+      '<span>' + esc(dateShort) + '</span>' +
+      '<div class="phb-tk-qr">' + _folioQR(trip.id + '-stub', 34) + '</div></div>';
   }
-  return '<div class="phb-tk-stub" data-folio="stub"><b>' + _folioSeat(trip.id) + '</b><span>座位 · 车票</span><div class="phb-tk-barcode"></div></div>';
+  return '<div class="phb-tk-stub" data-folio="stub">' +
+    '<i>座位 · 车票</i>' +
+    '<b>' + _folioTrainNo(trip.id) + '</b>' +
+    '<em>' + _folioTrainSeatShort(trip.id) + '</em>' +
+    '<span>' + esc(dateShort) + '</span>' +
+    '<div class="phb-tk-qr">' + _folioQR(trip.id + '-stub', 34) + '</div></div>';
 }
 function _folioTicketHTML(trip, torn) {
   var k = _folioTicketKind(trip);
-  var kmT = _folioKmText(k.km);
-  var meta;
+  var pax = _pet ? _pet.name : _catName();
+  var dateCN = _folioDateCN(_diaryTodayStr());
+  var dateShort = _folioDateShort(_diaryTodayStr());
+  var time = _folioDepTime(trip.id);
+  var head = '', main = '';
   if (k.kind === 'plane') {
-    meta = esc(_diaryTodayStr()) + ' · 航班 ' + _folioFlightNo(trip.id) + ' · 登机口 ' + _folioGate(trip.id) + ' · 座位 ' + _folioPlaneSeat(trip.id) + (kmT ? ' · ' + kmT : '') + ' · 机票';
+    var al = _folioAirline(trip.id);
+    head = '<div class="phb-tk-head" data-folio="ticket"><span>' + esc(al.name) + ' · ' + al.code + '</span><span>登机牌 BOARDING PASS</span></div>';
+    main = '<div class="phb-tk-main" data-folio="ticket">' +
+      '<div class="phb-tk-cols">' +
+        '<div class="phb-tk-col">' +
+          '<div class="phb-tk-frow">' +
+            '<div class="phb-tk-f"><i>姓名 NAME</i><b>' + esc(pax) + '</b></div>' +
+            '<div class="phb-tk-f"><i>日期 DATE</i><b>' + esc(dateShort) + '</b></div>' +
+          '</div>' +
+          '<div class="phb-tk-frow">' +
+            '<div class="phb-tk-f"><i>航班号 FLIGHT</i><b>' + _folioFlightNo(trip.id) + '</b></div>' +
+            '<div class="phb-tk-f"><i>舱位 CLASS</i><b>' + _folioCabin(trip.id) + '</b></div>' +
+          '</div>' +
+          '<div class="phb-tk-bprow">' +
+            '<div class="phb-tk-bp"><i>始发站 FROM</i><b>' + _folioAirportLabel(k.home) + '</b></div>' +
+            '<span class="phb-tk-arrow">→</span>' +
+            '<div class="phb-tk-bp"><i>目的地 TO</i><b>' + _folioAirportLabel(trip.name) + '</b></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="phb-tk-side">' +
+          '<div class="phb-tk-box"><i>登机口 GATE</i><b>' + _folioGate(trip.id) + '</b></div>' +
+          '<div class="phb-tk-box"><i>登机时间 BOD. TIME</i><b>' + time + '</b></div>' +
+          '<div class="phb-tk-box"><i>座位号 SEAT</i><b>' + _folioPlaneSeat(trip.id) + '</b></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="phb-tk-barcode"></div>' +
+      '<div class="phb-tk-note">登机口于起飞前 20 分钟关闭 · 请留意登机口变更</div>' +
+    '</div>';
   } else {
-    meta = esc(_diaryTodayStr()) + ' · 车次 ' + _folioTrainNo(trip.id) + ' · 座位 ' + _folioSeat(trip.id) + ' 号' + (kmT ? ' · ' + kmT : '') + ' · 车票';
+    main = '<div class="phb-tk-main" data-folio="ticket">' +
+      '<div class="phb-tk-top"><span class="phb-tk-no">' + _folioTicketNo(trip.id) + '</span><span class="phb-tk-gate">检票口：' + _folioTrainGate(trip.id) + '</span></div>' +
+      '<div class="phb-tk-route"><span class="phb-tk-stn">' + esc(_folioStationName(k.home)) + '</span><span class="phb-tk-no2">' + _folioTrainNo(trip.id) + ' →</span><span class="phb-tk-stn">' + esc(_folioStationName(trip.name)) + '</span></div>' +
+      '<div class="phb-tk-sub"><div class="phb-tk-l">' + esc(dateCN) + ' ' + time + '开<small>限乘当日当次车</small></div><div class="phb-tk-r">' + _folioTrainSeatCode(trip.id) + '<small>二等座</small></div></div>' +
+      '<div class="phb-tk-foot"><div class="phb-tk-name">' + esc(pax) + '<small>买票请到12306 · 中国铁路祝您旅途愉快</small></div><div class="phb-tk-qr">' + _folioQR(trip.id, 44) + '</div></div>' +
+    '</div>';
   }
   return '<div class="phb-tk-card' + (k.kind === 'plane' ? ' plane' : '') + (torn ? ' torn' : '') + '" data-trip="' + esc(trip.id) + '">' +
-    '<div class="phb-tk-main" data-folio="ticket"><div class="phb-tk-route">家 → ' + esc(trip.name) + '</div>' +
-    '<div class="phb-tk-meta">' + meta + '</div></div>' +
+    head +
+    '<div class="phb-tk-bodyrow">' + main +
     '<div class="phb-tk-perf"></div>' +
     (torn ? '' : _folioStubHTML(trip)) +
-  '</div>';
+    '</div></div>';
 }
 function _folioTrayCardsHTML(rest, order, trip, torn) {
   var html = '';
@@ -2306,8 +2502,9 @@ function _folioReattachStub() {
       var tmp = document.createElement('div');
       tmp.innerHTML = _folioStubHTML(trip);
       var stub = tmp.firstChild;
-      if (perf && perf.nextSibling) card.insertBefore(stub, perf.nextSibling);
-      else card.appendChild(stub);
+      var parent = (perf && perf.parentNode) || card; /* 票根插回虚线孔后面（bodyrow 里），不是卡片根 */
+      if (perf && perf.nextSibling) parent.insertBefore(stub, perf.nextSibling);
+      else parent.appendChild(stub);
       _folioBindStub();
     }
   }
