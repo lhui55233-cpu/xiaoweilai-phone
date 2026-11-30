@@ -1,0 +1,30 @@
+/* CAT7-GAMES · 一起玩的游戏（maison-des-mots：墨蓝/银蓝/奶油纸/莲粉点缀，归巢白底，不许黑 UI） */
+.c7-game{color:#1e2748;font-size:13px;line-height:1.6}
+.c7-top{margin-bottom:8px}
+.c7-title{font-family:"Noto Serif SC","Songti SC",serif;font-size:16px;font-weight:700}
+.c7-sub{color:#5b6b8a;font-size:12px;margin-left:8px}
+.c7-body{min-height:120px}
+.c7-line{margin:6px 0}
+.c7-line.dim{color:#5b6b8a;font-size:12px}
+.c7-story{margin:10px 0;padding:12px;background:#fbf9f4;border:1px solid #dce2f1;border-left:3px solid #1e2748;border-radius:10px}
+.c7-choices{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.c7-choice{display:block;width:100%;text-align:left;border:1px solid #bfc8e0;background:#fffdf8;color:#1e2748;border-radius:10px;padding:9px 12px;font-size:13px;cursor:pointer}
+.c7-choice:active{background:#dce2f1}
+.c7-btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.c7-btn{border:1px solid #1e2748;background:#1e2748;color:#fffdf8;border-radius:10px;padding:6px 14px;font-size:13px;cursor:pointer}
+.c7-btn.ghost{background:#fffdf8;color:#1e2748}
+.c7-log{margin:10px 0;padding:10px;background:#fbf9f4;border:1px dashed #bfc8e0;border-radius:10px;font-size:12px;color:#3a4a6a}
+.c7-log>div{padding:2px 0;border-bottom:1px dashed #dce2f1}
+.c7-log>div:last-child{border-bottom:0}
+.c7-end{margin:10px 0;padding:12px;background:#fbf9f4;border:1px solid #e8c9d0;border-radius:10px;font-family:"Noto Serif SC","Songti SC",serif;font-size:15px}
+.c7-empty{color:#5b6b8a;padding:8px 0}
+.c7-list{margin:8px 0}
+.c7-row{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px dashed #dce2f1}
+.c7-tag{flex:0 0 auto;border:1px solid #bfc8e0;border-radius:999px;padding:0 7px;font-size:11px;color:#3a4a6a;background:#fbf9f4}
+.c7-mem{display:block;width:100%;text-align:left;border:1px solid #dce2f1;background:#fffdf8;border-radius:10px;padding:9px 12px;margin-bottom:8px;cursor:pointer;color:#1e2748}
+.c7-mem b{display:block;font-size:12px;color:#5b6b8a}
+.c7-mem span{font-size:13px}
+.c7-dive{padding:6px 0}
+.c7-dive-date{font-size:12px;color:#5b6b8a;margin-bottom:8px}
+.c7-dive-text{font-family:"Noto Serif SC","Songti SC",serif;font-size:16px;line-height:1.9;padding:14px;background:#fbf9f4;border:1px solid #dce2f1;border-radius:12px;margin-bottom:10px}
+.c7-src{margin-top:12px;padding-top:8px;border-top:1px solid #dce2f1;font-size:11px;color:#5b6b8a;line-height:1.7}
