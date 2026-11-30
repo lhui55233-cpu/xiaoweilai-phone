@@ -442,7 +442,7 @@ function onUserMessage(sess, msg) {
 function poke(where) {
   var acted = false;
   try { if (window.GroupM && window.GroupM.pet && typeof window.GroupM.pet.poke === 'function') { acted = !!window.GroupM.pet.poke(); } } catch (e) {}
-  if (acted) { try { if (window.PetSfx && typeof window.PetSfx.poke === 'function') window.PetSfx.poke(); } catch (e) {} }
+  if (acted) { try { if (window.PetSfx && typeof window.PetSfx.poke === 'function' && window.PetSfx.poke() === 'angry' && window.PetHomeBook && PetHomeBook.markAngryToday) PetHomeBook.markAngryToday(); } catch (e) {} }
   try { if (window.GroupP && typeof window.GroupP.motion === 'function') { var acts = ['greet', 'wave', 'laugh']; window.GroupP.motion(acts[Math.floor(Math.random() * acts.length)], where || 'poke'); } } catch (e) {}
   var line = POKE_LINES[Math.floor(Math.random() * POKE_LINES.length)];
   if (Math.random() < 0.5) addMumble(line, 'poke');

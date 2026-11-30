@@ -18705,7 +18705,7 @@ const _pvAct = (action) => {
     }
     if (action === 'shake') {
       const ok = _pvForce('happy');
-      try { if (window.PetSfx && PetSfx.poke) PetSfx.poke(); } catch (e) {}
+      try { if (window.PetSfx && PetSfx.poke && PetSfx.poke() === 'angry' && window.PetHomeBook && PetHomeBook.markAngryToday) PetHomeBook.markAngryToday(); } catch (e) {}
       try { showBubble('握手！'); } catch (e) {}
       return ok;
     }
@@ -18848,7 +18848,7 @@ const bindPetDrag = () => {
     if (_pet.moved < 12 && dur < 300) {
       _pet.mode = 'sit';
       renderPet();
-      try { if (window.PetSfx && PetSfx.poke) PetSfx.poke(); } catch (e) {}
+      try { if (window.PetSfx && PetSfx.poke && PetSfx.poke() === 'angry' && window.PetHomeBook && PetHomeBook.markAngryToday) PetHomeBook.markAngryToday(); } catch (e) {}
       return;
     }
     const g = petGeom();

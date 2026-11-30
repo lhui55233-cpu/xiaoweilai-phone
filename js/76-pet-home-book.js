@@ -254,7 +254,7 @@ function _ensureCss() {
     '.phb-tk-card.torn .phb-tk-stub{display:none;}' +
     '.phb-tk-card.torn .phb-tk-main{border-right:2px dashed #c9bfa9;}' +
     '.phb-tk-keep{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#fdf6ec;border:1px dashed #c9a86a;border-radius:999px;padding:6px 12px;font-size:12px;color:#6a5a44;cursor:pointer;}' +
-    /* 桌上的纸团：白球 = 高兴那天，深蓝球 = 难过那天；点开 0.5s ease-out 展成平纸。 */
+    /* 桌上的纸团：白球 = 高兴那天，深蓝球 = 难过那天，暖红球 = 生气那天；点开 0.5s ease-out 展成平纸。 */
     '.phb-folio-desk{margin-top:16px;}' +
     '.phb-folio-desk-h{font-size:12px;color:#8a8580;}' +
     '.phb-folio-balls{display:flex;gap:18px;flex-wrap:wrap;padding:10px 4px 2px;}' +
@@ -262,6 +262,7 @@ function _ensureCss() {
     '.phb-ball{position:absolute;inset:0;border-radius:50%;cursor:pointer;box-shadow:0 6px 14px rgba(60,50,35,.3),inset -4px -6px 10px rgba(0,0,0,.18),inset 4px 6px 8px rgba(255,255,255,.5);transition:transform .3s ease,opacity .3s ease;}' +
     '.phb-ball.happy{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.95),transparent 42%),radial-gradient(circle at 70% 62%,rgba(0,0,0,.13),transparent 46%),radial-gradient(circle at 55% 82%,rgba(255,255,255,.55),transparent 42%),radial-gradient(circle at 35% 30%,#ffffff,#e9e6dd 55%,#cfc9ba);}' +
     '.phb-ball.sad{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.5),transparent 42%),radial-gradient(circle at 70% 62%,rgba(0,0,0,.35),transparent 46%),radial-gradient(circle at 55% 82%,rgba(255,255,255,.25),transparent 42%),radial-gradient(circle at 35% 30%,#6a7080,#3a3f4a 55%,#23262e);}' +
+    '.phb-ball.angry{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.55),transparent 42%),radial-gradient(circle at 70% 62%,rgba(0,0,0,.3),transparent 46%),radial-gradient(circle at 55% 82%,rgba(255,200,180,.4),transparent 42%),radial-gradient(circle at 35% 30%,#d4695a,#a83c30 55%,#7c271e);}' +
     '.phb-ball-sheet{position:absolute;left:50%;top:50%;width:132px;background:#fffdf4;border-radius:6px;box-shadow:0 14px 30px rgba(60,50,35,.35);padding:10px 12px;transform:translate(-50%,-50%) scale(.25) rotate(-10deg);opacity:0;pointer-events:none;transition:transform .5s cubic-bezier(.2,.9,.25,1.15),opacity .4s ease;z-index:5;cursor:pointer;}' +
     '.phb-ball-sheet.l{left:0;transform:translate(0,-50%) scale(.25) rotate(-10deg);}' +
     '.phb-ball-sheet.r{left:auto;right:0;transform:translate(0,-50%) scale(.25) rotate(-10deg);}' +
@@ -1841,6 +1842,26 @@ function _disposeGL() {
 }
 /* ── 日记：每天自动写一行（真实天气缓存 + 共享猫状态；没天气就不编，只写心情） ── */
 var DIARY_KEY = 'phone_pet_diary_v1', DIARY_MAX = 30;
+var ANGRY_KEY = 'phone_pet_angry_v1'; /* 今天生过气（日期串）：戳档位是瞬时的——poke() 判 'angry' 时由调用点经 markAngryToday 记下；隔天自过期，不清。 */
+function _diaryAngryToday() {
+  try { return localStorage.getItem(ANGRY_KEY) === _diaryTodayStr(); } catch (e) { return false; }
+}
+/* 今天生过气：供 PetSfx.poke() 的调用点在档位回 'angry' 时记一笔（见 window.PetHomeBook.markAngryToday）。只写日期，不碰心情数值。 */
+function _diaryMarkAngryToday() {
+  try { localStorage.setItem(ANGRY_KEY, _diaryTodayStr()); } catch (e) {}
+  _diaryApplyAngryToday();
+}
+/* 今天条目已写好、之后才生气：把今天条目结尾的心情词换成“生气”重写；只换三档心情词结尾，手写条目不匹配、不动。 */
+function _diaryApplyAngryToday() {
+  try {
+    var list = _diaryRead(), today = _diaryTodayStr();
+    if (!list.length || list[0].date !== today) return;
+    var t = list[0].text || '';
+    if (t.indexOf('生气') !== -1) return;
+    var nt = t.replace(/(心情很好|心情不错|有点想你)。$/, '生气。');
+    if (nt !== t) { list[0].text = nt; _diaryWrite(list); }
+  } catch (e) {}
+}
 var TICKET_KEY = 'phone_pet_diary_tickets_v1'; /* 票根撕下状态（只记哪个行程的票根被撕下），日记条目本身不动 */
 var _folio = { list: [], trayOrder: null, detail: -1, kind: '', flipped: false, open: false, bound: false };
 function _diaryRead() {
@@ -1854,7 +1875,7 @@ function _diaryTodayStr() {
 function _diaryEnsure() {
   var list = _diaryRead();
   var today = _diaryTodayStr();
-  if (list.length && list[0].date === today) return list;
+  if (list.length && list[0].date === today) { _diaryApplyAngryToday(); return _diaryRead(); }
   var prefix = '';
   try {
     var w = JSON.parse(localStorage.getItem('phone_weather_v1') || 'null');
@@ -1862,7 +1883,8 @@ function _diaryEnsure() {
     else if (w && typeof w.temp === 'number') prefix = '今天' + w.temp + '°，';
   } catch (e) {}
   var mood = '心情很好';
-  try {
+  if (_diaryAngryToday()) mood = '生气';
+  else try {
     var home = JSON.parse(localStorage.getItem('otome_home_v1') || '{}');
     var p = home && home.pet;
     if (p && typeof p.mood === 'number') {
@@ -1886,9 +1908,13 @@ function _diaryHide() {
  *  封面绕左脊翻开 rotateY(-160deg) 0.8s cubic-bezier(.65,0,.35,1)；内页淡入上浮 0.5s ease-out；
  *  详情卡片翻面 rotateY 180° 0.6s ease-in-out，放回去 0.4s；纸团展开 0.5s
  *  cubic-bezier(.2,.9,.25,1.15)，揉回 0.4s；票根跟手拖，松手超 40% 撕下飘走 0.7s ease-in。
- * 情绪依据：日记条目正文里写死的三档心情（_diaryEnsure 写时按 otome_home_v1.pet.mood
- *  记：≥80 心情很好，50–79 心情不错，<50 有点想你）。很激动 = 心情很好（高兴）或
- *  有点想你（难过/想你）；心情不错不算激动，不出纸团。生气没有对应的日记词，测不到。
+ * 情绪依据：日记条目正文里写死的心情词（_diaryEnsure 写时按 otome_home_v1.pet.mood
+ *  记：≥80 心情很好，50–79 心情不错，<50 有点想你）。很激动 = 心情很好（高兴）、
+ *  有点想你（难过/想你）或生气；心情不错不算激动，不出纸团。
+ *  生气不走心情数值（数值是养护值，低只代表被冷落）：唯一的生气信号是 PetSfx
+ *  的戳档位（10s 内第 5 戳判 'angry'，js/74，内存-only）。poke() 调用点在档位
+ *  回 'angry' 时经 markAngryToday 记下今天日期（phone_pet_angry_v1），_diaryEnsure
+ *  写今天条目时优先记“生气”；条目已写好、之后才生气时也把今天条目改写成“生气”。
  * 旅行依据：AWGroup.listTravel() 里 status === 'active' 的行程（与 js/51 判 traveling
  *  同一口径）；目的地 = 行程名，出发地 = 家，座位由行程 id 稳定哈希出 1–60。
  * 票种按距离定（她定：500 公里以上机票、以下车票）：行程数据里没有距离/坐标，
@@ -1898,6 +1924,7 @@ function _diaryHide() {
  *  行程 id 稳定哈希出。托盘里不做自由拖拽（手机上难拖准），改成“摇一摇”洗牌。 */
 function _folioMoodOf(e) {
   var t = (e && e.text) || '';
+  if (t.indexOf('生气') !== -1) return 'angry';
   if (t.indexOf('心情很好') !== -1) return 'happy';
   if (t.indexOf('有点想你') !== -1) return 'sad';
   return 'mild';
@@ -1906,7 +1933,7 @@ function _folioBalls(list) {
   var out = [];
   for (var i = 0; i < list.length && out.length < 4; i++) {
     var k = _folioMoodOf(list[i]);
-    if (k === 'happy' || k === 'sad') out.push({ date: list[i].date, text: list[i].text, kind: k });
+    if (k === 'happy' || k === 'sad' || k === 'angry') out.push({ date: list[i].date, text: list[i].text, kind: k });
   }
   return out;
 }
@@ -1914,7 +1941,8 @@ function _folioParse(e) {
   var t = (e && e.text) || '', weather = '', mood = '';
   var m = t.match(/^今天(.+?)，/);
   if (m) weather = m[1];
-  if (t.indexOf('心情很好') !== -1) mood = '心情很好';
+  if (t.indexOf('生气') !== -1) mood = '生气';
+  else if (t.indexOf('心情很好') !== -1) mood = '心情很好';
   else if (t.indexOf('心情不错') !== -1) mood = '心情不错';
   else if (t.indexOf('有点想你') !== -1) mood = '有点想你';
   return { weather: weather, mood: mood };
@@ -2379,6 +2407,7 @@ window.PetHomeBook = {
     return true;
   },
   testState: _testState,
+  markAngryToday: _diaryMarkAngryToday,
   _jumpTo: _jumpTo
 };
 })();

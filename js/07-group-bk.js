@@ -2512,7 +2512,7 @@ GD._gdApp = gdApp;
         var done = false;
         try { if (window.GroupW && GroupW.catPat) { var r = GroupW.catPat(Date.now()); if (r && r.ok) { d = load(); done = true; } } } catch (e) {}
         if (!done) { d.affection = Math.min(100, d.affection + 3); d.mood = Math.min(100, d.mood + 8); save(d); }
-        try { if (window.PetSfx && PetSfx.poke) PetSfx.poke(); } catch (e) {}
+        try { if (window.PetSfx && PetSfx.poke && PetSfx.poke() === 'angry' && window.PetHomeBook && PetHomeBook.markAngryToday) PetHomeBook.markAngryToday(); } catch (e) {}
         bubble = ['呼噜呼噜～', '再摸摸嘛～', '喵～'][Math.floor(Math.random() * 3)];
         return d;
     };
