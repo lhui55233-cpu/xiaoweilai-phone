@@ -24,7 +24,6 @@
 body.quiet *{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 body.quiet .ib-glass-ambient, body.quiet .ib-glass-surface, body.quiet .ib-glass-elevated, body.quiet .ib-glass-floating, body.quiet .ib-glass-modal,
 body.quiet .sys-float-ball, body.quiet [class*="glass"]{ backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
-body.quiet .echo-record, body.quiet .echo-record-wrap{ animation-play-state:paused !important; }
 /* 朋友圈九宫格：1 张大图 / 2–4 网格 / 5+ 九宫格（最宽 320px） */
 .ib-mgrid{ display:grid; gap:4px; max-width:320px; margin-top:8px; }
 .ib-mgrid.n1{ grid-template-columns:1fr; }
@@ -85,5 +84,4 @@ body.quiet .echo-record, body.quiet .echo-record-wrap{ animation-play-state:paus
 .ib-roledm-scene p{ margin:0; font-size:13px; color:var(--ib-token-content-secondary); line-height:1.6; }
 @media (prefers-reduced-motion: reduce){
   .ib-fade-in{ animation:none; }
-  .echo-record{ animation:none !important; }
 }

@@ -301,7 +301,7 @@ var musicHTML = function () {
   var mu = musicState();
   if (!mu) return '<div class="gw-w-music" data-gw-tap="music"><div class="gw-w-mem-label">音乐</div><div class="gw-w-sub">还没有音乐，去音乐里加一首</div></div>';
   var st = mu.state === 'playing' ? '正在播放' : mu.state === 'paused' ? '已暂停' : '未在播放';
-  return '<div class="gw-w-music" data-gw-tap="music"><div class="gw-w-mem-label">音乐</div><div class="gw-w-big" style="font-size:16px">' + esc(mu.title) + '</div><div class="gw-w-sub">' + esc(mu.artist || '未知艺术家') + ' · ' + st + '</div></div>';
+  return '<div class="gw-w-music" data-gw-tap="music"><div class="gw-w-mem-label">音乐</div><div class="gw-w-big" style="font-size:16px">' + esc(mu.title) + '</div><div class="gw-w-sub">' + esc(mu.artist || '未知艺术家') + ' · ' + st + '</div><span class="gw-w-music-keys" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>';
 };
 var photoHTML = function () {
   var ph = latestPhoto();

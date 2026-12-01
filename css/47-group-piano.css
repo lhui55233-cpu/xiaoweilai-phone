@@ -1,0 +1,109 @@
+/* GROUP-PIANO 钢琴八音盒：深木 + 金，按实物 Hours of Fun 配色（.piano-* 命名空间） */
+.piano-shell,.piano-shell *{box-sizing:border-box}
+.piano-shell{position:relative;width:min(100%,430px);margin:0 auto;padding:10px 15px 8px;color:#e8dcc8;font:12px 'Noto Serif SC',serif;-webkit-tap-highlight-color:transparent}
+.piano-shell button,.piano-shell input{font:inherit}
+.piano-shell button{border:0;cursor:pointer;-webkit-appearance:none;appearance:none;background:transparent;color:inherit}
+.piano-shell button:focus-visible,.piano-shell input:focus-visible{outline:2px solid #c9a227;outline-offset:2px}
+.piano-shell svg{display:block}
+.piano-shell [hidden]{display:none}
+
+/* ── 视图切换：默认歌单列表；.piano-show-now 时只显示正在播放页 ── */
+.piano-now{display:none}
+.piano-shell.piano-show-now .piano-now{display:block}
+.piano-shell.piano-show-now .piano-list{display:none}
+
+/* ── 正在播放页 ── */
+.piano-now-head{display:flex;align-items:baseline;gap:10px;padding:2px 2px 8px}
+.piano-back{color:#c9a227;font-size:14px;letter-spacing:1px;padding:4px 6px 4px 0}
+.piano-now-cap{flex:1;text-align:center;font-size:11px;letter-spacing:3px;color:#a08c6a}
+.piano-now-cap-sub{font-size:9px;letter-spacing:2px;color:#7a6a52}
+.piano-stage{position:relative;height:260px;border-radius:24px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#4a3220 0%,#2a1a10 55%,#160d06 100%);box-shadow:inset 0 1px rgba(255,220,160,.25),0 8px 24px rgba(0,0,0,.45)}
+.piano-stage::after{content:'';position:absolute;left:12%;right:12%;bottom:14px;height:18px;border-radius:50%;background:radial-gradient(50% 100% at 50% 50%,rgba(0,0,0,.5),transparent 70%);pointer-events:none}
+.piano-canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+.piano-stage-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#c9a227;font-size:12px;letter-spacing:2px;animation:piano-hint-pulse 1.6s ease-in-out infinite}
+@keyframes piano-hint-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+.piano-stage-err{padding:20px;text-align:center;color:#c9a227;font-size:12px;line-height:1.8}
+.piano-now-meta{text-align:center;margin-top:12px}
+.piano-now-title{margin:0;font-size:19px;font-weight:600;letter-spacing:1px;color:#f5e9d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.piano-now-artist{margin:4px 0 0;font-size:12px;letter-spacing:2px;color:#a08c6a}
+.piano-prog-row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:10px;color:#a08c6a;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.piano-prog-row time{min-width:32px;text-align:center}
+.piano-prog{flex:1;height:3px;border-radius:3px;background:#3a2a1a;overflow:hidden}
+.piano-prog-fill{display:block;height:100%;width:0;background:linear-gradient(90deg,#c9a227,#e8c85a);border-radius:3px}
+.piano-controls{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px}
+.piano-btn{display:grid;place-items:center;min-width:44px;height:38px;padding:0 10px;border-radius:999px;border:1px solid #6b543a;color:#d8c9a8;font-size:13px;letter-spacing:1px;transition:transform .15s,background .15s,color .15s}
+.piano-btn:active{transform:scale(.94)}
+.piano-btn svg{width:16px;height:16px}
+.piano-btn-play{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#d4af37,#a8842a);border-color:#e8c85a;color:#241608;padding:0}
+.piano-btn-play svg{width:20px;height:20px}
+.piano-shell .piano-pause-icon{display:none}
+.piano-shell.is-playing .piano-play-icon{display:none}
+.piano-shell.is-playing .piano-pause-icon{display:block}
+.piano-btn-mode,.piano-btn-cruise{border-color:#6b543a}
+.piano-shell.piano-mode-play .piano-btn-mode,.piano-shell.piano-cruise .piano-btn-cruise{background:linear-gradient(135deg,#d4af37,#a8842a);border-color:#e8c85a;color:#241608}
+.piano-btn-repeat[aria-pressed="true"]{color:#e8c85a;border-color:#c9a227}
+.piano-vol{display:flex;align-items:center;gap:10px;margin:14px 2px 0;color:#a08c6a;font-size:10px;letter-spacing:1.5px}
+.piano-vol-range{--fill:90%;min-width:0;flex:1;height:23px;margin:0;padding:0;background:transparent;cursor:pointer;appearance:none;-webkit-appearance:none}
+.piano-vol-range::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,#c9a227 var(--fill),#3a2a1a var(--fill));border-radius:3px}
+.piano-vol-range::-moz-range-track{height:2px;background:linear-gradient(to right,#c9a227 var(--fill),#3a2a1a var(--fill));border-radius:3px}
+.piano-vol-range::-webkit-slider-thumb{width:12px;height:12px;margin-top:-5px;border:0;border-radius:50%;background:#e8c85a;appearance:none;-webkit-appearance:none}
+.piano-vol-range::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#e8c85a}
+.piano-vol-val{min-width:32px;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.piano-status{margin:10px 0 0;text-align:center;color:#c9a227;font-size:11px;line-height:1.6;letter-spacing:.5px}
+.piano-hint{margin:8px 0 0;text-align:center;color:#7a6a52;font-size:11px;line-height:1.6}
+
+/* ── 歌单列表 ── */
+.piano-list-head{padding:6px 2px 10px}
+.piano-list-title{margin:0;font-size:20px;font-weight:600;letter-spacing:2px;color:#f5e9d0}
+.piano-list-sub{margin:4px 0 0;font-size:11px;letter-spacing:1.5px;color:#a08c6a}
+.piano-track{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(201,162,39,.25);margin-top:8px;color:#f5e9d0}
+.piano-track[aria-pressed="true"]{background:rgba(201,162,39,.16);border-color:#c9a227}
+.piano-track-no{font-size:13px;color:#c9a227;letter-spacing:1px;flex:none}
+.piano-track-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.piano-track-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.piano-track-sub{font-size:11px;color:#a08c6a;letter-spacing:1px}
+.piano-track-go{font-size:18px;color:#c9a227;flex:none}
+.piano-mini{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:16px;background:linear-gradient(120deg,#3a2417,#241608);border:1px solid rgba(201,162,39,.35);cursor:pointer}
+.piano-mini-keys{position:relative;display:flex;width:54px;height:18px;border-radius:3px;overflow:hidden;flex:none}
+.piano-mini-keys i{flex:1;background:#f5efe2;border-right:1px solid #2a1a10}
+.piano-mini-keys i:last-child{border-right:0}
+.piano-mini-keys::after{content:'';position:absolute;left:0;top:0;width:100%;height:62%;background:linear-gradient(90deg,transparent 0 10%,#1a0f08 10% 16%,transparent 16% 24%,#1a0f08 24% 30%,transparent 30% 44%,#1a0f08 44% 50%,transparent 50% 64%,#1a0f08 64% 70%,transparent 70% 78%,#1a0f08 78% 84%,transparent 84% 100%)}
+.piano-mini-title{flex:1;min-width:0;font-size:14px;font-weight:600;color:#f5e9d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.piano-mini-toggle{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;background:linear-gradient(135deg,#d4af37,#a8842a);color:#241608}
+.piano-mini-toggle svg{width:14px;height:14px}
+.piano-mini-toggle .piano-pause-icon{display:none}
+.piano-shell.is-playing .piano-mini-toggle .piano-play-icon{display:none}
+.piano-shell.is-playing .piano-mini-toggle .piano-pause-icon{display:block}
+
+/* ── 歌单编辑 / 本地曲目（沿用旧 fix11 结构，换 .piano-* 前缀）── */
+.piano-edit{margin-top:12px;border:1px solid rgba(201,162,39,.3);border-radius:14px;padding:10px 12px;background:rgba(255,255,255,.04)}
+.piano-edit summary{cursor:pointer;font-size:12px;letter-spacing:1.5px;color:#d8c9a8}
+.piano-edit-rows{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.piano-edit-row{display:block}
+.piano-edit-row>span{display:block;font-size:11px;color:#a08c6a;letter-spacing:1px}
+.piano-edit-row input{display:block;width:100%;box-sizing:border-box;border:1px solid #6b543a;border-radius:8px;background:#241608;padding:6px 8px;font-size:12px;line-height:1.5;color:#f5e9d0;margin-top:4px}
+.piano-edit-btns{display:flex;gap:8px;margin-top:10px}
+.piano-btn2{border:0;border-radius:999px;background:linear-gradient(135deg,#d4af37,#a8842a);color:#241608;font-size:12px;letter-spacing:1px;padding:8px 14px;cursor:pointer}
+.piano-btn2-ghost{background:#3a2a1a;color:#d8c9a8}
+.piano-edit-hint{margin-top:8px;font-size:11px;line-height:1.6;color:#a08c6a}
+.piano-local{margin-top:14px}
+.piano-local-title{font-size:12px;letter-spacing:2px;color:#d8c9a8;font-weight:700}
+.piano-local-note{margin-top:6px;font-size:11px;line-height:1.6;color:#a08c6a}
+.piano-local-empty{margin-top:8px;font-size:12px;color:#a08c6a}
+.piano-local-row{display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid rgba(201,162,39,.2)}
+
+/* ── 桌面音乐小组件上的小琴键条 ── */
+.gw-w-music-keys{position:relative;display:flex;width:64px;height:16px;border-radius:3px;overflow:hidden;margin-top:6px}
+.gw-w-music-keys i{flex:1;background:#f5efe2;border-right:1px solid #2a1a10}
+.gw-w-music-keys i:last-child{border-right:0}
+.gw-w-music-keys::after{content:'';position:absolute;left:0;top:0;width:100%;height:62%;background:linear-gradient(90deg,transparent 0 10%,#1a0f08 10% 16%,transparent 16% 24%,#1a0f08 24% 30%,transparent 30% 44%,#1a0f08 44% 50%,transparent 50% 64%,#1a0f08 64% 70%,transparent 70% 78%,#1a0f08 78% 84%,transparent 84% 100%)}
+
+@media(max-width:370px){
+  .piano-shell{padding-left:12px;padding-right:12px}
+  .piano-stage{height:230px}
+  .piano-btn{min-width:40px}
+  .piano-track-name{font-size:14px}
+}
+@media (prefers-reduced-motion: reduce){
+  .piano-stage-hint{animation:none}
+}

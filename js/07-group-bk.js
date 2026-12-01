@@ -2351,18 +2351,15 @@ GD._gdApp = gdApp;
 
 
 
-/* ══════════ 9. 音乐 · phone_music_list_v1（自添曲目）+ 银灰余音播放器 ══════════
-   GROUP-FIX11：docx「银灰余音音乐播放器」原样合入，替代旧的 WebAudio 合成播放。
-   唯一播放实现是 window.GroupFIX11（文件末尾追加的共享模块）：音乐 app、
-   桌面音乐小组件（FIX2 英雄区读 GroupFIX11.getState）、灵动岛（toggle/end 走
-   GroupFIX11.toggle/stop）共用同一套状态（当前歌曲/播放/暂停/进度/循环/音量）。
-   播放走真实 <audio> + 网易云外链（需联网）；播不出来只报中文提示，不编假播放。
-   本地曲目（微信音乐分享 + 本机自添）只有曲名、没有音频链接，保留列表展示，
-   点播放会明说播不了；GD.localTracks 保留，供 GD.phoneFallback（sim_music）复用。
-   一起听（GroupN duet）：加歌改成加当前银灰曲目（旧的曲名输入框已随合成播放器
-   一起删掉）；点「一起听」走 GroupFIX11.playCustom，没有链接就明说、且不记
-   duet_history，只有真播起来才记一条。GroupN 自己的 duetPlayMini 合成迷你播放
-   不动（那是 3D 家/此刻里的小浮层，与音乐 app 无关，不属本次边界）。 */
+/* ══════════ 9. 音乐 · 3D 钢琴八音盒 GROUP-PIANO（接替银灰余音） ══════════
+   唯一播放实现是 window.GroupPiano（js/85）：WebAudio 合成钢琴音 + 3D 八音盒，
+   不再走网易云外链（旧三首链接全是 302→404 死链，已随银灰余音一起删掉）。
+   结构（iOS 音乐 app 式）：先歌单列表，点歌或点底部迷你播放器展开 3D 钢琴
+   正在播放页；播放时琴键动、音符飘、黑胶转，暂停就静下来。
+   留着：三歌单 + 改名编辑、一起听 duet、本地曲目、char 跟节拍动。
+   歌单编辑只改名：曲子是手机里合成的，不用链接，URL 输入框已随旧播放器删掉。
+   一起听 / 本地曲目：点播放时按名字对上三首合成曲之一就弹那首，对不上就
+   明说「还没有琴谱，手机里弹不了」，不编假播放。 */
 (function () {
     var KEY = 'phone_music_list_v1';
     var loadCustom = function () { var a = store.get(KEY, []); return Array.isArray(a) ? a : []; };
@@ -2380,74 +2377,100 @@ GD._gdApp = gdApp;
         var seen = {}; return out.filter(function (t) { var k = t.title + '|' + t.artist; if (seen[k]) return false; seen[k] = 1; return true; });
     };
     GD.localTracks = localTracks;
-    var ECHO_SHELL = '<section class="ins-echo" aria-label="银灰余音音乐播放器">  <div class="echo-top"><span>PRIVATE FREQUENCY</span><span class="echo-rule"></span><em>vol. 01</em></div>  <div class="echo-scene">    <div class="echo-ghost" aria-hidden="true"></div>    <div class="echo-record-wrap" aria-hidden="true"><div class="echo-record"><span class="echo-disc-label">SILENCE ON REPEAT</span></div></div>    <div class="echo-arm" aria-hidden="true"></div>    <figure class="echo-photo">      <img src="https://img.0108071.xyz/file/aNxT1zQ8.jpg" alt="银白色人物写真封面" decoding="async">      <figcaption><span>A MEMORY</span><span>— 001</span></figcaption>    </figure>    <div class="echo-clip" aria-hidden="true"></div>    <div class="echo-heading"><span>still</span><strong>here.</strong><small>AFTER THE LAST LIGHT</small></div>    <span class="echo-spark one" aria-hidden="true"><svg viewBox="0 0 30 44" fill="none"><path d="M15 1C14 18 11 20 1 22c10 2 13 4 14 21 1-17 4-19 14-21C19 20 16 18 15 1Z" fill="currentColor"/><path d="M5 5v8M1 9h8" stroke="currentColor" stroke-width=".8"/></svg></span>    <span class="echo-spark two" aria-hidden="true"><svg viewBox="0 0 30 44" fill="none"><path d="m15 2 3 16 10 4-10 4-3 16-3-16-10-4 10-4Z" stroke="currentColor" stroke-width="1.2"/></svg></span>    <span class="echo-spark three" aria-hidden="true"><svg viewBox="0 0 30 44"><path d="M15 1C14 18 11 20 1 22c10 2 13 4 14 21 1-17 4-19 14-21C19 20 16 18 15 1Z" fill="currentColor"/></svg></span>    <svg class="echo-dangle" viewBox="0 0 37 66" fill="none" aria-hidden="true"><path d="M22 1C7 13 30 28 17 41" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/><ellipse cx="16" cy="47" rx="7" ry="9" transform="rotate(25 16 47)" stroke="currentColor" stroke-width="1.5"/><ellipse cx="12" cy="55" rx="6" ry="8" transform="rotate(25 12 55)" stroke="currentColor" stroke-width="1.5"/></svg>  </div>  <p class="echo-note">没说完的话，留在歌里。</p>  <div class="echo-deck">    <div class="echo-info">      <div class="echo-meta"><span class="echo-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div style="min-width:0"><p class="echo-title">曲目 01</p><div class="echo-caption">A LITTLE LONGER</div></div></div>      <div class="echo-tabs" role="group" aria-label="选择歌曲"><button type="button" data-track="0" aria-label="选择第一首" aria-pressed="true">01</button><button type="button" data-track="1" aria-label="选择第二首" aria-pressed="false">02</button><button type="button" data-track="2" aria-label="选择第三首" aria-pressed="false">03</button></div>    </div>    <div class="echo-seek-row"><time class="echo-current">00:00</time><input class="echo-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="播放进度" aria-valuetext="00:00" disabled><time class="echo-duration">--:--</time></div>    <div class="echo-controls">      <button class="echo-repeat" type="button" aria-label="开启单曲循环" aria-pressed="false" title="当前：列表循环"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/></svg></button>      <button type="button" class="echo-prev" aria-label="上一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h2v16H6zm12 1.5v13L9 12Z"/></svg></button>      <button type="button" class="echo-play" aria-label="播放"><svg class="echo-play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5Z"/></svg><svg class="echo-pause-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4Z"/></svg></button>      <button type="button" class="echo-next" aria-label="下一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 4h2v16h-2zM6 5.5v13l9-6.5Z"/></svg></button>      <span class="echo-side">SIDE A</span>    </div>  </div>  <div class="fix11-vol"><span>音量</span><input class="echo-seek fix11-vol-range" type="range" min="0" max="100" step="1" value="90" aria-label="音量"><span class="fix11-vol-val">90%</span></div><div class="echo-footer"><span>STEREO / 33⅓</span><em>some things never fade.</em><span>01 — 03</span></div>  <p class="echo-status" role="status" aria-live="polite" hidden></p></section>';
+    var PLAY_SVG = '<svg class="piano-play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5Z"/></svg>';
+    var PAUSE_SVG = '<svg class="piano-pause-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4Z"/></svg>';
     var renderBody = function () {
         if (!window.GroupFIX11) return '<div class="gd-empty">音乐播放器模块未加载，请重启手机再试。</div>';
-        var echo = window.GroupFIX11;
-        var st = echo.getState();
-        var tracks = echo.getTracks();
-        var shell = ECHO_SHELL;
-        shell = shell.replace('>曲目 01<', '>' + esc(st.title || '曲目 01') + '<');
-        shell = shell.replace('<span class="echo-side">SIDE A</span>', '<span class="echo-side">' + (st.trackId && st.trackId.indexOf('echo-') === 0 ? 'SIDE ' + ['A', 'B', 'C'][st.index] : 'SIDE \u2013') + '</span>');
+        var piano = window.GroupFIX11;
+        var st = piano.getState();
+        var tracks = piano.getTracks();
+        var nowCls = (window.GroupPiano && GroupPiano.isNowOpen && GroupPiano.isNowOpen()) ? ' piano-show-now' : '';
+        var html = '<section class="piano-shell' + nowCls + '" aria-label="钢琴八音盒">';
+        /* ── 正在播放页：3D 舞台 + 曲名 + 进度 + 弹奏 / 巡航 / 播放 / 暂停 ── */
+        html += '<div class="piano-now" aria-label="正在播放">';
+        html += '<div class="piano-now-head"><button type="button" class="piano-back" data-piano-act="close" aria-label="回歌单">‹ 歌单</button><span class="piano-now-cap">正在播放</span><span class="piano-now-cap-sub">HOURS OF FUN</span></div>';
+        html += '<div class="piano-stage"><div class="piano-stage-hint">钢琴正在搬进来…</div></div>';
+        html += '<div class="piano-now-meta"><p class="piano-now-title">' + esc(st.title || '曲目 01') + '</p><p class="piano-now-artist">' + esc(st.artist || '钢琴八音盒') + '</p></div>';
+        html += '<div class="piano-prog-row"><time class="piano-time-cur">00:00</time><div class="piano-prog"><i class="piano-prog-fill"></i></div><time class="piano-time-dur">--:--</time></div>';
+        html += '<div class="piano-controls">';
+        html += '<button type="button" class="piano-btn piano-btn-mode" data-piano-act="mode-play" aria-pressed="false" title="弹奏：点琴键就能弹">弹奏</button>';
+        html += '<button type="button" class="piano-btn piano-btn-cruise" data-piano-act="cruise" aria-pressed="false" title="自动巡航：相机绕琴转">自动巡航</button>';
+        html += '<button type="button" class="piano-btn piano-btn-prev" data-piano-act="prev" aria-label="上一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h2v16H6zm12 1.5v13L9 12Z"/></svg></button>';
+        html += '<button type="button" class="piano-btn piano-btn-play" data-piano-act="play" aria-label="播放或暂停">' + PLAY_SVG + PAUSE_SVG + '</button>';
+        html += '<button type="button" class="piano-btn piano-btn-next" data-piano-act="next" aria-label="下一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 4h2v16h-2zM6 5.5v13l9-6.5Z"/></svg></button>';
+        html += '<button type="button" class="piano-btn piano-btn-repeat" data-piano-act="repeat" aria-pressed="false" aria-label="单曲循环" title="当前：列表循环"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/></svg></button>';
+        html += '</div>';
+        html += '<div class="piano-vol"><span>音量</span><input class="piano-vol-range" type="range" min="0" max="100" step="1" value="' + Math.round(st.volume * 100) + '" aria-label="音量"><span class="piano-vol-val">' + Math.round(st.volume * 100) + '%</span></div>';
+        html += '<p class="piano-status" role="status" aria-live="polite" hidden></p>';
+        html += '<p class="piano-hint">弹奏模式下点琴键就能弹，桌宠会跟着你的手弹；巡航是相机绕着琴转。</p>';
+        html += '</div>';
+        /* ── 歌单列表 ── */
+        html += '<div class="piano-list">';
+        html += '<div class="piano-list-head"><div><p class="piano-list-title">钢琴八音盒</p><p class="piano-list-sub">HOURS OF FUN · 会弹的钢琴，听得见的律动</p></div></div>';
         for (var ti = 0; ti < 3; ti++) {
-            shell = shell.replace('data-track="' + ti + '" aria-label="选择第' + ['一', '二', '三'][ti] + '首" aria-pressed="' + (ti === 0 ? 'true' : 'false') + '"',
-                'data-track="' + ti + '" aria-label="选择第' + ['一', '二', '三'][ti] + '首" aria-pressed="' + String(ti === st.index) + '"');
+            html += '<button type="button" class="piano-track" data-piano-track="' + ti + '" aria-pressed="' + String(ti === st.index) + '"><span class="piano-track-no">0' + (ti + 1) + '</span><span class="piano-track-meta"><span class="piano-track-name">' + esc(tracks[ti] ? tracks[ti].name : '') + '</span><span class="piano-track-sub">合成 · 八音盒</span></span><span class="piano-track-go">›</span></button>';
         }
-        shell = shell.replace('class="echo-seek fix11-vol-range" type="range" min="0" max="100" step="1" value="90"',
-            'class="echo-seek fix11-vol-range" type="range" min="0" max="100" step="1" value="' + Math.round(st.volume * 100) + '"');
-        shell = shell.replace('<span class="fix11-vol-val">90%</span>', '<span class="fix11-vol-val">' + Math.round(st.volume * 100) + '%</span>');
-        var html = shell;
-        html += '<details class="fix11-edit"><summary>编辑歌单 · 歌名与链接存在本机</summary><div class="fix11-edit-rows">';
+        html += '<div class="piano-mini" data-piano-mini role="button" tabindex="0" aria-label="展开正在播放"><span class="piano-mini-keys" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="piano-mini-title">' + esc(st.title || '') + '</span><button type="button" class="piano-mini-toggle" data-piano-mini-toggle aria-label="播放或暂停">' + PLAY_SVG + PAUSE_SVG + '</button></div>';
+        html += '<details class="piano-edit"><summary>编辑歌单 · 名字存在本机</summary><div class="piano-edit-rows">';
         for (var ei = 0; ei < 3; ei++) {
-            html += '<label class="fix11-edit-row"><span>0' + (ei + 1) + '</span><input data-fix11-name="' + ei + '" value="' + esc(tracks[ei] ? tracks[ei].name : '') + '" placeholder="歌名" aria-label="第' + (ei + 1) + '首歌名">'
-                + '<input data-fix11-url="' + ei + '" value="' + esc(tracks[ei] ? tracks[ei].url : '') + '" placeholder="音乐直链（mp3 / m4a），留空表示暂无可播放链接" aria-label="第' + (ei + 1) + '首链接"></label>';
+            html += '<label class="piano-edit-row"><span>0' + (ei + 1) + '</span><input data-piano-name="' + ei + '" value="' + esc(tracks[ei] ? tracks[ei].name : '') + '" placeholder="歌名" aria-label="第' + (ei + 1) + '首歌名"></label>';
         }
-        html += '</div><div class="fix11-edit-btns"><button type="button" class="fix11-btn" data-fix11-act="save-tracks">保存歌单</button>'
-            + '<button type="button" class="fix11-btn fix11-btn-ghost" data-fix11-act="reset-tracks">恢复默认三首</button></div>'
-            + '<div class="fix11-edit-hint">改完立即生效，重启手机还在。链接填音乐直链；留空的那首点播放时会直接告诉你还没有链接。</div></details>';
+        html += '</div><div class="piano-edit-btns"><button type="button" class="piano-btn2" data-piano-act2="save-tracks">保存歌单</button>'
+            + '<button type="button" class="piano-btn2 piano-btn2-ghost" data-piano-act2="reset-tracks">恢复默认三首</button></div>'
+            + '<div class="piano-edit-hint">改完立即生效，重启手机还在。曲子是手机里合成的，不用填链接。</div></details>';
         html += (window.GroupN ? window.GroupN.duetSectionHTML() : '');
         var locals = localTracks();
-        html += '<div class="fix11-local"><div class="fix11-local-title">本地曲目</div>';
+        html += '<div class="piano-local"><div class="piano-local-title">本地曲目</div>';
         if (!locals.length) {
-            html += '<div class="fix11-local-empty">还没有本地曲目。微信聊天里分享过的音乐会出现在这里。</div>';
+            html += '<div class="piano-local-empty">还没有本地曲目。微信聊天里分享过的音乐会出现在这里。</div>';
         } else {
-            html += '<div class="fix11-local-note">这些只有曲名、没有音频链接，点播放会直接告诉你播不了，不会假装在放。</div>';
+            html += '<div class="piano-local-note">点播放时按名字对上三首合成曲就弹那首，对不上会直接告诉你弹不了，不会假装在放。</div>';
             locals.forEach(function (t) {
-                html += '<div class="fix11-local-row"><div style="width:34px;height:34px;border-radius:9px;background:#fbe4e8;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">' + icSvg('music',16) + '</div>'
+                html += '<div class="piano-local-row"><div style="width:34px;height:34px;border-radius:9px;background:#3a2417;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">' + icSvg('music',16) + '</div>'
                     + '<div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(t.title) + '</div>'
                     + '<div style="font-size:12px;color:#9a958f;">' + esc(t.artist || '未知歌手') + ' · ' + esc(t.source) + '</div></div>'
-                    + '<button type="button" class="gd-btn" data-fix11-act="play-local" data-id="' + esc(t.id) + '" style="padding:8px 12px;font-size:13px;">' + icSvg('play',12) + ' 播放</button></div>';
+                    + '<button type="button" class="gd-btn" data-piano-act2="play-local" data-id="' + esc(t.id) + '" style="padding:8px 12px;font-size:13px;">' + icSvg('play',12) + ' 播放</button></div>';
             });
         }
         html += '</div>';
         html += '<div id="groupp-music-beat" class="groupp-beat" title="char 跟着节拍动：音量驱动（AnalyserNode 读实时音量）。"><span class="groupp-beat-char"><svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg"><ellipse cx="30" cy="74" rx="14" ry="3" fill="rgba(0,0,0,0.18)"/><rect x="23" y="56" width="5" height="14" rx="2" fill="#4a4a4a"/><rect x="32" y="56" width="5" height="14" rx="2" fill="#4a4a4a"/><path d="M16 44 Q30 38 44 44 L46 60 Q30 64 14 60 Z" fill="#5b8def"/><circle cx="30" cy="28" r="17" fill="#ffe3c4"/><path d="M14 30 Q12 10 30 9 Q48 10 46 30 Q42 18 30 17 Q18 18 14 30 Z" fill="#5b3a1e"/><circle cx="24" cy="29" r="2.6" fill="#2b2b2b"/><circle cx="36" cy="29" r="2.6" fill="#2b2b2b"/><path d="M26 37 Q30 40 34 37" stroke="#c87a5a" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span><span class="groupp-beat-meter"><i id="groupp-beat-fill"></i></span><span class="groupp-beat-txt">char 跟着节拍动</span></div>';
-        html += '<div class="gd-note">在线播放：三首歌走网易云外链，需要联网。封面是在线图片，打不开时显示本机银灰封面。</div>';
+        html += '<div class="gd-note">三首曲子都是手机里合成的钢琴音，不用联网就能弹。</div>';
+        html += '</div>';
+        html += '</section>';
         return html;
     };
     var app;
     var bindBody = function (win) {
-        var root = win.querySelector('.ins-echo');
+        var root = win.querySelector('.piano-shell');
         if (root && window.GroupFIX11) { try { window.GroupFIX11.bind(root, win); } catch (e) {} }
-        win.querySelectorAll('[data-fix11-act]').forEach(function (btn) {
+        win.querySelectorAll('.piano-track').forEach(function (row) {
+            row.onclick = function () {
+                var piano = window.GroupFIX11;
+                if (!piano) return;
+                var ti = parseInt(row.getAttribute('data-piano-track') || '0', 10) || 0;
+                piano.openNow();
+                piano.select(ti, true);
+            };
+        });
+        win.querySelectorAll('[data-piano-act2]').forEach(function (btn) {
             btn.onclick = function () {
-                var act = btn.getAttribute('data-fix11-act');
-                var echo = window.GroupFIX11;
+                var act = btn.getAttribute('data-piano-act2');
+                var piano = window.GroupFIX11;
                 if (act === 'save-tracks') {
-                    if (!echo) return;
+                    if (!piano) return;
                     var list = [0, 1, 2].map(function (i) {
-                        var n = win.querySelector('[data-fix11-name="' + i + '"]');
-                        var u = win.querySelector('[data-fix11-url="' + i + '"]');
-                        return { name: (n ? n.value : '').trim(), url: (u ? u.value : '').trim() };
+                        var n = win.querySelector('[data-piano-name="' + i + '"]');
+                        return { name: (n ? n.value : '').trim(), url: '' };
                     });
-                    echo.setTracks(list);
+                    piano.setTracks(list);
                     app._refresh();
                 } else if (act === 'reset-tracks') {
-                    if (echo) echo.resetTracks();
+                    if (piano) piano.resetTracks();
                     app._refresh();
                 } else if (act === 'play-local') {
                     var id = btn.getAttribute('data-id');
                     var t = localTracks().find(function (x) { return x.id === id; });
-                    if (t && echo) echo.playCustom({ name: t.title, artist: t.artist || '', url: '', trackId: 'local-' + t.id });
+                    if (t && piano) piano.playCustom({ name: t.title, artist: t.artist || '', url: '', trackId: 'local-' + t.id });
                     /* 不 _refresh：playCustom 的诚实提示要留在界面上 */
                 }
             };
@@ -2455,23 +2478,23 @@ GD._gdApp = gdApp;
         win.querySelectorAll('[data-act]').forEach(function (btn) {
             btn.onclick = function () {
                 var act = btn.getAttribute('data-act'); var id = btn.getAttribute('data-id');
-                var echo = window.GroupFIX11;
+                var piano = window.GroupFIX11;
                 if (act === 'duet-add') {
-                    if (window.GroupN && echo) { var st = echo.getState(); if (st.title) window.GroupN.duetAdd(st.title, st.artist || '', '我'); }
+                    if (window.GroupN && piano) { var st = piano.getState(); if (st.title) window.GroupN.duetAdd(st.title, st.artist || '', '我'); }
                     app._refresh();
                 } else if (act === 'duet-play') {
                     var dt = (window.GroupN ? window.GroupN.duetLoad() : []).find(function (x) { return x.title === id; });
-                    if (dt && echo) {
-                        echo.playCustom({ name: dt.title, artist: dt.artist || '', url: '', trackId: 'duet-' + dt.title }).then(function (ok) {
+                    if (dt && piano) {
+                        piano.playCustom({ name: dt.title, artist: dt.artist || '', url: '', trackId: 'duet-' + dt.title }).then(function (ok) {
                             if (ok && window.GroupN) { window.GroupN.duetRecord(dt.title); app._refresh(); }
                         });
                     }
-                    /* 播不起来（无链接）时不刷新，保留提示；真播起来才记一条并刷新 */
+                    /* 播不起来（无琴谱）时不刷新，保留提示；真播起来才记一条并刷新 */
                 } else if (act === 'duet-del') { if (window.GroupN) window.GroupN.duetRemove(id); app._refresh(); }
             };
         });
     };
-    app = gdApp('music', '音乐', '银灰余音 · 在线播放', '在线播放：三首歌走网易云外链，需要联网；播不出来时会直接告诉你，不会假装在放。', renderBody, bindBody);
+    app = gdApp('music', '音乐', '钢琴八音盒 · 合成演奏', '三首曲子都是手机里合成的钢琴音，点歌就弹，不用联网。', renderBody, bindBody);
     GD.musicApp = app;
     try { if (typeof AppManager !== 'undefined') AppManager.register('music', app); } catch (e) {}
 })();
@@ -5538,3 +5561,4 @@ window.HabitCore = HabitCore;
 /* ── 对外出口 ── */
 window.GroupD = GD;
 })();
+

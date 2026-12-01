@@ -47,7 +47,7 @@
     var old = document.getElementById('ib-wave');
     if (old) { wave.canvas = old; return old; }
     var anchor = null, parent = null;
-    try { anchor = document.querySelector('.ins-echo .echo-deck') || document.querySelector('.echo-deck'); if (anchor) parent = anchor.parentNode; } catch (e) {}
+    try { anchor = document.querySelector('.piano-shell .piano-controls') || document.querySelector('.piano-controls'); if (anchor) parent = anchor.parentNode; } catch (e) {}
     if (!anchor) { try { anchor = document.getElementById('groupp-music-beat'); if (anchor) parent = anchor.parentNode; } catch (e) {} }
     if (!anchor || !parent) return null;
     var c = document.createElement('canvas');
@@ -105,26 +105,10 @@
     drawWave(new Array(48).fill(0));
   }
   function attachFix11() {
-    /* FIX-11 银灰余音唯一播放器：走它共享的 <audio>，MediaElementSource 只建一次 */
-    try {
-      if (!window.GroupFIX11 || !GroupFIX11._audio) return false;
-      var audio = GroupFIX11._audio();
-      if (!audio || audio.__ibSrc) return !!wave.analyser;
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return false;
-      var ctx = new AC();
-      var src = ctx.createMediaElementSource(audio);
-      var an = ctx.createAnalyser();
-      an.fftSize = 256; an.smoothingTimeConstant = 0.8;
-      src.connect(an); an.connect(ctx.destination);
-      audio.__ibSrc = true;
-      wave.ctx = ctx; wave.analyser = an;
-      audio.addEventListener('play', waveStart);
-      audio.addEventListener('pause', waveStop);
-      audio.addEventListener('ended', waveStop);
-      if (!audio.paused) waveStart();
-      return true;
-    } catch (e) { return false; }
+    /* GROUP-PIANO：钢琴八音盒走 WebAudio 合成，没有 <audio> 可接；
+       频谱来自 GroupP.musicAttach（下面的 wrapGroupP 已包住它），
+       播放一开始 analyser 就进来并拉起波形；这里只确认它在不在。 */
+    try { return !!wave.analyser; } catch (e) { return false; }
   }
   function wrapGroupP() {
     /* FIX-11 合入前：GD 合成播放器每次播放都新建 AnalyserNode 并交给 GroupP.musicAttach；
