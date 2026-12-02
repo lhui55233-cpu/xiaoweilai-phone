@@ -325,16 +325,3 @@
   color:#85868d !important;
 }
 
-/* ── 18. 小说 3D 书架（上一轮新功能，只微调配色，不碰结构与 3D 逻辑） ──
-   书脊/封面配色全部保留；只改说明文字与翻页箭头向归巢靠拢，
-   地面阴影由墨绿改为中性灰。 */
-.sys-app-window[data-app-sandbox="novel"] #novel3d-cap-title{ color:#25262a !important; }
-.sys-app-window[data-app-sandbox="novel"] #novel3d-cap-meta{ color:#85868d !important; }
-.sys-app-window[data-app-sandbox="novel"] .novel3d-count{ color:#85868d !important; }
-.sys-app-window[data-app-sandbox="novel"] .novel3d-arrow{
-  background:#ffffff !important; border:1px solid #ececef !important;
-  color:#34363b !important;
-}
-.sys-app-window[data-app-sandbox="novel"] .novel3d-floor{
-  background:radial-gradient(ellipse at center, rgba(37,38,42,.16), rgba(37,38,42,0) 70%) !important;
-}
