@@ -269,8 +269,10 @@
    另排除微信卡包 CardFolder（wx-cf-*）：银行卡面底色是内容本身（深蓝 #1e2748），
    实测本条 !important 会把卡面盖成白色、白字看不见，故在此排除。
    另排除拓麻歌子卡带（pc-card*）：卡面壳色/标签渐变/名条底色是内容本身，实测本条
-   !important 会把名条和标签盖成白色、白字看不见，故在此排除。 */
-.sys-app-window [class*="card"]:not([class*="cover"]):not([class*="theme"]):not([class*="style"]):not([class*="title"]):not([class*="pomo-card"]):not([class*="ib-diag-card"]):not([class*="wx-cf-"]):not([class*="pc-card"]){
+   !important 会把名条和标签盖成白色、白字看不见，故在此排除。
+   另排除天气液态玻璃主卡（gd-wx-glass）：玻璃面是 0.85 白 tint + 28px 圆角 + 柔和投影，
+   实测本条 !important 会把它盖回白底 11px 圆角，故在此排除；其他 app 的卡片仍走本条规则。 */
+.sys-app-window [class*="card"]:not([class*="cover"]):not([class*="theme"]):not([class*="style"]):not([class*="title"]):not([class*="pomo-card"]):not([class*="ib-diag-card"]):not([class*="wx-cf-"]):not([class*="pc-card"]):not([class*="gd-wx-glass"]){
   background:#ffffff !important;
   border:1px solid #ececef !important;
   border-radius:11px !important;

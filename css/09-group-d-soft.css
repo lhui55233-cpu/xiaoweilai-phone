@@ -95,10 +95,11 @@
 /* ── 6. 各应用通用（排除微信与此刻）：卡片更圆、描边更淡、阴影更轻 ── */
 /* 2026-11-27 设置/番茄重构：设置、番茄、美化三窗走自己的设计系统（--st-* token），不在此节的软化规则内；照本节已有排除写法追加 :not() */
 /* 2026-12-02 拓麻歌子卡带（pc-card*）：卡带自带圆角/描边/阴影，排除本条 18px 圆角改型 */
+/* 2026-12-02 天气液态玻璃主卡（gd-wx-glass）：玻璃面自带 28px 圆角/描边/阴影，排除本条 18px 圆角改型 */
 .sys-app-window:not([data-app-sandbox="wechat"]):not([data-app-sandbox="cike"]):not([data-app-sandbox="settings"]):not([data-app-sandbox="pomodoro"]):not([data-app-sandbox="beautify"]){
   background-color:#fffdfb !important;
 }
-.sys-app-window:not([data-app-sandbox="wechat"]):not([data-app-sandbox="cike"]):not([data-app-sandbox="settings"]):not([data-app-sandbox="pomodoro"]):not([data-app-sandbox="beautify"]) [class*="card"]:not([class*="pc-card"]),
+.sys-app-window:not([data-app-sandbox="wechat"]):not([data-app-sandbox="cike"]):not([data-app-sandbox="settings"]):not([data-app-sandbox="pomodoro"]):not([data-app-sandbox="beautify"]) [class*="card"]:not([class*="pc-card"]):not([class*="gd-wx-glass"]),
 .sys-app-window:not([data-app-sandbox="wechat"]):not([data-app-sandbox="cike"]):not([data-app-sandbox="settings"]):not([data-app-sandbox="pomodoro"]):not([data-app-sandbox="beautify"]) [class*="tile"],
 .sys-app-window:not([data-app-sandbox="wechat"]):not([data-app-sandbox="cike"]):not([data-app-sandbox="settings"]):not([data-app-sandbox="pomodoro"]):not([data-app-sandbox="beautify"]) [class*="module"],
 .sys-app-window:not([data-app-sandbox="wechat"]):not([data-app-sandbox="cike"]):not([data-app-sandbox="settings"]):not([data-app-sandbox="pomodoro"]):not([data-app-sandbox="beautify"]) [class*="panel"]{
