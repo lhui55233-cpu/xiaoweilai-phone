@@ -148,8 +148,8 @@ var GD_CSS = '<style>'
 + '.gd-note{margin:12px 16px 0;padding:10px 12px;background:#fffdf8;border:1px solid rgba(30,39,72,.28);border-radius:12px;font-size:12px;line-height:1.7;color:#1e2748;}'
 + '.gd-body{padding:12px 16px 30px;}'
 + '.gd-card{background:#fff;border:1px solid #f0edea;border-radius:18px;padding:14px 16px;margin-bottom:10px;box-shadow:0 4px 16px rgba(90,75,60,.06);}'
-+ '/* [WX-GLASS] 天气主卡的液态玻璃：按 liquid-glass GlassCard 文档参数翻译成原生 CSS——圆角 28、面 3px 模糊 + 1.5 倍饱和、浅色 tint 0.85 白、柔和投影 + 顶部亮边。live 不开：卡后是纯色页底，没有可折射、可逐帧重画的东西；WebGL 折射引擎不搬（无 React/构建链）。与 .gd-card 同级、写在它后面，同权重下后写的胜出，只改玻璃四项，不动布局。 */'
-+ '.gd-wx-glass{background:rgba(255,255,255,.85);backdrop-filter:blur(3px) saturate(1.5);-webkit-backdrop-filter:blur(3px) saturate(1.5);border:1px solid rgba(255,255,255,.65);border-radius:28px;box-shadow:0 12px 32px rgba(90,75,60,.12),inset 0 1px 0 rgba(255,255,255,.9);}'
++ '/* [WX-GLASS] 天气主卡的液态玻璃：按 liquid-glass GlassCard 文档参数翻译成原生 CSS——圆角 28、面 3px 模糊 + 1.5 倍饱和、浅色 tint 0.85 白、柔和投影 + 顶部亮边。live 不开：卡后是纯色页底，没有可折射、可逐帧重画的东西；WebGL 折射引擎不搬（无 React/构建链）。2026-12-02 P1：主卡元素不再挂 gd-card（通用卡片规则的替换清单列入了 gd-card，挂着会被盖回白底 11px），本规则是它唯一的卡片规则；margin-bottom:10px 是原来 .gd-card 贡献的下间距，挪到这里，不动布局。 */'
++ '.gd-wx-glass{background:rgba(255,255,255,.85);backdrop-filter:blur(3px) saturate(1.5);-webkit-backdrop-filter:blur(3px) saturate(1.5);border:1px solid rgba(255,255,255,.65);border-radius:28px;box-shadow:0 12px 32px rgba(90,75,60,.12),inset 0 1px 0 rgba(255,255,255,.9);margin-bottom:10px;}'
 + '.gd-row{display:flex;align-items:center;gap:12px;cursor:pointer;}'
 + '.gd-av{width:44px;height:44px;border-radius:50%;background:#f3e9e2;color:#8a6d5a;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;flex-shrink:0;overflow:hidden;}'
 + '.gd-av img{width:100%;height:100%;object-fit:cover;}'
@@ -1334,7 +1334,7 @@ GD._gdApp = gdApp;
         var isNight = h < 6 || h >= 18;
         var parts = feelParts();
         var feel = parts.feel, tip = parts.tip, feelNote = parts.feelNote;
-        var html = '<div class="gd-card gd-wx-glass" style="text-align:center;padding:22px 16px;">'
+        var html = '<div class="gd-wx-glass" style="text-align:center;padding:22px 16px;">'
             + '<div style="font-size:52px;line-height:1;">' + (isNight ? icSvg('moon',48) : icSvg('sun',48)) + '</div>'
             + '<div style="font-size:40px;font-weight:300;margin-top:8px;letter-spacing:2px;">' + pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + '</div>'
             + '<div style="font-size:14px;color:#6d6862;margin-top:4px;">' + (now.getMonth() + 1) + '月' + now.getDate() + '日 ' + WEEK_CN[now.getDay()] + ' · ' + p.name + '</div>'

@@ -259,20 +259,135 @@
   color:#25262a !important; background:#f1f1f2 !important;
 }
 
-/* ── 14. 通用卡片 ──
-   排除项：封面（cover）、主题（theme）、风格预览（style）、标题（title），
-   这些元素的背景色/背景图是内容本身，不能抹白。
-   另排除番茄卡片（xwl-pomo-card）与诊断卡片（ib-diag-card）：这两张卡片已按设置重构
-   新基准在 css/41 / css/30 里重做（圆角 10px、1px 银蓝边框、无阴影），实测本条
-   !important 会把它们盖回 11px 圆角 + 阴影（jsdom 实测），故在此排除；其他 app 的
-   卡片仍走本条规则，不受影响。
-   另排除微信卡包 CardFolder（wx-cf-*）：银行卡面底色是内容本身（深蓝 #1e2748），
-   实测本条 !important 会把卡面盖成白色、白字看不见，故在此排除。
-   另排除拓麻歌子卡带（pc-card*）：卡面壳色/标签渐变/名条底色是内容本身，实测本条
-   !important 会把名条和标签盖成白色、白字看不见，故在此排除。
-   另排除天气液态玻璃主卡（gd-wx-glass）：玻璃面是 0.85 白 tint + 28px 圆角 + 柔和投影，
-   实测本条 !important 会把它盖回白底 11px 圆角，故在此排除；其他 app 的卡片仍走本条规则。 */
-.sys-app-window [class*="card"]:not([class*="cover"]):not([class*="theme"]):not([class*="style"]):not([class*="title"]):not([class*="pomo-card"]):not([class*="ib-diag-card"]):not([class*="wx-cf-"]):not([class*="pc-card"]):not([class*="gd-wx-glass"]){
+/* ── 14. 通用卡片（2026-12-02 P1 根因重构）──
+   原来是一条属性选择器 .sys-app-window [class*="card"] + 9 个 :not() 排除，
+   特异度 (0,11,0)，命中一切现在/未来名字里带 card 的类（包括别人自有设计的卡片），
+   9 个 :not() 是为它一次次打的补丁。本次改为明确组件类清单：111 个类，逐一核对过
+   仓库（CSS 选择器 / class="..." / classList），不确定的不列入。
+   作用域 #sys-shell .sys-app-window，特异度 (1,2,0)：仍压过 css/09 §6 的 (0,9,0)
+   暖色软化规则和各卡片自有的非 !important 规则；声明与旧规则逐字相同，
+   因此全部卡片的计算样式与改前一致（前后 computed-style 对照见提交说明）。
+   未列入的家族（与旧 :not() 口径一致，改由清单成员资格保证，不再用 :not()）：
+   含 cover/theme/style/title 子串的类、pomo-card、ib-diag-card、wx-cf-*、pc-card*、
+   gd-wx-glass（天气玻璃主卡：它不再挂 gd-card，见 js/07）。
+   注意：新加卡片类必须显式加进本清单，否则走自有样式 + css/09，不再自动套白底 11px。
+   已知但本次不改（改动=视觉变化，需她定）：以下 9 个类的自有设计今天正被本条压扁——
+   wx-sim-form-card（自有 6px 无阴影）、wx-hearts-card（自有 12px oklch 阴影）、
+   wechat-voucher-card（自有 8px 无边框无阴影）、gd-card（自有 18px 暖边框阴影）、
+   cr-now-card / cr-stat-card（自有 #fbf9f4 底 14px/12px）、cx-card（自有 18px 暖边框阴影）、
+   nb-func-card（自有 18px 暖边框阴影）、oa-reel-card（自有深蓝 #1c2534 底，正被抹白，
+   是其中最严重的：剧本胶卷卡片深色底被盖成白色）。 */
+#sys-shell .sys-app-window .ac-store-card,
+#sys-shell .sys-app-window .ah-card,
+#sys-shell .sys-app-window .ahw-bottom-card,
+#sys-shell .sys-app-window .al-modal-card,
+#sys-shell .sys-app-window .ao-inc-card,
+#sys-shell .sys-app-window .ao-pin-card,
+#sys-shell .sys-app-window .atg-card,
+#sys-shell .sys-app-window .atg-card-dare,
+#sys-shell .sys-app-window .atg-card-ico,
+#sys-shell .sys-app-window .atg-card-idle,
+#sys-shell .sys-app-window .atg-card-in,
+#sys-shell .sys-app-window .atg-card-num,
+#sys-shell .sys-app-window .atg-card-stage,
+#sys-shell .sys-app-window .atg-card-tag,
+#sys-shell .sys-app-window .atg-card-text,
+#sys-shell .sys-app-window .atg-card-truth,
+#sys-shell .sys-app-window .atg-mem-card,
+#sys-shell .sys-app-window .aw-card,
+#sys-shell .sys-app-window .ay-expand-card,
+#sys-shell .sys-app-window .ay2-expand-card,
+#sys-shell .sys-app-window .b-card-frame,
+#sys-shell .sys-app-window .ba-sms-card,
+#sys-shell .sys-app-window .bi-out-card,
+#sys-shell .sys-app-window .bi-slider-card,
+#sys-shell .sys-app-window .bs-act-card,
+#sys-shell .sys-app-window .bt-card-av,
+#sys-shell .sys-app-window .bt-card-extra,
+#sys-shell .sys-app-window .bt-card-head,
+#sys-shell .sys-app-window .bt-card-mood,
+#sys-shell .sys-app-window .bt-card-name,
+#sys-shell .sys-app-window .bt-card-reason,
+#sys-shell .sys-app-window .bt-card-time,
+#sys-shell .sys-app-window .bt-panel-card,
+#sys-shell .sys-app-window .ck-photo-card,
+#sys-shell .sys-app-window .ck-sub-card,
+#sys-shell .sys-app-window .cr-now-card,
+#sys-shell .sys-app-window .cr-stat-card,
+#sys-shell .sys-app-window .cx-card,
+#sys-shell .sys-app-window .gd-card,
+#sys-shell .sys-app-window .gift-card,
+#sys-shell .sys-app-window .gift-card-description,
+#sys-shell .sys-app-window .gift-card-text,
+#sys-shell .sys-app-window .gm-photo-card,
+#sys-shell .sys-app-window .gn-card,
+#sys-shell .sys-app-window .gw-ph-up-card,
+#sys-shell .sys-app-window .is-preview-card,
+#sys-shell .sys-app-window .location-card,
+#sys-shell .sys-app-window .nb-collocation-card,
+#sys-shell .sys-app-window .nb-func-card,
+#sys-shell .sys-app-window .nb-memory-card,
+#sys-shell .sys-app-window .nb-opt-card,
+#sys-shell .sys-app-window .nb-violet-card,
+#sys-shell .sys-app-window .oa-reel-card,
+#sys-shell .sys-app-window .ot-card,
+#sys-shell .sys-app-window .phb-book-card,
+#sys-shell .sys-app-window .phb-book-card-name,
+#sys-shell .sys-app-window .phb-book-card-sub,
+#sys-shell .sys-app-window .phb-endcard,
+#sys-shell .sys-app-window .phb-folio-card,
+#sys-shell .sys-app-window .phb-folio-detail-card,
+#sys-shell .sys-app-window .phb-tk-card,
+#sys-shell .sys-app-window .sc-card,
+#sys-shell .sys-app-window .sc-cast-card,
+#sys-shell .sys-app-window .sc-notif-card,
+#sys-shell .sys-app-window .sc-notif-card-head,
+#sys-shell .sys-app-window .sc-notif-card-inner,
+#sys-shell .sys-app-window .st-pf-card,
+#sys-shell .sys-app-window .tarot-ax-browse-card,
+#sys-shell .sys-app-window .tarot-ax-fan-card,
+#sys-shell .sys-app-window .tarot-card-3d,
+#sys-shell .sys-app-window .tarot-card-back-pattern,
+#sys-shell .sys-app-window .tarot-card-node,
+#sys-shell .sys-app-window .tarot-mini-card,
+#sys-shell .sys-app-window .tarot-result-card-item,
+#sys-shell .sys-app-window .tarot-result-cards,
+#sys-shell .sys-app-window .tarot-wheel-card,
+#sys-shell .sys-app-window .transfer-card,
+#sys-shell .sys-app-window .vnca-card,
+#sys-shell .sys-app-window .wcol-pull-card,
+#sys-shell .sys-app-window .wdep-fb-card,
+#sys-shell .sys-app-window .wechat-voucher-card,
+#sys-shell .sys-app-window .wx-af-card,
+#sys-shell .sys-app-window .wx-af-card-avatar,
+#sys-shell .sys-app-window .wx-af-card-id,
+#sys-shell .sys-app-window .wx-af-card-info,
+#sys-shell .sys-app-window .wx-af-card-name,
+#sys-shell .sys-app-window .wx-bc-card,
+#sys-shell .sys-app-window .wx-bc-card-desc,
+#sys-shell .sys-app-window .wx-bc-card-name,
+#sys-shell .sys-app-window .wx-card-biz,
+#sys-shell .sys-app-window .wx-card-footer,
+#sys-shell .sys-app-window .wx-card-header,
+#sys-shell .sys-app-window .wx-card-item,
+#sys-shell .sys-app-window .wx-card-poll,
+#sys-shell .sys-app-window .wx-card-scope-tag,
+#sys-shell .sys-app-window .wx-card-tag,
+#sys-shell .sys-app-window .wx-card-tags-row,
+#sys-shell .sys-app-window .wx-file-card,
+#sys-shell .sys-app-window .wx-hearts-card,
+#sys-shell .sys-app-window .wx-info-card,
+#sys-shell .sys-app-window .wx-pe-card,
+#sys-shell .sys-app-window .wx-profile-card,
+#sys-shell .sys-app-window .wx-rec-card,
+#sys-shell .sys-app-window .wx-receipt-card,
+#sys-shell .sys-app-window .wx-rich-card,
+#sys-shell .sys-app-window .wx-sim-form-card,
+#sys-shell .sys-app-window .wxu-set-card,
+#sys-shell .sys-app-window .wy-card,
+#sys-shell .sys-app-window .wy-modal-card,
+#sys-shell .sys-app-window .x-grok-card,
+#sys-shell .sys-app-window .x-grok-cards{
   background:#ffffff !important;
   border:1px solid #ececef !important;
   border-radius:11px !important;
