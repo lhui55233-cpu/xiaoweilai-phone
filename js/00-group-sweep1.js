@@ -13943,6 +13943,8 @@ handleImgUpload: (input) => {
   },
 
   // ── 语音输入：真实语音识别（Web Speech API），不支持则回退 ──
+  // 2026-12-02 孤儿清理 O5：零调用，但保留——口述转文字（出文字进输入框）未被
+  // 下方麦克风长按录音（发语音消息）替代，是两种功能；删前需产品确认。
   startSpeechInput: () => {
       if (window.GroupBG && !window.GroupBG.secureOk().ok) { WeChatAppEngine.triggerToast(window.GroupBG.secureOk().text); return; }
       if (window.GroupR && !window.GroupR.dictationAvailable()) { WeChatAppEngine.triggerToast('当前环境不支持口述（需要浏览器语音识别 + HTTPS 或本地打开）'); return; }
