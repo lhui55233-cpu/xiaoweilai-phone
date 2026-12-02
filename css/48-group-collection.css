@@ -1,32 +1,21 @@
-/* ── 收藏邮票册（wcol- 前缀）：书架 + 对开门册子 + 口袋 + 抽票 ──
- * 参考：小红书林野的邮票册（深绿册子、对开门、口袋、抽邮票放大、左右滑、塞回）。
- * 册子颜色默认取主题色 var(--gv-accent)；夹子自选色存在夹子自己的 color 里，不动全局主题。 */
-#wx-fav-overlay.wcol-overlay{position:absolute;inset:0;z-index:3000;display:flex;flex-direction:column;background:var(--app-bg,#f6f4ef);color:#171717;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;}
-.wcol-head{flex:none;display:flex;align-items:center;gap:8px;padding:12px 12px 8px;}
-.wcol-head .wcol-head-btn{flex:none;min-width:44px;height:34px;padding:0 10px;border:1px solid var(--app-line,#e5e5e5);background:var(--app-card,#fff);border-radius:999px;font-size:14px;color:#171717;cursor:pointer;}
+/* ── 收藏 · 口袋 + 动作表（wcol- 前缀）──
+ * 码头（巨字 / 画布 / pill / eyebrow）见 css/49-group-depot.css，3D 见 js/89。
+ * 这一页只留：页头、口袋视图（打开的箱子里面）、抽票、三种藏品样式、底部动作表。
+ * 收藏页底色固定陶土 #E27657（场景页，不跟主题走）；夹子颜色仍默认跟主题
+ * var(--gv-accent)，自选色只存在夹子自己的 color 里。 */
+#wx-fav-overlay.wcol-overlay{position:absolute;inset:0;z-index:3000;display:flex;flex-direction:column;background:#E27657;color:#171717;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;}
+.wcol-head{flex:none;display:flex;align-items:center;gap:8px;padding:12px 12px 8px;position:relative;z-index:5;}
+.wcol-head .wcol-head-btn{flex:none;min-width:44px;height:34px;padding:0 10px;border:1px solid transparent;background:rgba(255,255,255,.94);border-radius:999px;font-size:14px;color:#171717;cursor:pointer;}
 .wcol-head-btn.x{font-size:19px;line-height:1;padding:0;width:34px;min-width:34px;}
-.wcol-title{flex:1;text-align:center;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.wcol-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 20px;box-sizing:border-box;}
+.wcol-title{flex:1;text-align:center;font-size:17px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wcol-body{position:relative;flex:1;min-height:0;overflow:hidden;padding:0;box-sizing:border-box;}
 
-/* ── 书架 ── */
-.wcol-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;padding-top:8px;}
-.wcol-cover{position:relative;display:block;width:100%;aspect-ratio:3/4;border-radius:8px;background:var(--wcol-c,var(--gv-accent,#34363b));color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22),inset 3px 0 0 rgba(255,255,255,.14);cursor:pointer;overflow:hidden;text-align:left;border:0;padding:0;}
-.wcol-cover .wcol-cover-name,.wcol-cover .wcol-cover-count,.wcol-cover .wcol-cover-mark{color:#fff;}
-.wcol-cell .wcol-cover-more{color:#fff;}
-.wcol-cover-mark{position:absolute;top:10px;left:14px;font-size:17px;line-height:1;opacity:.95;}
-.wcol-cover-name{position:absolute;left:14px;right:10px;bottom:30px;font-size:15px;font-weight:700;line-height:1.3;word-break:break-all;}
-.wcol-cover-count{position:absolute;left:14px;bottom:12px;font-size:11px;opacity:.8;}
-.wcol-cover-more{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(0,0,0,.25);color:#fff;font-size:15px;line-height:1;cursor:pointer;}
-.wcol-grid .wcol-cover-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:3/4;border-radius:8px;border:1.5px dashed #b9b3a8;background:transparent;color:#8a8580;font-size:13px;cursor:pointer;}
-.wcol-cover-add b{font-size:26px;font-weight:400;line-height:1;}
-.wcol-shelf-note{margin:16px 2px 0;font-size:12px;line-height:1.7;color:#8a8580;}
-
-/* ── 册子舞台 ── */
-.wcol-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:6px;}
-.wcol-book{position:relative;width:min(320px,88vw);height:430px;perspective:1100px;--wcol-c:var(--gv-accent,#34363b);}
-.wcol-inner{position:absolute;inset:0;border-radius:8px;background:var(--wcol-c);overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.28);}
-.wcol-inner::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.07);}
+/* ── 口袋视图：打开的箱子里面（矩形由 js/89 按吊起终点算，一次性写 inline style）──
+ * 背景 #1A1D2B + CSS 竖纹，冒充瓦楞内壁；3D 的门框和梁留在它外面当画框。 */
+.wcol-pocket-view{position:absolute;z-index:3;border-radius:6px;background:#1A1D2B;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 3px,transparent 3px 12px);box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.07);overflow:hidden;animation:wdep-pocket-in .25s ease;}
+@keyframes wdep-pocket-in{from{opacity:0;}to{opacity:1;}}
 .wcol-inner-h{position:absolute;top:14px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:.28em;color:rgba(255,255,255,.75);z-index:1;}
+.wcol-pocket-more-btn{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(0,0,0,.25);color:#fff;font-size:15px;line-height:1;cursor:pointer;z-index:4;}
 .wcol-items{position:absolute;left:0;right:0;bottom:18%;height:0;z-index:1;}
 .wcol-item{position:absolute;left:50%;bottom:0;width:118px;transform:translateX(-50%);cursor:pointer;}
 .wcol-item.f0{transform:translateX(-50%) rotate(-2deg);z-index:3;}
@@ -35,26 +24,8 @@
 .wcol-pocket{position:absolute;left:7%;right:7%;bottom:5%;height:38%;border-radius:6px 6px 8px 8px;background:rgba(0,0,0,.20);z-index:2;box-shadow:inset 0 3px 0 rgba(255,255,255,.16),inset 0 -8px 14px rgba(0,0,0,.18);}
 .wcol-pocket-more{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px;color:rgba(255,255,255,.85);z-index:3;}
 .wcol-empty{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:13px;line-height:1.9;color:rgba(255,255,255,.85);z-index:1;padding:0 24px;}
-/* 对开门：门本身就是封面，合上时两扇拼成完整封面 */
-.wcol-door{position:absolute;top:0;bottom:0;width:50.5%;z-index:4;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.65,0,.35,1);cursor:pointer;}
-.wcol-door.left{left:0;transform-origin:left center;}
-.wcol-door.right{right:0;transform-origin:right center;}
-.wcol-book.open .wcol-door.left{transform:rotateY(-158deg);}
-.wcol-book.open .wcol-door.right{transform:rotateY(158deg);}
-.wcol-door-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:8px;background:var(--wcol-c);}
-.wcol-door-face.back{transform:rotateY(180deg);background:var(--wcol-c);}
-.wcol-door-face.back::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.14);border-radius:8px;}
-.wcol-door.left .wcol-door-face.front{border-radius:8px 0 0 8px;box-shadow:inset 3px 0 0 rgba(255,255,255,.14);}
-.wcol-door.right .wcol-door-face.front{border-radius:0 8px 8px 0;}
-.wcol-cover-txt{position:absolute;left:14px;right:10px;bottom:26px;color:#fff;}
-.wcol-cover-txt b{display:block;font-size:15px;font-weight:700;line-height:1.3;word-break:break-all;}
-.wcol-cover-txt span{display:block;margin-top:4px;font-size:11px;opacity:.8;}
-.wcol-seam{position:absolute;top:50%;left:6px;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;}
-.wcol-seam i{width:7px;height:7px;border-radius:50%;border:1.5px solid rgba(255,255,255,.65);display:block;}
-.wcol-foot{flex:none;text-align:center;font-size:12px;color:#8a8580;line-height:1.8;min-height:22px;}
-.wcol-foot .wcol-foot-btn{border:1px solid var(--app-line,#e5e5e5);background:var(--app-card,#fff);border-radius:999px;padding:7px 18px;font-size:13px;color:#171717;cursor:pointer;}
 
-/* ── 抽出来的放大视图 ── */
+/* ── 抽出来的放大视图（.wcol-body 的直接孩子，盖住整个 body）── */
 .wcol-pullout{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(20,22,26,.45);border-radius:8px;padding:16px;box-sizing:border-box;}
 .wcol-pull-card{display:flex;align-items:center;justify-content:center;min-height:250px;animation:wcol-pull-in .32s cubic-bezier(.2,.9,.3,1.2);}
 @keyframes wcol-pull-in{from{transform:translateY(36px) scale(.72);opacity:0;}to{transform:translateY(0) scale(1);opacity:1;}}
@@ -99,6 +70,5 @@
 .wcol-sw.theme::after{content:"跟随";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:8px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);white-space:nowrap;}
 .wcol-toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);z-index:9;background:rgba(0,0,0,.82);color:#fff;font-size:13px;padding:9px 16px;border-radius:999px;white-space:nowrap;pointer-events:none;}
 
-/* 减动效：门和抽票直接到位 */
-.wcol-rm .wcol-door{transition:none;}
+/* 减动效：抽票直接到位 */
 .wcol-rm .wcol-pull-card{animation:none;}

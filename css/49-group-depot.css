@@ -1,0 +1,29 @@
+/* ── 收藏 · 集装箱码头（wdep- 前缀）──
+ * 巨字（z 1）+ Three.js 画布（z 2）+ 口袋视图（z 3，见 css/48 .wcol-pocket-view）
+ * + 页头 / pill / eyebrow（z 5）。陶土底色在 css/48 的 .wcol-overlay 上。
+ * 字体：Archivo（巨字 + 箱面标签）+ Manrope（全部 UI 文字），见 index.html 的
+ * Google Fonts 链接；加载失败走系统字体栈，不白屏。 */
+.wdep-word{position:absolute;left:0;right:0;bottom:0;z-index:1;pointer-events:none;overflow:hidden;white-space:nowrap;color:#F6EDE1;font-family:Archivo,"PingFang SC","Microsoft YaHei",sans-serif;font-weight:900;font-stretch:125%;letter-spacing:-.035em;line-height:1;text-align:left;}
+.wdep-gl{position:absolute;inset:0;z-index:2;}
+.wdep-gl canvas{display:block;width:100%;height:100%;touch-action:none;}
+/* 夹子多了横向拖时，两边淡出暗示还有 */
+.wdep-gl.wdep-drag{-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);}
+.wdep-pill{position:absolute;z-index:5;pointer-events:none;height:30px;padding:0 14px;border:1px solid rgba(255,255,255,.85);border-radius:999px;color:#fff;background:transparent;font-family:Manrope,"PingFang SC","Microsoft YaHei",sans-serif;font-weight:800;font-size:10px;letter-spacing:.22em;display:flex;align-items:center;white-space:nowrap;}
+.wdep-eyebrow{position:absolute;z-index:5;pointer-events:none;color:#fff;font-family:Manrope,"PingFang SC","Microsoft YaHei",sans-serif;font-weight:800;font-size:10px;letter-spacing:.24em;text-transform:uppercase;white-space:nowrap;}
+/* 陶土底上的页头：标题白色，按钮白底 pill */
+.wcol-overlay.wdep-on .wcol-title{color:#fff;}
+.wcol-overlay.wdep-on .wcol-head .wcol-head-btn{background:rgba(255,255,255,.94);border-color:transparent;color:#171717;}
+/* 口袋打开时码头只剩画框：pill 藏起来，eyebrow 留在口袋下方 */
+.wcol-overlay.wdep-pocket .wdep-pill{display:none;}
+/* 回退：WebGL 失败 / js/89 被拦时的 DOM 扁平网格（不是旧书架） */
+.wcol-overlay.wdep-fallback .wcol-body{overflow-y:auto;padding:4px 16px 20px;}
+.wdep-fb-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;padding-top:8px;}
+.wdep-fb-card{position:relative;display:block;width:100%;aspect-ratio:3/4;border-radius:8px;border:0;padding:0;cursor:pointer;overflow:hidden;text-align:left;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22);}
+.wdep-fb-name{position:absolute;left:14px;right:10px;bottom:30px;font-size:15px;font-weight:700;line-height:1.3;word-break:break-all;}
+.wdep-fb-count{position:absolute;left:14px;bottom:12px;font-size:11px;opacity:.8;}
+.wdep-fb-more{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(0,0,0,.25);color:#fff;font-size:15px;line-height:1;cursor:pointer;}
+.wdep-fb-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:3/4;border-radius:8px;border:1.5px dashed rgba(255,255,255,.65);background:transparent;color:rgba(255,255,255,.85);font-size:13px;cursor:pointer;}
+.wdep-fb-add b{font-size:26px;font-weight:400;line-height:1;}
+.wdep-fb-note{margin:16px 2px 0;font-size:12px;line-height:1.7;color:rgba(255,255,255,.85);}
+/* 减动效：口袋淡入直接出现（吊车七步在 js/89 里直通开门态） */
+.wcol-rm .wcol-pocket-view{animation:none;}

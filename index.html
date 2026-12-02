@@ -12,7 +12,7 @@
      AFFont 的在线加载开关（af_round_font_v1），本次不动。
      2026-11-27 此刻 Hub 做细：追加 Press Start 2P / VT323，只给 Hub 的拉丁字母/数字小标题
      （HUD 时间、角标数字、!）做像素感平替，中文仍用系统中文；离线回落 ui-monospace，见 js/00 .ck-px。 -->
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=LXGW+WenKai&family=Noto+Serif+SC:wght@600;700&family=Pinyon+Script&family=Special+Elite&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=LXGW+WenKai&family=Noto+Serif+SC:wght@600;700&family=Pinyon+Script&family=Special+Elite&family=Press+Start+2P&family=VT323&family=Archivo:wdth,wght@125,800;125,900&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
 <!-- 锁屏静态鱼壁纸预加载：让它和 CSS 一起尽早开始下载，别等 8.3MB js/00 -->
 <link rel="preload" href="assets/wallpapers/fish-static.png" as="image">
 <!-- GROUP-AQ-ICONS · 图标许可集中注记：Tabler MIT · Phosphor MIT · Fluent MIT · Lucide ISC · IconPark Apache-2.0 · OpenMoji 图形 CC BY-SA 4.0（署名见关于本机页）；精选字典 60 图标 + 24 表情，只借做法、未复制代码、未下载图标文件；桌面 app 图标（GROUP-FIX2 起）：取自 AQ 精选字典逐个内联的 SVG（Tabler MIT 为主）。 -->
@@ -349,6 +349,7 @@
 <link rel="stylesheet" href="css/31-group-fix2-2.css">
 <script src="js/57-group-fix2.js"></script>
 <script src="vendor/three-r128.min.js?v=20261130-3dhome"></script>
+<script src="vendor/rounded-box-geometry-r128.js?v=20261202-depot"></script>
 <script src="vendor/piano/GLTFLoader.js?v=20261201-piano"></script>
 <script src="vendor/piano/DRACOLoader.js?v=20261201-piano"></script>
 <script src="js/58-group-pet.js?v=vn-character-2"></script>
@@ -367,8 +368,10 @@
 <script src="js/71-handwrite.js"></script>
 <link rel="stylesheet" href="css/47-group-piano.css?v=20261202-pianonobg">
 <script src="js/85-group-piano.js?v=20261202-pianonobg"></script>
-<link rel="stylesheet" href="css/48-group-collection.css?v=20261202-collection">
-<script src="js/86-group-collection.js?v=20261202-collection"></script>
+<link rel="stylesheet" href="css/48-group-collection.css?v=20261202-depot">
+<link rel="stylesheet" href="css/49-group-depot.css?v=20261202-depot">
+<script src="js/86-group-collection.js?v=20261202-depot"></script>
+<script src="js/89-group-depot.js?v=20261202-depot"></script>
 <script src="js/59-group-fix11.js?v=20261201-piano"></script>
 <script src="js/60-group-fish-wallpaper.js?v=20261130-fish-rework"></script>
 <link rel="stylesheet" href="css/33-siamese-icons.css">
