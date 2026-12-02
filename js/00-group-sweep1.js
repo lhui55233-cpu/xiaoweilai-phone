@@ -12834,8 +12834,9 @@ sysPrompt += `\n
           // [GROUP-BS] 长按贴回应：打开 emoji 选择器
           if (typeof WeChatAppEngine.openReactionPicker === 'function') WeChatAppEngine.openReactionPicker(target.sid, target.mid);
       } else if (action === 'favorite') {
-          store.favorites.push({ id: 'fav_' + Date.now(), type: targetMsg.type === 'image' ? 'image' : 'text', content: targetMsg.url || targetMsg.content, from: targetMsg.sender, time: '存' });
-          if (typeof store._persist === 'function') store._persist();
+          const _fav = { id: 'fav_' + Date.now(), type: targetMsg.type === 'image' ? 'image' : 'text', content: targetMsg.url || targetMsg.content, from: targetMsg.sender, time: '存' };
+          if (window.GroupCollection && GroupCollection.addChatFav) GroupCollection.addChatFav(_fav);
+          else { store.favorites.push(_fav); if (typeof store._persist === 'function') store._persist(); }
           WeChatAppEngine.triggerToast('已收纳');
       } else if (action === 'translate') {
           // 长按“翻译”：手动触发/隐藏译文，不受自动翻译开关影响
@@ -13504,8 +13505,9 @@ handleImgUpload: (input) => {
       if (found) {
         sheet.appendChild(mkBtn('转发', function () { if (window.GroupAU) window.GroupAU.openForwardPicker(found.sid, mid); }));
         sheet.appendChild(mkBtn('收藏', function () {
-          store.favorites.push({ id: 'fav_' + Date.now(), type: 'image', content: url, from: found.msg.sender, time: '存' });
-          if (typeof store._persist === 'function') store._persist();
+          const _fav = { id: 'fav_' + Date.now(), type: 'image', content: url, from: found.msg.sender, time: '存' };
+          if (window.GroupCollection && GroupCollection.addChatFav) GroupCollection.addChatFav(_fav);
+          else { store.favorites.push(_fav); if (typeof store._persist === 'function') store._persist(); }
           WeChatAppEngine.triggerToast('已收纳');
         }));
       }
@@ -14132,26 +14134,25 @@ handleImgUpload: (input) => {
   },
   closeLocationMap: () => { document.getElementById('wx-loc-map-overlay')?.remove(); },
 
-  // ── 我的收藏列表 ──
+  // ── 我的收藏：邮票册（js/86 GroupCollection）──
   openFavorites: () => {
-      const store = AppRegistry['wechat']?.wxStore;
-      const favs = store?.favorites || [];
+      if (window.GroupCollection && GroupCollection.open) { GroupCollection.open(); return; }
+      // 收藏模块没加载：可见报错，不静默回落到已删的旧列表。
       const old = document.getElementById('wx-fav-overlay');
       if (old) old.remove();
       const o = document.createElement('div');
       o.id = 'wx-fav-overlay';
       o.className = 'wx-overlay wx-active';
       o.style.cssText = 'position:absolute;inset:0;background:rgba(0,0,0,0.65);z-index:3000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
-      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const listHtml = favs.length ? favs.map(f => `<div style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eee;font-size:13px;"><span style="flex:1;word-break:break-all;">${f.type === 'image' ? '图片' : ''}${esc(typeof f.content === 'string' ? f.content.slice(0, 60) : '')}<span style="color:#999;">（来自 ${esc(f.from || '')}）</span></span><span style="color:#ff5b60;cursor:pointer;flex-shrink:0;" onclick="WeChatAppEngine.removeFavorite('${f.id}')">删除</span></div>`).join('') : '<div style="text-align:center;color:#888;padding:30px 0;">暂无已收藏内容</div>';
-      o.innerHTML = `<div style="background:#fff;border-radius:10px;width:100%;max-width:420px;max-height:80%;overflow-y:auto;padding:16px;box-sizing:border-box;">
-          <div style="font-size:16px;font-weight:bold;margin-bottom:8px;">我的收藏（${favs.length}）</div>
-          ${listHtml}
+      o.innerHTML = `<div style="background:#fff;border-radius:10px;width:100%;max-width:420px;padding:16px;box-sizing:border-box;">
+          <div style="font-size:16px;font-weight:bold;margin-bottom:8px;">收藏加载失败</div>
+          <div style="font-size:13px;color:#666;line-height:1.7;">js/86-group-collection.js 没加载，请刷新重试。</div>
           <button style="margin-top:14px;width:100%;padding:10px;border:none;border-radius:8px;background:#34363b;color:#fff;font-size:14px;cursor:pointer;" onclick="document.getElementById('wx-fav-overlay')?.remove()">关闭</button>
       </div>`;
       (document.getElementById('wx-app-root') || document.body).appendChild(o);
   },
   removeFavorite: (fid) => {
+      if (window.GroupCollection && GroupCollection.removeChatFav) { GroupCollection.removeChatFav(fid); return; }
       const store = AppRegistry['wechat']?.wxStore;
       if (store && Array.isArray(store.favorites)) { store.favorites = store.favorites.filter(f => f.id !== fid); if (typeof store._persist === 'function') store._persist(); }
       WeChatAppEngine.openFavorites();
@@ -16767,15 +16768,16 @@ var sendCharSticker = function (mood) {
   _persistAndRender(store);
   return { pack: PACK_NAME, mood: m, sticker: item.name, stickerId: item.id, mid: msg.id, sent: true };
 };
-// ── 长按收藏：进已有 store.favorites（我的收藏），与图片消息收藏同一形状 ──
+// ── 长按收藏：进收藏邮票册的聊天记录夹，与图片消息收藏同一形状 ──
 var favoriteSticker = function (id) {
   var item = getItem(id);
   if (!item) return false;
   var store = _store();
   if (!store) return false;
-  if (!Array.isArray(store.favorites)) store.favorites = [];
   var pack = packOf(id);
-  store.favorites.push({ id: 'fav_' + Date.now(), type: 'image', content: item.src, from: '我', time: '存', stickerPack: pack ? pack.name : PACK_NAME, stickerName: item.name, stickerId: item.id });
+  var _fav = { id: 'fav_' + Date.now(), type: 'image', content: item.src, from: '我', time: '存', stickerPack: pack ? pack.name : PACK_NAME, stickerName: item.name, stickerId: item.id };
+  if (window.GroupCollection && GroupCollection.addChatFav) GroupCollection.addChatFav(_fav);
+  else { if (!Array.isArray(store.favorites)) store.favorites = []; store.favorites.push(_fav); }
   _persistAndRender(store);
   try { if (window.WeChatAppEngine && WeChatAppEngine.triggerToast) WeChatAppEngine.triggerToast('已收纳'); } catch (e) {}
   return true;

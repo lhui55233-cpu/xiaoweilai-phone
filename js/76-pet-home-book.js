@@ -3386,6 +3386,33 @@ window.PetHomeBook = {
     } catch (e) { return null; }
   },
   markAngryToday: _diaryMarkAngryToday,
-  _jumpTo: _jumpTo
+  _jumpTo: _jumpTo,
+  /* 收藏邮票册用：票根样式随本模块注入（_ensureCss），册子渲染前先调 ensureStyles；
+   * tornStubs 活取已撕票根（行程找得到就给真票根面，行程没了给一张通用票根面）；
+   * reattachStub 把票根贴回票上（清撕下标记；行程还在进行就把票根插回票面）。 */
+  ensureStyles: _ensureCss,
+  tornStubs: function () {
+    try {
+      var st = _folioTicketState();
+      var out = [];
+      Object.keys(st).forEach(function (id) {
+        if (!st[id] || !st[id].torn) return;
+        var trip = null;
+        try { trip = (window.AWGroup && AWGroup.findTrip) ? AWGroup.findTrip(id) : null; } catch (e) {}
+        if (trip) out.push({ tripId: id, name: trip.name, kind: _folioTicketKind(trip).kind, stubHTML: _folioStubHTML(trip), tornAt: st[id].tornAt || '' });
+        else out.push({ tripId: id, name: '旅行票根', kind: 'train', stubHTML: '<div class="phb-tk-stub"><i>票根</i><b>旅行</b><em>已撕下留念</em><span>' + esc(st[id].tornAt || '') + '</span></div>', tornAt: st[id].tornAt || '' });
+      });
+      return out;
+    } catch (e) { return []; }
+  },
+  reattachStub: function (id) {
+    try {
+      _folioSetTicket(id, false);
+      var trip = _folioActiveTrip();
+      if (trip && trip.id === id) { _folioReattachStub(); return true; }
+      if (_diaryPanel) _folioRender();
+      return true;
+    } catch (e) { return false; }
+  }
 };
 })();
