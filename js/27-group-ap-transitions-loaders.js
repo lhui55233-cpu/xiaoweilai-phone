@@ -321,46 +321,6 @@ function _clearLoaderTimers() {
     if (_loaderTimeout) { clearTimeout(_loaderTimeout); _loaderTimeout = null; }
     if (_loaderDoneTimer) { clearTimeout(_loaderDoneTimer); _loaderDoneTimer = null; }
 }
-function showLoader(host, opts) {
-    opts = opts || {};
-    hideLoader();
-    var container = host || document.body;
-    var box = document.createElement('div');
-    box.className = 'gc-loader';
-    box.setAttribute('role', 'status');
-    box.setAttribute('data-gc-loader', '1');
-    box.innerHTML = '<div class="gc-ring" aria-hidden="true"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(23,23,23,.08)" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="#1f5ae8" stroke-width="6" stroke-linecap="round" stroke-dasharray="110.3 163.4" transform="rotate(-90 32 32)"/></svg></div><div class="gc-loader-copy"></div>';
-    var copyEl = box.querySelector('.gc-loader-copy');
-    _copyIdx = 0;
-    var setCopy = function (t) { if (copyEl) copyEl.textContent = t; };
-    setCopy(opts.copy || LOADER_COPIES[0]);
-    try { container.appendChild(box); } catch (e) { return null; }
-    _loader = { el: box, copyEl: copyEl, setCopy: setCopy, host: container };
-    _loaderCopyTimer = setInterval(function () {
-        if (!_loader) return;
-        _copyIdx = (_copyIdx + 1) % LOADER_COPIES.length;
-        setCopy(LOADER_COPIES[_copyIdx]);
-    }, 2500);
-    _loaderTimeout = setTimeout(function () { hideLoader(); }, opts.timeoutMs || 15000);
-    return _loader;
-}
-/* #070 完成态：圈换成蓝圆 r28 + 白勾（.7→1 easeOutCubic），0.7s 后整层 0.25s 线性淡出并移除。 */
-function loaderDone() {
-    if (!_loader || !_loader.el) return false;
-    _clearLoaderTimers();
-    var box = _loader.el;
-    var ring = box.querySelector('.gc-ring');
-    if (ring) {
-        var done = document.createElement('div');
-        done.className = 'gc-done';
-        done.setAttribute('aria-hidden', 'true');
-        done.innerHTML = '<svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true"><circle cx="28" cy="28" r="28" fill="#1f5ae8"/><path d="M17 29.5l7.5 7.5L39 22" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        ring.parentNode.replaceChild(done, ring);
-    }
-    if (_loader.copyEl) _loader.copyEl.textContent = '';
-    _loaderDoneTimer = setTimeout(function () { hideLoader(); }, 700);
-    return true;
-}
 function hideLoader() {
     _clearLoaderTimers();
     var cur = _loader;
@@ -372,8 +332,6 @@ function hideLoader() {
     el.classList.add('gc-loader-out');
     setTimeout(function () { try { if (el.parentNode) el.parentNode.removeChild(el); } catch (e) {} }, 250);
 }
-function setLoaderCopy(t) { if (_loader && _loader.copyEl) _loader.copyEl.textContent = t; }
-function loaderActive() { return !!_loader; }
 /* 输入中三点：同一时间只跑一个（同容器内已有就复用）；回复一到调用方 hideTyping 停 */
 function showTyping(host) {
     var container = host || document.body;
@@ -523,7 +481,7 @@ else init();
 window.GCTrans = {
     DUR: DUR, DUR_FAST: DUR_FAST, LOADER_COPIES: LOADER_COPIES,
     reduced: reduced, isAnimating: isAnimating, afterAnim: afterAnim,
-    showLoader: showLoader, hideLoader: hideLoader, loaderDone: loaderDone, setLoaderCopy: setLoaderCopy, loaderActive: loaderActive,
+    hideLoader: hideLoader,
     showTyping: showTyping, hideTyping: hideTyping, hideAllTyping: hideAllTyping,
     skeleton: skeleton, replaceSkeleton: replaceSkeleton,
     flipNumber: flipNumber, watchFlip: watchFlip,
