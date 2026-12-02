@@ -6,15 +6,13 @@
    仅个人非商业使用；公开分享改编部分时按 CC BY-NC-SA 4.0 相同方式共享。
    只借思路、自己写代码，未复制原仓库代码、美术与演示数据。 */
 /* 玻璃四档阶梯：ambient / surface / elevated / floating / modal（模糊 8/16/24/40px） */
-.ib-glass-ambient{ background:rgba(250,253,255,.10); backdrop-filter:blur(8px) saturate(1.08); -webkit-backdrop-filter:blur(8px) saturate(1.08); border:1px solid rgba(165,188,230,.20); border-radius:var(--ib-token-radius-lg); box-shadow:0 1px 4px rgba(30,39,72,.06), inset 0 1px 0 rgba(255,255,255,.76); }
-.ib-glass-surface{ background:rgba(250,253,255,.58); backdrop-filter:blur(16px) saturate(1.12); -webkit-backdrop-filter:blur(16px) saturate(1.12); border:1px solid rgba(165,188,230,.20); border-radius:var(--ib-token-radius-lg); box-shadow:0 2px 10px rgba(30,39,72,.08), inset 0 1px 0 rgba(255,255,255,.76); }
-.ib-glass-elevated{ background:rgba(250,253,255,.72); backdrop-filter:blur(24px) saturate(1.16); -webkit-backdrop-filter:blur(24px) saturate(1.16); border:1px solid rgba(165,188,230,.20); border-radius:var(--ib-token-radius-lg); box-shadow:0 6px 20px rgba(30,39,72,.10), inset 0 1px 0 rgba(255,255,255,.76); }
-.ib-glass-floating{ background:rgba(250,253,255,.84); backdrop-filter:blur(24px) saturate(1.20); -webkit-backdrop-filter:blur(24px) saturate(1.20); border:1px solid rgba(165,188,230,.20); border-radius:var(--ib-token-radius-lg); box-shadow:0 10px 28px rgba(30,39,72,.12), inset 0 1px 0 rgba(255,255,255,.76); }
-.ib-glass-modal{ background:rgba(250,253,255,.92); backdrop-filter:blur(40px) saturate(1.22); -webkit-backdrop-filter:blur(40px) saturate(1.22); border:1px solid rgba(165,188,230,.20); border-radius:var(--ib-token-radius-lg); box-shadow:0 16px 40px rgba(30,39,72,.16), inset 0 1px 0 rgba(255,255,255,.76); }
+
+
+
+
+
 /* 铁律：嵌套卡片不再叠玻璃 —— 内层只留 surface 底 + 1px 发丝线，不加模糊与投影 */
-.ib-card .ib-glass-ambient, .ib-card .ib-glass-surface, .ib-card .ib-glass-elevated, .ib-card .ib-glass-floating, .ib-card .ib-glass-modal,
-.ib-glass-surface .ib-glass-ambient, .ib-glass-surface .ib-glass-surface, .ib-glass-elevated .ib-glass-surface, .ib-glass-floating .ib-glass-surface,
-.ib-card .ib-card{ backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; background:var(--ib-token-surface); border:1px solid var(--ib-token-boundary-subtle); }
+
 /* 动效分档与按下反馈（统一缓动；按下：下沉 1px + 缩 0.94，0.08s 内完成） */
 .ib-press{ transition:transform var(--ib-motion-micro) var(--ib-ease); }
 .ib-press:active{ transform:translateY(1px) scale(.94); transition-duration:.08s; }
@@ -22,7 +20,6 @@
 @keyframes ib-fade-in{ from{ opacity:0; } to{ opacity:1; } }
 /* 静谧模式 body.quiet：关背景动效、玻璃模糊、长过渡（设置里持久化） */
 body.quiet *{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
-body.quiet .ib-glass-ambient, body.quiet .ib-glass-surface, body.quiet .ib-glass-elevated, body.quiet .ib-glass-floating, body.quiet .ib-glass-modal,
 body.quiet .sys-float-ball, body.quiet [class*="glass"]{ backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 /* 朋友圈九宫格：1 张大图 / 2–4 网格 / 5+ 九宫格（最宽 320px） */
 .ib-mgrid{ display:grid; gap:4px; max-width:320px; margin-top:8px; }
@@ -37,10 +34,10 @@ body.quiet .sys-float-ball, body.quiet [class*="glass"]{ backdrop-filter:none !i
 .ib-mention{ color:#576b95; font-weight:600; }
 .ib-mention-pop{ position:absolute; left:12px; right:12px; bottom:64px; z-index:50; background:var(--ib-token-surface); border:1px solid var(--ib-token-boundary-default); border-radius:var(--ib-token-radius-md); box-shadow:0 8px 24px rgba(30,39,72,.16); overflow:hidden; }
 .ib-mention-pop button{ display:block; width:100%; text-align:left; border:0; background:transparent; padding:10px 14px; font-size:14px; color:var(--ib-token-content-primary); cursor:pointer; }
-.ib-mention-pop button:hover, .ib-mention-pop button.ib-on{ background:var(--ib-token-surface-selected); }
+.ib-mention-pop button:hover{ background:var(--ib-token-surface-selected); }
 /* 音乐 48 频段波形 */
 .ib-wave{ display:block; width:100%; max-width:620px; height:44px; margin:10px auto 4px; }
-.ib-wave-note{ font-size:11px; color:var(--ib-token-content-muted); text-align:center; }
+
 /* 诊断页药丸：正常绿 / 注意黄 / 故障红 / 可选灰 / 检查中
    设置重构新基准：徽章 12px/600；语义色保留（药丸文字本身即含义，不只靠颜色），
    内边距取 4 的倍数。 */

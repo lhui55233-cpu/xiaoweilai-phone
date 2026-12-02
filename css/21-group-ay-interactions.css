@@ -7,11 +7,11 @@
   .tarot-ax-flipper{transition-duration:.8s !important}
 }
 /* A3 共享翻折工具：perspective 1000 / preserve-3d / 背面 rotateY 180 / backface-hidden / 0.8s */
-.ay-flip{perspective:1000px}
-.ay-flip-inner{position:relative;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.7,.3,1)}
-.ay-flip.ay-flipped .ay-flip-inner{transform:rotateY(180deg)}
-.ay-flip-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.ay-flip-face.ay-back{position:absolute;inset:0;transform:rotateY(180deg)}
+
+
+
+
+
 /* A4 牌堆展开：小角度 rotateX/Y + Z 拉开 + stagger 6ms（3DStack 思路，自写数值） */
 .tarot-ax-stack{perspective:1000px}
 .tarot-ax-stack.ay-stack-open .tarot-ax-stack-layer{transition-delay:calc(var(--li,0)*6ms)}
@@ -31,8 +31,8 @@
 .ay-wrinkled{border-radius:18px !important;box-shadow:0 4px 14px rgba(0,0,0,.16),inset 0 0 0 1px rgba(0,0,0,.05) !important;background-image:radial-gradient(circle at 30% 25%,rgba(0,0,0,.05) 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,rgba(0,0,0,.04) 0 3px,transparent 4px) !important}
 /* A10 纸纹三选一（纯 CSS 渐变，Scrapbook 思路，自写实现） */
 .ay-paper-dots{background-image:radial-gradient(rgba(0,0,0,.08) 1px,transparent 1.4px);background-size:14px 14px}
-.ay-paper-grid{background-image:linear-gradient(rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.06) 1px,transparent 1px);background-size:18px 18px}
-.ay-paper-lines{background-image:repeating-linear-gradient(0deg,transparent 0 22px,rgba(0,0,0,.06) 22px 23px)}
+
+
 .ay-tape{position:absolute;width:74px;height:22px;background:rgba(255,244,180,.75);border-left:1px dashed rgba(0,0,0,.08);border-right:1px dashed rgba(0,0,0,.08);box-shadow:0 1px 3px rgba(0,0,0,.12);transform:rotate(-4deg);pointer-events:none;z-index:5}
 .ay-tape-corner{top:-9px;left:50%;margin-left:-37px}
 /* 记忆树木牌胶带：日期左对齐、文本右缘在牌内 x=76，居中胶带（74px）会压住日期末位；
@@ -41,7 +41,7 @@
 .gm-plank>.ay-tape-corner{left:auto;right:8px;margin-left:0;width:56px}
 @media (max-width:360px){.gm-plank>.ay-tape-corner{width:36px;right:2px}}
 .ay-date-stamp{display:inline-block;border:1.5px solid #b3543f;color:#b3543f;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;transform:rotate(-3deg)}
-.ay-sticky-note{background:#fff7c2;border:1px solid #f0df9a;box-shadow:0 3px 8px rgba(0,0,0,.12);border-radius:2px;padding:8px 10px;font-size:13px;line-height:1.6;color:#4a3a1a}
+
 .ay-paper-host{position:relative}
 /* A3 红折痕图例（写信心路/档案页折痕示意，纯 SVG/CSS） */
 .ay-crease-legend{display:flex;align-items:center;gap:8px;margin:10px 4px 0;font-size:11px;color:#8a6d3b}
