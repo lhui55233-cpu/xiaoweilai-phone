@@ -20694,14 +20694,6 @@ Object.assign(OtomeF, (() => {
   return { CHAR_KEY, VOICE_KEY, loadCustomChars, saveCustomChars, addCustomChar, setActiveChar, deleteCustomChar, activeCustomChar, defaultVoice, clampVoice, loadVoice, saveVoice, colorDist, removeBg };
 })());
 
-window.__otomeLive2D = {
-loadModel: function (url) {
-try { if (window.WeChatAppEngine && WeChatAppEngine.triggerToast) WeChatAppEngine.triggerToast('暂未接入真实 Live2D 模型');} catch (e) {}
-if (typeof alert === 'function') { try { alert('暂未接入真实 Live2D 模型：当前人物是自绘的 Live2D 风格 SVG 立绘（参考仓库只提供架构思路，没有附带可用的.model3.json 模型文件）。');} catch (e) {}}
-return false;
-},
-version: 'svg-stand-in-v1'
-};
 
 // ====== 小说 (Novel) APP  ======
 // ====== 小说 (Novel) APP：已整体迁到 js/77-coread-room.js（图书，coread 完整版）====== 
