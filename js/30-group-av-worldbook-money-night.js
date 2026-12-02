@@ -319,10 +319,12 @@ function avInitEngine() {
 function avBoot() {
   /* [R3-S8a] 微信夜间注册为 AppTheme.onApplied hook：主题应用完即同步夜间态，不再包 apply。 */
   try { if (window.AppTheme && window.AppTheme.onApplied) window.AppTheme.onApplied.push(function () { try { avApplyWxNight(); } catch (e) {} }); } catch (e) {}
-  if (!avInitEngine()) {
-    var n = 0;
-    var t = setInterval(function () { n++; if (avInitEngine() || n > 20) clearInterval(t); }, 250);
-  }
+  /* 2026-12-02 P2 第 5 阶段：删掉 250ms×20 重试。等的 window.WeChatAppEngine 是
+     js/00 的顶层赋值（js/00:9293），index.html 里 js/00（:211）在 js/30（:279）
+     之前同步加载，avBoot() 跑在 DOMContentLoaded，第一次 avInitEngine() 一定能
+     拿到引擎；_avWrapped 守卫使包装幂等。若以后调整脚本顺序，需在此处改走就绪
+     回调，不要加回重试。 */
+  avInitEngine();
   avApplyWxNight();
 }
 try { window.addEventListener('storage', function (e) { if (e && e.key === 'phone_ui_prefs_v1') avApplyWxNight(); }); } catch (e) {}

@@ -660,12 +660,16 @@ function mountMiniFactorio(stage, ctx) {
 }
 var G_MINIFACTORIO = { id: 'minifactorio', name: '迷你工厂', desc: '传送带做齿轮（简化版）', mount: mountMiniFactorio };
 
-/* ── 启动：内置 VN 播种 + 玩具盒注册 ── */
+/* ── 启动：内置 VN 播种 + 玩具盒注册 ──
+   2026-12-02 P2 第 5 阶段：删掉旧的 2 秒补注册。根因是加载顺序本已保证：
+   index.html 里 js/81（玩具盒，:361）在 js/84（:365）之前同步加载，
+   window.AhToyGames 是 js/81 加载时的顶层赋值，boot() 跑在 DOMContentLoaded，
+   第一次 registerAll() 一定能拿到它；_register 本身按 id 去重（js/81:1802），
+   补注册即使跑了也不会多注册。js/81 若加载失败，2 秒后它也不会出现，
+   重试帮不上任何忙。 */
 function boot() {
   try { seedBuiltinVN(); } catch (e) {}
   try { registerAll(); } catch (e) {}
-  /* 玩具盒脚本若后加载，晚 2 秒再补注册一次 */
-  try { setTimeout(function () { try { registerAll(); } catch (e) {} }, 2000); } catch (e) {}
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 

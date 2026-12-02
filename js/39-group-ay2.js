@@ -448,9 +448,12 @@ if (typeof MutationObserver !== 'undefined') {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enhanceAll);
 else enhanceAll();
-/* 兜底跑几拍（AW 浮层是运行时才建），随后停，不留常驻循环 */
-var _tries = 0;
-var _timer = setInterval(function () { _tries++; enhanceAll(); if (_tries >= 6) clearInterval(_timer); }, 500);
+/* 2026-12-02 P2 第 5 阶段：删掉 500ms×6 兜底扫拍。上面那个 MutationObserver
+   （childList + subtree，整棵文档）已在每次 DOM 插入时重跑 enhanceAll，包括运行时
+   才建的 AW 浮层；五处 enhance 都是幂等的（data-ay2-* 标记 / 存在性检查 /
+   _ay2DragBound / 共用 lazy observer），扫拍没有覆盖到观察器覆盖不到的东西。
+   另注：审计报告写 js/39:453 是“等 GCAppHooks 出现再 enhanceAll”的重试，
+   与现文件不符——全仓 grep：js/39 里根本没有 GCAppHooks，那处就是这段无条件扫拍。 */
 
 window.GroupAY2 = {
   MARK: MARK,

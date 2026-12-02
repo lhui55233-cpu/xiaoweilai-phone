@@ -1573,8 +1573,12 @@ try { if (window.CharInnerLife && window.CharInnerLife.quietBeat) window.CharInn
            }
        };
    })();
-   // 全局防爆注入执行
-   setTimeout(() => { if(typeof ControlCenterEngine !== 'undefined') ControlCenterEngine.init(); }, 300);
+   // 全局防爆注入执行。2026-12-02 P2 第 5 阶段：删掉旧 300ms 延迟——等的不是任何东西：
+   // ControlCenterEngine 是本文件同作用域的 const（:1496），在执行到此处前已初始化；
+   // init() 要的三要素（#sys-control-center / #sys-status-hit-zone / #sys-cc-handle）
+   // 是 index.html 里的静态节点，都在本脚本标签（:211）之前已解析。本处是唯一调用点，
+   // 直接初始化，监听器只绑一次。
+   if (typeof ControlCenterEngine !== 'undefined') ControlCenterEngine.init();
 
 const CentralEngine = (() => {
     const taskQueue = new Map();
