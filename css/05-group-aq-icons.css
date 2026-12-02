@@ -236,14 +236,19 @@
 
 /* ── 12. 设置类应用（st-）：分组与行 ──
    设置重构新基准：分组卡片圆角 10px、1px 边框、无阴影、行高 56px；
-   !important 保留——须压过 js/00 styleBlock 的 .st-* 原规则（同文件 §14 通用卡片亦然）。 */
+   2026-12-02 P2 第 4 阶段：本节 6 个 !important 已摘。旧注记说“须压过 js/00 styleBlock
+   的 .st-* 原规则”，但特异度已足够：.sys-app-window .st-group (0,2,0) 胜 styleBlock
+   .st-group (0,1,0)，.sys-app-window .st-row:active (0,3,0) 胜 styleBlock .st-row:active
+   (0,2,0)；其余属性在全仓无任何竞争规则。trianon 的 .st-group/.st-row 覆盖仍带自己的
+   !important 且特异度 (1,3,1) 更高，主题开启时仍由它赢。计算样式探针（设置页默认 +
+   trianon）改前改后 0 差异。 */
 .sys-app-window .st-group{
-  background:var(--st-paper,#fffdf8) !important; border:1px solid var(--st-silver,#bfc8e0) !important;
-  border-radius:var(--st-radius-lg,10px) !important; box-shadow:none;
+  background:var(--st-paper,#fffdf8); border:1px solid var(--st-silver,#bfc8e0);
+  border-radius:var(--st-radius-lg,10px); box-shadow:none;
 }
-.sys-app-window .st-row{ min-height:56px; border-bottom:1px solid var(--st-ink-08,rgba(30,39,72,.08)) !important; }
-.sys-app-window .st-row:active{ background:var(--st-ink-08,rgba(30,39,72,.08)) !important; }
-.sys-app-window .st-foot{ color:var(--st-ink-60,rgba(30,39,72,.6)) !important; font-size:13px; line-height:1.5; }
+.sys-app-window .st-row{ min-height:56px; border-bottom:1px solid var(--st-ink-08,rgba(30,39,72,.08)); }
+.sys-app-window .st-row:active{ background:var(--st-ink-08,rgba(30,39,72,.08)); }
+.sys-app-window .st-foot{ color:var(--st-ink-60,rgba(30,39,72,.6)); font-size:13px; line-height:1.5; }
 
 /* ── 13. 美化助手（b-）：子页面与页头 ── */
 .sys-app-window .b-page-view,

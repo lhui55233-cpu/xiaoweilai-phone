@@ -3,7 +3,13 @@
    主按钮墨底白字、次按钮 #eef0f5 底墨字；焦点环墨色 40% 2px；动效 180ms ease-out。
    本段原有的 !important 保留、未新增——须压过 css/05 的通用 input/[class*="card"] !important 规则。
  * 2026-12-02 孤儿清理 O7-B：已删 19 个无引用 pm-* 类（旧机型设置页规则，页面现走 ga-* 类）；
- * 保留 [data-pm-perfeature]（LLM 网关设置页仍在用）与 #st-sub-model 基础规则。 */
+ * #st-sub-model 基础规则保留（见下条 P2 核查注记；旧注记“LLM 网关设置页仍在用”已证伪，见下条）。
+ * 2026-12-02 P2 第 4 阶段：#st-sub-model 整块的 17 个 !important 已摘——核查结论是这组选择器
+ * 在仓库里没有任何元素可命中：#st-sub-model 无创建点（'model' 入口走 GlobalAPI.open()，
+ * 见 js/22:348）、[data-pm-perfeature] 全仓零写入、#ao-model-split 无创建点（拆分行写的是
+ * #ao-test-<kind>，见 js/00 modelSplitLine）；运行时探针（启动/设置/API 页/终态）四处
+ * 均为 0 命中。规则本身保留（只摘旗标，不删规则），万一以后有页面重新挂上这些 id/属性，
+ * 声明仍在，特异度 (1,1,0)/(1,2,1) 足够，不靠 !important 也能生效。 */
 #st-sub-model {
   background: var(--st-paper-cool,#eef0f5);
   color: var(--st-ink,#1e2748);
@@ -26,36 +32,36 @@
 
 
 
-#st-sub-model input[type="checkbox"] { accent-color: var(--st-ink,#1e2748) !important; }
+#st-sub-model input[type="checkbox"] { accent-color: var(--st-ink,#1e2748); }
 
 #st-sub-model [data-pm-perfeature] {
   overflow: hidden;
-  border: 1px solid var(--st-silver,#bfc8e0) !important;
-  border-radius: var(--st-radius-lg,10px) !important;
+  border: 1px solid var(--st-silver,#bfc8e0);
+  border-radius: var(--st-radius-lg,10px);
   box-shadow: none;
 }
-#st-sub-model [data-pm-perfeature] > div:first-child { border-bottom-color: var(--st-ink-08,rgba(30,39,72,.08)) !important; }
+#st-sub-model [data-pm-perfeature] > div:first-child { border-bottom-color: var(--st-ink-08,rgba(30,39,72,.08)); }
 #st-sub-model [data-pm-perfeature] select {
   min-height: 40px;
-  border-color: var(--st-silver,#bfc8e0) !important;
-  border-radius: var(--st-radius-md,8px) !important;
-  background: var(--st-paper-warm,#fbf9f4) !important;
-  color: var(--st-ink,#1e2748) !important;
+  border-color: var(--st-silver,#bfc8e0);
+  border-radius: var(--st-radius-md,8px);
+  background: var(--st-paper-warm,#fbf9f4);
+  color: var(--st-ink,#1e2748);
   font-size: 17px;
 }
 #st-sub-model [data-pm-perfeature] input[type="text"],
 #st-sub-model [data-pm-perfeature] input[type="password"] {
-  box-sizing: border-box !important;
+  box-sizing: border-box;
   min-height: 40px;
-  padding: 12px !important;
-  border: 1px solid var(--st-silver,#bfc8e0) !important;
-  border-radius: var(--st-radius-md,8px) !important;
-  background: var(--st-paper-warm,#fbf9f4) !important;
+  padding: 12px;
+  border: 1px solid var(--st-silver,#bfc8e0);
+  border-radius: var(--st-radius-md,8px);
+  background: var(--st-paper-warm,#fbf9f4);
   font-size: 17px;
 }
 #st-sub-model button {
   min-height: 44px;
-  border-radius: var(--st-radius-md,8px) !important;
+  border-radius: var(--st-radius-md,8px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color .18s ease-out, border-color .18s ease-out;
@@ -72,9 +78,9 @@
   padding: 8px 12px;
   border-radius: var(--st-radius-md,8px);
   background: var(--st-paper-cool,#eef0f5);
-  color: var(--st-ink-60,rgba(30,39,72,.6)) !important;
-  font-size: 12px !important;
-  line-height: 1.5 !important;
+  color: var(--st-ink-60,rgba(30,39,72,.6));
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 #fb-api-switcher {
