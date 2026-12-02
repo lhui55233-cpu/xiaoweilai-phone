@@ -1483,6 +1483,55 @@ var styleBlock = '<style>'
   + '.cr-badge{position:absolute;top:4px;right:4px;background:var(--mdm-lotus,#e8c9d0);color:var(--mdm-ink,#1e2748);border-radius:999px;font-size:10px;padding:1px 6px}'
   + '.cr-book-t{font-size:12px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
   + '.cr-book-p{font-size:11px;color:var(--app-muted,#6e6e6e)}'
+  + '.bs3d-frame{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;margin:6px 0 4px}'
+  + '.bs3d-stage{position:absolute;left:50%;top:50%;width:0;height:var(--h);transform:translate(-50%,-50%) scale(1)}'
+  + '.bs3d-frame.bs3d-overflow{mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}'
+  + '.bs3d-row{position:absolute;top:0;left:0;width:0;height:var(--h);margin:0;padding:0;list-style:none;perspective:1600px;perspective-origin:0 50%}'
+  + '.bs3d-book{position:absolute;top:0;left:0;width:var(--th);height:var(--h);transform-style:preserve-3d;transition:transform .5s ease;will-change:transform}'
+  + '.bs3d-frame.bs3d-has-open .bs3d-book{transition-delay:.08s}'
+  + '.bs3d-frame.bs3d-drag .bs3d-book{transition:none}'
+  + '.bs3d-book.bs3d-open{z-index:3}'
+  + '.bs3d-book.bs3d-closing{z-index:2}'
+  + '.bs3d-pic{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d}'
+  + '.bs3d-pull{position:absolute;top:0;left:0;width:var(--th);height:var(--h);transform-style:preserve-3d;transform-origin:50% 100% 0;transition:transform .42s ease}'
+  + '.bs3d-book.bs3d-open .bs3d-pull{transform:translateZ(40px)}'
+  + '@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.bs3d-book:not(.bs3d-open):hover .bs3d-pull{transform:translateY(-8px) translateZ(10px) rotateX(-5deg)}}'
+  + '.bs3d-shadow{position:absolute;top:calc(var(--h) - 12px);left:0;width:var(--cv);height:28px;z-index:-1;background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,0));opacity:0;transform:scaleX(.6);transition:opacity .42s ease,transform .42s ease;pointer-events:none}'
+  + '.bs3d-book.bs3d-open .bs3d-shadow{opacity:1;transform:scaleX(1)}'
+  + '.bs3d-tilt{position:absolute;top:0;left:0;width:var(--th);height:var(--h);transform-style:preserve-3d;transform-origin:calc(var(--cv)/2) 50% 0;transform:rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg));transition:transform .12s ease-out}'
+  + '.bs3d-turn{position:absolute;top:0;left:0;width:var(--th);height:var(--h);transform-style:preserve-3d;transform-origin:calc(var(--th)/2) 50% calc(var(--cv)/-2);transition:transform .5s ease}'
+  + '.bs3d-frame.bs3d-has-open .bs3d-turn{transition-delay:.08s}'
+  + '.bs3d-book.bs3d-open .bs3d-turn{transform:translate3d(var(--turn),0,var(--turn)) rotateY(-90deg)}'
+  + '.bs3d-spine{position:absolute;top:0;left:0;width:var(--th);height:var(--h);display:flex;flex-direction:column;align-items:center;overflow:hidden;border-radius:2px;padding:12px 0;backface-visibility:hidden;background-image:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.14) 28%,rgba(255,255,255,0) 55%,rgba(0,0,0,.22))}'
+  + '.bs3d-spine-rule{position:absolute;left:4px;right:4px;height:1px;background:currentColor;opacity:.3}'
+  + '.bs3d-spine-author{position:relative;max-height:30%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;text-transform:uppercase;letter-spacing:.14em;opacity:.75;writing-mode:vertical-rl}'
+  + '.bs3d-spine-title{position:relative;margin-top:12px;flex:1;min-height:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;line-height:1;writing-mode:vertical-rl}'
+  + '.bs3d-shade{position:absolute;inset:0;background:#000;pointer-events:none;transition:opacity .5s ease}'
+  + '.bs3d-spine .bs3d-shade{opacity:0}'
+  + '.bs3d-book.bs3d-open .bs3d-spine .bs3d-shade{opacity:.5}'
+  + '.bs3d-cover{position:absolute;top:0;left:0;width:var(--cv);height:var(--h);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;border-radius:2px 3px 3px 2px;padding:20px;text-align:left;backface-visibility:hidden;transform:translateX(var(--th)) rotateY(90deg);transform-origin:0 50%;background-size:cover;background-position:center}'
+  + '.bs3d-cover .bs3d-shade{opacity:.5}'
+  + '.bs3d-book.bs3d-open .bs3d-cover .bs3d-shade{opacity:0}'
+  + '.bs3d-cover-hinge{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(255,255,255,.1) 3%,rgba(0,0,0,.12) 5%,rgba(0,0,0,0) 9%)}'
+  + '.bs3d-cover-title{position:relative;font-size:20px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}'
+  + '.bs3d-cover-author{position:relative;font-size:11px;text-transform:uppercase;letter-spacing:.14em;opacity:.75}'
+  + '.bs3d-info{position:relative;margin:auto -8px -8px;background:rgba(251,249,244,.94);color:#1e2748;border-radius:8px;padding:8px 10px;pointer-events:none;font-size:12px;line-height:1.5}'
+  + '.bs3d-info-t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}'
+  + '.bs3d-info-s{display:block;color:#6e6e6e;font-size:11px}'
+  + '.bs3d-info .bs3d-manage{pointer-events:auto;margin-top:6px;padding:2px 10px;font-size:11px}'
+  + '.bs3d-book:not(.bs3d-open) .bs3d-manage{pointer-events:none}'
+  + '.bs3d-cover-top{position:relative;display:block}'
+  + '.bs3d-hit{position:absolute;top:0;left:0;width:var(--th);height:var(--h);border:0;background:transparent;padding:0;cursor:pointer;outline:none}'
+  + '.bs3d-book.bs3d-open .bs3d-hit{width:var(--cv)}'
+  + '.bs3d-book:focus-within .bs3d-spine,.bs3d-book:focus-within .bs3d-cover{outline:2px solid var(--mdm-ink,#1e2748);outline-offset:2px}'
+  + '.bs3d-hint{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:12px;color:var(--app-muted,#6e6e6e);padding:6px 0 2px}'
+  + '.bs3d-reduced .bs3d-book,.bs3d-reduced .bs3d-turn,.bs3d-reduced .bs3d-pull{transition:none}'
+  + '.bs3d-reduced .bs3d-book.bs3d-open .bs3d-turn{transform:none}'
+  + '.bs3d-reduced .bs3d-cover{transform:none;opacity:0;transition:opacity .2s ease}'
+  + '.bs3d-reduced .bs3d-book.bs3d-open .bs3d-cover{opacity:1}'
+  + '.bs3d-reduced .bs3d-book.bs3d-open .bs3d-spine{opacity:0;transition:opacity .2s ease}'
+  + '.bs3d-reduced .bs3d-shade{display:none}'
+  + '.bs3d-reduced .bs3d-book.bs3d-open .bs3d-pull{transform:none}'
   + '.cr-empty{text-align:center;color:var(--app-muted,#6e6e6e);padding:48px 20px;line-height:1.9;font-size:14px}'
   + '.cr-banner{background:var(--mdm-paper,#fbf9f4);border:1px solid var(--mdm-lotus,#e8c9d0);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px;line-height:1.7}'
   + '.cr-tabbar{position:absolute;left:0;right:0;bottom:0;display:flex;border-top:1px solid var(--app-line,#e5e5e5);background:var(--app-bg,#fff);padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px))}'
@@ -1760,6 +1809,186 @@ var shelfEmptyText = function () {
   if (f.indexOf('col:') === 0) return '这个藏书还是空的<br>在书的「管理」里可以把书加进来。';
   return '书架还是空的';
 };
+/* ── 书库 3D 书脊架：beUI Bookshelf 的原生翻译 ────────────────────────────
+   书脊在前一排；点书脊把它抽出、90° 转成封面，邻书让位；再点封面打开。
+   不用 React/motion：几何与时序照 beUI 的 layoutShelf / PULL / TURN / LAG
+   （抽出先、转后 0.08s；合上反过来），用 CSS 3D + transition 实现。
+   声音默认关（beUI 默认）。进度 / 批注数 / 管理留在抽出的封面卡片上。 */
+var BS3D = { h: 280, th: 36, gap: 3, ogap: 16, pull: 40 };
+BS3D.cover = Math.round(BS3D.h * 0.68);
+BS3D.turn = (BS3D.cover - BS3D.th) / 2;
+var bs3dReadable = function (color) {
+  var m = String(color || '').trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return '#ffffff';
+  var hex = m[1].length === 3 ? m[1].split('').map(function (c) { return c + c; }).join('') : m[1];
+  var r = parseInt(hex.slice(0, 2), 16) / 255, g = parseInt(hex.slice(2, 4), 16) / 255, b = parseInt(hex.slice(4, 6), 16) / 255;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55 ? '#1c1917' : '#fafaf9';
+};
+var bs3dLayout = function (n, openIdx) {
+  var slots = [], x = 0;
+  for (var i = 0; i < n; i++) {
+    var open = i === openIdx;
+    if (i > 0) x += (open || i - 1 === openIdx) ? BS3D.ogap : BS3D.gap;
+    slots.push(x);
+    x += open ? BS3D.cover : BS3D.th;
+  }
+  return { slots: slots, width: x };
+};
+var bs3dClamp = function (v, lo, hi) { return Math.min(hi, Math.max(lo, v)); };
+var bs3dObserver = null;
+var mountSpineShelf = function (win, books) {
+  var frame = win.querySelector('#coread-spine-shelf');
+  if (!frame || !books.length) return;
+  if (bs3dObserver) { try { bs3dObserver.disconnect(); } catch (e) {} bs3dObserver = null; }
+  var reduce = false;
+  try { reduce = !!(win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+  if (reduce) frame.classList.add('bs3d-reduced');
+  var stage = frame.querySelector('.bs3d-stage');
+  var items = Array.prototype.slice.call(frame.querySelectorAll('.bs3d-book'));
+  var buttons = items.map(function (li) { return li.querySelector('.bs3d-hit'); });
+  var openIdx = -1, closingIdx = -1, pan = 0, frameW = 0, fit = 1, visible = 0, rowX = 0;
+  var closed = bs3dLayout(books.length, -1);
+  var measure = function () {
+    frameW = frame.clientWidth || 320;
+    fit = Math.min(1, frameW / closed.width);
+    visible = frameW / fit;
+    frame.style.height = ((BS3D.h + 64) * fit) + 'px';
+    frame.classList.toggle('bs3d-overflow', closed.width + BS3D.cover + 2 * BS3D.ogap > visible);
+  };
+  var shelfOf = function () { return bs3dLayout(books.length, openIdx); };
+  var panBounds = function () {
+    var shelf = shelfOf();
+    if (!(openIdx >= 0 && shelf.width > visible)) return { min: 0, max: 0, over: false };
+    return { min: visible / 2 - shelf.width - rowX, max: -visible / 2 - rowX, over: true };
+  };
+  var paint = function (clampPan) {
+    var shelf = shelfOf();
+    if (clampPan) { var b = panBounds(); pan = bs3dClamp(pan, b.min, b.max); }
+    stage.style.transform = 'translate(-50%,-50%) scale(' + fit + ')';
+    items.forEach(function (li, i) {
+      li.style.transform = 'translateX(' + (rowX + shelf.slots[i] + pan) + 'px)';
+      li.classList.toggle('bs3d-open', i === openIdx);
+      li.classList.toggle('bs3d-closing', i === closingIdx);
+      if (buttons[i]) buttons[i].setAttribute('aria-pressed', i === openIdx ? 'true' : 'false');
+    });
+    frame.classList.toggle('bs3d-has-open', openIdx >= 0);
+  };
+  var layout = function () {
+    var shelf = shelfOf();
+    rowX = -shelf.width / 2;
+    if (openIdx >= 0 && shelf.width > visible) {
+      var center = shelf.slots[openIdx] + BS3D.cover / 2;
+      rowX = bs3dClamp(-center, visible / 2 - shelf.width, -visible / 2);
+    }
+  };
+  var apply = function () { layout(); paint(true); };
+  var setOpen = function (idx) {
+    if (idx === openIdx) return;
+    closingIdx = openIdx;
+    openIdx = idx;
+    pan = 0;
+    apply();
+    if (closingIdx >= 0) {
+      var c = closingIdx;
+      setTimeout(function () { if (closingIdx === c) { closingIdx = -1; paint(false); } }, 650);
+    }
+  };
+  buttons.forEach(function (btn, i) {
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      if (i === openIdx) {
+        if (Reader.view !== 'reader') Reader.fromTab = Reader.view || 'now';
+        if (Reader.open(books[i].id)) renderReader(win);
+      } else setOpen(i);
+    });
+    btn.addEventListener('pointermove', function (e) {
+      if (reduce || e.pointerType !== 'mouse' || i !== openIdx) return;
+      var r = btn.getBoundingClientRect();
+      if (!r.width) return;
+      var px = bs3dClamp((e.clientX - r.left) / r.width, 0, 1);
+      var py = bs3dClamp((e.clientY - r.top) / r.height, 0, 1);
+      var tilt = items[i].querySelector('.bs3d-tilt');
+      if (tilt) { tilt.style.setProperty('--tx', ((0.5 - py) * 12).toFixed(1) + 'deg'); tilt.style.setProperty('--ty', ((px - 0.5) * 12).toFixed(1) + 'deg'); }
+    });
+    btn.addEventListener('pointerleave', function () {
+      var tilt = items[i].querySelector('.bs3d-tilt');
+      if (tilt) { tilt.style.setProperty('--tx', '0deg'); tilt.style.setProperty('--ty', '0deg'); }
+    });
+  });
+  frame.addEventListener('keydown', function (e) {
+    var idx = buttons.indexOf(e.target);
+    if (idx < 0) return;
+    var next = idx;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = idx + 1;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = idx - 1;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = books.length - 1;
+    else if (e.key === 'Escape' && openIdx >= 0) { e.preventDefault(); setOpen(-1); return; }
+    else return;
+    e.preventDefault();
+    next = bs3dClamp(next, 0, books.length - 1);
+    if (buttons[next]) buttons[next].focus();
+    if (openIdx >= 0) setOpen(next);
+  });
+  var drag = null, swallowed = false;
+  frame.addEventListener('pointerdown', function (e) {
+    swallowed = false;
+    if (openIdx < 0) return;
+    if (!panBounds().over) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pan: pan, dragging: false, lastX: e.clientX, lastT: performance.now(), vx: 0 };
+  });
+  frame.addEventListener('pointermove', function (e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    var dx = e.clientX - drag.x;
+    if (!drag.dragging) {
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+      drag.dragging = true;
+      frame.classList.add('bs3d-drag');
+      try { frame.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    var b = panBounds();
+    var raw = drag.pan + dx / fit;
+    var over = raw > b.max ? raw - b.max : raw < b.min ? raw - b.min : 0;
+    pan = raw - over + over * 0.3;
+    paint(false);
+    var now = performance.now(), dt = now - drag.lastT;
+    if (dt > 0) drag.vx = ((e.clientX - drag.lastX) / dt) * 1000;
+    drag.lastX = e.clientX; drag.lastT = now;
+  });
+  var endDrag = function (e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    var d = drag; drag = null;
+    frame.classList.remove('bs3d-drag');
+    if (!d.dragging) return;
+    try { frame.releasePointerCapture(e.pointerId); } catch (err) {}
+    swallowed = true;
+    var b = panBounds();
+    pan = bs3dClamp(pan + (d.vx * 0.22) / fit, b.min, b.max);
+    paint(true);
+  };
+  frame.addEventListener('pointerup', endDrag);
+  frame.addEventListener('pointercancel', endDrag);
+  frame.addEventListener('click', function (e) {
+    if (!swallowed) return;
+    swallowed = false;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+  frame.addEventListener('wheel', function (e) {
+    var b = panBounds();
+    if (!b.over || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    pan = bs3dClamp(pan - e.deltaX / fit, b.min, b.max);
+    apply();
+  }, { passive: true });
+  measure();
+  apply();
+  try {
+    if (typeof ResizeObserver !== 'undefined') {
+      bs3dObserver = new ResizeObserver(function () { measure(); apply(); });
+      bs3dObserver.observe(frame);
+    }
+  } catch (err) {}
+};
+
 var renderShelf = function (win) {
   var body = win.querySelector('#coread-body'); if (!body) return;
   var closed = Door.isClosed();
@@ -1779,21 +2008,28 @@ var renderShelf = function (win) {
   if (!books.length) {
     html += '<div class="cr-empty">' + shelfEmptyText() + '</div>';
   } else {
-    html += '<div class="cr-shelf">';
+    html += '<div class="bs3d-frame" id="coread-spine-shelf" style="--h:' + BS3D.h + 'px;--th:' + BS3D.th + 'px;--cv:' + BS3D.cover + 'px;--turn:' + BS3D.turn + 'px"><div class="bs3d-stage"><ul class="bs3d-row" aria-label="书架">';
     books.forEach(function (b) {
       var n = Comments.countForBook(b.id);
       var pct = NovelReaderCore.parseProgress(b.progress || '已读 0%');
       var cov = coverFor(b);
-      var coverHtml = cov
-        ? '<div class="cr-cover" style="background-image:url(' + esc(cov) + ')">' + (n ? '<span class="cr-badge">' + n + ' 条批注</span>' : '') + '</div>'
-        : '<div class="cr-cover" style="background:' + esc(b.color || '#1e2748') + ';color:#fff">' + esc(String(b.title || '未命名').slice(0, 8)) + (n ? '<span class="cr-badge">' + n + ' 条批注</span>' : '') + '</div>';
-      html += '<div class="cr-book" data-action="open-book" data-book="' + esc(b.id) + '">' + coverHtml
-        + '<div class="cr-book-t">' + esc(b.title || '未命名') + '</div>'
-        + '<div class="cr-book-p">已读 ' + pct + '%</div>'
-        + '<div><button type="button" class="cr-btn" data-action="manage-book" data-book="' + esc(b.id) + '" style="padding:2px 8px;font-size:11px;margin-top:4px">管理</button></div>'
-        + '</div>';
+      var color = b.color || '#1e2748';
+      var text = bs3dReadable(color);
+      var title = String(b.title || '未命名');
+      var spine = '<span class="bs3d-spine" style="background-color:' + esc(color) + ';color:' + esc(text) + '">'
+        + '<span class="bs3d-spine-rule" style="top:8px"></span><span class="bs3d-spine-rule" style="bottom:8px"></span>'
+        + (b.author ? '<span class="bs3d-spine-author">' + esc(b.author) + '</span>' : '')
+        + '<span class="bs3d-spine-title">' + esc(title) + '</span><span class="bs3d-shade"></span></span>';
+      var cover = '<span class="bs3d-cover" style="background-color:' + esc(color) + ';color:' + esc(text) + (cov ? ';background-image:url(' + esc(cov) + ')' : '') + '">'
+        + (cov ? '' : '<span class="bs3d-cover-top"><span class="bs3d-cover-title">' + esc(title) + '</span>' + (b.author ? '<span class="bs3d-cover-author">' + esc(b.author) + '</span>' : '') + '</span>')
+        + '<span class="bs3d-cover-hinge"></span><span class="bs3d-shade"></span>'
+        + '<span class="bs3d-info"><span class="bs3d-info-t">' + esc(title) + '</span><span class="bs3d-info-s">已读 ' + pct + '% · ' + n + ' 条批注</span><button type="button" class="cr-btn bs3d-manage" data-action="manage-book" data-book="' + esc(b.id) + '">管理</button></span></span>';
+      html += '<li class="bs3d-book"><button type="button" class="bs3d-hit" aria-label="' + esc(title) + '" aria-pressed="false"></button>'
+        + '<span class="bs3d-pic"><span class="bs3d-pull"><span class="bs3d-shadow"></span><span class="bs3d-tilt"><span class="bs3d-turn">'
+        + spine + cover
+        + '</span></span></span></span></li>';
     });
-    html += '</div>';
+    html += '</ul></div><div class="bs3d-hint">点一本书脊把它抽出来 · 再点封面开始读 · 左右滑动看更多</div></div>';
   }
   if (Store.folders.length) {
     html += '<div class="cr-col-head">我的藏书</div>' + Store.folders.map(function (fd) {
@@ -1802,6 +2038,7 @@ var renderShelf = function (win) {
     }).join('');
   }
   body.innerHTML = html;
+  if (books.length) mountSpineShelf(win, books);
   syncTop(win);
 };
 
