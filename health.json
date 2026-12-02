@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "measured_at": "2026-12-03T00:12:32+08:00",
+  "measured_at_text": "2026-12-03 00:12",
+  "memory": {
+    "total_bytes": 4077901,
+    "total_mb": 4.08,
+    "file_count": 65,
+    "memory_md_bytes": 20681,
+    "largest": [
+      {
+        "path": "memory/bank/reflections.md",
+        "bytes": 1847703,
+        "mb": 1.85,
+        "share": 0.453
+      },
+      {
+        "path": "memory/2026-11-29.md",
+        "bytes": 438264,
+        "mb": 0.44,
+        "share": 0.107
+      },
+      {
+        "path": "memory/2026-11-30.md",
+        "bytes": 309288,
+        "mb": 0.31,
+        "share": 0.076
+      },
+      {
+        "path": "memory/2026-11-28.md",
+        "bytes": 291065,
+        "mb": 0.29,
+        "share": 0.071
+      },
+      {
+        "path": "memory/2026-12-02.md",
+        "bytes": 268322,
+        "mb": 0.27,
+        "share": 0.066
+      },
+      {
+        "path": "memory/scenes/phone-app.md",
+        "bytes": 139556,
+        "mb": 0.14,
+        "share": 0.034
+      },
+      {
+        "path": "memory/2026-11-27.md",
+        "bytes": 121638,
+        "mb": 0.12,
+        "share": 0.03
+      },
+      {
+        "path": "memory/bank/world.md",
+        "bytes": 114931,
+        "mb": 0.11,
+        "share": 0.028
+      }
+    ]
+  },
+  "skills": {
+    "builtin": 57,
+    "custom": 99,
+    "total": 156
+  },
+  "crons": {
+    "count": 6,
+    "jobs": [
+      {
+        "id": "agentic-feature-tour",
+        "title": ""
+      },
+      {
+        "id": "sandscale-verify-dec4-reminder",
+        "title": "Sandscale 邮箱验证到期提醒（12 月 4 日）"
+      },
+      {
+        "id": "vyce-free-slot-watch",
+        "title": "Vyce 免费名额抢位"
+      },
+      {
+        "id": "weekly-memory-archive",
+        "title": "每周记忆归档检查"
+      },
+      {
+        "id": "wool-center-refresh",
+        "title": "羊毛情报中心每2小时刷新"
+      },
+      {
+        "id": "x-muse-daily-post",
+        "title": "每天 X 和小红书各发一帖"
+      }
+    ]
+  },
+  "backend": {
+    "url": "https://app.lhui55233.ggff.net",
+    "reachable": false,
+    "http_status": 530,
+    "latency_ms": 448,
+    "status_text": "未连接（530）"
+  },
+  "gmail": {
+    "connected": false,
+    "status_text": "未连接"
+  }
+}
