@@ -32,8 +32,7 @@
   -webkit-text-stroke: 0 !important;
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.12) !important;
 }
-#sys-shell.fish-ocean-default .sys-lock-date,
-#sys-shell.fish-ocean-default .sys-signature {
+#sys-shell.fish-ocean-default .sys-lock-date {
   color: rgba(255, 255, 255, 0.95) !important;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.25) !important;
 }

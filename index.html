@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>小未来的手机</title>
+<!-- 2026-12-02 D2 首屏白闪根因修：第一次 paint 发生在 CSS/JS 到达前，浏览器默认白底；
+     在 <head> 最前内联与开屏首帧一致的 #f3f3ee（#xwIntro 同色），首漆即正确底色。
+     只是内联底色，不影响开屏动画、锁屏背景与后续主题机制（无任何 CSS 写 body/html 背景）。 -->
+<style>html,body{background:#f3f3ee}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- GROUP-FIX13 · maison-des-mots 字体：CDN + 系统字体兜底（见 :root --mdm-* 字体栈）。
@@ -16,7 +20,7 @@
 <!-- 锁屏静态鱼壁纸预加载：让它和 CSS 一起尽早开始下载，别等 8.3MB js/00 -->
 <link rel="preload" href="assets/wallpapers/fish-static.png" as="image">
 <!-- GROUP-AQ-ICONS · 图标许可集中注记：Tabler MIT · Phosphor MIT · Fluent MIT · Lucide ISC · IconPark Apache-2.0 · OpenMoji 图形 CC BY-SA 4.0（署名见关于本机页）；精选字典 60 图标 + 24 表情，只借做法、未复制代码、未下载图标文件；桌面 app 图标（GROUP-FIX2 起）：取自 AQ 精选字典逐个内联的 SVG（Tabler MIT 为主）。 -->
-<link rel="stylesheet" href="css/00-group-aa.css?v=20261202-clean">
+<link rel="stylesheet" href="css/00-group-aa.css?v=20261202-clean-p6">
 
 <link rel="stylesheet" href="css/01-group-l-photostack.css?v=20261202-clean" id="wx-photostack-groupL">
 <link rel="stylesheet" href="css/02-group-intro.css" id="intro-style">
@@ -63,7 +67,6 @@
              <div class="sys-lock-footer">
                  <div class="sys-quick-btn"><svg viewBox="0 0 24 24"><path d="M7 2h10v3l-2 3v13a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V8L7 5V2zm2 2v.5h6V4H9zm1.5 5.5V20h3V9.5l1.5-2.25V6h-6v1.25L10.5 9.5zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></div>
                  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
-                     <div class="sys-signature" id="sys-signature"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16.4" rx="5.5" ry="4.2"/><ellipse cx="5.8" cy="9.2" rx="1.8" ry="2.5"/><ellipse cx="10.1" cy="6.7" rx="1.8" ry="2.5"/><ellipse cx="14.4" cy="6.7" rx="1.8" ry="2.5"/><ellipse cx="18.6" cy="9.2" rx="1.8" ry="2.5"/></svg> <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="vertical-align:-1px"><path d="M12 21s-7.5-4.7-9.7-9.3C.7 8.4 2.6 5 6.2 5c2 0 3.6 1.1 4.6 2.7l1.2 1.7 1.2-1.7C14.2 6.1 15.8 5 17.8 5c3.6 0 5.5 3.4 3.9 6.7C19.5 16.3 12 21 12 21z" fill="currentColor"/></svg>我的小手机 °.º</div>
                      <div style="font-size:11px;color:rgba(255,255,255,0.55);letter-spacing:2px;animation:ck-hint-pulse 2s ease-in-out infinite;">上滑解锁</div>
                  </div>
                  <div class="sys-quick-btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="3.2"/><path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg></div>
@@ -208,7 +211,7 @@
 
 <link rel="stylesheet" href="css/05-group-aq-icons.css?v=20261202-clean-p4" id="guichao-ui-overlay">
 <link rel="stylesheet" href="css/06-group-ba.css?v=20261202-clean" id="wx-real-override">
-<script src="js/00-group-sweep1.js?v=20261202-clean-p5"></script>
+<script src="js/00-group-sweep1.js?v=20261202-clean-p6"></script>
 <script src="js/77-coread-room.js?v=20261202-bookshelf"></script>
 <script src="js/01-group-core.js"></script>
 <script src="js/02-group-step0.js"></script>
@@ -374,7 +377,7 @@
 <script src="js/59-group-fix11.js?v=20261201-piano"></script>
 <script src="js/60-group-fish-wallpaper.js?v=20261202-clean"></script>
 <link rel="stylesheet" href="css/33-siamese-icons.css">
-<link rel="stylesheet" href="css/35-ocean-desktop.css?v=20261130-fish-pale">
+<link rel="stylesheet" href="css/35-ocean-desktop.css?v=20261130-fish-pale-p6">
 <link rel="stylesheet" href="css/36-minimal-desktop.css?v=20261202-clean">
 <link rel="stylesheet" href="css/37-wechat-authentic.css?v=20261202-clean">
 <script src="js/61-siamese-icons.js?v=20261130-weibo-desktop"></script>
@@ -388,7 +391,7 @@
 <script src="js/63-group-vn-character-assets.js?v=20261126-empty"></script>
 <script src="js/65-rain-wallpaper.js?v=20261130-fish-rework"></script>
 <script src="js/67-social-link-reader.js"></script>
-<script src="js/64-ui-vector-icons.js"></script>
+<script src="js/64-ui-vector-icons.js?v=20261202-clean-p6"></script>
 <script src="js/68-wechat-scope-cleanup.js"></script>
 <script src="js/69-tarot-star-clock.js"></script>
 <script src="js/66-pomodoro-app.js"></script>

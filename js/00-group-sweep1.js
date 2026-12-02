@@ -2338,7 +2338,7 @@ window.DynamicIsland = (() => {
 
                 // ── click（PC 鼠标）──
                 main.addEventListener('click', e => {
-                    if (e.target.closest('.sys-quick-btn') || e.target.closest('.sys-signature')) return;
+                    if (e.target.closest('.sys-quick-btn')) return;
                     tryUnlock();
                 });
 
@@ -2348,7 +2348,7 @@ window.DynamicIsland = (() => {
                     _touchStartY = e.touches[0].clientY;
                 }, { passive: true });
                 main.addEventListener('touchend', e => {
-                    if (e.target.closest('.sys-quick-btn') || e.target.closest('.sys-signature')) return;
+                    if (e.target.closest('.sys-quick-btn')) return;
                     const dy = _touchStartY - e.changedTouches[0].clientY;
                     // 上滑 ≥30px 或轻点（dy < 10）都触发
                     if (dy >= 30 || Math.abs(dy) < 10) {
@@ -31849,7 +31849,7 @@ function injectCSS() {
       '.ao-lock-row{display:flex;gap:16px;}',
       '.ao-lock-row button{border:0;background:transparent;color:rgba(255,255,255,.85);font-size:13px;cursor:pointer;text-decoration:underline;}',
       '#ao-decoy-line{position:absolute;left:0;right:0;bottom:18%;text-align:center;color:rgba(255,255,255,.85);font-size:13px;letter-spacing:2px;z-index:2;}',
-      '#sys-lockscreen-layer.ao-decoy .sys-lock-widgets,#sys-lockscreen-layer.ao-decoy #sys-signature{display:none !important;}',
+      '#sys-lockscreen-layer.ao-decoy .sys-lock-widgets{display:none !important;}',
       '.ao-pinpad{position:fixed;inset:0;z-index:99999;background:rgba(30,39,72,.4);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;}',
       '.ao-pin-card{background:var(--st-paper,#fffdf8);border:1px solid var(--st-silver,#bfc8e0);border-radius:14px;padding:22px 18px;width:100%;max-width:320px;box-sizing:border-box;text-align:center;box-shadow:var(--st-shadow-float,0 4px 16px rgba(30,39,72,.12));}',
       '.ao-pin-title{font-size:20px;font-weight:600;color:var(--st-ink,#1e2748);}',
