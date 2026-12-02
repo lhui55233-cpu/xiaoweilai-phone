@@ -57,7 +57,7 @@ html[data-phone-theme="trianon"] #wx-plus-drawer{background:var(--mdm-paper-ligh
 html[data-phone-theme="trianon"] #wx-plus-drawer>*:not(:last-child){border-bottom:1px dashed var(--mdm-silver) !important;}
 html[data-phone-theme="trianon"] #sys-shell .sys-app-window .wx-bc-card,.wx-app-root[data-wx-theme="trianon"] .wx-bc-card{border:1px dashed #bfc8e0 !important;position:relative;}
 /* ── 火漆印章（一次性盖章动效 .35s；主题行与美化卡片上的 ✦ 封印）── */
-html[data-phone-theme="trianon"] .bp-wax-seal{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#dce2f1,#5c6884 70%);color:#fbf9f4;font-size:14px;line-height:1;box-shadow:var(--mdm-soft-shadow);vertical-align:middle;animation:bp-stamp .35s ease both;}
+
 html[data-phone-theme="trianon"] #sys-shell .sys-app-window .wx-bc-card[data-wx-bc-theme="trianon"].wx-bc-active::after,.wx-app-root[data-wx-theme="trianon"] .wx-bc-card[data-wx-bc-theme="trianon"].wx-bc-active::after{content:"";position:absolute;top:6px;right:8px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#dce2f1,#5c6884 70%);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1l1.9 6.1L18 9l-6.1 1.9L10 17l-1.9-6.1L2 9l6.1-1.9z' fill='%23fbf9f4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:12px 12px;box-shadow:var(--mdm-soft-shadow);}
 @keyframes bp-stamp{0%{transform:scale(1.6);opacity:0;}60%{transform:scale(.94);opacity:1;}100%{transform:scale(1);opacity:1;}}
 /* ── 拱窗框：此刻立体书 / 影院银幕 / 阅读页 / 锁屏 / 发现信箱（开场淡入一次 .45s）
@@ -65,7 +65,7 @@ html[data-phone-theme="trianon"] #sys-shell .sys-app-window .wx-bc-card[data-wx-
    发现信箱是“信”内容，用文楷（--mdm-letter）；其它标题用衬线，表单/状态仍用清晰字体。── */
 html[data-phone-theme="trianon"] #sys-shell .sys-app-window .ck-root{border-radius:120px 120px 16px 16px !important;border:1px solid var(--mdm-hairline);animation:bp-arch-in .45s ease both;}
 html[data-phone-theme="trianon"] #sys-shell .sys-app-window .cx-screen{border-radius:90px 90px 14px 14px !important;border:1px solid var(--mdm-hairline);animation:bp-arch-in .45s ease both;}
-html[data-phone-theme="trianon"] #sys-shell .sys-app-window .ipb-page{border-radius:48px 48px 12px 12px !important;border:1px solid var(--mdm-hairline);animation:bp-arch-in .45s ease both;}
+
 html[data-phone-theme="trianon"] #sys-lock-main{border-radius:120px 120px 16px 16px !important;border:1px solid var(--mdm-hairline);}
 html[data-phone-theme="trianon"] #wx-discover-letterbox{border-radius:90px 90px 14px 14px !important;border:1px solid var(--mdm-hairline);background:var(--mdm-paper-light) !important;font-family:var(--mdm-letter);}
 @keyframes bp-arch-in{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
@@ -84,7 +84,7 @@ html[data-phone-theme="trianon"] #sys-lockscreen-layer{background-color:var(--md
 html[data-phone-theme="trianon"] #sys-lock-time,html[data-phone-theme="trianon"] #sys-lock-date{color:var(--mdm-ink) !important;font-family:var(--mdm-title);}
 /* ── 动效铁律：减弱动效时全部静止（直接显示终态）── */
 @media (prefers-reduced-motion: reduce){
-  html[data-phone-theme="trianon"] .bp-wax-seal,html[data-phone-theme="trianon"] #sys-shell .sys-app-window .ck-root,html[data-phone-theme="trianon"] #sys-shell .sys-app-window .cx-screen,html[data-phone-theme="trianon"] #sys-shell .sys-app-window .ipb-page{animation:none !important;}
+  html[data-phone-theme="trianon"] #sys-shell .sys-app-window .ck-root, html[data-phone-theme="trianon"] #sys-shell .sys-app-window .cx-screen{animation:none !important;}
   html[data-phone-theme="trianon"] #sys-shell .sys-app-icon-wrapper:active .sys-app-icon{transform:none !important;}
 }
 

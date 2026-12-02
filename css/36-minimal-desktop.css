@@ -1,16 +1,7 @@
 /* 小组件只在桌面隐藏，不删除用户配置与数据。 */
 /* 桌宠 #desk-pet 不在这里藏：它由 js/00 的 petVisible()（领养门）控制显隐；
    #gw-desk（书桌）继续藏，只留宠物。 */
-#sys-desktop-layer #sys-widget-row,
-#sys-desktop-layer #ac-widget-zone,
-#sys-desktop-layer #ac-dock-bar,
-#sys-desktop-layer #groupr-lantern,
-#sys-desktop-layer #af-search,
-#sys-desktop-layer #gw-desk,
-#sys-desktop-layer .gw-pet,
-#sys-desktop-layer .gw-widget-row,
-#sys-desktop-layer .sys-widget-host,
-#sys-desktop-layer .ac-widget { display: none !important; }
+##sys-desktop-layer #sys-widget-row, #sys-desktop-layer #ac-widget-zone, #sys-desktop-layer #ac-dock-bar, #sys-desktop-layer #groupr-lantern, #sys-desktop-layer #af-search, #sys-desktop-layer #gw-desk, #sys-desktop-layer .gw-widget-row, #sys-desktop-layer .sys-widget-host, #sys-desktop-layer .ac-widget{ display: none !important; }
 #sys-shell #sys-desktop-layer .sys-desktop-page { padding-top: 16px; }
 #sys-shell #sys-desktop-layer .sys-app-grid {
   grid-auto-rows: auto;

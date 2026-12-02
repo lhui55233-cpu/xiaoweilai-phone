@@ -5,9 +5,7 @@
 .sys-app-window img[src=""],.sys-app-window img:not([src]){opacity:0;}
 /* BM-D4 长文本安全网：窗口级继承 + 气泡/卡片/会话预览不断行溢出 */
 .sys-app-window{overflow-wrap:break-word;}
-.sys-app-window .wx-bubble,.sys-app-window .wx-msg-text,.sys-app-window .wx-session-preview,
-.sys-app-window .ck-gen-text,.sys-app-window .ck-anec-body,.sys-app-window .gd-bubble,
-.sys-app-window [class*="bubble"],.sys-app-window [class*="msg-text"]{overflow-wrap:break-word;word-break:break-word;}
+.sys-app-window .wx-bubble, .sys-app-window .wx-msg-text, .sys-app-window .wx-session-preview, .sys-app-window .ck-gen-text, .sys-app-window .gd-bubble, .sys-app-window [class*="bubble"], .sys-app-window [class*="msg-text"]{overflow-wrap:break-word;word-break:break-word;}
 .sys-app-window pre,.sys-app-window code{white-space:pre-wrap;overflow-wrap:break-word;}
 /* BM-D5 彩色/深色按钮白字：全局 .sys-app-window button{color:#33353a}（0,1,1）会压过
    单类规则的 color:#fff（0,1,0）：转账确认钮（绿底）、红包确认钮（红底）、

@@ -482,11 +482,7 @@
 :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root #wx-contact-picker .wx-avatar-wrapper {
   width: 46px !important; height: 46px !important; border-radius: 50% !important;
 }
-:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root .wx-picker-now {
-  font-size: 11px; color: #8a8b91;
-  border: 1px solid #ececef; border-radius: 10px; padding: 2px 8px;
-  flex-shrink: 0;
-}
+
 /* 聊天信息页：Muse 式卡片分组 */
 :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root #wx-chat-info-page,
 :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root #wx-view-mood-page {

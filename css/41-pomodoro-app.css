@@ -406,11 +406,7 @@
   font-size: 12px;
   text-align: center;
 }
-#sys-app-host .sys-app-window[data-app-sandbox="pomodoro"] .xwl-pomo-app.xwl-pomo-fullscreen {
-  min-height: 100vh;
-  background: var(--st-paper,#fffdf8);
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 32px);
-}
+
 #gw-focus-pill.on {
   display: inline-flex;
   align-items: center;

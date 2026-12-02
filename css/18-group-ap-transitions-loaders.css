@@ -61,15 +61,15 @@
 .gc-typing i{width:5px;height:5px;border-radius:50%;background:var(--gc-loader-ink);animation:gc-dot-bounce 1s ease-in-out infinite;}
 .gc-typing i:nth-child(2){animation-delay:.2s}
 .gc-typing i:nth-child(3){animation-delay:.4s}
-.gc-chase{display:inline-flex;gap:5px;align-items:center;height:20px;}
-.gc-chase i{width:6px;height:6px;border-radius:50%;background:var(--gc-loader-ink);animation:gc-dot-bounce 1s ease-in-out infinite;}
-.gc-chase i:nth-child(2){animation-delay:.15s}
-.gc-chase i:nth-child(3){animation-delay:.3s}
-.gc-chase i:nth-child(4){animation-delay:.45s}
-.gc-chase i:nth-child(5){animation-delay:.6s}
+
+
+
+
+
+
 @keyframes gc-dot-bounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-3px);opacity:1}}
 /* 单点脉冲：仅等待期间 */
-.gc-pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--gc-loader-ink);animation:gc-pulse 1.2s ease-out infinite;}
+
 @keyframes gc-pulse{0%{transform:scale(.6);opacity:.9}70%{transform:scale(1.6);opacity:0}100%{transform:scale(1.6);opacity:0}}
 /* 骨架屏：一次短暂淡入占位（灰色圆角块，圆角 12px），数据一到就替换，不持续闪烁 */
 .gc-skeleton{display:flex;flex-direction:column;gap:10px;padding:16px;animation:gc-fade var(--gc-trans-fast) ease both;}
@@ -111,12 +111,12 @@
 @media (prefers-reduced-motion: reduce){
   .sys-app-window{transition:none !important;}
   .gc-t-detail-in,.gc-t-detail-out,.gc-t-modal,.gc-t-fade,.gc-stagger-play>*,.gc-flip{animation:none !important;}
-  .gc-ring::after,.gc-typing i,.gc-chase i,.gc-pulse-dot,.gc-status-btn .gc-btn-spin,.gc-status-btn .gc-btn-line{animation:none !important;}
+  .gc-ring::after, .gc-typing i, .gc-status-btn .gc-btn-spin, .gc-status-btn .gc-btn-line{animation:none !important;}
   .gc-ring::after{border-top-color:var(--gc-loader-track);}
   .gc-theme-ripple{display:none !important;}
 }
 html.sys-reduce-motion .sys-app-window{transition:none !important;}
 html.sys-reduce-motion .gc-t-detail-in,html.sys-reduce-motion .gc-t-detail-out,html.sys-reduce-motion .gc-t-modal,html.sys-reduce-motion .gc-t-fade,html.sys-reduce-motion .gc-stagger-play>*,html.sys-reduce-motion .gc-flip{animation:none !important;}
-html.sys-reduce-motion .gc-ring::after,html.sys-reduce-motion .gc-typing i,html.sys-reduce-motion .gc-chase i,html.sys-reduce-motion .gc-pulse-dot,html.sys-reduce-motion .gc-status-btn .gc-btn-spin,html.sys-reduce-motion .gc-status-btn .gc-btn-line{animation:none !important;}
+html.sys-reduce-motion .gc-ring::after, html.sys-reduce-motion .gc-typing i, html.sys-reduce-motion .gc-status-btn .gc-btn-spin, html.sys-reduce-motion .gc-status-btn .gc-btn-line{animation:none !important;}
 html.sys-reduce-motion .gc-ring::after{border-top-color:var(--gc-loader-track);}
 html.sys-reduce-motion .gc-theme-ripple{display:none !important;}

@@ -51,7 +51,7 @@
 .wx-app-root.av-wx-night .wx-rich-bubble-wrap{background:#2c2c2e !important;border-color:#3a3a3e !important;}
 .wx-app-root.av-wx-night .wx-feed-likes-comments{background:#2c2c2e !important;border-color:#3a3a3e !important;}
 .wx-app-root.av-wx-night .wx-sys-bar{background:transparent !important;color:#666666 !important;}
-.wx-app-root.av-wx-night .wx-dialog-box,.wx-app-root.av-wx-night .wx-dialog{background:#2c2c2e !important;color:#f2f2f0 !important;}
+.wx-app-root.av-wx-night .wx-dialog-box{background:#2c2c2e !important;color:#f2f2f0 !important;}
 .wx-app-root.av-wx-night .wx-toast{background:rgba(44,44,46,.95) !important;color:#fff !important;}
 .wx-app-root.av-wx-night .wx-account-dashboard{color:#fff;}
 .wx-app-root.av-wx-night #wx-page-transfer-detail{background-color:#1c1c1e !important;}

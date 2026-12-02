@@ -43,9 +43,7 @@
   font-weight:400;
   letter-spacing:.5px;
 }
-#sys-lockscreen-layer .sys-lock-clock,
-#sys-lockscreen-layer [class*="lock-clock"],
-#sys-lockscreen-layer [class*="clock"]{
+#sys-lockscreen-layer [class*="lock-clock"], #sys-lockscreen-layer [class*="clock"]{
   font-weight:300 !important;
   letter-spacing:2px !important;
 }
