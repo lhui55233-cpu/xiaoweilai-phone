@@ -2864,73 +2864,10 @@ var FishWallpaper = {
         }
     },
 
-    setOpt: function (key, val) {
-        if (key === "style") {
-            if (!fishModeById(val) || fishModeById(val).id !== val) return;
-            fishSetPref("fishStyle", val);
-        } else if (key === "bg") {
-            this.setBg(val);
-            return;
-        }
-        this.sync();
-    },
-    toggleOpt: function (key) {
-        if (key === "followTheme") {
-            var p = fishPrefs();
-            fishSetPref("fishFollowTheme", !(p && p.fishFollowTheme));
-        } else if (key === "water") {
-            var p2 = fishPrefs();
-            fishSetPref("fishWater", !(p2 && p2.fishWater !== false));
-        } else if (key === "rain") {
-            var p3 = fishPrefs();
-            fishSetPref("fishRain", !(p3 && p3.fishRain !== false));
-            /* 雨层是独立模块（js/65），localStorage 同页不触发 storage 事件，
-               改完直接叫它同步，开关立刻生效（它自己还有 1.8s 轮询兜底）。 */
-            try { if (typeof window !== "undefined" && window.XwlRainWallpaper && typeof window.XwlRainWallpaper.sync === "function") window.XwlRainWallpaper.sync(); } catch (e) {}
-        }
-        this.sync();
-    },
-    /* A manual colour always wins over follow-theme. */
-    setBg: function (color) {
-        if (typeof color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color)) return;
-        fishSetPref("fishBg", color);
-        fishSetPref("fishFollowTheme", false);
-        this.sync();
-    },
-
     currentBg: function () { return fishEffectiveBg(fishPrefs()); },
     paletteFor: fishPaletteFor,
     isActive: function () { var p = fishPrefs(); return !!(p && p.wallpaper === "fish"); },
 
-    /* Settings block, shown under the wallpaper picker while 游鱼 is selected.
-       Reuses the existing .gw-seg / .gw-swatch / .gw-set-row / .gw-switch styles. */
-    settingsHTML: function (p) {
-        var style = (p && p.fishStyle) || "ascii";
-        var follow = !!(p && p.fishFollowTheme);
-        var cur = (p && p.fishBg) || "#ffffff";
-        if (!/^#[0-9a-fA-F]{6}$/.test(cur)) cur = "#ffffff";
-        var h = "";
-        h += '<div class="gw-set-h">游鱼</div>';
-        h += '<div class="gw-set-row"><div class="lb">字符风格<div class="sub">' + fishEsc(fishModeById(style).name + "：" + fishModeById(style).desc) + '</div></div></div>';
-        h += '<div class="gw-seg">' + FISH_MODES.map(function (m) {
-            return '<button data-fish-set="style" data-v="' + m.id + '" class="' + (style === m.id ? "on" : "") + '">' + m.label + '</button>';
-        }).join("") + '</div>';
-        h += '<div class="gw-set-row"><div class="lb">底色<div class="sub">浅底深鱼、深底浅鱼，任何底色都看得清。' + (follow ? '当前跟随主题。' : '点色块换底色，右边取色器可自定。') + '</div></div></div>';
-        h += '<div class="gw-seg">' + FISH_BG_PRESETS.map(function (b) {
-            return '<button class="gw-swatch' + ((!follow && cur === b.id) ? " on" : "") + '" data-fish-set="bg" data-v="' + b.id + '" style="background:' + b.id + '" title="' + fishEsc(b.name) + '" aria-label="底色' + fishEsc(b.name) + '"></button>';
-        }).join("") + '<input type="color" id="gw-fish-color" value="' + fishEsc(cur) + '" aria-label="自定义底色" title="自定义底色">' + '</div>';
-        h += '<div class="gw-set-row"><div class="lb">跟随主题<div class="sub">开：底色跟当前主题走；关：用上面选的底色。</div></div><button class="gw-switch' + (follow ? " on" : "") + '" data-fish-toggle="followTheme" aria-label="跟随主题"></button></div>';
-        if (typeof FishWater !== "undefined" && FishWater.ok) {
-            var waterOn = !(p && p.fishWater === false);
-            h += '<div class="gw-set-row"><div class="lb">水面效果<div class="sub">阳光下的水面：折射、焦散亮网与叶缝光斑；点一下空处会起涟漪。</div></div><button class="gw-switch' + (waterOn ? " on" : "") + '" data-fish-toggle="water" aria-label="水面效果"></button></div>';
-        }
-        /* [GROUP-FISH-RAIN] 雨：细雨落在鱼池上，锁屏和桌面都有；关掉就只剩鱼。
-           开关与水面效果同 pattern（fishRain，默认开），走同一份 phone_ui_prefs_v1。 */
-        var rainOn = !(p && p.fishRain === false);
-        h += '<div class="gw-set-row"><div class="lb">雨<div class="sub">细雨落在鱼池上，锁屏和桌面都有；关掉就只剩鱼。</div></div><button class="gw-switch' + (rainOn ? " on" : "") + '" data-fish-toggle="rain" aria-label="雨"></button></div>';
-        h += '<div class="gw-set-row"><div class="lb">关于游鱼<div class="sub">直接复用 jiezi1234/character-ocean 与 stackedlol/ascii-sharks（均为 MIT），按手机改写；底色不跟随主题时以此处为准。</div></div></div>';
-        return h;
-    }
 };
 window.FishWallpaper = FishWallpaper;
 window.FishWater = FishWater; // debug/state handle for the water pass (same pattern as FishWallpaper).
