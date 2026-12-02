@@ -2435,8 +2435,7 @@ GD._gdApp = gdApp;
             });
         }
         html += '</div>';
-        html += '<div id="groupp-music-beat" class="groupp-beat" title="char 跟着节拍动：音量驱动（AnalyserNode 读实时音量）。"><span class="groupp-beat-char"><svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg"><ellipse cx="30" cy="74" rx="14" ry="3" fill="rgba(0,0,0,0.18)"/><rect x="23" y="56" width="5" height="14" rx="2" fill="#4a4a4a"/><rect x="32" y="56" width="5" height="14" rx="2" fill="#4a4a4a"/><path d="M16 44 Q30 38 44 44 L46 60 Q30 64 14 60 Z" fill="#5b8def"/><circle cx="30" cy="28" r="17" fill="#ffe3c4"/><path d="M14 30 Q12 10 30 9 Q48 10 46 30 Q42 18 30 17 Q18 18 14 30 Z" fill="#5b3a1e"/><circle cx="24" cy="29" r="2.6" fill="#2b2b2b"/><circle cx="36" cy="29" r="2.6" fill="#2b2b2b"/><path d="M26 37 Q30 40 34 37" stroke="#c87a5a" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span><span class="groupp-beat-meter"><i id="groupp-beat-fill"></i></span><span class="groupp-beat-txt">char 跟着节拍动</span></div>';
-        html += '<div class="gd-note">三首曲子都是手机里合成的钢琴音，不用联网就能弹。</div>';
+        html += '<div id="groupp-music-beat" class="groupp-beat"><span class="groupp-beat-char"><svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg"><ellipse cx="30" cy="74" rx="14" ry="3" fill="rgba(0,0,0,0.18)"/><rect x="23" y="56" width="5" height="14" rx="2" fill="#4a4a4a"/><rect x="32" y="56" width="5" height="14" rx="2" fill="#4a4a4a"/><path d="M16 44 Q30 38 44 44 L46 60 Q30 64 14 60 Z" fill="#5b8def"/><circle cx="30" cy="28" r="17" fill="#ffe3c4"/><path d="M14 30 Q12 10 30 9 Q48 10 46 30 Q42 18 30 17 Q18 18 14 30 Z" fill="#5b3a1e"/><circle cx="24" cy="29" r="2.6" fill="#2b2b2b"/><circle cx="36" cy="29" r="2.6" fill="#2b2b2b"/><path d="M26 37 Q30 40 34 37" stroke="#c87a5a" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span><span class="groupp-beat-meter"><i id="groupp-beat-fill"></i></span></div>';
         html += '</div>';
         html += '</section>';
         return html;
@@ -2496,7 +2495,7 @@ GD._gdApp = gdApp;
             };
         });
     };
-    app = gdApp('music', '音乐', '钢琴八音盒 · 合成演奏', '三首曲子都是手机里合成的钢琴音，点歌就弹，不用联网。', renderBody, bindBody);
+    app = gdApp('music', '音乐', '钢琴八音盒 · 合成演奏', '', renderBody, bindBody);
     GD.musicApp = app;
     try { if (typeof AppManager !== 'undefined') AppManager.register('music', app); } catch (e) {}
 })();

@@ -488,7 +488,7 @@ function ensureStage(mount) {
       var c = box.getCenter(new T.Vector3());
       var s = box.getSize(new T.Vector3());
       camBase.center = c;
-      camBase.dist = Math.max(s.x, s.y, s.z) * 1.15;
+      camBase.dist = Math.max(s.x, s.y, s.z) * 0.59;
       stage.loaded = true;
       refreshPetSprite();
       resizeStage();
@@ -531,7 +531,7 @@ function placeCamera(dt) {
     c.y + R * Math.sin(el),
     c.z + R * Math.cos(el) * Math.cos(az)
   );
-  stage.camera.lookAt(c.x, c.y + 0.05, c.z);
+  stage.camera.lookAt(c.x, c.y - 0.38, c.z);
 }
 function pressKey(midi, durSec) {
   var k = keyNodes[midi];

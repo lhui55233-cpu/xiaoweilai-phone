@@ -16210,7 +16210,7 @@ const showDuetMini = (where) => {
   const ov = document.createElement('div');
   ov.className = 'gn-overlay'; ov.id = 'gn-duet-overlay';
   ov.innerHTML = '<div class="gn-sheet"><h3>一起听' + (where === 'cike' ? ' · 此刻小世界' : ' · 我们的家') + '</h3>'
-    + '<div class="gn-muted">和他一起听歌：歌单存在 duet_playlist_v1；听到哪首，他都会留一句关于这首歌的话，记在 duet_history_v1。播放是本机 WebAudio 合成旋律，不是原曲。</div>'
+    + '<div class="gn-muted">和他一起听歌：听到哪首，他都会留一句关于这首歌的话。</div>'
     + '<div class="gn-row"><input class="gn-input" id="gn-duet-title" placeholder="曲名"><input class="gn-input" id="gn-duet-artist" placeholder="歌手（可选）" style="flex:0 0 100px;"><button class="gn-btn" onclick="window.GroupN._duetMiniAdd()">＋加歌</button></div>'
     + '<div id="gn-duet-list">' + (list.length ? list.map((t, i) => '<div class="gn-card" style="display:flex;gap:8px;align-items:center;"><div style="flex:1;min-width:0;"><div style="font-weight:700;">' + esc(t.title) + '</div><div class="gn-muted">' + esc(t.artist || '未知歌手') + ' · ' + esc(t.addedBy || '我') + '加的歌</div></div><button class="gn-btn" onclick="window.GroupN._duetMiniPlay(' + i + ')"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg> 播放</button></div>').join('') : '<div class="gn-muted" style="margin-top:10px;">歌单还是空的——先加一首歌，或去音乐 app 的「一起听」歌单里加。</div>') + '</div>'
     + (hist.length ? '<div class="gn-card"><div style="font-weight:700;">他最近说过</div><div style="margin-top:4px;">' + esc(hist[0].title) + ' —— ' + esc(hist[0].note) + '</div><div class="gn-muted">' + esc(hist[0].date) + '</div></div>' : '')
@@ -16290,7 +16290,7 @@ const duetSectionHTML = () => {
   const list = duetLoad();
   const hist = duetHistory();
   let h = '<div class="gd-card" style="margin-top:12px;"><div class="gd-label" style="margin-top:0;">一起听 · 共享歌单</div><div class="af-duet-src" data-af-duet-src></div>'
-    + '<div style="font-size:12px;color:#9a958f;line-height:1.7;">和他一起听的歌单（duet_playlist_v1），你和他都能往里加。播到哪首，他都会留一句关于这首歌的话，记在 duet_history_v1。</div>';
+    + '<div style="font-size:12px;color:#9a958f;line-height:1.7;">和他一起听的歌单，你和他都能往里加。播到哪首，他都会留一句关于这首歌的话。</div>';
   if (!list.length) h += '<div class="gd-empty" style="margin-top:8px;">歌单还是空的——在上面输入曲名，点「＋一起听」加一首。</div>';
   list.forEach((t) => {
     h += '<div class="gd-row" style="display:flex;gap:8px;align-items:center;margin-top:8px;"><div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:600;">' + esc(t.title) + '</div><div style="font-size:12px;color:#9a958f;">' + esc(t.artist || '未知歌手') + ' · ' + esc(t.addedBy || '我') + '加的歌</div></div>'
