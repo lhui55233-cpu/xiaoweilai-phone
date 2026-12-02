@@ -1504,45 +1504,6 @@ function feelingsHTML() {
   return h;
 }
 
-/* ── MCP 接口（干净接口，不假装已接 Python 服务） ── */
-var MCP_TOOLS = {
-  open_door: { status: '本地实现', run: function (a) { return openDoor(a && a.to, { blind: !!(a && a.blind), key: a && a.key }); } },
-  walk: { status: '本地实现', run: function (a) { return walk((a && a.direction) || 'N', a && a.distance_km); } },
-  walk_to: { status: '本地实现', run: function (a) { return walkTo(a && a.place); } },
-  walk_alone: { status: '本地实现', run: function () { var c = needJourney(); if (!c.j) return Promise.resolve({ text: '还没开门。', data: { error: 'no_journey' } }); c.j.alone = true; c.j.person = null; save(c.s); return Promise.resolve({ text: '你决定一个人走。', data: {} }); } },
-  drift: { status: '本地实现', run: drift },
-  where_am_i: { status: '本地实现', run: whereAmI },
-  continue_journey: { status: '本地实现', run: continueJourney },
-  look: { status: '本地实现', run: function (a) { return look((a && a.direction) || '前'); } },
-  look_around: { status: '本地实现', run: lookAround },
-  listen: { status: '本地实现', run: listen },
-  ask: { status: '本地实现', run: function (a) { return ask(a && a.topic); } },
-  journeys_list: { status: '本地实现', run: function () { var s = load(); return Promise.resolve({ text: '旅程共' + s.journeys.length + '段。', data: { journeys: s.journeys.map(function (x) { return { id: x.id, place: x.place, steps: x.steps || 0 }; }) } }); } },
-  switch_journey: { status: '本地实现', run: function (a) { return switchJourney(a && a.id); } },
-  atlas: { status: '本地实现', run: function () { var s = load(); return Promise.resolve({ text: '去过' + Object.keys(s.atlas).length + '个网格。', data: { atlas: s.atlas } }); } },
-  say: { status: '本地实现', run: function (a) { return say(a && a.text); } },
-  quotes: { status: '本地实现', run: function () { var c = needJourney(); var q = c.j ? (c.j.quotes || []) : []; return Promise.resolve({ text: '原话共' + q.length + '句。', data: { quotes: q } }); } },
-  talk: { status: '本地实现', run: function (a) { return talk(a && a.question); } },
-  journal: { status: '本地实现', run: function () { var c = needJourney(); var l = c.j ? (c.j.log || []) : []; return Promise.resolve({ text: '时间线共' + l.length + '条。', data: { log: l } }); } },
-  notebook: { status: '本地实现', run: function () { var s = load(); return Promise.resolve({ text: '手账五册。', data: { notebook: s.notebook } }); } },
-  mark: { status: '本地实现', run: function (a) { return mark(a && a.name, a && a.note); } },
-  marks: { status: '本地实现', run: function () { var s = load(); return Promise.resolve({ text: '标记共' + s.marks.length + '个。', data: { marks: s.marks } }); } },
-  send_postcard: { status: '本地实现', run: function (a) { return sendPostcard(a && a.text); } },
-  postcards: { status: '本地实现', run: function () { var s = load(); var pcs = []; s.journeys.forEach(function (jj) { (jj.postcards || []).forEach(function (p) { pcs.push(p); }); }); return Promise.resolve({ text: '明信片共' + pcs.length + '张。', data: { postcards: pcs } }); } },
-  souvenir: { status: '本地实现', run: function () { var c = needJourney(); return Promise.resolve({ text: c.j && c.j.souvenir ? ('身上带着' + c.j.souvenir.name + '。') : '身上没有纪念品。', data: { souvenir: c.j ? c.j.souvenir : null } }); } },
-  give_souvenir: { status: '本地实现', run: giveSouvenir },
-  bury: { status: '本地实现', run: function (a) { return bury(a && a.note); } },
-  deliver: { status: '本地实现', run: deliver },
-  wait: { status: '本地实现', run: function (a) { return waitHours(a && a.hours); } },
-  guess: { status: '本地实现', run: function (a) { return guess(a && a.name); } },
-  reveal: { status: '本地实现', run: reveal }
-};
-window.NowhereMCP = {
-  server: { connected: false, note: '需 Python 服务 nowhere.server（MCP），当前不可用；以下工具为本地重实现，不假装已接。' },
-  tools: MCP_TOOLS,
-  origin: ORIGIN,
-  adapt: ADAPT
-};
 window.NowhereTravel = {
   MARK: MARK, NW_KEY: NW_KEY, ORIGIN: ORIGIN, ADAPT: ADAPT,
   PLACES: PLACES, RADIO_OFFLINE: RADIO_OFFLINE,
