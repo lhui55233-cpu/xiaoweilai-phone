@@ -5,7 +5,9 @@
  * 戳计数只活在本模块内存里，不写任何持久化状态，不改心情/亲密度数值。
  * IIFE，只暴露一个 window.PetSfx；内部 CSS 选择器用 psfx- 前缀（本步骤无 DOM，
  * 故无样式；眼泪/动画是后面的步骤）。
- * 对外：poke() / sadHum() / isEnabled() / cartridge() / slideOut() / pageFlip()。
+ * 对外：poke() / sadHum() / isEnabled() / cartridge() / slideOut() / pageFlip() /
+ * tap() / move() / ok() / pop() / click() / chew()（UI 音，TamCart 卡架用，
+ * 音色参数取 Claude 的 PetConsole sfx 表，实现走现有 _tone + 共享 _ctx()）。
  * _test 是测试缝（仿 js/00 GroupW._pure 的做法）：只读计数/纯函数档位判定/
  * 振荡器计数与时间偏移，供无头冒烟验证 30s 回落与开关静音用，不参与业务逻辑。
  */
@@ -293,6 +295,43 @@
     } catch (e) { return false; }
   }
 
+  /* UI 音（TamCart 卡架用，音色参数取 Claude 的 PetConsole sfx 表约 59–90 行：
+   * tap 660Hz、move 520Hz、ok 784→1046、pop 330→660 triangle、click 180→120、
+   * chew 260Hz。实现走现有 _tone + 共享 _ctx()，不 new AudioContext；开关复用 isEnabled()。 */
+  function _uiTone(specs) {
+    if (!isEnabled()) return false;
+    var ac = _ctx();
+    if (!ac) return false;
+    try {
+      var t0 = ac.currentTime + 0.01;
+      for (var i = 0; i < specs.length; i++) {
+        _tone(ac, t0 + (specs[i].at || 0), specs[i], 1);
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  function tap() { return _uiTone([{ type: 'square', f0: 660, dur: 0.05, peak: 0.025 }]); }
+  function move() { return _uiTone([{ type: 'square', f0: 520, dur: 0.035, peak: 0.018 }]); }
+  function ok() {
+    return _uiTone([
+      { type: 'square', f0: 784, dur: 0.06, peak: 0.025 },
+      { type: 'square', f0: 1046, dur: 0.09, peak: 0.025, at: 0.06 }
+    ]);
+  }
+  function pop() {
+    return _uiTone([
+      { type: 'triangle', f0: 330, dur: 0.08, peak: 0.05 },
+      { type: 'triangle', f0: 660, dur: 0.12, peak: 0.05, at: 0.07 }
+    ]);
+  }
+  function click() {
+    return _uiTone([
+      { type: 'square', f0: 180, dur: 0.05, peak: 0.05 },
+      { type: 'square', f0: 120, dur: 0.08, peak: 0.04, at: 0.04 }
+    ]);
+  }
+  function chew() { return _uiTone([{ type: 'square', f0: 260, dur: 0.04, peak: 0.02 }]); }
+
   /* 翻页声（设计简报 §4.6）：滤波噪声 whoosh 0.4s（带通 400→2400Hz 扫过）
    * + 落地轻 thump（sine 120→60Hz，0.1s，排在 whoosh 尾端的时间线上）。 */
   function pageFlip() {
@@ -316,6 +355,12 @@
     cartridge: cartridge,
     slideOut: slideOut,
     pageFlip: pageFlip,
+    tap: tap,
+    move: move,
+    ok: ok,
+    pop: pop,
+    click: click,
+    chew: chew,
     _test: {
       reset: function () { _pokeTimes = []; _nowOffset = 0; },
       count: function () { _prune(_now()); return _pokeTimes.length; },

@@ -2535,11 +2535,22 @@ GD._gdApp = gdApp;
         try { if (window.GroupW && GroupW.catPat) { var r = GroupW.catPat(Date.now()); if (r && r.ok) { d = load(); done = true; } } } catch (e) {}
         if (!done) { d.affection = Math.min(100, d.affection + 3); d.mood = Math.min(100, d.mood + 8); save(d); }
         try { if (window.PetSfx && PetSfx.poke && PetSfx.poke() === 'angry' && window.PetHomeBook && PetHomeBook.markAngryToday) PetHomeBook.markAngryToday(); } catch (e) {}
-        bubble = ['呼噜呼噜～', '再摸摸嘛～', '喵～'][Math.floor(Math.random() * 3)];
+        bubble = ['呼噜呼噜', '再摸摸嘛', '嘿嘿'][Math.floor(Math.random() * 3)];
         return d;
     };
-    var tamDoFeed = function (d) { d.satiety = Math.min(100, d.satiety + 25); d.affection = Math.min(100, d.affection + 2); bubble = '好吃！喵呜～'; save(d); return d; };
-    var tamDoPlay = function (d) { d.mood = Math.min(100, d.mood + 12); d.satiety = Math.max(0, d.satiety - 5); d.affection = Math.min(100, d.affection + 2); bubble = '毛线球最好玩了！'; save(d); return d; };
+    var tamDoFeed = function (d) {
+        /* 饱腹 ≥98 不喂（Claude 的 PetConsole runAct 判 full）：只说吃不下啦，数值不动。
+           回 false 告诉选碗分支别进端上桌（留在选碗页，气泡已经说了吃不下啦）；
+           喂成了回 d（真值），分支照常进端上桌。 */
+        if (d.satiety >= 98) { bubble = '吃不下啦'; return false; }
+        d.satiety = Math.min(100, d.satiety + 25); d.affection = Math.min(100, d.affection + 2);
+        bubble = ['好吃！', '咕噜咕噜～', '再来一碗！'][Math.floor(Math.random() * 3)];
+        save(d);
+        /* 喂食播 4 声 chew，间隔 520ms（setTimeout 只排音效节奏，不对动画）。 */
+        for (var i = 0; i < 4; i++) (function (k) { setTimeout(function () { try { if (window.PetSfx && PetSfx.chew) PetSfx.chew(); } catch (e) {} }, k * 520); })(i);
+        return d;
+    };
+    var tamDoPlay = function (d) { d.mood = Math.min(100, d.mood + 12); d.satiety = Math.max(0, d.satiety - 5); d.affection = Math.min(100, d.affection + 2); bubble = ['再来一次！', '抓到啦！', '嘿咻！'][Math.floor(Math.random() * 3)]; save(d); return d; };
     var tamNav = function (act, win) {
         if (!_tamMenu) { _tamMenu = { view: 'menu', sel: 0 }; try { app._refresh(); } catch (e) {} return; }
         if (_tamMenu.view === 'serve') { _tamMenu = null; try { app._refresh(); } catch (e) {} return; }
@@ -2591,12 +2602,13 @@ GD._gdApp = gdApp;
                 else _tamMenu = { view: 'feed-bowl', sel: 0, ing: choice };
             } else if (_tamMenu.view === 'feed-bowl') {
                 if (choice === '取消') _tamMenu = null;
-                else { tamDoFeed(load()); _tamMenu = { view: 'serve', ing: _tamMenu.ing, bowl: choice }; }
+                else if (tamDoFeed(load())) _tamMenu = { view: 'serve', ing: _tamMenu.ing, bowl: choice };
+                /* 拦截时 tamDoFeed 回 false：不进端上桌，留在选碗页（气泡已说吃不下啦）。 */
             }
         }
         try { app._refresh(); } catch (e) {}
     };
-    var _catosView = 'main'; /* item 8：一页一个功能——main 拓麻歌子主视图 / adopt 领养子页 / mypet 设置子页；外部入口 GD.catosOpenTab 改它。领养/设置两段式页签已删（内容全叠在一页上滚动是本项要改的毛病）。 */
+    var _catosView = 'main'; /* item 8：一页一个功能——main 拓麻歌子主视图 / mypet 设置子页；外部入口 GD.catosOpenTab 改它。领养子页已退役（TamCart 卡架接管），'adopt' 入口改开卡架。领养/设置两段式页签已删（内容全叠在一页上滚动是本项要改的毛病）。 */
     /* 共享猫读/写：优先走 GroupW（与 3D 家/番茄钟同一份 otome_home_v1.pet） */
     var sharedLoad = function () {
         try { if (window.GroupW && GroupW.catLoad) return GroupW.catLoad(); } catch (e) {}
@@ -2829,7 +2841,7 @@ GD._gdApp = gdApp;
     var renderBody = function () {
         /* 屏里名字只在刚进主视图时闪一下：子页回来算进；应用重开（旧机身 DOM 已不在）也算进；
            主视图内刷新（喂食/玩耍/开关菜单）不算，名字不再出现。 */
-        var _tamIsMain = (_catosView !== 'adopt' && _catosView !== 'mypet' && _catosView !== 'shop');
+        var _tamIsMain = (_catosView !== 'mypet' && _catosView !== 'shop'); /* 'adopt' 子页已退役，不再判它。 */
         try { if (_tamIsMain && (_tamPrevCatosView !== 'main' || !document.querySelector('#gd-tam-device'))) _tamNameFlashUntil = Date.now() + 2600; } catch (e) {}
         _tamPrevCatosView = _catosView;
         var d = load();
@@ -2937,9 +2949,9 @@ GD._gdApp = gdApp;
             + '</div>'
             + '</div>'
             + '</div>';
-        /* item 8：一页一个功能——主视图只留拓麻歌子机；领养 / 设置各是
-           一个子页（带返回），不再把列表、设置、3D 全叠在主视图下面滚动。 */
-        if (_catosView === 'adopt') return subHead('领养') + marketHTML();
+        /* item 8：一页一个功能——主视图只留拓麻歌子机；设置是子页（带返回），
+           不再把列表、设置、3D 全叠在主视图下面滚动。领养子页已退役（TamCart 卡架
+           接管领养入口），_catosView='adopt' 不再有分支。 */
         if (_catosView === 'mypet') return subHead('设置') + settingsHTML() + market3DHTML();
         if (_catosView === 'shop') return subHead('商店') + shopHTML();
         return html;
@@ -2957,34 +2969,12 @@ GD._gdApp = gdApp;
             + '<button type="button" data-catos-back aria-label="返回" style="width:44px;height:44px;min-width:44px;padding:0;background:transparent;border:none;font-size:24px;line-height:1;color:#2b2a28;cursor:pointer;">‹</button>'
             + '<div style="flex:1;font-size:17px;font-weight:600;color:#2b2a28;">' + esc(title) + '</div></div>';
     };
-    /* GROUP-PET-MERGE：领养子页——6 款桌宠，全部免费领养/切换；领养后桌面宠、3D 家宠、番茄钟猫
-       仍是同一只（otome_home_v1.pet），只换皮肤不换猫。小猫是 FIX2 的 desksprite 真实像素猫；
-       Claude、ChatGPT（黑狐）、Muse（Jolly）是本站手画的新模型（FIX2 SKINS.crab /
-       fox / jolly，各有独立调色板；Claude 另有 9 个心情姿势），不再是 boy 帧换色。
-       item 8a：页内“宠物市场”标题删掉（壳头已有）；3D 桌宠 / 3D 世界两段挪到“设置”
-       子页，这里只留领养卡片。 */
+    /* GROUP-PET-MERGE：领养子页已退役（TamCart 卡架接管领养入口）——marketHTML、
+       wireMarket 的 data-adopt 绑定、paintMarket 的 [data-preview] 画卡段全部删除，
+       不留死代码。领养卡图片预加载（_petImgPreloaded）保留，卡架的 <img> 卡面还要用。
+       设置页签与 3D 段保留（设置子页还在用）。 */
     var _homeHandle = null;
     var _shelfHandle = null;
-    var marketHTML = function () {
-        if (!window.GroupPET || !GroupPET.MARKET) return '<div class="gd-card" style="margin-top:12px;font-size:13px;color:#8a8580;">领养页没加载出来，刷新一下页面再进。</div>';
-        var cur = '';
-        try { cur = String((JSON.parse(localStorage.getItem('phone_ui_prefs_v1') || '{}') || {}).petSkin || ''); } catch (e) {}
-        var cards = GroupPET.MARKET.map(function (m) {
-            var lic = m.id === 'cat' ? 'desksprite cat.json · MIT' : (m.img ? '内置图片皮肤' : '本站原创');
-            return '<div class="gd-card" style="margin-top:12px;" data-pet-market="' + m.id + '">'
-                + '<div style="display:flex;gap:12px;align-items:center;">'
-                + (m.img ? '<img class="gd-market-preview" src="' + m.img + '" width="56" height="56" style="width:56px;height:56px;object-fit:contain;flex:none;" aria-label="' + m.name + '">' : '<canvas class="gd-market-preview" data-preview="' + m.id + '" width="14" height="14" style="width:56px;height:56px;image-rendering:pixelated;flex:none;" aria-label="' + m.name + '"></canvas>')
-                + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;">' + m.name + '</div>'
-                + '<div style="font-size:12px;color:#9a958f;line-height:1.6;margin-top:2px;">' + m.note + '</div>'
-                + '<div style="font-size:12px;color:#9a958f;">' + lic + '</div></div>'
-                + '<button class="gd-btn-ghost" data-adopt="' + m.id + '"' + (cur === m.id ? ' disabled' : '') + '>' + (cur === m.id ? '使用中' : '领养') + '</button>'
-                + '</div></div>';
-        }).join('');
-        return '<div id="gd-pet-market-list">'
-            + '<div style="font-size:12px;color:#9a958f;line-height:1.6;margin-top:2px;">换皮肤只换样子，不换猫：饱腹、心情、亲密度和名字都还在，桌面宠、3D 家宠、番茄钟猫共用同一只。全部免费领养。</div>'
-            + cards
-            + '</div>';
-    };
     /* GROUP-PET-MERGE：设置页签——桌宠设置（js/16 renderPetSettingsHTML）
        不再独立成页，整段控制（速度/活跃度/跟随/皮肤/发色瞳色/图案/行为模式/
        收起/重置）都嵌在这里；控件读写仍走 GroupAB。 */
@@ -3033,10 +3023,7 @@ GD._gdApp = gdApp;
         if (st) st.textContent = msg;
     };
     var paintMarket = function (win) {
-        if (!window.GroupPET || !GroupPET.previewInto) return;
-        win.querySelectorAll('[data-preview]').forEach(function (cv) {
-            GroupPET.previewInto(cv, cv.getAttribute('data-preview'));
-        });
+        /* 领养子页已退役，[data-preview] 画卡段随之删除；只剩 3D 状态行同步。 */
         paintMarket3D(win);
         /* GROUP-PET：状态行只在打开市场时同步一次（3D 开/关）；各按钮动作的提示由动作自己写，
            paintMarket3D 不再碰状态行——否则下载/开关的提示会被立刻盖回默认文案。 */
@@ -3081,7 +3068,13 @@ GD._gdApp = gdApp;
                 GroupPET.MARKET.forEach(function (x) { if (x.id === cur || x.skin === cur) m = x; });
             }
         } catch (e) {}
-        if (m) return { id: m.id, name: m.name, frame: m.frame || null, img: m.img || '' };
+        /* 卡带名条的名字跟改名走：读 GroupPET.petDisplayName（市场名或给这只宠物的
+           改名），不再直接读 MARKET.name——换皮肤改名后卡带名不动是根因级的小错。 */
+        if (m) {
+            var nm = m.name;
+            try { if (window.GroupPET && GroupPET.petDisplayName) nm = GroupPET.petDisplayName(m.skin) || m.name; } catch (e) {}
+            return { id: m.id, name: nm, frame: m.frame || null, img: m.img || '' };
+        }
         /* 抠图皮肤：没有 MARKET 项，脸用 localStorage data-URL，名字用猫名。 */
         try {
             var prefs = JSON.parse(localStorage.getItem('phone_ui_prefs_v1') || '{}') || {};
@@ -3096,18 +3089,29 @@ GD._gdApp = gdApp;
         } catch (e) {}
         return null;
     };
-    var _cartFace = function (entry, size) {
+    var _cartFace = function (entry, size, cls) {
         size = size || 40;
-        if (entry.img) return '<img src="' + entry.img + '" alt="" style="width:' + size + 'px;height:' + size + 'px;object-fit:contain;display:block;flex:none;">';
+        cls = cls ? ' class="' + cls + '"' : '';
+        if (entry.img) return '<img src="' + entry.img + '" alt=""' + cls + ' style="width:' + size + 'px;height:' + size + 'px;object-fit:contain;display:block;flex:none;">';
         if (entry.frame && window.GroupPET && GroupPET.previewInto) {
             /* canvas 像素不能走 outerHTML（序列化会丢像素，插回 DOM 是空白画布——
                这就是有的卡带没小动物的根因：4 只像素帧宠物（小猫/Claude/ChatGPT/Muse）全中招，
                3 只图片宠物（五条猫猫/杰杰狸/金子）走 <img> 不受影响。
                这里只留占位，像素由 paintCartridge 插进 DOM 后画进活 canvas。 */
-            return '<canvas data-cartface="' + entry.id + '" width="14" height="14" style="width:' + size + 'px;height:' + size + 'px;image-rendering:pixelated;display:block;flex:none;"></canvas>';
+            return '<canvas data-cartface="' + entry.id + '" width="14" height="14"' + cls + ' style="width:' + size + 'px;height:' + size + 'px;image-rendering:pixelated;display:block;flex:none;"></canvas>';
         }
         return '';
     };
+    /* 卡带槽几何（与 TamCart 共用）：卡片 84×116 按 76/84 缩进槽口（宽 76、高 105），
+       静止 translateY(-79px) 只露底部 26px 名条。-66px 是旧 92 高卡片的数，116 高
+       卡片用 -66 会多露 13px；视觉“只露 26px 名条”不变，数字变了，见方案 §3.2。
+       槽口卡的 .pc-card-name 移到卡片最底层（他的 cardHTML 里名条在标签内，底部
+       26px 露出来的是握纹和金针脚、看不到名字；槽口的尾巴就是名条，名字必须在
+       最底下）。金针脚在槽口卡上不要——会横穿名条的字；卡架里的卡照他的结构留着。 */
+    var SLOT_CARD_SCALE = 76 / 84, SLOT_CARD_REST_Y = -79;
+    var _slotIsPc = function () { return !!(window.TamCart && TamCart.cardVars && document.getElementById('tamcart-style')); };
+    var _slotRestT = function () { return _slotIsPc() ? 'translateY(' + SLOT_CARD_REST_Y + 'px) scale(' + SLOT_CARD_SCALE + ')' : 'translateY(-66px)'; };
+    var _slotFromT = function () { return _slotIsPc() ? 'translateY(34px) scale(' + SLOT_CARD_SCALE + ')' : 'translateY(34px)'; };
     var paintCartridge = function (win, animate) {
         var slot = win.querySelector('#gd-tam-slot');
         if (!slot) return null;
@@ -3115,14 +3119,29 @@ GD._gdApp = gdApp;
         var entry = _cartEntry();
         if (!entry) { slot.innerHTML = groove; return null; }
         var shell = CART_SHELL[entry.id] || '#E8A04C';
-        var ink = CART_TAB_INK[entry.id] || '#5a3a2a';
         var cart = document.createElement('div');
-        cart.className = 'gd-cart';
         cart.setAttribute('data-cart-pet', entry.id);
-        cart.style.cssText = 'position:absolute;left:50%;top:0;width:76px;height:92px;margin-left:-38px;background:' + shell + ';border:1px solid rgba(90,60,50,.25);border-radius:8px 8px 4px 4px;box-shadow:0 3px 8px rgba(90,60,50,.3);' + (animate ? 'transition:transform .6s ease-in-out;' : 'transition:none;') + 'transform:translateY(' + (animate ? '34px' : '-66px') + ');';
-        cart.innerHTML = '<div style="width:26px;height:6px;background:rgba(0,0,0,.18);border-radius:0 0 4px 4px;margin:0 auto;"></div>'
-            + '<div style="margin:7px 6px 0;background:#fffdf4;border-radius:5px;padding:5px 2px 4px;display:flex;justify-content:center;">' + _cartFace(entry, 40) + '</div>'
-            + '<div style="position:absolute;left:0;right:0;bottom:0;height:26px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 3px;box-sizing:border-box;">' + _cartFace(entry, 18) + '<span style="font-size:11px;font-weight:700;color:' + ink + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + entry.name + '</span></div>';
+        if (_slotIsPc()) {
+            /* TamCart 已加载：卡片走 .pc-card 结构（壳/标签/名条/握纹），脸仍用
+               _cartFace；标签渐变用他的 mix 公式、以 CART_SHELL 为种子。 */
+            var v = TamCart.cardVars(shell);
+            cart.className = 'pc-card';
+            cart.style.cssText = 'position:absolute;left:50%;top:0;margin-left:-42px;transform-origin:50% 0;--cc:' + v.cc + ';--cl:' + v.cl + ';--cd:' + v.cd + ';' + (animate ? 'transition:transform .6s ease-in-out;' : 'transition:none;') + 'transform:' + (animate ? _slotFromT() : _slotRestT()) + ';';
+            cart.innerHTML = '<div class="pc-card-sh"><div class="pc-card-pl"></div></div>'
+                + '<div class="pc-card-lab"><div class="pc-card-art"></div><div class="pc-card-hole"></div></div>'
+                + '<div class="pc-card-grip"></div>'
+                + _cartFace(entry, 56, 'pc-card-pet')
+                + '<div class="pc-card-name">' + esc(entry.name) + '</div>'
+                + '<div class="pc-card-ring"></div>';
+        } else {
+            /* js/87 没加载出来：回落旧卡片（76×92），卡架打不开时气泡会另外提示。 */
+            var ink = CART_TAB_INK[entry.id] || '#5a3a2a';
+            cart.className = 'gd-cart';
+            cart.style.cssText = 'position:absolute;left:50%;top:0;width:76px;height:92px;margin-left:-38px;background:' + shell + ';border:1px solid rgba(90,60,50,.25);border-radius:8px 8px 4px 4px;box-shadow:0 3px 8px rgba(90,60,50,.3);' + (animate ? 'transition:transform .6s ease-in-out;' : 'transition:none;') + 'transform:translateY(' + (animate ? '34px' : '-66px') + ');';
+            cart.innerHTML = '<div style="width:26px;height:6px;background:rgba(0,0,0,.18);border-radius:0 0 4px 4px;margin:0 auto;"></div>'
+                + '<div style="margin:7px 6px 0;background:#fffdf4;border-radius:5px;padding:5px 2px 4px;display:flex;justify-content:center;">' + _cartFace(entry, 40) + '</div>'
+                + '<div style="position:absolute;left:0;right:0;bottom:0;height:26px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 3px;box-sizing:border-box;">' + _cartFace(entry, 18) + '<span style="font-size:11px;font-weight:700;color:' + ink + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + entry.name + '</span></div>';
+        }
         slot.innerHTML = groove;
         slot.appendChild(cart);
         /* canvas 脸画进活 canvas（见 _cartFace 注释）：占位 canvas 已在 DOM 里，逐个画。 */
@@ -3135,13 +3154,13 @@ GD._gdApp = gdApp;
         } catch (e) {}
         if (animate) {
             void cart.offsetWidth;
-            cart.style.transform = 'translateY(-66px)';
+            cart.style.transform = _slotRestT();
             try { if (window.PetSfx && PetSfx.cartridge) PetSfx.cartridge(); } catch (e) {}
         }
         return cart;
     };
     var slideOutCartridge = function (win, done) {
-        var cart = win.querySelector('#gd-tam-slot .gd-cart');
+        var cart = win.querySelector('#gd-tam-slot .pc-card, #gd-tam-slot .gd-cart');
         if (!cart) { done(); return; }
         var fired = false;
         var go = function () { if (fired) return; fired = true; done(); };
@@ -3150,70 +3169,90 @@ GD._gdApp = gdApp;
            不是对时——滑出本身 0.3s 由 transition 驱动，超时只救丢事件。 */
         setTimeout(go, 600);
         cart.style.transition = 'transform .3s ease-in, opacity .3s ease-in';
-        cart.style.transform = 'translateY(34px)';
+        /* 滑出目标带 scale（卡片现在是 84×116 按 76/84 缩的；只写 translateY(34px)
+           会把 scale 丢了，卡片滑出时突然放大一圈）。 */
+        cart.style.transform = _slotFromT();
         cart.style.opacity = '0';
         /* item 8d：滑出音不在这里播——调用方 stepAdopt 在“换卡带”的决策点播
            一次（见下）。卡带槽只在主视图，从领养子页领养时它不在屏上，若
            只在这里播，blip 永远响不起来。 */
     };
-    var wireMarket = function (win) {
-        win.querySelectorAll('[data-adopt]').forEach(function (btn) {
-            btn.onclick = function () {
-                if (_adoptBusy) return;
-                var id = btn.getAttribute('data-adopt');
-                if (_cartPetId === id) return;
-                _adoptBusy = true;
-                var scr = win.querySelector('#gd-tam-screen');
-                /* 先淡出旧屏幕（0.25s，transitionend 收尾），再滑出旧卡带（0.3s），
-                   再 adopt + 刷新（新屏幕从 0 淡入，见下），新卡带滑入。整条链
-                   只用 transitionend，不用 setTimeout 对时。 */
-                var stepAdopt = function () {
-                    if (!window.GroupPET || !GroupPET.adopt) { _adoptBusy = false; return; }
-                    var finish = function () {
-                        var r = GroupPET.adopt(id);
-                        if (r && r.ok) {
-                            _cartPetId = id;
-                            _cartAnimateNext = true;
-                            /* item 8：领养成功回主视图——用户在拓麻歌子机上看到新宠物
-                               和新卡带滑进来（卡带槽只在主视图有）。 */
-                            _tamMenu = null;
-                            _catosView = 'main';
-                            try { app._refresh(); } catch (e) {}
-                            var scr2 = win.querySelector('#gd-tam-screen');
-                            if (scr2) {
-                                scr2.style.transition = 'none';
-                                scr2.style.opacity = '0';
-                                void scr2.offsetWidth;
-                                scr2.style.transition = 'opacity .45s ease';
-                                scr2.style.opacity = '';
-                                scr2.addEventListener('transitionend', function h() {
-                                    scr2.removeEventListener('transitionend', h);
-                                    scr2.style.transition = '';
-                                }, { once: true });
-                            }
-                        } else if (scr) { scr.style.opacity = ''; }
-                        _adoptBusy = false;
-                    };
-                    if (_cartPetId && _cartPetId !== id) {
-                        /* item 8d：换卡带——旧卡带滑出时一声轻 blip（PetSfx.slideOut），
-                           与新卡带滑入的卡带声配对。播在决策点：领养在子页进行，卡带槽
-                           不在屏上，播在这里才能保证每次换卡带都响一声，且只响一声。 */
-                        try { if (window.PetSfx && PetSfx.slideOut) PetSfx.slideOut(); } catch (e) {}
-                        slideOutCartridge(win, finish);
-                    } else finish();
-                };
-                if (scr) {
-                    var done = false;
-                    var go = function () { if (done) return; done = true; stepAdopt(); };
-                    scr.addEventListener('transitionend', go, { once: true });
-                    /* 看门狗：transitionend 万一丢了，400ms 后照常领养（淡出本身 0.25s）。 */
-                    setTimeout(go, 400);
-                    scr.style.transition = 'opacity .25s ease';
-                    scr.style.opacity = '0';
-                } else stepAdopt();
+    /* 领养触发源改为卡架“插入”（见方案 §3.2、§5.3）：从卡架选一张卡点“插入”，
+       屏幕 0.25s 淡出 → 旧卡带滑出 + blip（0.3s）→ 新卡带从卡架飞进卡带槽
+       （TamCart.flyToSlot，两段 680ms + 560ms）→ adopt + 领养成功气泡
+       “XXX，请多关照！”（XXX = petDisplayName，气泡在 _refresh 前先设，
+       这样 _refresh 画屏幕时直接画出来）→ _refresh → 新卡带滑入 0.6s + 卡带声
+       → 屏幕 0.45s 淡入 → boot 亮屏。
+       旧 wireMarket（领养子页的 data-adopt 按钮链）已随领养子页一起退役。 */
+    var adoptPetFromShelf = function (win, id) {
+        if (_adoptBusy) return;
+        if (_cartPetId === id) return;
+        if (!window.GroupPET || !GroupPET.adopt) return;
+        _adoptBusy = true;
+        var scr = win.querySelector('#gd-tam-screen');
+        /* 先淡出旧屏幕（0.25s，transitionend 收尾），再滑出旧卡带（0.3s），
+           再飞入新卡带、adopt + 刷新（新屏幕从 0 淡入，见下），新卡带滑入。
+           整条链只用 transitionend，不用 setTimeout 对时（飞入用 Promise 串）。 */
+        var stepAdopt = function () {
+            var finish = function () {
+                var r = GroupPET.adopt(id);
+                if (r && r.ok) {
+                    _cartPetId = id;
+                    _cartAnimateNext = true;
+                    _tamMenu = null;
+                    /* 领养成功气泡：_refresh 前先设，刷新画屏幕时直接画出来。 */
+                    var nm = id;
+                    try { if (GroupPET.petDisplayName) nm = GroupPET.petDisplayName(id) || id; } catch (e) {}
+                    bubble = nm + '，请多关照！';
+                    try { app._refresh(); } catch (e) {}
+                    var scr2 = win.querySelector('#gd-tam-screen');
+                    if (scr2) {
+                        scr2.style.transition = 'none';
+                        scr2.style.opacity = '0';
+                        void scr2.offsetWidth;
+                        scr2.style.transition = 'opacity .45s ease';
+                        scr2.style.opacity = '';
+                        scr2.addEventListener('transitionend', function h() {
+                            scr2.removeEventListener('transitionend', h);
+                            scr2.style.transition = '';
+                        }, { once: true });
+                    }
+                    /* boot：新卡带插好后屏幕亮屏（白线擦除，只在屏幕里播，不出声）。 */
+                    try { if (window.TamCart && TamCart.boot) TamCart.boot(win); } catch (e) {}
+                } else if (scr) { scr.style.opacity = ''; }
+                _adoptBusy = false;
             };
-        });
-        wireMarket3D(win);
+            var flyThen = function () {
+                /* 飞入：卡架里的卡飞进卡带槽；飞完再 adopt。TamCart 没加载出来
+                   时不飞，直接 adopt（卡架打不开，这个分支走不到，留作保险）。 */
+                if (window.TamCart && TamCart.flyToSlot) TamCart.flyToSlot(id, win).then(finish, finish);
+                else finish();
+            };
+            if (_cartPetId && _cartPetId !== id) {
+                /* 换卡带——旧卡带滑出时一声轻 blip（PetSfx.slideOut），
+                   与新卡带滑入的卡带声配对。播在决策点：领养在卡架进行，卡带槽
+                   不在屏上，播在这里才能保证每次换卡带都响一声，且只响一声。 */
+                try { if (window.PetSfx && PetSfx.slideOut) PetSfx.slideOut(); } catch (e) {}
+                slideOutCartridge(win, flyThen);
+            } else flyThen();
+        };
+        if (scr) {
+            var done = false;
+            var go = function () { if (done) return; done = true; stepAdopt(); };
+            scr.addEventListener('transitionend', go, { once: true });
+            /* 看门狗：transitionend 万一丢了，400ms 后照常领养（淡出本身 0.25s）。 */
+            setTimeout(go, 400);
+            scr.style.transition = 'opacity .25s ease';
+            scr.style.opacity = '0';
+        } else stepAdopt();
+    };
+    GD.catosAdoptFromShelf = adoptPetFromShelf;
+    /* 卡架打不开时的可见报错（js/87 没加载出来）：气泡直接说缺哪个文件，
+       不静默失败。 */
+    var openShelfSafely = function (win) {
+        if (window.TamCart && TamCart.openShelf) { try { TamCart.openShelf(win); } catch (e) {} return; }
+        bubble = '卡带架没加载出来（缺 js/87-group-tamcart.js），刷新一下再试';
+        try { app._refresh(); } catch (e) {}
     };
     var wireMarket3D = function (win) {
         win.querySelectorAll('[data-3d]').forEach(function (btn) {
@@ -3323,9 +3362,28 @@ GD._gdApp = gdApp;
         try { if (window.TamGolden103) TamGolden103.applyInitial(win); } catch (e) {}
         _tam103TickStart(win);
         paintMarket(win);
-        wireMarket(win);
+        wireMarket3D(win);
         paintCartridge(win, _cartAnimateNext);
         _cartAnimateNext = false;
+        /* 卡带点击开架：槽口只露 26px 名条，点按区太小不好点，在槽口叠一层
+           44px 透明热区。热区顶边贴着槽顶（offsetTop 实测定位），往下 44px——
+           只盖到 caption 上半截，绝不往上越过机身底边：三圆钮的底边几乎贴着
+           机身底边，往上多 1px 都会吃掉它们的点按。 */
+        (function () {
+            var slotEl = win.querySelector('#gd-tam-slot');
+            var host = win.querySelector('#gd-tam-wrap');
+            if (!slotEl || !host) return;
+            var hit = win.querySelector('[data-tamcart-slot-hit]');
+            if (!hit) {
+                hit = document.createElement('div');
+                hit.setAttribute('data-tamcart-slot-hit', '');
+                hit.setAttribute('role', 'button');
+                hit.setAttribute('aria-label', '打开卡带架');
+                hit.style.cssText = 'position:absolute;left:50%;width:96px;height:44px;margin-left:-48px;top:' + slotEl.offsetTop + 'px;z-index:30;cursor:pointer;background:transparent;';
+                host.appendChild(hit);
+            }
+            hit.onclick = function () { openShelfSafely(win); };
+        })();
         /* item 8：子页返回——回拓麻歌子主视图，不退桌面。 */
         win.querySelectorAll('[data-catos-back]').forEach(function (btn) {
             btn.onclick = function () {
@@ -3356,15 +3414,14 @@ GD._gdApp = gdApp;
                 try { app._refresh(); } catch (e) {}
             };
         });
-        /* 拓麻歌子按钮列：领养 / 设置 / 商店是子页；换装进商店子页并滚到衣柜；
-           宠物的家打开立体书（全屏视图）。 */
+        /* 拓麻歌子按钮列：领养开卡架（子页已退役）；设置 / 商店是子页；
+           换装进商店子页并滚到衣柜；宠物的家包一层缩放过渡再打开立体书。 */
         win.querySelectorAll('[data-nav]').forEach(function (btn) {
             btn.onclick = function () {
                 _tamMenu = null;
                 var nav = btn.getAttribute('data-nav');
                 if (nav === 'adopt') {
-                    _catosView = 'adopt';
-                    try { app._refresh(); } catch (e) {}
+                    openShelfSafely(win);
                 } else if (nav === 'mypet') {
                     _catosView = 'mypet';
                     try { app._refresh(); } catch (e) {}
@@ -3374,7 +3431,10 @@ GD._gdApp = gdApp;
                     var anchor = document.getElementById(nav === 'wardrobe' ? 'gw-wardrobe' : 'gw-shop-section');
                     if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 } else if (nav === 'home') {
-                    if (window.PetHomeBook && PetHomeBook.open) { try { PetHomeBook.open({ device: win.querySelector('#gd-tam-wrap'), screen: win.querySelector('#gd-tam-screen') }); } catch (e) {} }
+                    /* 宠物的家：先从屏幕缩放过去再打开立体书（TamCart.zoomToHouse）；
+                       TamCart 没加载出来时直接开书，不卡住。 */
+                    if (window.TamCart && TamCart.zoomToHouse) { try { TamCart.zoomToHouse(win); } catch (e) {} }
+                    else if (window.PetHomeBook && PetHomeBook.open) { try { PetHomeBook.open({ device: win.querySelector('#gd-tam-wrap'), screen: win.querySelector('#gd-tam-screen') }); } catch (e) {} }
                     else { bubble = '宠物的家还在做'; try { app._refresh(); } catch (e) {} }
                 }
             };
@@ -3397,13 +3457,23 @@ GD._gdApp = gdApp;
        R3-STEP6：设置首页“桌宠设置”行与主题美化“桌宠”行已删，站内暂无调用方；保留供外部调用。
        item 8：'settings' 旧入口仍认，指向“设置”子页（设置已并进去）。 */
     GD.catosOpenTab = function (tab) {
-        _catosView = (tab === 'settings' || tab === 'mypet') ? 'mypet' : (tab === 'adopt' ? 'adopt' : 'main');
+        _catosView = (tab === 'settings' || tab === 'mypet') ? 'mypet' : 'main';
         var opened = false;
         try { if (window.GroupFIX2 && GroupFIX2.openApp) opened = !!GroupFIX2.openApp('catos'); } catch (e) {}
         if (!opened) { try { if (typeof AppManager !== 'undefined' && AppManager.launch) { AppManager.launch('catos'); opened = true; } } catch (e) {} }
         /* 已在前台时也要重渲染（openApp/launch 未必回刷）；未打开时 refresh 是
            空操作，mount 时会按 _catosView 再渲染一次。 */
         try { app._refresh(); } catch (e) {}
+        if (tab === 'adopt') {
+            /* 领养子页已退役：回主视图，500ms 后开卡架（等挂载/渲染落定，
+               再从应用窗里找 .gd-root 挂架子）。 */
+            setTimeout(function () {
+                try {
+                    var w = document.querySelector('.sys-app-window[data-app-sandbox="catos"]');
+                    if (w) openShelfSafely(w);
+                } catch (e) {}
+            }, 500);
+        }
         return opened;
     };
     GD.catosShared = { load: load, save: save, migrateOnce: migrateOnce };
