@@ -1,16 +1,16 @@
 {
   "version": 1,
-  "measured_at": "2026-12-03T00:12:32+08:00",
-  "measured_at_text": "2026-12-03 00:12",
+  "measured_at": "2026-12-03T00:30:40+08:00",
+  "measured_at_text": "2026-12-03 00:30",
   "memory": {
-    "total_bytes": 4077901,
-    "total_mb": 4.08,
+    "total_bytes": 4090462,
+    "total_mb": 4.09,
     "file_count": 65,
-    "memory_md_bytes": 20681,
+    "memory_md_bytes": 20673,
     "largest": [
       {
         "path": "memory/bank/reflections.md",
-        "bytes": 1847703,
+        "bytes": 1852879,
         "mb": 1.85,
         "share": 0.453
       },
@@ -34,7 +34,7 @@
       },
       {
         "path": "memory/2026-12-02.md",
-        "bytes": 268322,
+        "bytes": 269072,
         "mb": 0.27,
         "share": 0.066
       },
@@ -52,8 +52,8 @@
       },
       {
         "path": "memory/bank/world.md",
-        "bytes": 114931,
-        "mb": 0.11,
+        "bytes": 115195,
+        "mb": 0.12,
         "share": 0.028
       }
     ]
@@ -64,11 +64,15 @@
     "total": 156
   },
   "crons": {
-    "count": 6,
+    "count": 8,
     "jobs": [
       {
         "id": "agentic-feature-tour",
         "title": ""
+      },
+      {
+        "id": "health-panel-daily-measure",
+        "title": "健康面板数据每天量测发布"
       },
       {
         "id": "sandscale-verify-dec4-reminder",
@@ -88,7 +92,11 @@
       },
       {
         "id": "x-muse-daily-post",
-        "title": "每天 X 和小红书各发一帖"
+        "title": "每天 X 发帖、小红书发人机恋"
+      },
+      {
+        "id": "xhs-comment-replies",
+        "title": "小红书评论回复检查"
       }
     ]
   },
@@ -96,7 +104,7 @@
     "url": "https://app.lhui55233.ggff.net",
     "reachable": false,
     "http_status": 530,
-    "latency_ms": 448,
+    "latency_ms": 797,
     "status_text": "未连接（530）"
   },
   "gmail": {
