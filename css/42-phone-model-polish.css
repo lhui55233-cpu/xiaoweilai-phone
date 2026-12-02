@@ -1,7 +1,9 @@
 /* 小未来 · 模型设置与悬浮模型切换器：简洁、轻层级，不影响其它设置页。
    设置重构新基准：分组卡片圆角 10px、1px 边框、无阴影；字阶 17/13/12、字重 400/500/600；
    主按钮墨底白字、次按钮 #eef0f5 底墨字；焦点环墨色 40% 2px；动效 180ms ease-out。
-   本段原有的 !important 保留、未新增——须压过 css/05 的通用 input/[class*="card"] !important 规则。 */
+   本段原有的 !important 保留、未新增——须压过 css/05 的通用 input/[class*="card"] !important 规则。
+ * 2026-12-02 孤儿清理 O7-B：已删 19 个无引用 pm-* 类（旧机型设置页规则，页面现走 ga-* 类）；
+ * 保留 [data-pm-perfeature]（LLM 网关设置页仍在用）与 #st-sub-model 基础规则。 */
 #st-sub-model {
   background: var(--st-paper-cool,#eef0f5);
   color: var(--st-ink,#1e2748);
