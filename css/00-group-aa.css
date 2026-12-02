@@ -9,8 +9,7 @@
         window.GroupM、window.NovelCoread、window.AppTheme），
         内部变量不挂全局；CSS 类/id 一律加功能前缀（wx- / ck- / ot- / novel- /
         gm- / ipb-），互不撞名；共享的桥只走约定的 window 出口，不直接改对方闭包。
-     3) 数据隔离：localStorage 按域前缀分组（见 GROUP-AA key 审计注释与
-        window.AppKeyAudit），一功能只读写自己域的键；跨功能只读复用（如剧本读
+     3) 数据隔离：localStorage 按域前缀分组（见 docs/appkey-audit-notes.md），一功能只读写自己域的键；跨功能只读复用（如剧本读
         guichao.memories.v1、热力图读 read_stats_v1/focus_log_v1），不改对方结构；
         新键一律用“域前缀_xxx_v1”的清晰新名字，旧键只读/复用、绝不改名。
      4) 主题收敛：:root 里的 --app-* 是全手机唯一主题变量源（见下）；各功能只
@@ -20,7 +19,7 @@
         便于审计与回滚；补丁只改副本、assert 锚点恰好出现一次、打过拒绝重打。
      6) 命名空间（T 组 A20 已合入）：角色归属数据用 char:/char_ 前缀，系统数据
         用 phone_/cike_/wx_/iconsystem/guichao. 等前缀；旧键不动、不迁移。
-        键清单见 window.AppKeyAudit（GROUP-AA 审计：123 个既有键 + 本组新增 1 个）。
+        键清单见 docs/appkey-audit-notes.md（GROUP-AA 审计：123 个既有键 + 本组新增 1 个）。
 */
 /* ━━━━━━━━━━━━━━━━━━ 1. 系统全局变量与 Z-index 规范 ━━━━━━━━━━━━━━━━━━ */
     :root {
