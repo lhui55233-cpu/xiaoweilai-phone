@@ -2394,9 +2394,12 @@ GD._gdApp = gdApp;
         html += '<div class="piano-stage"><div class="piano-stage-hint">钢琴正在搬进来…</div></div>';
         html += '<div class="piano-now-meta"><p class="piano-now-title">' + esc(st.title || '曲目 01') + '</p><p class="piano-now-artist">' + esc(st.artist || '钢琴八音盒') + '</p></div>';
         html += '<div class="piano-prog-row"><time class="piano-time-cur">00:00</time><div class="piano-prog"><i class="piano-prog-fill"></i></div><time class="piano-time-dur">--:--</time></div>';
-        html += '<div class="piano-controls">';
+        html += '<div class="piano-controls piano-modes">';
         html += '<button type="button" class="piano-btn piano-btn-mode" data-piano-act="mode-play" aria-pressed="false" title="弹奏：点琴键就能弹">弹奏</button>';
         html += '<button type="button" class="piano-btn piano-btn-cruise" data-piano-act="cruise" aria-pressed="false" title="自动巡航：相机绕琴转">自动巡航</button>';
+        html += '<button type="button" class="piano-btn piano-btn-duet" data-piano-act="duet" aria-pressed="false" title="共奏：桌宠坐上琴凳一起弹">共奏</button>';
+        html += '</div>';
+        html += '<div class="piano-controls">';
         html += '<button type="button" class="piano-btn piano-btn-prev" data-piano-act="prev" aria-label="上一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h2v16H6zm12 1.5v13L9 12Z"/></svg></button>';
         html += '<button type="button" class="piano-btn piano-btn-play" data-piano-act="play" aria-label="播放或暂停">' + PLAY_SVG + PAUSE_SVG + '</button>';
         html += '<button type="button" class="piano-btn piano-btn-next" data-piano-act="next" aria-label="下一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 4h2v16h-2zM6 5.5v13l9-6.5Z"/></svg></button>';
@@ -2404,7 +2407,7 @@ GD._gdApp = gdApp;
         html += '</div>';
         html += '<div class="piano-vol"><span>音量</span><input class="piano-vol-range" type="range" min="0" max="100" step="1" value="' + Math.round(st.volume * 100) + '" aria-label="音量"><span class="piano-vol-val">' + Math.round(st.volume * 100) + '%</span></div>';
         html += '<p class="piano-status" role="status" aria-live="polite" hidden></p>';
-        html += '<p class="piano-hint">弹奏模式下点琴键就能弹，桌宠会跟着你的手弹；巡航是相机绕着琴转。</p>';
+        html += '<p class="piano-hint">弹奏模式下点琴键就能弹；打开共奏，桌宠会坐上琴凳一起弹；巡航是相机绕着琴转。</p>';
         html += '</div>';
         /* ── 歌单列表 ── */
         html += '<div class="piano-list">';
@@ -2430,7 +2433,7 @@ GD._gdApp = gdApp;
             locals.forEach(function (t) {
                 html += '<div class="piano-local-row"><div style="width:34px;height:34px;border-radius:9px;background:#3a2417;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">' + icSvg('music',16) + '</div>'
                     + '<div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(t.title) + '</div>'
-                    + '<div style="font-size:12px;color:#9a958f;">' + esc(t.artist || '未知歌手') + ' · ' + esc(t.source) + '</div></div>'
+                    + '<div style="font-size:12px;color:#6e5a3a;">' + esc(t.artist || '未知歌手') + ' · ' + esc(t.source) + '</div></div>'
                     + '<button type="button" class="gd-btn" data-piano-act2="play-local" data-id="' + esc(t.id) + '" style="padding:8px 12px;font-size:13px;">' + icSvg('play',12) + ' 播放</button></div>';
             });
         }

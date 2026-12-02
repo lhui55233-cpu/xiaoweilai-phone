@@ -30,8 +30,8 @@
    共享状态与旧 GroupFIX11 同键同形（phone_music_echo_v1，{tracks, index, loop,
    volume}），桌面音乐小组件（js/03 读 getState）、灵动岛（js/00 toggle/stop、
    DynamicIsland.showActivity）不用改代码；js/59 只剩一行别名。
-   弹奏模式：点琴键出声 + 键下沉；桌宠坐在琴凳上，爪子跟着点的键 / 自动播放的
-   音符动；停了就静下来趴着听。自动巡航：相机绕琴慢慢转。琴凳坐人留了口子：
+   弹奏模式：点琴键出声 + 键下沉；共奏开着时桌宠才坐在琴凳上，爪子跟着点的键 /
+   自动播放的音符动；停了就静下来趴着听；共奏关掉桌宠就消失。自动巡航：相机绕琴慢慢转。琴凳坐人留了口子：
    addSeatRider(id, texture, opts)——以后她想坐琴凳上弹，就调它加一个 rider。 */
 (function () {
 'use strict';
@@ -146,6 +146,7 @@ var noticeTimer = null;
 var customNow = null;    /* {name, artist, trackId}：播本地/一起听曲目时的临时今曲 */
 var modePlay = false;    /* 弹奏模式：琴键可点，桌宠跟着手弹 */
 var cruise = false;      /* 自动巡航：相机绕琴转 */
+var duetOn = false;      /* 共奏：桌宠只在共奏开着时坐琴凳，默认关（页面级开关） */
 var playPos = 0;         /* 暂停时记下的曲内位置（秒） */
 var nowOpen = false;     /* 正在播放页是否展开：_refresh 重建 DOM 后由 renderBody 恢复 */
 var resizeBound = false;
@@ -345,7 +346,7 @@ var keyMeshes = [];       /* raycast 用 */
 var discNode = null, mixer = null, petSprite = null, petPulse = 0, petRest = true;
 var seatRiders = {};      /* id -> sprite：琴凳坐人留口子 */
 var loopRunning = false, lastSeenConnected = 0, cruiseT = 0;
-var camBase = { az: 0.6, el: 0.32, dist: 1.5, center: null };
+var camBase = { az: 0.6, el: 0.20, dist: 1.5, center: null };
 
 function loadGlb() {
   if (glbPromise) return glbPromise;
@@ -426,10 +427,47 @@ function removeSeatRider(id) {
 function refreshPetSprite() {
   if (!stage || !stage.scene) return;
   try {
+    if (!duetOn) { removeSeatRider('pet'); petSprite = null; return; }
     var tex = petTexture();
     if (!tex) return;
     petSprite = addSeatRider('pet', tex, { scale: 0.5, x: 0.1, y: 0.78, z: 1.6 });
   } catch (e) {}
+}
+/* 共奏开关：开 → 桌宠坐上琴凳；关 → 桌宠消失。页面级，不动全局桌宠开关。 */
+function setDuet(on) {
+  duetOn = !!on;
+  try {
+    if (duetOn) refreshPetSprite();
+    else { removeSeatRider('pet'); petSprite = null; }
+  } catch (e) {}
+  stateUI();
+}
+function isDuet() { return !!duetOn; }
+/* ── 环境贴图（根因：金色是金属 metalness 1，没有环境反射就只能照出黑；
+   Blender 预览有 HDRI 才显金。程序化暖调环境给所有金属一个反射源，
+   r128 没有 scene.environment，所以在载入回调里逐材质挂 envMap） ── */
+var envTex = null;
+function buildEnvMap(renderer) {
+  if (envTex) return envTex;
+  try {
+    var pmrem = new T.PMREMGenerator(renderer);
+    var env = new T.Scene();
+    var panel = function (w, h, color, x, y, z, rx, ry) {
+      var m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: color, side: T.DoubleSide }));
+      m.position.set(x, y, z);
+      if (rx) m.rotation.x = rx;
+      if (ry) m.rotation.y = ry;
+      env.add(m);
+    };
+    panel(8, 5, 0xfff1d6, 0, 3.5, 5);              /* 前上方暖柔光箱 */
+    panel(5, 3, 0xffe0a8, -5, 2, 1, 0, Math.PI / 2);   /* 左侧暖 */
+    panel(5, 3, 0xbfd4ff, 5, 2, -1, 0, -Math.PI / 2);  /* 右侧冷 */
+    panel(8, 8, 0x9a7a4a, 0, -3.5, 0, -Math.PI / 2, 0); /* 地面暖反射 */
+    panel(6, 4, 0xfff6e0, 0, 3, -5);              /* 背后顶光 */
+    envTex = pmrem.fromScene(env, 0.04).texture;
+    pmrem.dispose();
+  } catch (e) { envTex = null; }
+  return envTex;
 }
 function ensureStage(mount) {
   if (!mount) return false;
@@ -465,6 +503,15 @@ function ensureStage(mount) {
     loadGlb().then(function (g) {
       if (!g || !stage) return;
       var byName = applyFixes(g.scene);
+      var env = buildEnvMap(stage.renderer);
+      if (env) {
+        g.scene.traverse(function (o) {
+          if (o.isMesh && o.material) {
+            var mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach(function (m) { if (m && m.isMeshStandardMaterial) { m.envMap = env; m.needsUpdate = true; } });
+          }
+        });
+      }
       stage.group = g.scene;
       stage.scene.add(g.scene);
       stage.byName = byName;
@@ -488,7 +535,7 @@ function ensureStage(mount) {
       var c = box.getCenter(new T.Vector3());
       var s = box.getSize(new T.Vector3());
       camBase.center = c;
-      camBase.dist = Math.max(s.x, s.y, s.z) * 0.59;
+      camBase.dist = Math.max(s.x, s.y, s.z) * 0.66;
       stage.loaded = true;
       refreshPetSprite();
       resizeStage();
@@ -531,7 +578,7 @@ function placeCamera(dt) {
     c.y + R * Math.sin(el),
     c.z + R * Math.cos(el) * Math.cos(az)
   );
-  stage.camera.lookAt(c.x, c.y - 0.38, c.z);
+  stage.camera.lookAt(c.x, c.y - 0.20, c.z);
 }
 function pressKey(midi, durSec) {
   var k = keyNodes[midi];
@@ -665,6 +712,9 @@ function stateUI() {
     if (mp) mp.setAttribute('aria-pressed', String(modePlay));
     var cr = q('[data-piano-act="cruise"]');
     if (cr) cr.setAttribute('aria-pressed', String(cruise));
+    root.classList.toggle('piano-duet', duetOn);
+    var du = q('[data-piano-act="duet"]');
+    if (du) du.setAttribute('aria-pressed', String(duetOn));
     var vol = q('.piano-vol-range');
     if (vol) {
       vol.value = String(Math.round(state.volume * 100));
@@ -799,13 +849,14 @@ function bind(r, w) {
   });
   act('[data-piano-act="mode-play"]', function () {
     modePlay = !modePlay;
-    if (modePlay && !isPlaying()) notice('弹奏模式：点琴键就能弹，桌宠会跟着你的手弹。');
+    if (modePlay && !isPlaying()) notice('弹奏模式：点琴键就能弹。打开共奏，桌宠会一起弹。');
     stateUI();
   });
   act('[data-piano-act="cruise"]', function () {
     cruise = !cruise;
     stateUI();
   });
+  act('[data-piano-act="duet"]', function () { setDuet(!duetOn); });
   act('[data-piano-act="close"]', function () { closeNow(); });
   act('[data-piano-mini-toggle]', function (ev) {
     ev.stopPropagation();
@@ -859,6 +910,7 @@ window.GroupPiano = {
   next: function () { move(1); }, prev: function () { move(-1); },
   select: select, playCustom: playCustom,
   openNow: openNow, closeNow: closeNow, isNowOpen: isNowOpen,
+  setDuet: setDuet, isDuet: isDuet,
   addSeatRider: addSeatRider, removeSeatRider: removeSeatRider,
   _test: {
     applyFixes: applyFixes, midiToKey: midiToKeyNode, keyToMidi: keyNodeToMidi,
