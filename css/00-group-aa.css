@@ -6,7 +6,7 @@
         + 一个 script（IIFE），按“系统 → 微信 → 此刻 → 乙游 → 阅读 → 剧本 →
         设置 …”顺序排列；新功能追加到 body 尾之前的新 script，不插队改旧块。
      2) 命名空间隔离：JS 用 IIFE + window 上的单一出口（如 window.GroupN、
-        window.GroupM、window.NovelCoread、window.HeatmapData、window.AppTheme），
+        window.GroupM、window.NovelCoread、window.AppTheme），
         内部变量不挂全局；CSS 类/id 一律加功能前缀（wx- / ck- / ot- / novel- /
         gm- / ipb-），互不撞名；共享的桥只走约定的 window 出口，不直接改对方闭包。
      3) 数据隔离：localStorage 按域前缀分组（见 GROUP-AA key 审计注释与

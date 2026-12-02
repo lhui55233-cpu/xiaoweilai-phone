@@ -1,35 +1,11 @@
 
 /* GROUP-AA-BLOCK-START ══════════════════════════════════════════════════
-   AA 组：阅读目标纯函数 + 专注热力图数据源 + 主题切换 + key 审计导出。
+   AA 组：主题切换 + key 审计导出。
+   2026-12-02 孤儿清理删除：阅读目标纯函数（window.NovelGoals）、专注热力图
+   数据源（window.HeatmapData）——全仓零调用。AC 侧热力图用
+   ACWidgets.heatmapData；按日阅读键 read_daily_v1 仍由 M 组钩子写。
    只借思路、自己写代码，未复制任何项目代码；不连网、不引外链、不碰账号。
    ── 接口（供 W 组热力图小组件 / V 组主题 / T 组命名空间直接用）──
-   window.NovelGoals  { PALETTE, RING_R, RING_C, colorFor(book), ensureMeta(book),
-                        parsePct(progress), progress(book, totalPages), ringOffset(pct) }
-   window.HeatmapData { keys:{readDaily:'read_daily_v1', focusLog:'focus_log_v1',
-                        readStats:'read_stats_v1'},
-                        dayKey(date), normDay('2026-11-6'->'2026-11-06'),
-                        levelFor(mins), recordRead(mins, when),
-                        readDays() -> {'YYYY-MM-DD': 分钟}（按日阅读，供小组件填 AC 的 read:null 缺口）,
-                        build(n, endDate) -> {'YYYY-MM-DD':{read,focus,total,level}},
-                        lastNDays(n, endDate) -> [{date,read,focus,total,level}] asc }
-     数据源选择（二选一，已定）：直接读两份源汇总，不另存 heatmap_data_v1 缓存键。
-     原因有二：(1) read_stats_v1 是 {bookId: 总分钟}、没有日期维度，无法按日汇总；
-     (2) AC 组小组件已合入，其 window.heatmap_data_v1 是 ACWidgets.heatmapData
-     函数的别名（非 localStorage 键），名字已被占、且 AC 的 heatmapData 明确写了
-     “read_stats_v1 没有按日字段，不伪造按日阅读量”，按日 read 留 null。
-     故新增 read_daily_v1 {days:{'YYYY-M-D': 分钟}} 记阅读的日维度（由 M 组
-     _coreadRecordMinutes 记完 read_stats 后顺手记一笔，见 GROUP-AA 钩子），
-     与 N 组 focus_log_v1 {days:{'YYYY-M-D': 分钟}} 直接汇总；历史阅读没有
-     日维度、不回填、不伪造，从装上补丁起才有按日阅读数。read_stats_v1
-     本身不动，只作总量交叉核对，不进按日汇总。
-     对齐点：日期存储沿用 focus_log_v1 的非补零 'YYYY-M-D'；输出统一补零成
-     AC 的 dayStr 格式 'YYYY-MM-DD'；level 阈值与 AC 的 heatmapData 完全一致
-     （0=0 分钟，1=<15，2=<30，3=<60，4=>=60），两处热力图颜色可比。
-     注意：AC 的 heatmapData 用补零 dayStr 直接查 focus.days（N 组写的是非补零
-     键），会查不到既有专注记录——这是 AC 侧的待修项，AA 不动 AC 代码；
-     本 HeatmapData 汇总时两侧都先 normDay 归一化，返回的是真实值。
-     AC/ W 组热力图小组件用法：HeatmapData.lastNDays(28) 拿 28 天数组直接渲染，
-     或用 readDays() 把 AC 的 read:null 填成真实按日阅读分钟。
    window.AppTheme    { PREFS_KEY:'phone_ui_prefs_v1', THEMES, current(), apply() }
      V 组主题写入点：phone_ui_prefs_v1（T 组 A22 已合入的形状：
      theme: 主题 id（如 'guichao' / 'bu-spring-pink'），themeCustom: {c1, c2}）；apply() 读它，
@@ -54,92 +30,6 @@
    ═══════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-/* ── 阅读目标纯函数（与 Controller._goalProgress / _goalRingSvg 同一套数）── */
-window.NovelGoals = (function () {
-    var PALETTE = ['#c96f4a', '#7a9e7e', '#5b7fa6', '#b98a2f', '#8e6fb8', '#4a7a7a', '#a65a6e', '#6b7f59'];
-    var RING_R = 26, RING_C = 2 * Math.PI * 26;
-    function colorFor(book) {
-        var t = String((book && (book.title || book.id)) || '');
-        var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
-        return PALETTE[h % PALETTE.length];
-    }
-    function ensureMeta(book) {
-        if (!book || typeof book !== 'object') return book;
-        if (typeof book.color !== 'string' || !book.color) book.color = colorFor(book);
-        if (!book.goal || typeof book.goal !== 'object') book.goal = { percent: 100, pages: null };
-        if (typeof book.goal.percent !== 'number' || !(book.goal.percent > 0)) book.goal.percent = 100;
-        if (book.goal.percent > 100) book.goal.percent = 100;
-        if (typeof book.goal.pages !== 'number' || !(book.goal.pages > 0)) book.goal.pages = null;
-        return book;
-    }
-    function parsePct(progress) { var m = /([\d.]+)\s*%/.exec(String(progress || '')); return m ? parseFloat(m[1]) : 0; }
-    function progress(book, totalPages) {
-        var b = ensureMeta({ title: book && book.title, id: book && book.id, goal: book && book.goal });
-        var pct = parsePct(book && book.progress);
-        var total = totalPages || 0;
-        var readPages = total ? Math.round((pct / 100) * total) : 0;
-        var p = Math.min(100, (pct / b.goal.percent) * 100);
-        if (b.goal.pages && total) p = Math.min(100, (readPages / b.goal.pages) * 100);
-        p = Math.round(p * 10) / 10;
-        return { pct: pct, targetPct: b.goal.percent, targetPages: b.goal.pages, total: total, readPages: readPages, progress: p };
-    }
-    function ringOffset(pct) { return RING_C * (1 - Math.min(100, Math.max(0, pct || 0)) / 100); }
-    return { PALETTE: PALETTE, RING_R: RING_R, RING_C: RING_C, colorFor: colorFor, ensureMeta: ensureMeta, parsePct: parsePct, progress: progress, ringOffset: ringOffset };
-})();
-/* ── 专注热力图数据源：直接读 read_daily_v1 + focus_log_v1 按日汇总 ──
-   对齐 ACWidgets.heatmapData（已合入）：level 阈值完全一致；输出日期用 AC 的
-   补零 dayStr 'YYYY-MM-DD'；存储沿用 focus_log_v1 的非补零 'YYYY-M-D'。 */
-window.HeatmapData = (function () {
-    var READ_DAILY_KEY = 'read_daily_v1';
-    var FOCUS_KEY = 'focus_log_v1';
-    var STATS_KEY = 'read_stats_v1';
-    function ls(k) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
-    function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-    function pad2(n) { return String(n).padStart(2, '0'); }
-    function dayKey(d) { var t = d || new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
-    function normDay(s) { var p = String(s || '').split('-'); if (p.length !== 3) return ''; return p[0] + '-' + pad2(p[1]) + '-' + pad2(p[2]); }
-    function levelFor(mins) { mins = +mins || 0; if (mins <= 0) return 0; if (mins < 15) return 1; if (mins < 30) return 2; if (mins < 60) return 3; return 4; }
-    function normDaysMap(days) {
-        var out = {};
-        if (days && typeof days === 'object') Object.keys(days).forEach(function (k) { var n = normDay(k); if (n) out[n] = (+days[k] || 0); });
-        return out;
-    }
-    function recordRead(mins, when) {
-        if (!(mins > 0)) return null;
-        var m = ls(READ_DAILY_KEY) || { days: {} };
-        if (!m.days || typeof m.days !== 'object') m.days = {};
-        var d = dayKey(when ? new Date(when) : new Date());
-        m.days[d] = Math.round(((m.days[d] || 0) + mins) * 100) / 100;
-        m.updatedAt = Date.now();
-        save(READ_DAILY_KEY, m);
-        return m.days[d];
-    }
-    function readDays() { return normDaysMap((ls(READ_DAILY_KEY) || {}).days); }
-    function build(n, endDate) {
-        var count = Math.max(1, Math.min(366, n || 28));
-        var end = endDate ? new Date(endDate) : new Date();
-        if (isNaN(end.getTime())) end = new Date();
-        var readDaysMap = readDays();
-        var focusDays = normDaysMap((ls(FOCUS_KEY) || {}).days);
-        var out = {};
-        for (var i = count - 1; i >= 0; i--) {
-            var d = new Date(end.getFullYear(), end.getMonth(), end.getDate() - i);
-            var key = normDay(dayKey(d));
-            var read = readDaysMap[key] || 0, focus = focusDays[key] || 0, total = Math.round((read + focus) * 100) / 100;
-            out[key] = { read: read, focus: focus, total: total, level: levelFor(total) };
-        }
-        return out;
-    }
-    function lastNDays(n, endDate) {
-        var map = build(n, endDate);
-        return Object.keys(map).sort().map(function (k) { return { date: k, read: map[k].read, focus: map[k].focus, total: map[k].total, level: map[k].level }; });
-    }
-    return { keys: { readDaily: READ_DAILY_KEY, focusLog: FOCUS_KEY, readStats: STATS_KEY },
-        dayKey: dayKey, normDay: normDay, levelFor: levelFor, recordRead: recordRead, readDays: readDays,
-        build: build, lastNDays: lastNDays,
-        readDaily: function () { return ls(READ_DAILY_KEY) || { days: {} }; },
-        readFocus: function () { return ls(FOCUS_KEY) || { total: 0, days: {} }; } };
-})();
 /* ── 主题切换：读 T 组 A22 写入点 phone_ui_prefs_v1，改写 --app-* ──
    theme 取值：主题 id（'light' / 'guichao' / 'warm' / 'mint' / 'dusk' / 'sea' / 'trianon' /
    'bu-*' 浅色款）。深色已删除（2026-11-28）：旧深色 id 在 current() 回落 'guichao'。
