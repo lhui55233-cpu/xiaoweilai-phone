@@ -2524,7 +2524,7 @@ GD._gdApp = gdApp;
     /* 屏幕菜单：三个圆钮改导航（左=上一个，右=下一个，中=确认），喂食/玩耍/摸摸收进屏幕菜单。
        _tamMenu 只放内存（不持久化），renderBody 按它画屏幕；app._refresh() 重渲染时它还在。
        效果口径不变：喂食 饱腹+25/亲密度+2，玩耍 心情+12/饱腹-5/亲密度+2，摸摸走 GroupW.catPat。 */
-    var _tamMenu = null; /* null=宠物画面；{view:'menu',sel} 主菜单；{view:'feed-ing',sel} 选食材；{view:'feed-bowl',sel,ing} 选碗；{view:'serve',ing,bowl} 端上桌；{view:'rename'} 屏内改名 */
+    var _tamMenu = null; /* null=宠物画面；{view:'menu',sel} 主菜单；{view:'feed-ing',sel} 选食材；{view:'feed-bowl',sel,ing} 选碗；{view:'rename'} 屏内改名（serve 端上桌页已退役，喂食成功直接回宠物画面、房间开演，见 tamDoFeed） */
     var _tamNameFlashUntil = 0; /* 屏里名字只闪一下：刚进主视图时记一个 2.6s 窗口，窗口内每次渲染都带名字（进视图常伴一次以上渲染，一次性标记会被第二遍渲染吃掉）；窗口外不渲染。 */
     var _tamNameRenameUntil = 0; /* 改名后同理，窗口 6s（留出手写名字的时间），随后名字淡出消失。卡带下面已有名字，不常驻。 */
     var _tamPrevCatosView = null; /* 上一次渲染的 catos 视图，用来判断是不是刚进主视图。 */
@@ -2537,24 +2537,37 @@ GD._gdApp = gdApp;
         if (!done) { d.affection = Math.min(100, d.affection + 3); d.mood = Math.min(100, d.mood + 8); save(d); }
         try { if (window.PetSfx && PetSfx.poke && PetSfx.poke() === 'angry' && window.PetHomeBook && PetHomeBook.markAngryToday) PetHomeBook.markAngryToday(); } catch (e) {}
         bubble = ['呼噜呼噜', '再摸摸嘛', '嘿嘿'][Math.floor(Math.random() * 3)];
+        /* 房间在场时挂摸摸动画（手 + 压扁 + 爱心）：动画挂在 tamDoPat 内部，
+           菜单摸摸和点按摸摸都经过这里，数值入口只有这一条，不分裂。 */
+        try { if (window.TamRoom) TamRoom.pat(); } catch (e) {}
         return d;
     };
-    var tamDoFeed = function (d) {
+    var tamDoFeed = function (d, ing, bowl) {
         /* 饱腹 ≥98 不喂（Claude 的 PetConsole runAct 判 full）：只说吃不下啦，数值不动。
            回 false 告诉选碗分支别进端上桌（留在选碗页，气泡已经说了吃不下啦）；
-           喂成了回 d（真值），分支照常进端上桌。 */
+           喂成了回 d（真值），分支照常回宠物画面、房间开演。 */
         if (d.satiety >= 98) { bubble = '吃不下啦'; return false; }
         d.satiety = Math.min(100, d.satiety + 25); d.affection = Math.min(100, d.affection + 2);
-        bubble = ['好吃！', '咕噜咕噜～', '再来一碗！'][Math.floor(Math.random() * 3)];
         save(d);
-        /* 喂食播 4 声 chew，间隔 520ms（setTimeout 只排音效节奏，不对动画）。 */
-        for (var i = 0; i < 4; i++) (function (k) { setTimeout(function () { try { if (window.PetSfx && PetSfx.chew) PetSfx.chew(); } catch (e) {} }, k * 520); })(i);
+        if (window.TamRoom) {
+            /* 房间在场：气泡先报菜名（serve 页的「微风奢华猫饭」搬过来），第 2 口时
+               房间再换成 feed 文案；chew 的调度权交给房间 feed() 的 4 口，这里不排
+               setTimeout——同一条时间线只留一个调度者。 */
+            bubble = '「微风奢华猫饭」做好啦！';
+            try { TamRoom.feed(ing, bowl); } catch (e) {}
+        } else {
+            bubble = ['好吃！', '咕噜咕噜～', '再来一碗！'][Math.floor(Math.random() * 3)];
+            /* 房间不在场时的回退：仍播 4 声 chew，间隔 520ms（setTimeout 只排音效节奏，不对动画）。 */
+            for (var i = 0; i < 4; i++) (function (k) { setTimeout(function () { try { if (window.PetSfx && PetSfx.chew) PetSfx.chew(); } catch (e) {} }, k * 520); })(i);
+        }
         return d;
     };
-    var tamDoPlay = function (d) { d.mood = Math.min(100, d.mood + 12); d.satiety = Math.max(0, d.satiety - 5); d.affection = Math.min(100, d.affection + 2); bubble = ['再来一次！', '抓到啦！', '嘿咻！'][Math.floor(Math.random() * 3)]; save(d); return d; };
+    var tamDoPlay = function (d) { d.mood = Math.min(100, d.mood + 12); d.satiety = Math.max(0, d.satiety - 5); d.affection = Math.min(100, d.affection + 2); bubble = ['再来一次！', '抓到啦！', '嘿咻！'][Math.floor(Math.random() * 3)]; save(d); try { if (window.TamRoom) TamRoom.play(); } catch (e) {} return d; };
     var tamNav = function (act, win) {
+        /* 动作进行中按任意圆钮：先取消房间动画再开菜单/回画面（和旧 serve 页
+           “按任意钮回宠物画面”是同一个行为，只是提前结束的是动画不是文字页）。 */
+        try { if (window.TamRoom && TamRoom.busy()) TamRoom.cancelAction(); } catch (e) {}
         if (!_tamMenu) { _tamMenu = { view: 'menu', sel: 0 }; try { app._refresh(); } catch (e) {} return; }
-        if (_tamMenu.view === 'serve') { _tamMenu = null; try { app._refresh(); } catch (e) {} return; }
         /* 改名做到屏幕里（TINA 2026-11-29：机子下面的输入框 + 改名按钮拿掉）：
            菜单第 4 项“改名”进改名视图；输好名字按中间钮保存（写共享猫 + 按
            petSkin 记 custom name，书封面/屏幕名跟着走），左右钮回菜单不保存；
@@ -2603,8 +2616,7 @@ GD._gdApp = gdApp;
                 else _tamMenu = { view: 'feed-bowl', sel: 0, ing: choice };
             } else if (_tamMenu.view === 'feed-bowl') {
                 if (choice === '取消') _tamMenu = null;
-                else if (tamDoFeed(load())) _tamMenu = { view: 'serve', ing: _tamMenu.ing, bowl: choice };
-                /* 拦截时 tamDoFeed 回 false：不进端上桌，留在选碗页（气泡已说吃不下啦）。 */
+                else if (tamDoFeed(load(), _tamMenu.ing, choice)) _tamMenu = null; /* 喂成直接回宠物画面，房间开演（serve 页已退役）；拦截时 tamDoFeed 回 false，留在选碗页，气泡已说“吃不下啦”。 */
             }
         }
         try { app._refresh(); } catch (e) {}
@@ -2651,7 +2663,7 @@ GD._gdApp = gdApp;
         var c = sharedLoad();
         if (c) {
             try { var t = GroupW.catTick(c, Date.now()); if (t) { c = t; sharedSave(c); } } catch (e) {}
-            return { name: (c.name || '阿橘'), satiety: (c.satiety == null ? 70 : c.satiety), mood: (c.mood == null ? 70 : c.mood), affection: (c.bond || 0) };
+            return { name: (c.name || '阿橘'), satiety: (c.satiety == null ? 70 : c.satiety), mood: (c.mood == null ? 70 : c.mood), affection: (c.bond || 0), energy: (c.energy == null ? 60 : c.energy), sleeping: !!c.sleeping };
         }
         var d = store.get(KEY, null);
         if (!d || typeof d !== 'object') d = { name: '阿橘', satiety: 70, mood: 70, affection: 0, lastSeen: Date.now() };
@@ -2777,6 +2789,57 @@ GD._gdApp = gdApp;
             paintPixel();
         } catch (e) {}
     };
+    /* 房间行为层（js/88 TamRoom）的两个出口——闭包里的 paintRows / bubble /
+       tamDoPat，js/88 直接调不到，复制一份是重复逻辑（同一职责只有一个入口），
+       所以由这里导出，js/88 只调： */
+    /* GD.catosPetSpriteCanvas(skin)：当前皮肤的离屏 canvas 集 {idle, walkA, walkB,
+       blink, sleep}（像素皮肤；blink/sleep 用 TamGolden103.sleepRows 把 idle 的眼
+       睛改成闭眼合成，画法和 drawFace 的夜里闭眼同一支；图片皮肤返回 null，
+       房间自己读 MARKET 的 img）。 */
+    GD.catosPetSpriteCanvas = function (skinId) {
+        try {
+            var prefs = {};
+            try { prefs = JSON.parse(localStorage.getItem('phone_ui_prefs_v1') || '{}') || {}; } catch (e) {}
+            var skin = skinId || prefs.petSkin || 'cat';
+            var imgSrc = '';
+            try { if (window.GroupPET && GroupPET.MARKET) GroupPET.MARKET.forEach(function (m) { if (m.skin === skin && m.img) imgSrc = m.img; }); } catch (e) {}
+            if (imgSrc || skin === 'cutout') return null;
+            var sk = (window.GroupFIX2 && window.GroupFIX2.SKINS) || null;
+            var key = 'cat';
+            if (skin && skin !== 'default' && window.GroupFIX2 && GroupFIX2.skinKeyForPetSkin) key = GroupFIX2.skinKeyForPetSkin(skin);
+            if (!sk || !sk[key] || !sk[key].frames || !sk[key].frames.idle) return null;
+            var pal = sk[key].palette || CAT_FALLBACK_PALETTE;
+            var mk = function (rows) { var cv = document.createElement('canvas'); return paintRows(cv, rows, pal, sk[key].w, sk[key].h) ? cv : null; };
+            var idle = sk[key].frames.idle;
+            var closed = (window.TamGolden103 && TamGolden103.sleepRows) ? TamGolden103.sleepRows(idle, key) : idle;
+            var walk = sk[key].frames.walk || [idle, idle];
+            var set = { idle: mk(idle), walkA: mk(walk[0]), walkB: mk(walk[1]), blink: mk(closed), sleep: mk(closed), w: sk[key].w, h: sk[key].h };
+            if (!set.idle) return null;
+            return set;
+        } catch (e) { return null; }
+    };
+    /* GD.catosSay(text, ms)：房间闲聊写气泡的唯一口子——写 bubble + 刷新；
+       ms 后只清自己那句（bubble 已被别的气泡顶掉就不管）；菜单开着时
+       （尤其改名输入框有焦点）不刷新，免得重渲染吃掉输入。 */
+    GD.catosSay = function (text, ms) {
+        bubble = String(text == null ? '' : text);
+        if (_tamMenu) return;
+        try { app._refresh(); } catch (e) {}
+        var t = bubble, m = ms || 1800;
+        setTimeout(function () {
+            if (bubble !== t) return;
+            bubble = '';
+            if (_tamMenu) return;
+            try { app._refresh(); } catch (e) {}
+        }, m);
+    };
+    /* GD.catosPat()：点宠物直接摸的数值入口——就是 tamDoPat（闭包内函数，
+       js/88 的点按监听调不到），点按处不写任何数值，怒气计数不分裂。 */
+    GD.catosPat = function () {
+        var d = tamDoPat(load());
+        try { app._refresh(); } catch (e) {}
+        return d;
+    };
     /* 屏幕内容：宠物画面或菜单画面（_tamMenu）。菜单样式走机身粉色；当前项淡粉底 + ▶。 */
     var tamScreenInner = function (displayName, status, d, coins) {
         if (!_tamMenu) {
@@ -2801,13 +2864,18 @@ GD._gdApp = gdApp;
                 + '</div>'
                 + '<div style="flex:none;display:flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" style="width:15px;height:15px;display:block;" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f7c948" stroke="#d99a00" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="#d99a00" stroke-width="1.2"/></svg><span style="font-size:13px;font-weight:700;color:#8a6d1f;">' + coins + '</span></div>'
                 + '</div>';
-            return '<div style="display:flex;flex-direction:column;height:100%;position:relative;z-index:1;">' + statusTop
-                + '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
-                + '<div class="tam103-pet" id="gd-tam-pet" style="position:relative;">'
+            /* 房间在场时宠物区不渲染旧的静态 .tam103-pet，改放一个占位（房间画布
+               的挂载点，定位在 js/88 自注 CSS 里：absolute inset:0 z-index:-1，
+               画布盖在状态条/气泡下面）；房间不在场时渲染旧宠物块（回退）。 */
+            var _roomHtml = window.TamRoom ? '<div id="gd-tam-room"></div>' : '';
+            var _petHtml = window.TamRoom ? '' : '<div class="tam103-pet" id="gd-tam-pet" style="position:relative;">'
                 + '<div class="tam103-cast" aria-hidden="true"></div>'
                 + '<canvas id="gd-cat-canvas" width="13" height="13" style="width:72px;height:72px;image-rendering:pixelated;margin:0 auto;display:block;" aria-label="橘猫"></canvas>'
                 + '<img id="gd-cat-img" alt="" style="width:72px;height:72px;object-fit:contain;margin:0 auto;display:none;background:transparent;">'
-                + '</div>'
+                + '</div>';
+            return '<div style="display:flex;flex-direction:column;height:100%;position:relative;z-index:1;">' + _roomHtml + statusTop
+                + '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
+                + _petHtml
                 + '<div id="gd-cat-face-missing" style="display:none;font-size:12px;color:#5f6b7a;margin-top:8px;">猫的图片暂时画不出来，饱腹 / 心情 / 亲密度数字仍是真的。</div>'
                 + _nameHtml
                 /* 气泡出现时问候行让位（两者都是宠物在说话，只留一个，屏幕定高才装得下）。夜里睡着了不说话，气泡不出现，状态行改睡着文案。 */
@@ -2820,13 +2888,6 @@ GD._gdApp = gdApp;
                 + '<div style="font-size:13px;color:#a08a90;margin-bottom:8px;">给宠物改名</div>'
                 + '<input id="gd-tam-rename-input" value="' + esc(displayName) + '" maxlength="20" style="width:100%;max-width:170px;box-sizing:border-box;text-align:center;font-size:16px;font-weight:600;color:#2b2a28;background:#fff;border:1px solid #eec3cd;border-radius:10px;padding:8px 10px;outline:none;font-family:inherit;">'
                 + '<div style="font-size:12px;color:#a08a90;margin-top:10px;">输好名字按中间钮保存 · 左右钮返回</div></div>';
-        }
-        if (_tamMenu.view === 'serve') {
-            return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;position:relative;z-index:1;">'
-                + '<div style="font-size:18px;font-weight:600;">做好端给 ' + esc(displayName) + ' 喵！</div>'
-                + '<div style="font-size:17px;color:#7a3b47;margin-top:10px;">「微风奢华猫饭」</div>'
-                + '<div style="font-size:13px;color:#8a8580;margin-top:6px;">' + esc(_tamMenu.ing) + ' · ' + esc(_tamMenu.bowl) + '</div>'
-                + '<div style="font-size:12px;color:#a08a90;margin-top:14px;">按任意钮回宠物画面</div></div>';
         }
         var title = _tamMenu.view === 'menu' ? '菜单' : (_tamMenu.view === 'feed-ing' ? '选食材' : '选一个心仪的猫碗');
         var items = _tamMenu.view === 'menu' ? TAM_MENU_MAIN : (_tamMenu.view === 'feed-ing' ? TAM_MENU_ING : TAM_MENU_BOWL);
@@ -2848,7 +2909,7 @@ GD._gdApp = gdApp;
         var d = load();
         var coins = 0;
         try { var sc = sharedLoad(); if (sc) coins = sc.coins || 0; } catch (e) {}
-        var status = d.satiety < 25 ? '饿了，快喂我！' : (d.mood < 30 ? '有点不开心，陪我玩玩吧。' : (d.affection > 30 ? '最喜欢你了～' : '今天也要好好相处哦。'));
+        var status = d.satiety < 25 ? '饿了，快喂我！' : ((d.energy != null && d.energy < 20) ? '累了，先睡一会儿…' : (d.mood < 30 ? '有点不开心，陪我玩玩吧。' : (d.affection > 30 ? '最喜欢你了～' : '今天也要好好相处哦。')));
         /* item 8c：屏幕名跟领养走（GroupPET.petDisplayName：市场名或给这只宠物的
            改名），不再直接读共享猫名 d.name（换皮肤时它不动，屏幕上一直是阿橘）。 */
         var displayName = d.name;
@@ -3220,6 +3281,10 @@ GD._gdApp = gdApp;
                     }
                     /* boot：新卡带插好后屏幕亮屏（白线擦除，只在屏幕里播，不出声）。 */
                     try { if (window.TamCart && TamCart.boot) TamCart.boot(win); } catch (e) {}
+                    /* 换宠后房间换精灵 + 打招呼：挂在这里（adopt 成功的点）——js/87 的
+                       insertSelected 末尾不挂，那时 adopt 还没跑，精灵会换早、招呼会
+                       打在飞走途中；房间不在场时只走上面的气泡“XXX，请多关照！”。 */
+                    try { if (window.TamRoom) { TamRoom.setSprite(id); TamRoom.hello(nm); } } catch (e) {}
                 } else if (scr) { scr.style.opacity = ''; }
                 _adoptBusy = false;
             };
@@ -3335,7 +3400,10 @@ GD._gdApp = gdApp;
                 if (!inner || !window.TamGolden103) return;
                 var r = TamGolden103.applyTo(inner, new Date());
                 if (r && r.sleepingChanged) {
-                    drawFace(w); /* 睡眠翻转：重画脸（闭眼/睁眼行变换） */
+                    /* 睡眠翻转：房间在场时只重算睡姿（TamRoom.setDisplaySleep 按 OR 规则走，
+                       姿势由房间 update 的转场做）；房间不在场时重画脸（闭眼/睁眼行变换）。 */
+                    if (window.TamRoom && TamRoom.isMounted && TamRoom.isMounted()) { try { TamRoom.setDisplaySleep(); } catch (e) {} }
+                    else drawFace(w); /* 睡眠翻转：重画脸（闭眼/睁眼行变换） */
                     var st = w.querySelector('#gd-tam-status-line');
                     if (st) st.textContent = r.sleeping ? '睡着了，Z z z…' : (st.getAttribute('data-tam103-day-status') || st.textContent);
                 }
@@ -3356,7 +3424,11 @@ GD._gdApp = gdApp;
                 }
             } catch (e) {}
         }
-        drawFace(win);
+        /* 房间在场时画布由 TamRoom.mount 挂进 #gd-tam-room（bindBody 每次刷新都调，
+           _refresh 后重挂；mount 失败——菜单/子页里没有占位——才回落 drawFace）。 */
+        var _roomOk = false;
+        try { if (window.TamRoom) _roomOk = !!TamRoom.mount(win); } catch (e) {}
+        if (!_roomOk) drawFace(win);
         /* 黄金时刻 #103 + 夜里睡觉：进视图先按真实时间上一次光，之后 60s tick
            只改屏幕内层的 phase/class/CSS 变量，不整页重渲染（rename 输入不丢
            焦点）；睡眠翻转时重画一次脸（闭眼行变换），状态行文案也跟着翻。 */

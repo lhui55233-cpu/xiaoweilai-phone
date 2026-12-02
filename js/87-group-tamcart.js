@@ -41,7 +41,7 @@ var SLOT_W = 76;
  * 我们没有，改成 .open 类）、.pc-mask（遮罩关架）、.pc-cap-back（标题栏 ‹ 钮），
  * 关闭方式是方案定死的遮罩 + ‹，他用 back 键/B 键，我们没有。 */
 var CSS_TEXT = [
-'.pc-card{position:relative;width:84px;height:116px;flex:none;transition:transform .35s cubic-bezier(.3,1.4,.5,1);-webkit-touch-callout:none;}',
+'.pc-card{position:relative;width:84px;height:116px;flex:none;transition:transform .35s cubic-bezier(.3,1.4,.5,1);-webkit-touch-callout:none;transform:translateY(var(--tam-lift,0px)) scale(var(--tam-scale,1));}',
 '.pc-card-sh{position:absolute;inset:0;filter:drop-shadow(0 5px 0 rgba(60,45,90,.22)) drop-shadow(0 8px 10px rgba(60,45,90,.16));}',
 '.pc-card-pl{position:absolute;inset:0;clip-path:polygon(0 0,80% 0,100% 9%,100% 100%,0 100%);background:linear-gradient(160deg,#6a6e8a,#4a4e6a 60%,#3e4260);}',
 '.pc-card-pl:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:rgba(255,255,255,.35);}',
@@ -60,7 +60,7 @@ var CSS_TEXT = [
 '.pc-card-ring{position:absolute;left:50%;top:44px;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid #fff;opacity:0;pointer-events:none;z-index:3;}',
 '.pc-card.ring .pc-card-ring{animation:pcring .6s ease-out;}',
 '@keyframes pcring{0%{opacity:.95;transform:scale(.4);}100%{opacity:0;transform:scale(4.2);}}',
-'.pc-card.is-sel{transform:translateY(-14px);}',
+'.pc-card.is-sel{--tam-lift:-14px;}',
 '.pc-card.is-sel .pc-card-lab{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #ffd666;}',
 '.pc-card.is-cur:after{content:"使用中";position:absolute;right:-4px;top:-8px;background:#ff7f9f;color:#fff;font-size:8px;font-weight:900;letter-spacing:.1em;padding:2px 5px;border-radius:6px;box-shadow:0 2px 0 rgba(0,0,0,.18);z-index:4;}',
 '.pc-shelf{position:absolute;left:0;right:0;bottom:0;height:300px;z-index:7;transform:translateY(108%);transition:transform .55s cubic-bezier(.2,.9,.25,1);pointer-events:none;}',
@@ -74,10 +74,10 @@ var CSS_TEXT = [
 '.pc-ins{flex:none;height:40px;min-width:88px;white-space:nowrap;padding:0 16px;border-radius:20px;background:linear-gradient(180deg,#ff9bb5,#ff6f91);color:#fff;font-size:13px;font-weight:900;letter-spacing:.12em;box-shadow:0 4px 0 #d9507a,0 8px 14px rgba(255,111,145,.35);transition:transform .1s,box-shadow .1s,opacity .25s;display:flex;align-items:center;justify-content:center;}',
 '.pc-ins:active{transform:translateY(3px);box-shadow:0 1px 0 #d9507a;}',
 '.pc-ins[data-off]{opacity:0;pointer-events:none;}',
-'.pc-strip{position:absolute;left:0;right:0;bottom:0;height:190px;display:flex;align-items:flex-end;gap:14px;padding:0 30px 14px;overflow-x:auto;overflow-y:visible;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;}',
+'.pc-strip{position:absolute;left:0;right:0;bottom:0;height:190px;display:flex;align-items:flex-end;gap:14px;padding:0 calc(50% - 42px) 14px;overflow-x:auto;overflow-y:visible;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%);}',
 '.pc-strip::-webkit-scrollbar{display:none;}',
 '.pc-strip .pc-card{scroll-snap-align:center;}',
-'.pc-strip.leaving .pc-card:not(.is-fly){opacity:0;transform:translateY(40px);transition:transform .4s ease-in,opacity .3s;}',
+'.pc-strip.leaving .pc-card:not(.is-fly){opacity:0;--tam-lift:40px;transition:transform .4s ease-in,opacity .3s;}',
 '.pc-hint{position:absolute;left:0;right:0;top:112px;text-align:center;font-size:10px;font-weight:800;letter-spacing:.18em;color:#b9a9cc;pointer-events:none;}',
 '.pc-fly{position:absolute;inset:0;z-index:12;pointer-events:none;}',
 '.pc-fly .pc-card{position:absolute;left:0;top:0;transform-origin:0 0;transition:none;}',
@@ -85,11 +85,15 @@ var CSS_TEXT = [
 '.pc-boot b{position:absolute;left:0;right:0;height:50%;background:#0d0a14;}',
 '.pc-boot b.t{top:0;}.pc-boot b.b{bottom:0;}',
 '.pc-boot i{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:#fff;box-shadow:0 0 12px 2px #fff;opacity:0;}',
+'.pc-boot-t{position:absolute;left:0;right:0;top:50%;margin-top:-34px;text-align:center;font-size:12px;font-weight:700;letter-spacing:.14em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5);}',
+'.pc-boot-bar{position:absolute;left:50%;top:50%;width:120px;height:2px;margin:-14px 0 0 -60px;background:rgba(255,255,255,.25);border-radius:1px;overflow:hidden;}',
+'.pc-boot-bar i{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;background:#ffd666;box-shadow:none;transform:scaleX(0);transform-origin:left center;opacity:1;}',
+'.pc-strip-drag{position:absolute;left:50%;top:120px;transform:translateX(-50%);z-index:8;padding:3px 10px;border-radius:10px;background:rgba(255,255,255,.88);box-shadow:0 2px 8px rgba(120,90,150,.18);font-size:10px;font-weight:800;letter-spacing:.12em;color:#8a7aa0;pointer-events:none;white-space:nowrap;transition:opacity .4s;}',
 /* 以下三条是我们自己的（他的 CSS 里没有）：遮罩、标题栏 ‹ 钮、开架类名 */
 '.pc-mask{position:absolute;inset:0;z-index:6;background:rgba(60,45,90,.28);}',
 '.pc-cap-back{flex:none;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 2px 0 rgba(120,90,150,.18),0 6px 14px rgba(120,90,150,.14);display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;color:#6a5280;}',
 '.pc-cap-back:active{transform:scale(.92);}',
-'@media (prefers-reduced-motion:reduce){.pc-shelf,.pc-shelf *,.pc-fly,.pc-fly *,.pc-boot,.pc-boot *{animation-duration:.001s !important;transition-duration:.001s !important;}}'
+'@media (prefers-reduced-motion:reduce){.pc-shelf,.pc-shelf *,.pc-fly,.pc-fly *,.pc-boot,.pc-boot *{animation-duration:.001s !important;transition-duration:.001s !important;}.pc-card{--tam-scale:1 !important;}}'
 ].join('\n');
 
 function ensureCss() {
@@ -109,6 +113,15 @@ var _mask = null, _shelf = null, _strip = null, _fly = null;
 var _capN = null, _capD = null, _insBtn = null, _hint = null;
 var _gen = 0;
 var _savedOverflow = null;
+/* 卡带居中缩放（GAME BOYANG 视频 §2.2）：每张卡中心距的缓存（开架时算一次，
+   resize 时重算，滚动循环里只读缓存、不读 offsetLeft）；_programmaticScroll
+   挡开架那次程序化 scrollTo 触发的选卡；_draggedOnce 是内存标志（不持久化）。 */
+var _cardCenters = [];
+var _programmaticScroll = false;
+var _draggedOnce = false;
+var _scaleRaf = 0, _scrollEndT = 0, _settledAt = 0;
+var _dragEl = null;
+var _resizeBound = false;
 
 /* ── 读数：只走现有接口 ── */
 function marketList() {
@@ -193,6 +206,53 @@ function buildStrip() {
     if (cards[i].getAttribute('data-id') === cur) cards[i].classList.add('is-cur');
   }
   paintFaces(_strip);
+  cacheCardCenters();
+  applyScales();
+}
+function cacheCardCenters() {
+  _cardCenters = [];
+  if (!_strip) return;
+  var cards = _strip.querySelectorAll('.pc-card');
+  for (var i = 0; i < cards.length; i++) {
+    _cardCenters.push({ el: cards[i], c: cards[i].offsetLeft + CARD_W / 2 });
+  }
+}
+/* 居中缩放：按卡中心离 strip 中心的距离分三档（视频目测：居中约比两侧大 1.3 倍，
+   卡带只有 7 张，档位差收敛到 1.06/0.92/0.8）。只写 --tam-scale 和 filter，
+   transform 的上浮/沉下各管自己的 --tam-lift 变量，互不覆盖（见 .pc-card 规则）。 */
+function applyScales() {
+  _scaleRaf = 0;
+  if (!_strip || !_strip.isConnected) return;
+  if (_strip.classList.contains('leaving')) return;
+  var center = _strip.scrollLeft + _strip.clientWidth / 2;
+  for (var i = 0; i < _cardCenters.length; i++) {
+    var it = _cardCenters[i];
+    if (!it.el.isConnected) continue;
+    var d = Math.abs(it.c - center);
+    var s = 1.06, b = 1;
+    if (d > 160) { s = 0.8; b = 0.55; }
+    else if (d > 60) { s = 0.92; b = 0.75; }
+    it.el.style.setProperty('--tam-scale', s);
+    it.el.style.filter = (b === 1) ? '' : 'brightness(' + b + ')';
+  }
+}
+function onScrollSettled() {
+  var now = Date.now();
+  if (now - _settledAt < 150) return;
+  _settledAt = now;
+  if (_mode !== 'shelf' || !_strip) return;
+  if (_strip.classList.contains('leaving')) return;
+  if (_programmaticScroll) { _programmaticScroll = false; return; }
+  var center = _strip.scrollLeft + _strip.clientWidth / 2;
+  var best = null, bd = Infinity;
+  for (var i = 0; i < _cardCenters.length; i++) {
+    var d = Math.abs(_cardCenters[i].c - center);
+    if (d < bd) { bd = d; best = _cardCenters[i]; }
+  }
+  if (best && best.el.isConnected) {
+    var id = best.el.getAttribute('data-id');
+    if (id && id !== _selId) selectCard(id);
+  }
 }
 function setIns(on) {
   if (!_insBtn) return;
@@ -255,13 +315,10 @@ function bindStrip() {
     clearTimeout(timer);
     if (down && !fired) {
       var id = down.id;
-      if (_selId === id && _popId === id) {
-        var c = _strip.querySelector('[data-id="' + id + '"]');
-        if (c) {
-          var pet = c.querySelector('.pc-card-pet');
-          if (pet) animate(pet, [{ marginTop: '0px' }, { marginTop: '-14px' }, { marginTop: '0px' }], { duration: 320 });
-        }
-        sfx('tap');
+      if (_selId === id) {
+        /* 点已选中的卡 = 插入（触屏版 ▶ Play，和视频“点居中的卡进整页”同一个
+           手势；旧的“轻跳一下”不保留，pop 里已有更强的跳）。 */
+        insertSelected();
       } else {
         if (_popId && _popId !== id) {
           _popId = null;
@@ -276,6 +333,25 @@ function bindStrip() {
   }
   _strip.addEventListener('pointerup', up);
   _strip.addEventListener('pointercancel', function () { clearTimeout(timer); down = null; });
+  /* 居中缩放 + 松手居中选卡（GAME BOYANG 视频 §2.2）：scroll 只写合成层属性，
+     rAF 节流；scrollend 停稳后取离中心最近的卡选中（无 scrollend 的旧 WebView
+     用 120ms 防抖 scroll 收尾，两处共用 onScrollSettled，150ms 内只跑一次）。 */
+  _strip.addEventListener('scroll', function () {
+    if (_mode !== 'shelf') return;
+    if (!_programmaticScroll && !_draggedOnce) {
+      _draggedOnce = true;
+      if (_dragEl) _dragEl.style.opacity = '0';
+    }
+    if (!_scaleRaf) _scaleRaf = requestAnimationFrame(applyScales);
+    clearTimeout(_scrollEndT);
+    _scrollEndT = setTimeout(onScrollSettled, 120);
+  }, { passive: true });
+  if ('onscrollend' in window) _strip.addEventListener('scrollend', onScrollSettled);
+  if (!_resizeBound) {
+    _resizeBound = true;
+    window.addEventListener('resize', function () { if (_mode === 'shelf') { cacheCardCenters(); applyScales(); } });
+  }
+  applyScales();
 }
 function _teardown() {
   _gen++;
@@ -284,6 +360,8 @@ function _teardown() {
   try { if (_fly && _fly.parentNode) _fly.parentNode.removeChild(_fly); } catch (e) {}
   _mask = _shelf = _strip = _fly = null;
   _capN = _capD = _insBtn = _hint = null;
+  _dragEl = null;
+  _cardCenters = [];
 }
 function _syncStale(root) {
   if (_root && _root !== root) {
@@ -319,7 +397,7 @@ function openShelf(win) {
       '<div class="pc-cap"><div class="pc-cap-back" role="button" tabindex="0" aria-label="关闭">‹</div>' +
       '<div class="pc-cap-t"><div class="pc-cap-n"></div><div class="pc-cap-d"></div></div>' +
       '<div class="pc-ins" role="button" tabindex="0" data-off="1">插入</div></div>' +
-      '<div class="pc-hint"></div><div class="pc-strip"></div>';
+      '<div class="pc-hint"></div><div class="pc-strip-drag">↔ 左右拖动</div><div class="pc-strip"></div>';
     _fly = document.createElement('div');
     _fly.className = 'pc-fly';
     root.appendChild(_mask);
@@ -330,6 +408,9 @@ function openShelf(win) {
     _capD = _shelf.querySelector('.pc-cap-d');
     _insBtn = _shelf.querySelector('.pc-ins');
     _hint = _shelf.querySelector('.pc-hint');
+    _dragEl = _shelf.querySelector('.pc-strip-drag');
+    /* 拖动提示：没拖过才显示，拖过一次就不再出现（内存标志，不持久化）。 */
+    if (_draggedOnce && _dragEl) _dragEl.style.opacity = '0';
     var back = _shelf.querySelector('.pc-cap-back');
     if (back) back.addEventListener('click', function () { closeShelf(); });
     if (_insBtn) _insBtn.addEventListener('click', function () { insertSelected(); });
@@ -342,7 +423,12 @@ function openShelf(win) {
       try {
         if (_mode !== 'shelf' || !_strip) return;
         var c = _strip.querySelector('.is-cur');
-        if (c) _strip.scrollTo({ left: Math.max(0, c.offsetLeft - 90), behavior: 'smooth' });
+        if (!c) return;
+        /* 居中目标直接算（卡中心 − 半个 strip 宽），不用 offsetLeft-90 的近似；
+           目标就是当前位置时不滚、也不置标志——否则一次没动的 scrollTo 会把
+           _programmaticScroll 留下，吃掉用户接下来第一次拖动的选卡。 */
+        var target = Math.max(0, c.offsetLeft + CARD_W / 2 - _strip.clientWidth / 2);
+        if (target !== _strip.scrollLeft) { _programmaticScroll = true; _strip.scrollTo({ left: target, behavior: 'smooth' }); }
       } catch (e) {}
     }, 300);
     void _shelf.offsetWidth;
@@ -364,7 +450,7 @@ function closeShelf() {
         if (g !== _gen) return;
         try { if (shelf && shelf.parentNode) shelf.parentNode.removeChild(shelf); } catch (e) {}
         try { if (fly && fly.parentNode) fly.parentNode.removeChild(fly); } catch (e) {}
-        if (_shelf === shelf) { _shelf = null; _strip = null; _capN = null; _capD = null; _insBtn = null; _hint = null; }
+        if (_shelf === shelf) { _shelf = null; _strip = null; _capN = null; _capD = null; _insBtn = null; _hint = null; _dragEl = null; }
         if (_fly === fly) _fly = null;
       }, 600);
     }
@@ -456,13 +542,24 @@ function boot(win) {
     if (old) old.remove();
     var b = document.createElement('div');
     b.className = 'pc-boot';
-    b.innerHTML = '<b class="t"></b><b class="b"></b><i></i>';
+    /* 开机这一拍补名字 + 进度（GAME BOYANG 视频 f_014：屏幕亮起显示标题 + 进度）：
+       名字取当前宠（adopt 已跑完，就是新宠），进度线 0→100% 走 380ms，和白线
+       上下拉开同一个时长，不另设时间。 */
+    var bootName = '';
+    try { if (window.GroupPET && GroupPET.petDisplayName) bootName = GroupPET.petDisplayName() || ''; } catch (e) {}
+    b.innerHTML = '<b class="t"></b><b class="b"></b><i></i>'
+      + '<div class="pc-boot-t">正在唤醒 / ' + esc(bootName) + '</div>'
+      + '<div class="pc-boot-bar"><i></i></div>';
     scr.appendChild(b);
     b.style.display = 'block';
     var t = b.querySelector('.t'), bb = b.querySelector('.b'), li = b.querySelector('i');
+    var bt = b.querySelector('.pc-boot-t'), bar = b.querySelector('.pc-boot-bar'), bari = b.querySelector('.pc-boot-bar i');
     animate(li, [{ opacity: 0, transform: 'scaleX(0)' }, { opacity: 1, transform: 'scaleX(1)' }], { duration: 200, fill: 'forwards' }).finished.then(function () {
       animate(t, [{ transform: 'translateY(0)' }, { transform: 'translateY(-101%)' }], { duration: 380, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' });
       animate(bb, [{ transform: 'translateY(0)' }, { transform: 'translateY(101%)' }], { duration: 380, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' });
+      if (bari) animate(bari, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 380, fill: 'forwards' });
+      if (bt) animate(bt, [{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
+      if (bar) animate(bar, [{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
       return animate(li, [{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }).finished;
     }).then(function () { try { b.remove(); } catch (e) {} }, function () { try { b.remove(); } catch (e) {} });
     return true;
