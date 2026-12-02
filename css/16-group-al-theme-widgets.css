@@ -43,7 +43,7 @@ html[data-theme-variant="cold"][data-theme-resolved="dark"], html[data-theme-var
 /* ── 7. 字体三角色：圆体只覆盖界面字体一个 token ── */
 #sys-shell { font-family: var(--al-font-body); }
 #sys-shell button, #sys-shell input, #sys-shell select, #sys-shell textarea { font-family: var(--al-font-ui); }
-#sys-shell code, #sys-shell .al-mono { font-family: var(--al-font-mono); }
+##sys-shell code{ font-family: var(--al-font-mono); }
 html[data-al-round-font="on"] { --al-font-ui: "ZCOOL KuaiLe", -apple-system, "PingFang SC", sans-serif; }
 /* ── 4. 级联层基线：层内写基线，归巢覆盖写在层外（层外胜出，解决样式打架）── */
 @layer al-baseline {
@@ -53,8 +53,8 @@ html[data-al-round-font="on"] { --al-font-ui: "ZCOOL KuaiLe", -apple-system, "Pi
   #sys-shell input, #sys-shell select, #sys-shell textarea {
     border: var(--al-bw) solid var(--al-border); background: var(--al-bg); color: var(--al-fg);
   }
-  #sys-shell ul.al-list, #sys-shell ol.al-list { list-style: none; margin: 0; padding: 0; }
-  #sys-shell .al-list > li { border-bottom: var(--al-bw) solid var(--al-border); padding: 10px 12px; }
+  
+  
 }
 /* ── 5. 壁纸：可选极淡单色剪影线条（内联 SVG 数据 URI，无外链）；默认纯白不变 ── */
 #sys-shell[data-al-wall="waves"] #sys-desktop-layer {
@@ -74,17 +74,14 @@ html[data-al-round-font="on"] { --al-font-ui: "ZCOOL KuaiLe", -apple-system, "Pi
   background-repeat: no-repeat; background-position: center bottom; background-size: 430px 200px;
 }
 /* ── 6. 主题切换动效：太阳/月亮变形 + 圆环揭示，轻、短、一次 ── */
-.al-theme-toggle { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border: var(--al-bw) solid var(--al-border);
-  background: var(--al-bg); color: var(--al-fg); border-radius: 999px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+
 /* 注入块两个下拉（#al-variant / #al-wall）：给足最小宽度，与偏好页其他下拉（约 140px）看齐；否则选项全是短标签、按内容自适应只有约 55px（浏览器复查 2026-11-27 11:43 实测）。上限 200px 与 js/12 SEL_STYLE 同口径。 */
 #al-theme-extra select { min-width: 140px; max-width: 200px; }
-.al-theme-toggle .al-ico { display: inline-block; transition: transform .25s ease, opacity .25s ease; }
-html[data-theme-resolved="dark"] .al-theme-toggle .al-ico-sun { opacity: .35; transform: rotate(90deg) scale(.8); }
-html[data-theme-resolved="light"] .al-theme-toggle .al-ico-moon, html:not([data-theme-resolved]) .al-theme-toggle .al-ico-moon { opacity: .35; }
+
+
+
 @keyframes al-reveal { from { transform: scale(.6); opacity: .5; } to { transform: scale(1); opacity: 0; } }
-.al-theme-reveal { position: fixed; left: 50%; top: 50%; width: 120vmax; height: 120vmax; margin: -60vmax 0 0 -60vmax;
-  border-radius: 50%; border: 2px solid var(--al-focus); pointer-events: none; z-index: 10002;
-  animation: al-reveal .35s ease-out 1 forwards; }
+
 /* ── 9. 小组件仓库选中态：柔和单色细边，不用渐变发光（覆盖 AC 的蓝色填充）── */
 .ac-store-item .ac-si-sizes button.ac-on, .ac-w-move button.ac-on {
   background: var(--al-subtle); color: var(--al-fg); border: var(--al-bw) solid var(--al-focus);
@@ -93,7 +90,7 @@ html[data-theme-resolved="light"] .al-theme-toggle .al-ico-moon, html:not([data-
   border: var(--al-bw) solid var(--al-focus); box-shadow: 0 2px 8px rgba(0,0,0,.06);
 }
 /* ── 10. 卡片轻抬只在点按/选中时短暂抬升，不用悬停触发 ── */
-.ac-store-item:active, .ac-widget:active, .al-card:active {
+..ac-store-item:active, .ac-widget:active{
   transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.08);
   transition: transform .12s ease, box-shadow .12s ease;
 }
@@ -165,15 +162,13 @@ html[data-theme-resolved="light"] .al-theme-toggle .al-ico-moon, html:not([data-
 .sys-app-window[data-app-sandbox="wechat"] .wx-send-btn { background: #07C160; }
 /* ── 20. 单次确认反馈：脉冲角标、轻微抖动（归巢灰阶，一次）── */
 @keyframes al-pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(52,54,59,.35); } 100% { box-shadow: 0 0 0 6px rgba(52,54,59,0); } }
-.al-badge-pulse { animation: al-pulse-ring .8s ease-out 1; }
+
 @keyframes al-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
-.al-shake { animation: al-shake .25s ease 1; }
+
 /* ── 21/22. 底部抽屉、动作面板、拖动视觉层（AK 未合入：只有视觉层，无拖拽机制）── */
-.al-bottom-sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--al-bg); color: var(--al-fg);
-  border-radius: 18px 18px 0 0; border: var(--al-bw) solid var(--al-border); padding: 16px 16px 32px; z-index: 10001; /* GROUP-BM BM-2：底垫 16px→32px，避开 Home 条 */
-  transform: translateY(105%); transition: transform .4s cubic-bezier(.215,.61,.355,1); /* #051：开场 0.4s easeOutCubic */ }
-.al-bottom-sheet[data-state="open"] { transform: translateY(0); }
-.al-bottom-sheet[data-state="closing"] { transform: translateY(105%); transition: transform .4s cubic-bezier(.645,.045,.355,1); /* #051：下滑关闭 easeInOutCubic */ }
+
+
+
 /* ── #051 底部半页动效共享层（Motion Prompt #051）：开场 0.4s easeOutCubic、遮罩 rgba(18,20,28,.36)、把手 52×6、下滑关闭 easeInOutCubic。
  * 开场用 backwards 填充：动画结束不留 transform，BS051.attach 的下滑拖动才能接管。 */
 @keyframes bs051-in { from { transform: translateY(102%); } to { transform: translateY(0); } }
@@ -208,15 +203,14 @@ html[data-theme-resolved="light"] .al-theme-toggle .al-ico-moon, html:not([data-
 .al-toast.m056-out, .x-toast.m056-out, .wx-toast.m056-out { animation: m056-out .35s cubic-bezier(.645,.045,.355,1) both; }
 .m056-out .m056-bar { display: none; }
 @media (prefers-reduced-motion: reduce) { .m056-out { animation: none; } }
-.al-action-panel { background: var(--al-bg); border: var(--al-bw) solid var(--al-border); border-radius: var(--al-radius);
-  box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 6px; }
+
 .al-dragging { transform: scale(1.08); opacity: .6; z-index: 5; }
 .al-drop-gap { outline: 2px dashed var(--al-focus); outline-offset: 2px; border-radius: var(--al-radius); min-height: 54px; }
 #al-trash-zone { position: fixed; left: 16px; right: 16px; bottom: 24px; z-index: 10001; text-align: center;
   padding: 12px; border-radius: var(--al-radius); border: var(--al-bw) dashed var(--al-border);
   background: var(--al-bg); color: var(--al-muted); font-size: 13px; }
 #al-trash-zone[data-state="hot"] { background: var(--al-subtle); border-color: var(--al-focus); color: var(--al-fg); }
-.al-swipe-item[data-state="delete-armed"] { transform: translateX(-64px); transition: transform .2s ease; }
+
 /* ── 23. 流式小圆点、思考微光、模式徽标、停止按钮 ── */
 .al-typing-dots { display: inline-flex; gap: 4px; align-items: center; vertical-align: middle; }
 .al-typing-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--al-muted); display: block;
@@ -239,12 +233,10 @@ html[data-theme-resolved="light"] .al-theme-toggle .al-ico-moon, html:not([data-
   animation: al-spin .769s linear infinite; }
 [data-state="loading"] .al-spinner { display: inline-block; }
 /* ── 25. 开关、分段控制器、星级（星级只作显示，不改数值）── */
-.al-switch { width: 56px; height: 26px; border-radius: 999px; background: #d9d7d5; border: 0; position: relative;
-  cursor: pointer; padding: 0; flex: none; transition: background .2s cubic-bezier(.215,.61,.355,1); }
-.al-switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px;
-  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s cubic-bezier(.215,.61,.355,1); }
-.al-switch[data-state="on"] { background: #1f5ae8; }
-.al-switch[data-state="on"]::after { transform: translateX(30px); }
+
+
+
+
 .al-segmented { display: inline-flex; border: var(--al-bw) solid var(--al-border); border-radius: 999px; overflow: hidden; }
 .al-segmented button { border: 0; background: var(--al-bg); color: var(--al-fg); padding: 6px 12px; font-size: 12px; cursor: pointer; }
 .al-segmented button[data-state="active"] { background: var(--al-focus); color: var(--al-bg); }
@@ -254,8 +246,8 @@ html[data-theme-resolved="light"] .al-theme-toggle .al-ico-moon, html:not([data-
 /* ── 27. 高对比聚焦环只在键盘操作时显示 ── */
 #sys-shell :focus-visible { outline: 2px solid var(--al-focus); outline-offset: 2px; border-radius: 6px; }
 /* ── 28. 链接下划线：平时细、聚焦时加粗 ── */
-#sys-shell a[data-al-link], #sys-shell .al-doc a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
-#sys-shell a[data-al-link]:focus-visible, #sys-shell .al-doc a:focus-visible { text-decoration-thickness: 2px; }
+##sys-shell a[data-al-link]{ text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+##sys-shell a[data-al-link]:focus-visible{ text-decoration-thickness: 2px; }
 /* ── 29. 状态脉冲：char 在线/忙碌/睡觉 ── */
 .al-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #9a958f; display: inline-block; flex: none; }
 .al-status-dot[data-status="online"] { background: var(--al-success); animation: al-pulse-ring 1.6s ease-out infinite; }
@@ -263,23 +255,20 @@ html[data-theme-resolved="light"] .al-theme-toggle .al-ico-moon, html:not([data-
 .al-status-dot[data-status="sleeping"] { background: #c9c9ce; }
 /* ── 30. 空状态动画 + 纸屑（纯 CSS/JS，不外链）── */
 @keyframes al-empty-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-.al-empty { animation: al-empty-in .3s ease both; text-align: center; color: var(--al-muted); font-size: 13px; padding: 18px 12px; }
+
 .al-confetti-piece { position: absolute; top: -10px; width: 6px; height: 10px; border-radius: 1px; pointer-events: none;
   animation: al-confetti-fall 1.2s ease-in 1 forwards; }
 @keyframes al-confetti-fall { to { transform: translateY(220px) rotate(540deg); opacity: 0; } }
 /* ── 32. 数据属性驱动状态 ── */
-[data-state="completed"] .al-step-mark { color: var(--al-success); }
-.al-wizard-step[data-state="active"] { display: block; }
-.al-wizard-step:not([data-state="active"]) { display: none; }
+
+
+
 /* ── 34. 平滑滚动只用于页内跳转 ── */
-.al-scroll-smooth { scroll-behavior: smooth; }
+
 /* ── 31. 动效总原则 + prefers-reduced-motion：动画中和 ── */
 @media (prefers-reduced-motion: reduce) {
-  #sys-shell .al-fade-in, #sys-shell .al-empty, #sys-shell .al-toast, #sys-shell .al-theme-reveal,
-  #sys-shell .al-typing-dots i, #sys-shell .al-skeleton::after, #sys-shell .al-status-dot[data-status="online"],
-  #sys-shell .al-spinner, #sys-shell .al-confetti-piece, #sys-shell .al-badge-pulse, #sys-shell .al-shake,
-  #sys-shell .al-thinking-shimmer, #sys-shell .al-ripple-ink, #sys-shell .al-burst-bit {
+  ##sys-shell .al-fade-in, #sys-shell .al-toast, #sys-shell .al-typing-dots i, #sys-shell .al-skeleton::after, #sys-shell .al-status-dot[data-status="online"], #sys-shell .al-spinner, #sys-shell .al-confetti-piece, #sys-shell .al-thinking-shimmer, #sys-shell .al-ripple-ink, #sys-shell .al-burst-bit{
     animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
   }
-  #sys-shell .al-scroll-smooth { scroll-behavior: auto; }
+  
 }
