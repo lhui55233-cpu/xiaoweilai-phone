@@ -83,7 +83,7 @@
 .wx-app-root[data-wx-theme="morandi-mist"]{--wx-accent:#7d8b7a;--wx-theme-color:#7d8b7a;--wx-bg:#e9e7e4;--wx-bg-page:#f4f2f0;--wx-bg-card:#fbf9f8;--wx-text:#4a4a48;--wx-dim:#8f8b88;--wx-line:#ddd8d3;--wx-chat-bg:#e9e7e4;--wx-bg-self:#a8b5a0;--wx-bg-friend:#fbf9f8;}
 .wx-app-root[data-wx-theme="trianon"]{--wx-accent:#5c6884;--wx-theme-color:#5c6884;--wx-bg:#fbf9f4;--wx-bg-page:#fffdf8;--wx-bg-card:#fffdf8;--wx-text:#1e2748;--wx-dim:#46536f;--wx-line:rgba(30,39,72,.16);--wx-chat-bg:#fbf9f4;--wx-bg-self:#dce2f1;--wx-bg-friend:#fffdf8;--wx-bubble-self-bg:#dce2f1;--wx-bubble-self-color:#1e2748;--wx-bubble-friend-bg:#fffdf8;--wx-bubble-friend-color:#1e2748;--wx-bubble-radius:14px;}
 /* ── 主题通用覆盖：用变量统一微信各页（消息列表/聊天/通讯录/发现/我/朋友圈/转账红包）── */
-#wx-app-root .wx-header{background-color:var(--wx-bg-page,#ededed) !important;border-color:var(--wx-line,#d9d9d9) !important;}
+#wx-app-root .wx-header{background:var(--wx-bg-page,#ededed) !important;border-color:var(--wx-line,#d9d9d9) !important;}
 #wx-app-root .wx-header-title,#wx-app-root .wx-header-left,#wx-app-root .wx-header-right{color:var(--wx-text,#000000) !important;}
 #wx-app-root .wx-scroll-view{background-color:var(--wx-bg,#ededed) !important;}
 #wx-app-root .wx-view-box{background-color:var(--wx-bg-page,#ffffff) !important;}

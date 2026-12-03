@@ -7896,12 +7896,13 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
              占位符（user_avatar / char_avatar / user_name / char_remark）不出现在 CSS/JS 里，
              运行时由渲染代码换真值（resolveAvatar / 会话名 / 昵称）。 */
           #wx-view-chat-detail { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; background-color: var(--wx-chat-bg, #ffffff); }
-          /* §2 顶栏：absolute 盖住消息流顶部（IG fix 2026-11-29：in-flow 时毛玻璃没东西可糊，改回 absolute；消息区 padding-top 151px 顶开顶栏高度，消息上滑从顶栏下过、被 blur 糊掉） */
-          #wx-view-chat-detail .wx-header { position: absolute; top: 0; left: 0; right: 0; width: 100%; height: auto; min-height: 0; max-height: none; box-sizing: border-box; padding: 53px 14px 9px 12px; --wx-bg-page: rgba(255,255,255,0.7); background-color: rgba(255,255,255,0.7); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); mask-image: linear-gradient(to bottom, #000 93%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, #000 93%, transparent 100%); z-index: 100; }
-          /* IG fix 2026-11-29：顶栏毛玻璃之前是假的。顶栏在文档流里（position:relative），消息在独立滚动容器里、永远滑不到顶栏下面，backdrop-filter 没东西可糊，看着就是白条。改成 absolute 盖住消息流顶部，消息上滑时从顶栏下面过、被 blur 糊掉，才是真毛玻璃。消息流 padding-top 顶开顶栏高度（151px），首条消息不被盖住。 */
-          #wx-view-chat-detail .wx-msg-stream { padding-top: 151px; }
+          /* §2 顶栏：absolute 盖住消息流顶部；背景是白色渐变遮罩（2026-12-04 chat-scrim 对标 Muse：顶强底弱、到底透明、无硬边、无 blur——旧的平铺 0.7 白 + blur 在真机上就是一整块白板；消息区 padding-top 165px 顶开顶栏高度，消息上滑从顶栏下过、渐渐透出来） */
+          #wx-view-chat-detail .wx-header { position: absolute; top: 0; left: 0; right: 0; width: 100%; height: auto; min-height: 0; max-height: none; box-sizing: border-box; padding: 53px 14px 9px 12px; --wx-bg-page: linear-gradient(to bottom, rgba(255,255,255,0.94), rgba(255,255,255,0.72) 45%, rgba(255,255,255,0.38) 75%, rgba(255,255,255,0)); background: linear-gradient(to bottom, rgba(255,255,255,0.94), rgba(255,255,255,0.72) 45%, rgba(255,255,255,0.38) 75%, rgba(255,255,255,0)); z-index: 100; }
+          /* 2026-12-04 chat-scrim：渐变遮罩替代 2026-11-29 的 blur 毛玻璃（blur 会把上滑内容糊成均匀色块、顶栏读成白板；Muse 原样是无 blur 的渐变白罩）。--wx-bg-page 存渐变值，css/20 的锁（background: var(--wx-bg-page) !important）直接读它；background: 渐变是 css/20 不在时的后备。消息流 padding-top 顶开顶栏高度（165px），首条消息不被盖住。 */
+          #wx-view-chat-detail .wx-msg-stream { padding-top: 165px; }
           #wx-view-chat-detail .wx-header-left { position: relative; width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #f0f0f0; border-radius: 50%; }
           #wx-view-chat-detail .wx-header-left::after { content: ""; display: block; width: 20px; height: 20px; border-left: 2px solid #111111; border-bottom: 2px solid #111111; transform: rotate(45deg); }
+          #wx-view-chat-detail .wx-header-right { display: flex; align-items: center; gap: 2px; background: rgba(255,255,255,0.85); border-radius: 999px; padding: 4px 6px; }
           #wx-view-chat-detail .wx-header-left .wx-back-glyph { display: none; }
           #wx-view-chat-detail .wx-header-title { position: static; left: auto; top: auto; transform: none; flex: 1 1 auto; width: auto; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 16.5px; font-weight: 500; color: #25262a !important; line-height: 1.2; cursor: pointer; }
           #wx-view-chat-detail .wx-header-title::after { display: none; }
@@ -7913,7 +7914,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
              直接写颜色的规则留作后备（css/20、css/37 不在时才生效）。输入框没有变量可走，
              只能用高特异性 !important 顶掉 css/37 的锁定（见 .wx-textarea 规则）。 */
           #wx-view-chat-detail { --wx-bubble-self-bg: #0095f6; --wx-bubble-self-color: #ffffff; --wx-bubble-friend-bg: #f0f0f0; --wx-bubble-friend-color: #262626; --wx-bubble-radius: 22px; }
-          #wx-view-chat-detail .wx-chat-avatar { width: 56px; height: 56px; font-size: 26px; }
+          #wx-view-chat-detail .wx-chat-avatar { width: 70px; height: 70px; font-size: 32px; }
           #wx-view-chat-detail .wx-ig-namepill { display: flex; align-items: center; gap: 5px; background: #f0f0f0; border-radius: 999px; padding: 4px 12px; font-size: 15px; font-weight: 600; color: #262626; line-height: 1.25; max-width: 100%; }
           #wx-view-chat-detail .wx-ig-namepill #wx-chat-title-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
           #wx-view-chat-detail .wx-ig-thought { font-size: 12px; font-weight: 400; line-height: 1.25; color: #8a8a8e; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
@@ -7927,10 +7928,11 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           #wx-view-chat-detail .wx-bubble::before { display: none; }
           #wx-view-chat-detail .wx-ig-quote { font-size: 12.5px; line-height: 1.35; color: #8e8e93; padding: 0 4px; margin-bottom: 3px; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           #wx-view-chat-detail .wx-ig-quote-text { font-size: 12.5px; line-height: 1.4; color: #262626; background: #f0f0f0; border-radius: 14px; padding: 7px 12px; margin-bottom: 4px; width: max-content; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-          #wx-view-chat-detail .wx-reply-bar { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: #f5f5f7; border-top: 1px solid #ececef; font-size: 13px; color: #636366; flex-shrink: 0; }
+          #wx-view-chat-detail .wx-reply-bar { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 8px 12px; background: #f0f0f0; border: 0; border-radius: 16px; font-size: 13px; color: #636366; flex-shrink: 0; }
           #wx-view-chat-detail .wx-reply-bar[hidden] { display: none; }
-          #wx-view-chat-detail .wx-reply-label { font-weight: 600; color: #262626; flex-shrink: 0; }
-          #wx-view-chat-detail .wx-reply-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          #wx-view-chat-detail .wx-reply-textcol { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+          #wx-view-chat-detail .wx-reply-label { font-size: 13.5px; font-weight: 600; color: #262626; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          #wx-view-chat-detail .wx-reply-text { font-size: 12.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           #wx-view-chat-detail .wx-reply-x { border: 0; background: none; font-size: 16px; line-height: 1; color: #8e8e93; cursor: pointer; padding: 2px 6px; flex-shrink: 0; }
           #wx-view-chat-detail .wx-seen-mark { font-size: 12.5px; line-height: 1.35; color: #8e8e93; padding: 0 4px; margin-top: 3px; }
           #wx-view-chat-detail .wx-typing-bubble { background-color: #f0f0f0; border-radius: 22px; padding: 13px 15px; display: flex; gap: 5px; align-items: center; }
@@ -8041,7 +8043,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           /* §10 夜间深色（docx §10 数值；不用 @media，手机夜间由 .av-wx-night 类与 dark-night 主题驱动） */
           .wx-app-root.av-wx-night #wx-view-chat-detail, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail { background-color: #111111 !important; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-msg-stream, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-msg-stream { background-color: #111111 !important; }
-          .wx-app-root.av-wx-night #wx-view-chat-detail .wx-header, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-header { background-color: #111111 !important; border-bottom-color: rgba(255,255,255,0.08) !important; }
+          .wx-app-root.av-wx-night #wx-view-chat-detail .wx-header, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-header { --wx-bg-page: #111111; background-color: #111111 !important; border-bottom-color: rgba(255,255,255,0.08) !important; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-header-left::after, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-header-left::after { border-left-color: #d5d5d5; border-bottom-color: #d5d5d5; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-header-title, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-header-title { color: #d5d5d5 !important; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-msg-row.wx-self .voice-bubble, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-msg-row.wx-self .voice-bubble { background-color: #3eb575; }
@@ -8321,10 +8323,10 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
               </div>
               
               <div class="wx-subpage-box wx-slide-right" id="wx-view-chat-detail">
-                  <div class="wx-header" style="background:rgba(255,255,255,0.7);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);">
+                  <div class="wx-header">
                       ${wxBack("WeChatAppEngine.closeChatDetail()", {label: '返回聊天'})}
                       <div class="wx-header-title" id="wx-chat-title" onclick="WeChatAppEngine.openChatInfo()"><div class="wx-chat-avatar" id="wx-chat-avatar" onclick="event.stopPropagation();window.__wxAgentDrawer?window.__wxAgentDrawer.openFromAvatar():WeChatAppEngine.openProfileFromChat()"></div><span class="wx-ig-namepill"><span id="wx-chat-title-name">详情</span><span class="wx-ig-verified"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0095f6"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="wx-ig-thought" id="wx-chat-thought"></span></div>
-                      <div class="wx-header-right" style="display:flex;align-items:center;gap:2px;">
+                      <div class="wx-header-right">
                           <button type="button" class="wxdr-hbtn" onclick="WeChatAppEngine.startVoiceCall&&WeChatAppEngine.startVoiceCall()" aria-label="打电话"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#25262a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
                           <button type="button" class="wxdr-hbtn" onclick="window.__wxAgentDrawer&&window.__wxAgentDrawer.openGiftPicker()" aria-label="礼物"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#25262a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></button>
                       </div>
@@ -8335,7 +8337,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                   <div class="wx-msg-stream" id="wx-msg-stream-container"></div>
                   
                   <div class="wx-at-panel" id="wx-at-panel"></div>
-                  <div class="wx-reply-bar" id="wx-reply-bar" hidden><span class="wx-reply-label">正在回复</span><span class="wx-reply-text" id="wx-reply-text"></span><button type="button" class="wx-reply-x" onclick="WeChatAppEngine.cancelRefQuote()" aria-label="取消引用">×</button></div>
+                  <div class="wx-reply-bar" id="wx-reply-bar" hidden><div class="wx-reply-textcol"><span class="wx-reply-label" id="wx-reply-label">正在回复</span><span class="wx-reply-text" id="wx-reply-text"></span></div><button type="button" class="wx-reply-x" onclick="WeChatAppEngine.cancelRefQuote()" aria-label="取消引用">×</button></div>
                   <div class="wx-input-bar">
                       <div class="wx-icon-btn" id="wx-plus-btn" onclick="WeChatAppEngine.toggleExtPanel('tool', event)" style="flex-shrink:0;"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#262626" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
                       <div class="wx-input-wrap" id="wx-input-wrap"><textarea class="wx-textarea" id="wx-msg-input" placeholder="私信" rows="1"
@@ -12235,7 +12237,7 @@ sysPrompt += `\n
   },
   
   closeChatDetail: () => { WeChatAppEngine.closeOtomeAll(); document.getElementById('wx-view-chat-detail')?.classList.remove('wx-active'); WeChatAppEngine.cancelRefQuote(); },
-  syncReplyBar: () => { const bar = document.getElementById('wx-reply-bar'); const txt = document.getElementById('wx-reply-text'); if (!bar) return; if (WeChatAppEngine.refQuote) { if (txt) txt.textContent = (WeChatAppEngine.refQuoteAuthor ? WeChatAppEngine.refQuoteAuthor + ' · ' : '') + WeChatAppEngine.refQuote; bar.removeAttribute('hidden'); } else { bar.setAttribute('hidden', ''); } },
+  syncReplyBar: () => { const bar = document.getElementById('wx-reply-bar'); const lab = document.getElementById('wx-reply-label'); const txt = document.getElementById('wx-reply-text'); if (!bar) return; if (WeChatAppEngine.refQuote) { if (lab) lab.textContent = '正在回复' + (WeChatAppEngine.refQuoteAuthor || ''); if (txt) txt.textContent = WeChatAppEngine.refQuote; bar.removeAttribute('hidden'); } else { bar.setAttribute('hidden', ''); } },
   cancelRefQuote: () => { WeChatAppEngine.refQuote = ''; WeChatAppEngine.refQuoteAuthor = ''; document.getElementById('wx-input-wrap')?.classList.remove('wx-quoting'); const _inp = document.getElementById('wx-msg-input'); if (_inp) _inp.placeholder = '发消息...'; WeChatAppEngine.syncReplyBar(); },
   
   // ── 联系人选择器（单选）：chat=换聊天对象；otome=选乙女游戏角色；diary=选日记对象；play=选一起玩的对象 ──
