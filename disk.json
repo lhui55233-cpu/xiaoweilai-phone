@@ -1,0 +1,374 @@
+{
+  "version": 1,
+  "measured_at": "2026-12-04T03:11:12+08:00",
+  "measured_at_text": "2026-12-04 03:11",
+  "stale_after": "2026-12-14T03:11:12+08:00",
+  "stale_days": 10,
+  "filesystem": {
+    "target": "/home/hatch",
+    "source": "/dev/mapper/rv",
+    "fstype": "btrfs",
+    "total_bytes": 161042399232,
+    "total_gb": 149.98,
+    "used_bytes": 28026929152,
+    "used_gb": 26.1,
+    "avail_bytes": 132400054272,
+    "avail_gb": 123.31,
+    "use_pct": 18.0
+  },
+  "status": "normal",
+  "status_text": "正常",
+  "status_color": "green",
+  "thresholds": {
+    "warn_pct": 75.0,
+    "warn_avail_gb": 50.0,
+    "danger_pct": 90.0,
+    "danger_avail_gb": 25.0,
+    "danger_weeks": 4,
+    "bar_danger_pct": 85.0
+  },
+  "prediction": {
+    "weeks_to_full": null,
+    "text": "预测中",
+    "based_on": null
+  },
+  "categories": [
+    {
+      "path": "workspace",
+      "bytes": 24089268224,
+      "basis": "du",
+      "children": [
+        {
+          "path": "workspace/video-tools",
+          "bytes": 9947136000,
+          "basis": "du",
+          "gb": 9.26
+        },
+        {
+          "path": "workspace/omnivoice-env",
+          "bytes": 6594146304,
+          "basis": "du",
+          "gb": 6.14
+        },
+        {
+          "path": "workspace/user",
+          "bytes": 1293709312,
+          "basis": "du",
+          "gb": 1.2
+        },
+        {
+          "path": "workspace/tmp",
+          "bytes": 1236226048,
+          "basis": "du",
+          "gb": 1.15
+        },
+        {
+          "path": "workspace/your_files",
+          "bytes": 928059392,
+          "basis": "du",
+          "gb": 0.86
+        }
+      ],
+      "gb": 22.43,
+      "share_of_used": 0.86
+    },
+    {
+      "path": ".cache",
+      "bytes": 7719428096,
+      "basis": "du",
+      "children": [
+        {
+          "path": ".cache/huggingface",
+          "bytes": 3980697600,
+          "basis": "du",
+          "gb": 3.71
+        },
+        {
+          "path": ".cache/pip",
+          "bytes": 3686375424,
+          "basis": "du",
+          "gb": 3.43
+        },
+        {
+          "path": ".cache/bun",
+          "bytes": 22704128,
+          "basis": "du",
+          "gb": 0.02
+        },
+        {
+          "path": ".cache/hatch-thumbnails",
+          "bytes": 15716352,
+          "basis": "du",
+          "gb": 0.01
+        },
+        {
+          "path": ".cache/opencode",
+          "bytes": 6860800,
+          "basis": "du",
+          "gb": 0.01
+        }
+      ],
+      "gb": 7.19,
+      "share_of_used": 0.275
+    },
+    {
+      "path": ".local",
+      "bytes": 2056081408,
+      "basis": "du",
+      "children": [
+        {
+          "path": ".local/blender",
+          "bytes": 1677692928,
+          "basis": "du",
+          "gb": 1.56
+        },
+        {
+          "path": ".local/share",
+          "bytes": 373608448,
+          "basis": "du",
+          "gb": 0.35
+        },
+        {
+          "path": ".local/lib",
+          "bytes": 4751360,
+          "basis": "du",
+          "gb": 0.0
+        },
+        {
+          "path": ".local/state",
+          "bytes": 20480,
+          "basis": "du",
+          "gb": 0.0
+        },
+        {
+          "path": ".local/bin",
+          "bytes": 8192,
+          "basis": "du",
+          "gb": 0.0
+        }
+      ],
+      "gb": 1.91,
+      "share_of_used": 0.073
+    },
+    {
+      "path": ".rembg",
+      "bytes": 1028907008,
+      "basis": "du",
+      "children": [
+        {
+          "path": ".rembg/models",
+          "bytes": 1028907008,
+          "basis": "du",
+          "gb": 0.96
+        }
+      ],
+      "gb": 0.96,
+      "share_of_used": 0.037
+    },
+    {
+      "path": "agents",
+      "bytes": 946954240,
+      "basis": "du",
+      "children": [
+        {
+          "path": "agents/agent-80d92c9d-7448-455c-aef5-d98371040bb1",
+          "bytes": 87928832,
+          "basis": "du",
+          "gb": 0.08
+        },
+        {
+          "path": "agents/agent-ae4fa9ef-87d7-43e3-9814-af64dcbd83ca",
+          "bytes": 8634368,
+          "basis": "du",
+          "gb": 0.01
+        },
+        {
+          "path": "agents/agent-6668aaac-6f83-4db8-9d3e-b94294e6481b",
+          "bytes": 5074944,
+          "basis": "du",
+          "gb": 0.0
+        },
+        {
+          "path": "agents/agent-4147790a-73fd-4a5c-8f07-04c5a030a828",
+          "bytes": 4378624,
+          "basis": "du",
+          "gb": 0.0
+        },
+        {
+          "path": "agents/agent-9d5d3566-1041-46ef-9b57-0ffa606b2482",
+          "bytes": 3207168,
+          "basis": "du",
+          "gb": 0.0
+        }
+      ],
+      "gb": 0.88,
+      "share_of_used": 0.034
+    },
+    {
+      "path": ".npm",
+      "bytes": 703848448,
+      "basis": "du",
+      "children": [
+        {
+          "path": ".npm/_cacache",
+          "bytes": 697618432,
+          "basis": "du",
+          "gb": 0.65
+        },
+        {
+          "path": ".npm/_npx",
+          "bytes": 6131712,
+          "basis": "du",
+          "gb": 0.01
+        },
+        {
+          "path": ".npm/_logs",
+          "bytes": 98304,
+          "basis": "du",
+          "gb": 0.0
+        }
+      ],
+      "gb": 0.66,
+      "share_of_used": 0.025
+    },
+    {
+      "path": "assets",
+      "bytes": 50040832,
+      "basis": "du",
+      "children": [],
+      "gb": 0.05,
+      "share_of_used": 0.002
+    },
+    {
+      "path": "memory",
+      "bytes": 5873664,
+      "basis": "du",
+      "children": [],
+      "gb": 0.01,
+      "share_of_used": 0.0
+    },
+    {
+      "path": ".hatch-db-change-signals",
+      "bytes": 524288,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": ".config",
+      "bytes": 446464,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": "docs",
+      "bytes": 307200,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": "config",
+      "bytes": 69632,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": "dreams",
+      "bytes": 65536,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": "user",
+      "bytes": 32768,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": "subscriptions",
+      "bytes": 12288,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": ".ssh",
+      "bytes": 8192,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": "hooks",
+      "bytes": 4096,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": ".stagged-uploads",
+      "bytes": 0,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": "data",
+      "bytes": 0,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": ".pki",
+      "bytes": 0,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    },
+    {
+      "path": ".hyperframes",
+      "bytes": 0,
+      "basis": "du",
+      "children": [],
+      "gb": 0.0,
+      "share_of_used": 0.0
+    }
+  ],
+  "remainder": {
+    "label": "其他·未计入",
+    "bytes": 0,
+    "gb": 0.0
+  },
+  "du_over_count_bytes": 8574943232,
+  "du_over_count_gb": 7.99,
+  "du_note": "类别为 du 口径（-x 单文件系统、按实际占用块计）。du 合计比 df 多 7.99 GB（共享数据块重复计算），条形按比例显示，数字不造假。",
+  "top_growth": [],
+  "growth_baseline": null,
+  "history": [
+    {
+      "date": "2026-12-04",
+      "used_gb": 26.1,
+      "total_gb": 149.98,
+      "pct": 17.4,
+      "avail_gb": 123.88
+    }
+  ]
+}

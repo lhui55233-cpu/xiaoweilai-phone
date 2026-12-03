@@ -1,0 +1,13 @@
+{
+  "usage_pct": 18.0,
+  "status": "normal",
+  "status_text": "正常",
+  "status_color": "green",
+  "weeks_to_full": null,
+  "prediction_text": "预测中",
+  "avail_gb": 123.31,
+  "measured_at": "2026-12-04T03:11:12+08:00",
+  "measured_at_text": "2026-12-04 03:11",
+  "stale_after": "2026-12-14T03:11:12+08:00",
+  "stale_days": 10
+}
