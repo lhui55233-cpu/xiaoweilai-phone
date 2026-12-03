@@ -7344,13 +7344,16 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           .wx-drawer-item:last-child { border-bottom: none; }
           @media (hover: hover) { .wx-drawer-item:hover { background: #555555; } }
           
-          .wx-tab-bar { position: absolute; bottom: 0; left: 0; width: 100%; height: calc(52px + 30px); padding-bottom: 30px; background: #ffffff; border-top: 1px solid #ececef; display: flex; align-items: center; justify-content: space-around; /* [AT] */ z-index: 100; box-sizing: border-box; pointer-events: auto; }
+          .wx-tab-bar { position: absolute; bottom: 0; left: 0; width: 100%; height: calc(52px + 30px); padding-bottom: 30px; background: #ffffff; display: flex; align-items: center; justify-content: space-around; /* [AT] */ z-index: 100; box-sizing: border-box; pointer-events: auto; }
           .wx-tab-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #777777; cursor: pointer; flex: 1; height: 100%; justify-content: center; transition: color 0.1s; }
           .wx-tab-item.wx-active { color: var(--wx-theme-color, #34363b); }
           .wx-tab-icon { font-size: 22px; line-height: 1; }
-          .wx-tab-label { font-size: 10px; font-weight: 500; }
+          .wx-tab-icon-f { display: none; }
+          .wx-tab-item.wx-active .wx-tab-icon-o { display: none; }
+          .wx-tab-item.wx-active .wx-tab-icon-f { display: block; }
           
-          .wx-view-box { position: absolute; top: calc(48px + var(--sys-island-safe-top, 62px)); left: 0; width: 100%; height: calc(100% - 132px - var(--sys-island-safe-top, 62px)); overflow-y: auto; overflow-x: hidden; display: none; flex-direction: column; background-color: #ffffff; /* [AT] 48 顶栏 + 84 tab 栏 */ box-sizing: border-box; -webkit-overflow-scrolling: touch; pointer-events: auto; }
+          .wx-view-box { position: absolute; top: 116px; left: 0; width: 100%; height: calc(100% - 202px); overflow-y: auto; overflow-x: hidden; display: none; flex-direction: column; background-color: #ffffff; /* [AT] 116 顶栏 + 86 tab 栏（css/37 高） */ box-sizing: border-box; -webkit-overflow-scrolling: touch; pointer-events: auto; }
+          .wx-app-root.wx-fullscreen .wx-view-box { top: calc(116px + var(--sys-island-safe-top, 62px)); height: calc(100% - 202px - var(--sys-island-safe-top, 62px)); }
           .wx-view-box.wx-active { display: flex; }
           
           .wx-subpage-box { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: var(--wx-bg, #f7f7f8); z-index: 200; display: none; flex-direction: column; box-sizing: border-box; overflow: hidden; pointer-events: auto; }
@@ -8158,7 +8161,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
               </div>
               
               
-             <div class="wx-view-box" id="wx-view-me" style="padding-bottom: 80px; background: #f7f7f8; overflow-y: auto; pointer-events: auto; position: relative; z-index: 1;">
+             <div class="wx-view-box" id="wx-view-me" style="padding-bottom: 80px; background: #f7f7f8; overflow-y: auto; pointer-events: auto; z-index: 1;">
   <div class="wx-me-header" style="background: #ffffff; border-bottom: 1px solid #e5e5e5;">
       <div class="wx-me-header-avatar" onclick="window.GroupBG ? window.GroupBG.avatarSheet() : WeChatAppEngine.changeMeAvatar()" style="cursor: pointer;">
           ${typeof SystemStore !== 'undefined' && SystemStore.get('wx-user-avatar') ? `<img id="wx-me-avatar-img" src="${SystemStore.get('wx-user-avatar')}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : WeChatAppEngine._letterAvatar(typeof SystemStore !== 'undefined' && SystemStore.get('wx-user-nickname') ? SystemStore.get('wx-user-nickname') : wxStore.accountMeta.nickname)}
@@ -8275,19 +8278,19 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
 </div>
               <div class="wx-tab-bar">
             <div class="wx-tab-item wx-active" onclick="WeChatAppEngine.switchTab('sessions', '聊天', this)">
-                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M8.5 17.5l-3 3v-3H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8.5z"></path><path d="M16 14v1a2 2 0 0 1-2 2h-1.5l-2.5 2.5v-2.5H9"></path></svg></span><span class="wx-tab-label">聊天</span>
+                <span class="wx-tab-icon wx-tab-icon-o"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M8.5 17.5l-3 3v-3H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8.5z"></path><path d="M16 14v1a2 2 0 0 1-2 2h-1.5l-2.5 2.5v-2.5H9"></path></svg></span><span class="wx-tab-icon wx-tab-icon-f"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" stroke="none"><path d="M12 2.5C6.9 2.5 3 6 3 10.4c0 2.4 1.2 4.5 3.1 5.8l-.8 3 3.4-1.5c1 .3 2.1.4 3.3.4 5.1 0 9-3.5 9-7.9S17.1 2.5 12 2.5Z"/></svg></span>
             </div>
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('contacts', '联系人', this)">
-                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span><span class="wx-tab-label">联系人</span>
+                <span class="wx-tab-icon wx-tab-icon-o"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span><span class="wx-tab-icon wx-tab-icon-f"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" stroke="none"><path d="M16.8 14.2c-2.6 0-4.6 1.2-4.6 3v2.8h9.2v-2.8c0-1.8-2-3-4.6-3Z"/><circle cx="16.8" cy="9.4" r="3.1"/><path d="M8.2 14.6c-3 0-5.2 1.4-5.2 3.2V20h10.4v-2.2c0-1.8-2.2-3.2-5.2-3.2Z"/><circle cx="8.2" cy="9" r="3.6"/></svg></span>
             </div>
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('otome', '模拟器', this)">
-                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path d="M8 11v4m-2-2h4m7-.5h.1m2 2h.1"/></svg></span><span class="wx-tab-label">模拟器</span>
+                <span class="wx-tab-icon wx-tab-icon-o"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path d="M8 11v4m-2-2h4m7-.5h.1m2 2h.1"/></svg></span><span class="wx-tab-icon wx-tab-icon-f"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" stroke="none"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path style="fill:var(--wx-bg-page,#ffffff)" d="M7.3 10.5h1.5v1.5h1.5v1.5H8.8v1.5H7.3v-1.5H5.8V12h1.5v-1.5Z"/><circle style="fill:var(--wx-bg-page,#ffffff)" cx="15.2" cy="11.6" r="1.1"/><circle style="fill:var(--wx-bg-page,#ffffff)" cx="17.8" cy="13.8" r="1.1"/></svg></span>
             </div>
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('moments', '朋友圈', this)">
-                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg></span><span class="wx-tab-label">朋友圈</span>
+                <span class="wx-tab-icon wx-tab-icon-o"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg></span><span class="wx-tab-icon wx-tab-icon-f"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="9.6"/><polygon style="fill:var(--wx-bg-page,#ffffff)" points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88"/></svg></span>
             </div>
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('me', '主页', this)">
-                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></span><span class="wx-tab-label">主页</span>
+                <span class="wx-tab-icon wx-tab-icon-o"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></span><span class="wx-tab-icon wx-tab-icon-f"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" stroke="none"><path d="M12 2.6 2.7 10.3c-.3.3-.3.8 0 1.1l.9.9c.3.3.8.3 1.1 0l.8-.7V20c0 .6.4 1 1 1h4.3v-5.4h2.4V21h4.3c.6 0 1-.4 1-1v-8.4l.8.7c.3.3.8.3 1.1 0l.9-.9c.3-.3.3-.8 0-1.1L12 2.6Z"/></svg></span>
             </div>
         </div>
               <!-- 左侧抽屉（Muse 侧边栏）：仅 tab 页可开，聊天页内不开 -->
@@ -12599,7 +12602,7 @@ sysPrompt += `\n
       const bg = curSess.chatBg || '';
       const bgBtn = (mode, label) => `<button type="button" class="wx-mood-btn${bg === mode ? ' wx-on' : ''}" onclick="WeChatAppEngine.setChatBgForCurrent('${mode}')">${label}</button>`;
       body.innerHTML =
-          `<div class="wx-info-card"><div class="wx-info-head"><div class="wx-avatar-wrapper">${av}</div>`
+          `<div class="wx-info-card"><div class="wx-info-head"><div class="wx-avatar-wrapper" onclick="WeChatAppEngine.closeChatInfo();window.__wxAgentDrawer?window.__wxAgentDrawer.openFromAvatar():WeChatAppEngine.openProfileFromChat()" style="cursor:pointer;">${av}</div>`
           + `<div class="wx-info-name">${curSess.remark || curSess.name}</div><div class="wx-info-sub">${sub}</div></div></div>`
           + `<div class="wx-info-card">`
           + `<div class="wx-info-row" onclick="WeChatAppEngine.closeChatInfo();window.__wxAgentDrawer?window.__wxAgentDrawer.openFromAvatar():WeChatAppEngine.openProfileFromChat()"><span>TA的主页</span><span style="color:#8a8b91;">›</span></div>`

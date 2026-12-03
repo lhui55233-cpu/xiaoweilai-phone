@@ -206,9 +206,6 @@
 }
 .sys-app-window .wx-session-item:active{ background:#f7f7f8 !important; }
 .sys-app-window .wx-session-item.wx-pinned{ background:#f7f7f8 !important; }
-.sys-app-window .wx-tab-bar{
-  background:#ffffff !important; border-top:1px solid #ececef !important;
-}
 .sys-app-window .wx-me-header{
   background-color:#ffffff !important; border-bottom:1px solid #ececef !important;
 }

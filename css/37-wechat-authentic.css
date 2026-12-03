@@ -60,8 +60,8 @@
   height: calc(56px + 30px) !important;
   padding: 0 4px 30px !important;
   background: #ffffff !important;
-  border-top: 1px solid #ececef !important;
-  box-shadow: 0 -5px 16px rgba(0, 0, 0, .035);
+  border-top: 0 !important;
+  box-shadow: none;
   backdrop-filter: saturate(180%) blur(22px);
   -webkit-backdrop-filter: saturate(180%) blur(22px);
 }
@@ -71,18 +71,13 @@
   transition: color .16s ease, transform .16s ease;
 }
 :is(.sys-app-window[data-app-sandbox="wechat"], body) .wx-app-root > .wx-tab-bar .wx-tab-item.wx-active {
-  color: var(--wx-auth-green) !important;
+  color: #000000 !important;
 }
 :is(.sys-app-window[data-app-sandbox="wechat"], body) .wx-app-root > .wx-tab-bar .wx-tab-item:active {
   transform: scale(.94);
 }
 :is(.sys-app-window[data-app-sandbox="wechat"], body) .wx-app-root > .wx-tab-bar .wx-tab-icon {
   font-size: 22px !important;
-}
-:is(.sys-app-window[data-app-sandbox="wechat"], body) .wx-app-root > .wx-tab-bar .wx-tab-label {
-  font-size: 10px !important;
-  font-weight: 500 !important;
-  letter-spacing: -.1px;
 }
 
 /* ── Sessions and contacts ───────────────────────────────────────────────── */
