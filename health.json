@@ -1,60 +1,60 @@
 {
   "version": 1,
-  "measured_at": "2026-12-03T00:30:40+08:00",
-  "measured_at_text": "2026-12-03 00:30",
+  "measured_at": "2026-12-03T19:51:27+08:00",
+  "measured_at_text": "2026-12-03 19:51",
   "memory": {
-    "total_bytes": 4090462,
-    "total_mb": 4.09,
-    "file_count": 65,
-    "memory_md_bytes": 20673,
+    "total_bytes": 4598178,
+    "total_mb": 4.6,
+    "file_count": 69,
+    "memory_md_bytes": 20696,
     "largest": [
       {
         "path": "memory/bank/reflections.md",
-        "bytes": 1852879,
-        "mb": 1.85,
-        "share": 0.453
+        "bytes": 2088387,
+        "mb": 2.09,
+        "share": 0.454
       },
       {
         "path": "memory/2026-11-29.md",
         "bytes": 438264,
         "mb": 0.44,
-        "share": 0.107
+        "share": 0.095
       },
       {
         "path": "memory/2026-11-30.md",
         "bytes": 309288,
         "mb": 0.31,
-        "share": 0.076
+        "share": 0.067
       },
       {
         "path": "memory/2026-11-28.md",
         "bytes": 291065,
         "mb": 0.29,
-        "share": 0.071
+        "share": 0.063
       },
       {
         "path": "memory/2026-12-02.md",
-        "bytes": 269072,
-        "mb": 0.27,
-        "share": 0.066
+        "bytes": 276977,
+        "mb": 0.28,
+        "share": 0.06
+      },
+      {
+        "path": "memory/2026-12-03.md",
+        "bytes": 231753,
+        "mb": 0.23,
+        "share": 0.05
       },
       {
         "path": "memory/scenes/phone-app.md",
         "bytes": 139556,
         "mb": 0.14,
-        "share": 0.034
+        "share": 0.03
       },
       {
         "path": "memory/2026-11-27.md",
         "bytes": 121638,
         "mb": 0.12,
-        "share": 0.03
-      },
-      {
-        "path": "memory/bank/world.md",
-        "bytes": 115195,
-        "mb": 0.12,
-        "share": 0.028
+        "share": 0.026
       }
     ]
   },
@@ -67,12 +67,12 @@
     "count": 8,
     "jobs": [
       {
-        "id": "agentic-feature-tour",
-        "title": ""
-      },
-      {
         "id": "health-panel-daily-measure",
         "title": "健康面板数据每天量测发布"
+      },
+      {
+        "id": "health-panel-refresh-watcher",
+        "title": "健康面板刷新触发轮询（每2分钟）"
       },
       {
         "id": "sandscale-verify-dec4-reminder",
@@ -104,7 +104,7 @@
     "url": "https://app.lhui55233.ggff.net",
     "reachable": false,
     "http_status": 530,
-    "latency_ms": 797,
+    "latency_ms": 646,
     "status_text": "未连接（530）"
   },
   "gmail": {
