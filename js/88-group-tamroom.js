@@ -16,7 +16,8 @@
  * 4. chew 只有一条时间线：调度权在房间 feed() 的 4 口里；js/07 的
  *    setTimeout 循环只在房间不在场时作回退。
  * 5. 睡觉只有一个显示口径：displaySleeping = 时钟夜里 || 共享猫 sleeping，
- *    本模块自己算（_computeSleep），js/07 的 tick 只负责 nudging。
+ *    本模块自己算（_computeSleep），js/07 的 tick 只负责 nudging；状态行
+ *    文案也归本模块（syncStatus），js/07 不再直接写睡着文案。
  * 6. 气泡只有一处写手冲突：闲聊写气泡前看门禁（挂载 + 不忙 + 没睡觉 +
  *    自己的闲聊气泡没在显示），操作写气泡时重置 quietT；闲聊气泡走
  *    GD.catosSay（带“只清自己那句”的定时器，不会误清操作气泡）。
@@ -50,7 +51,7 @@ var CSS_TEXT = [
 '.tamroom-on .tam103-sky,.tamroom-on .tam103-sun,.tamroom-on .tam103-floor{opacity:0 !important;}',
 '.tamroom-on .tam103-night{opacity:calc(var(--tam103-night,0)*.25) !important;}',
 /* Zzz 仍是 js/82 的那一个（不另画一份，免得夜里两处 Z）：只把它从右上
-   移到沙发上方——宠物睡在左边的沙发上（38,150），Zzz 留在右上就飘不到
+   移到床上方——宠物睡在左边的床上（34,148），Zzz 留在右上就飘不到
    它头顶了。动画本身（rise 2.4s）还是 js/82 的，一行不动。 */
 '.tamroom-on .tam103-zzz{top:76px !important;left:30px !important;right:auto !important;}'
 ].join('\n');
@@ -65,7 +66,7 @@ function ensureCss() {
 /* ── 尺寸与坐标（方案 §2.1 的竖屏重排表） ── */
 var W = 190, H = 190;
 var X0 = 28, X1 = 162, Y0 = 158, Y1 = 172; /* 宠物走动带（脚底落在地毯上） */
-var SLEEP_X = 38, SLEEP_Y = 150; /* 沙发坐垫上的睡觉位 */
+var BED_SLEEP_X = 34, BED_SLEEP_Y = 148; /* 床上的睡觉位（枕头旁，被窝里）；白天客厅里同一坐标正落在沙发垫上，共享猫白天睡着时躺沙发也对 */
 var BOWL_X = 95, BOWL_Y = 170; /* 碗落点（地毯中央偏右） */
 var BALL_MIN_X = 22, BALL_MAX_X = 168, BALL_GROUND = 168;
 var PET_H = 72; /* 宠物显示高度（她已批的尺寸，不缩小） */
@@ -123,7 +124,7 @@ var _pending = null; /* 未挂载时排队的动作 {kind, ing, bowl} */
 var _sleeping = false; /* displaySleeping（OR 规则算出来的当前值） */
 var _sleepCheckT = 0; /* 睡眠状态复核计时（每秒读一次存档，不是每帧） */
 var _sleepOverrideUntil = 0; /* 被摸/喂食/玩耍叫醒后，这次互动醒着的窗口 */
-var _goingToSleep = false; /* 正在走回沙发睡觉 */
+var _goingToSleep = false; /* 正在走回床上睡觉 */
 var _phaseKey = '';
 
 function sfx(name) { try { if (window.PetSfx && PetSfx[name]) PetSfx[name](); } catch (e) {} }
@@ -157,11 +158,31 @@ function computeSleeping() {
   return clockSleeping() || !!(c && c.sleeping);
 }
 function setDisplaySleep() {
-  /* 只重算标志，不直接发起走路——走回沙发由 update() 的转场统一发起
-     （一处入口，不会每帧/每次 tick 重复 walkTo）。 */
+  /* 只重算标志，不直接发起走路——走回床上由 update() 的转场统一发起
+     （一处入口，不会每帧/每次 tick 重复 walkTo）。重算后同步状态行文案。 */
   _sleeping = computeSleeping();
   _sleepCheckT = 0;
+  syncStatus();
   return _sleeping;
+}
+/* 睡眠显示状态（js/07 渲染状态行时问它，不再自己按纯时钟判）：
+ * sleeping = OR 规则的当前值；settled = 已经躺下；going = 正在走回床上。 */
+function sleepState() {
+  var s = computeSleeping();
+  return { sleeping: s, settled: _pet.mode === 'sleep', going: _goingToSleep || (s && _pet.mode !== 'sleep') };
+}
+/* 状态行文案与姿态同步（睡眠显示的唯一写手）：走回床上期间写“回床睡觉…”；
+ * 躺下后写“睡着了，Z z z…”；醒着写回白天文案（data-tam103-day-status）。
+ * 只在文案变化时写 DOM（update() 每帧调，写操作不每帧发生）。 */
+var _statusShown = ''; /* 'sleep' | 'going' | 'day'：只在状态变化时写 DOM */
+function syncStatus() {
+  if (!_inner || !_inner.isConnected) return;
+  var st = _inner.querySelector('#gd-tam-status-line');
+  if (!st) return;
+  var s = (_pet.mode === 'sleep') ? 'sleep' : (_sleeping ? 'going' : 'day');
+  if (s === _statusShown) return;
+  _statusShown = s;
+  st.textContent = s === 'sleep' ? '睡着了，Z z z…' : (s === 'going' ? '回床睡觉…' : (st.getAttribute('data-tam103-day-status') || ''));
 }
 function wakeForAction() { _sleepOverrideUntil = Date.now() + 9000; _sleeping = false; if (_pet.mode === 'sleep') { _pet.mode = 'idle'; _pet.timer = 1; } _goingToSleep = false; }
 
@@ -198,12 +219,33 @@ function drawBG(c, per) {
   /* 挂画 */
   R(c, 138, 40, 34, 26, '#b07a52'); R(c, 140, 42, 30, 22, '#fdf2da');
   R(c, 144, 54, 8, 8, '#8fc9a8'); R(c, 147, 50, 6, 4, '#8fc9a8'); R(c, 152, 56, 13, 7, '#6fb08e'); R(c, 157, 51, 6, 4, '#6fb08e'); R(c, 159, 46, 6, 6, '#ffb36b');
-  /* 沙发 */
-  R(c, 11, 100, 52, 24, P.sofa); R(c, 11, 100, 52, 3, P.sofa3);
-  R(c, 6, 108, 9, 36, P.sofa); R(c, 6, 108, 9, 3, P.sofa3); R(c, 61, 108, 9, 36, P.sofa); R(c, 61, 108, 9, 3, P.sofa3);
-  R(c, 15, 124, 40, 14, P.sofa3); R(c, 15, 138, 40, 8, P.sofa2); R(c, 6, 140, 9, 4, P.sofa2); R(c, 61, 140, 9, 4, P.sofa2);
-  R(c, 9, 146, 3, 4, '#7a5a4a'); R(c, 58, 146, 3, 4, '#7a5a4a');
-  R(c, 17, 110, 12, 14, '#f7a8b8'); R(c, 17, 110, 12, 2, '#ffd0da'); R(c, 17, 122, 12, 2, '#d97f98');
+  /* 夜里房间就是卧室（床 + 枕头 + 叠好的被子 + 床头柜 + 小夜灯）；
+     白天/黄昏是客厅（沙发）。床和沙发占同一块左墙位置，睡觉位
+     (34,148) 两边都落在垫子上；被子颜色取立体书卧室 BED.blanket，
+     床木色取 BED.wood，其余仍走本房间夜景配色。 */
+  if (per === 'night') {
+    /* 床头板（高出被面，免得被宠物挡住看不见） */
+    R(c, 6, 96, 8, 62, '#8A6A4F'); R(c, 6, 96, 8, 3, '#A97E55');
+    /* 床架 + 床垫 */
+    R(c, 14, 130, 76, 20, '#8A6A4F');
+    R(c, 14, 130, 76, 10, '#F7EEDC');
+    R(c, 14, 140, 76, 2, '#E4D5BC');
+    R(c, 14, 150, 76, 4, '#6E5238');
+    /* 枕头 */
+    R(c, 18, 116, 24, 16, '#fffaf2'); R(c, 18, 116, 24, 2, '#EFE6D2'); R(c, 18, 130, 24, 2, '#EFE6D2');
+    /* 叠在床尾的被子（宠物还没睡时的样子；睡着后盖身上的那条由 drawBedQuilt 另画） */
+    R(c, 62, 128, 26, 14, '#9B8494'); R(c, 62, 128, 26, 3, '#B3A0B0');
+    /* 床头柜 + 小夜灯 */
+    R(c, 98, 134, 20, 20, '#8A6A4F'); R(c, 98, 134, 20, 3, '#A97E55'); R(c, 98, 144, 20, 1, '#6E5238');
+    R(c, 106, 124, 2, 10, '#7a5a4a'); R(c, 102, 118, 10, 6, '#ffe9b0'); R(c, 100, 116, 14, 2, '#fff3c8');
+  } else {
+    /* 沙发 */
+    R(c, 11, 100, 52, 24, P.sofa); R(c, 11, 100, 52, 3, P.sofa3);
+    R(c, 6, 108, 9, 36, P.sofa); R(c, 6, 108, 9, 3, P.sofa3); R(c, 61, 108, 9, 36, P.sofa); R(c, 61, 108, 9, 3, P.sofa3);
+    R(c, 15, 124, 40, 14, P.sofa3); R(c, 15, 138, 40, 8, P.sofa2); R(c, 6, 140, 9, 4, P.sofa2); R(c, 61, 140, 9, 4, P.sofa2);
+    R(c, 9, 146, 3, 4, '#7a5a4a'); R(c, 58, 146, 3, 4, '#7a5a4a');
+    R(c, 17, 110, 12, 14, '#f7a8b8'); R(c, 17, 110, 12, 2, '#ffd0da'); R(c, 17, 122, 12, 2, '#d97f98');
+  }
   /* 落地灯 */
   R(c, 176, 84, 2, 66, '#a8734a'); R(c, 168, 150, 16, 4, '#7a5a4a');
   R(c, 170, 64, 14, 4, '#ffe9b0'); R(c, 168, 68, 18, 6, '#ffe9b0'); R(c, 167, 74, 20, 5, '#ffd98a');
@@ -220,6 +262,9 @@ function drawBG(c, per) {
     c.fillStyle = 'rgba(24,22,70,.3)'; c.fillRect(0, 0, W, H);
     for (var r = 26; r > 4; r -= 3) { c.fillStyle = 'rgba(255,226,150,' + (0.05 + (26 - r) * 0.004) + ')'; c.beginPath(); c.arc(176, 74, r, 0, 7); c.fill(); }
     R(c, 170, 64, 14, 4, '#fff3c8'); R(c, 168, 68, 18, 6, '#fff3c8'); R(c, 167, 74, 20, 5, '#ffe29a');
+    /* 床头柜小夜灯的光晕（比落地灯小一圈） */
+    for (var r2 = 14; r2 > 3; r2 -= 3) { c.fillStyle = 'rgba(255,226,150,' + (0.05 + (14 - r2) * 0.006) + ')'; c.beginPath(); c.arc(107, 121, r2, 0, 7); c.fill(); }
+    R(c, 102, 118, 10, 6, '#fff3c8'); R(c, 100, 116, 14, 2, '#fff3c8');
   }
 }
 function ensureBG() {
@@ -273,21 +318,25 @@ function update(dt) {
     if (u >= 1) { _tweens.splice(i, 1); tw.res(); }
   }
   if (_pet.z > 0 || _pet.vz !== 0) { _pet.z += _pet.vz * dt; _pet.vz -= 520 * dt; if (_pet.z <= 0) { _pet.z = 0; _pet.vz = 0; } }
-  /* 睡眠进出（只在空闲时转场；动作进行中不动；睡眠状态每秒复核一次，
-     不是每帧读存档；走回沙发只发起一次，_goingToSleep 守卫） */
+  /* 睡眠进出：睡眠状态每秒复核一次（不是每帧读存档）；夜里走回床上只发起
+     一次，_goingToSleep 守卫。转场可打断动作：喂食/玩耍/摸摸/追逐全部让路
+     （cancelAction），叫醒窗口由 computeSleeping 里的 override 守住——
+     刚被叫醒的 9 秒内 _sleeping 是 false，这里根本不会进来。 */
   _sleepCheckT += dt;
   if (_sleepCheckT >= 1) { _sleepCheckT = 0; _sleeping = computeSleeping(); }
-  if (!_actBusy && !_bowl && !_ball && !_hand) {
-    if (_sleeping && _pet.mode !== 'sleep' && !_goingToSleep && (_pet.mode === 'idle' || _pet.mode === 'walk')) {
+  if (_sleeping && _pet.mode !== 'sleep' && !_goingToSleep) {
+    if (_actBusy || _bowl || _ball || _hand || _pet.mode === 'chase') cancelAction();
+    if (_pet.mode === 'idle' || _pet.mode === 'walk') {
       _goingToSleep = true;
-      walkTo(SLEEP_X, SLEEP_Y, 26).then(function () {
+      walkTo(BED_SLEEP_X, BED_SLEEP_Y, 26).then(function () {
         _goingToSleep = false;
-        if (computeSleeping() && !_actBusy) { _pet.mode = 'sleep'; _pet.x = SLEEP_X; _pet.y = SLEEP_Y; _pet.dir = 1; }
+        if (computeSleeping() && !_actBusy) { _pet.mode = 'sleep'; _pet.x = BED_SLEEP_X; _pet.y = BED_SLEEP_Y; _pet.dir = 1; }
       });
-    } else if (!_sleeping && _pet.mode === 'sleep') {
-      _pet.mode = 'idle'; _pet.timer = rand(1.2, 3);
     }
+  } else if (!_sleeping && _pet.mode === 'sleep') {
+    _pet.mode = 'idle'; _pet.timer = rand(1.2, 3);
   }
+  syncStatus();
   if (_pet.mode === 'idle') {
     _pet.timer -= dt; if (_pet.timer <= 0) nextIdle();
   } else if (_pet.mode === 'walk') {
@@ -296,7 +345,7 @@ function update(dt) {
     if (d <= sp + 0.4) {
       _pet.x = _pet.tx; _pet.y = _pet.ty;
       var _res = _pet.resolve; _pet.resolve = null;
-      if (_goingToSleep) { /* 走回沙发睡觉：到达后由 walkTo 的 then 接手睡姿，这里不回 idle */ }
+      if (_goingToSleep) { /* 走回床上睡觉：到达后由 walkTo 的 then 接手睡姿，这里不回 idle */ }
       else { _pet.mode = 'idle'; _pet.timer = rand(1.2, 3); }
       if (_res) _res();
     } else {
@@ -497,6 +546,16 @@ function drawPet(c) {
   c.drawImage(spr.cv, -dw / 2, -dh, dw, dh);
   c.restore();
 }
+function drawBedQuilt(c) {
+  /* 被窝：只在夜里 + 睡着时盖在宠物身上（画在宠物之后，盖住身体、露出头）。
+     睡姿压扁后宠物占 y≈108–148，头在 y108–126，被子从 y128 起盖到下巴；
+     醒着时不画（被子还是叠在床尾的那条，见 drawBG）。 */
+  if (_bgPer !== 'night' || _pet.mode !== 'sleep') return;
+  R(c, 6, 128, 84, 24, '#9B8494');
+  R(c, 6, 128, 84, 3, '#B3A0B0'); /* 被面折边 */
+  R(c, 6, 140, 84, 1, '#8A7382'); /* 被面压线 */
+  R(c, 30, 131, 1, 18, '#8A7382'); R(c, 54, 131, 1, 18, '#8A7382'); R(c, 78, 131, 1, 18, '#8A7382'); /* 被面绗线 */
+}
 function draw() {
   var c = _ctx; if (!c) return;
   ensureBG();
@@ -505,6 +564,7 @@ function draw() {
   if (_bowl) drawBowl(c);
   if (_ball) drawBall(c);
   drawPet(c);
+  drawBedQuilt(c);
   if (_hand) drawHand(c);
   drawParts(c);
 }
@@ -700,6 +760,8 @@ window.TamRoom = {
   hello: hello,
   setSprite: setSprite,
   setDisplaySleep: setDisplaySleep,
+  sleepState: sleepState,
+  syncStatus: syncStatus,
   hit: hit,
   resetChatter: resetChatter,
   cancelAction: cancelAction,

@@ -2851,8 +2851,15 @@ GD._gdApp = gdApp;
             /* 黄金时刻 #103 + 夜里睡觉：夜里（22:00–06:00，与桌宠同一窗口）
                宠物睡觉——状态行改文案，气泡不出现（睡着了不说话）；闭眼画在
                drawFace 的行变换里，躺下 + Z 由 .tam103-sleeping 的 CSS 做。
-               data-tam103-day-status 存白天文案，tick 翻回白天时恢复用。 */
-            var _tamSleeping = !!(window.TamGolden103 && TamGolden103.isNight(new Date()));
+               data-tam103-day-status 存白天文案，tick 翻回白天时恢复用。
+               睡觉的显示口径只有一个归属：js/88 TamRoom 的 OR 规则（时钟夜里 ||
+               共享猫 sleeping）。房间在场时问它（走回床上期间它报 going，文案写
+               “回床睡觉…”）；房间不在场时退回纯时钟（旧宠物块没有走路过程，
+               睡着就是立刻躺下）。 */
+            var _tamSleepState = null;
+            try { if (window.TamRoom && TamRoom.sleepState) _tamSleepState = TamRoom.sleepState(); } catch (e) {}
+            var _tamSleeping = _tamSleepState ? _tamSleepState.sleeping : !!(window.TamGolden103 && TamGolden103.isNight(new Date()));
+            var _tamSleepSettled = _tamSleepState ? _tamSleepState.settled : _tamSleeping;
             var _nameMode = (Date.now() < _tamNameRenameUntil) ? 'rename' : ((Date.now() < _tamNameFlashUntil) ? 'flash' : null);
             var _nameHtml = _nameMode ? '<div id="gd-cat-name-text" style="font-size:17px;font-weight:600;margin-top:4px;max-height:24px;overflow:hidden;animation:' + (_nameMode === 'rename' ? 'gdTamNameRename 5.5s ease forwards' : 'gdTamNameFlash 2.8s ease forwards') + ';">' + esc(displayName) + '</div>' : '';
             /* 状态条进屏幕顶上：饱腹/心情/亲密度三条细条 + 右上角金币（照视频里屏幕顶部三状态条）；宠物在剩余空间里居中。 */
@@ -2881,8 +2888,8 @@ GD._gdApp = gdApp;
                 + _petHtml
                 + '<div id="gd-cat-face-missing" style="display:none;font-size:12px;color:#5f6b7a;margin-top:8px;">猫的图片暂时画不出来，饱腹 / 心情 / 亲密度数字仍是真的。</div>'
                 + _nameHtml
-                /* 气泡出现时问候行让位（两者都是宠物在说话，只留一个，屏幕定高才装得下）。夜里睡着了不说话，气泡不出现，状态行改睡着文案。 */
-                + ((!bubble || _tamSleeping) ? '<div id="gd-tam-status-line" data-tam103-day-status="' + esc(status) + '" style="font-size:14px;color:#8a8580;margin-top:2px;">' + (_tamSleeping ? '睡着了，Z z z…' : status) + '</div>' : '')
+                /* 气泡出现时问候行让位（两者都是宠物在说话，只留一个，屏幕定高才装得下）。夜里睡着了不说话，气泡不出现，状态行改睡着文案（走回床上期间写“回床睡觉…”，躺下后写“睡着了”）。 */
+                + ((!bubble || _tamSleeping) ? '<div id="gd-tam-status-line" data-tam103-day-status="' + esc(status) + '" style="font-size:14px;color:#8a8580;margin-top:2px;">' + (_tamSleeping ? (_tamSleepSettled ? '睡着了，Z z z…' : '回床睡觉…') : status) + '</div>' : '')
                 + ((bubble && !_tamSleeping) ? '<div style="display:inline-block;background:#fff;border:1px solid #f0e6dc;border-radius:14px;padding:6px 14px;font-size:13px;margin-top:6px;box-shadow:0 4px 14px rgba(90,75,60,.08);">' + esc(bubble) + '</div>' : '')
                 + '</div></div>';
         }
@@ -3403,12 +3410,16 @@ GD._gdApp = gdApp;
                 if (!inner || !window.TamGolden103) return;
                 var r = TamGolden103.applyTo(inner, new Date());
                 if (r && r.sleepingChanged) {
-                    /* 睡眠翻转：房间在场时只重算睡姿（TamRoom.setDisplaySleep 按 OR 规则走，
-                       姿势由房间 update 的转场做）；房间不在场时重画脸（闭眼/睁眼行变换）。 */
+                    /* 睡眠翻转：房间在场时只重算睡姿 + 同步状态行文案（TamRoom.setDisplaySleep
+                       按 OR 规则走，姿势由房间 update 的转场做，文案由 syncStatus 写——
+                       js/07 不再直接写这行字）；房间不在场时重画脸（闭眼/睁眼行变换）
+                       并直接改状态行文案。 */
                     if (window.TamRoom && TamRoom.isMounted && TamRoom.isMounted()) { try { TamRoom.setDisplaySleep(); } catch (e) {} }
-                    else drawFace(w); /* 睡眠翻转：重画脸（闭眼/睁眼行变换） */
-                    var st = w.querySelector('#gd-tam-status-line');
-                    if (st) st.textContent = r.sleeping ? '睡着了，Z z z…' : (st.getAttribute('data-tam103-day-status') || st.textContent);
+                    else {
+                        drawFace(w); /* 睡眠翻转：重画脸（闭眼/睁眼行变换） */
+                        var st = w.querySelector('#gd-tam-status-line');
+                        if (st) st.textContent = r.sleeping ? '睡着了，Z z z…' : (st.getAttribute('data-tam103-day-status') || st.textContent);
+                    }
                 }
             } catch (e) {}
         };
