@@ -2910,9 +2910,8 @@ if (desktopInited) return;desktopInited = true;
    ══════════════════════════════════════════════════════════════════════ */
 const DesktopWidgets = (() => {
 
-    const KEY = 'desktop_widgets_v2';   // ★ v2：默认只显示从文件2 搬来的时钟组件
+    const KEY = 'desktop_widgets_v2';
     let state = {
-        showClock: true,     // 显示 时钟 widget（来自文件2，默认唯一显示的桌面组件）
         showToken: false,    // 旧的 Token 头像 widget，默认隐藏（可从"添加组件"菜单加回）
         showDiary: false,    // 旧的日记 widget，默认隐藏（可从"添加组件"菜单加回）
         showAhuiTopBar: false,   // A-Hui 顶部状态条组件
@@ -3039,38 +3038,6 @@ const DesktopWidgets = (() => {
     };
 
     // ── 渲染时钟 widget（直接搬运自文件2，HTML 结构和文案原样保留） ──
-    const renderClockWidget = () => {
-        const now = new Date();
-        let h = now.getHours();
-        let m = now.getMinutes();
-        h = h < 10 ? '0' + h : h;
-        m = m < 10 ? '0' + m : m;
-        const month = now.getMonth() + 1;
-        const date = now.getDate();
-        const days = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-        const dayStr = days[now.getDay()];
-        // 农历后缀：用户自定义优先，否则实时换算当日农历（无换算能力时留空）
-        const lunarSuffix = (typeof window.XWClockLunarSuffix === 'function') ? window.XWClockLunarSuffix() : '';
-        const dateStr = month + '月' + date + '日' + dayStr + (lunarSuffix ? ' · ' + lunarSuffix : '');
-        return `
-        <div class="sys-widget-host" data-widget-host="clock">
-            <div class="sys-widget-del" data-widget-del="clock">×</div>
-            <div class="sys-widget" data-widget-tap="clock">
-                <div class="sys-w-clock-container">
-                    <div class="sys-w-clock-date" id="sys-w-clock-date">${dateStr}</div>
-                    <div class="sys-w-clock-time" id="sys-w-clock-time">${h}:${m}</div>
-                    <div class="sys-w-clock-sub" id="sys-w-clock-sub" style="text-align:center;font-size:12px;color:#8E8E93;margin-top:2px;">${(() => { const hr = now.getHours(); if (hr >= 5 && hr < 12) return '上午'; if (hr >= 12 && hr < 14) return '中午'; if (hr >= 14 && hr < 18) return '下午'; if (hr >= 18 && hr < 23) return '晚上'; return '凌晨'; })()}</div>
-                    <div class="sys-w-cal" style="display:flex;gap:10px;justify-content:center;font-size:12px;color:#8E8E93;margin-top:4px;"><span id="sys-w-cal-month">${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][now.getMonth()]}</span><span id="sys-w-cal-day">${date}</span><span id="sys-w-cal-week">${dayStr}</span></div>
-                    <div class="sys-w-clock-emoji">
-                        <span>ฅ^•ﻌ•^ฅ</span>
-                        <span><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.5 9.5 21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z" fill="currentColor" stroke="none"/></svg></span>
-                        <span><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9 3.8 5.5c-.3-1 1-1.7 1.8-1l3.2 2.3a10 10 0 0 1 6.4 0l3.2-2.3c.8-.7 2.1 0 1.8 1L19 9a7.5 7.5 0 0 1 1 3.8c0 4.6-3.3 7.4-8 7.4s-8-2.8-8-7.4A7.5 7.5 0 0 1 5 9Z"/><path d="M8.5 12h.1m6.8 0h.1M10 15.5c1.3 1 2.7 1 4 0"/></svg></span>
-                    </div>
-                </div>
-            </div>
-        </div>`;
-    };
-
     // ── 渲染 Token 头像 widget ──
     const renderTokenWidget = () => {
         const t = getTokenStats();
@@ -3213,7 +3180,7 @@ const DesktopWidgets = (() => {
 
     // ── 渲染添加按钮(编辑态可见) ──
     const renderAddButton = () => {
-        const hidden = state.showClock && state.showToken && state.showDiary && state.showAhuiTopBar && state.showAhuiNotebook && state.showAhuiBottomCard;
+        const hidden = state.showToken && state.showDiary && state.showAhuiTopBar && state.showAhuiNotebook && state.showAhuiBottomCard;
         if (hidden) return '';
         return `
         <div class="sys-widgets-add" id="sys-widgets-add-btn">
@@ -3226,10 +3193,9 @@ const DesktopWidgets = (() => {
     const repaint = () => {
         const host = document.getElementById('sys-widget-row');
         if (!host) return;
-        let html = '<div id="wdrag-hint">长按小组件可拖拽调整位置</div>';
+        let html = '';
         // 组件渲染映射
         const renderMap = {
-            clock:          () => state.showClock        ? renderClockWidget()      : '',
             token:          () => state.showToken        ? renderTokenWidget()      : '',
             diary:          () => state.showDiary        ? renderDiaryWidget()      : '',
             ahuiTopBar:     () => state.showAhuiTopBar   ? renderAhuiTopBar()       : '',
@@ -3237,7 +3203,7 @@ const DesktopWidgets = (() => {
             ahuiBottomCard: () => state.showAhuiBottomCard ? renderAhuiBottomCard() : '',
         };
         // 按保存的顺序渲染，若无顺序则按默认顺序
-        const defaultOrder = ['clock','ahuiTopBar','ahuiNotebook','ahuiBottomCard','token','diary'];
+        const defaultOrder = ['ahuiTopBar','ahuiNotebook','ahuiBottomCard','token','diary'];
         const order = (state.widgetOrder && state.widgetOrder.length) ? state.widgetOrder : defaultOrder;
         const rendered = new Set();
         for (const id of order) {
@@ -3251,7 +3217,7 @@ const DesktopWidgets = (() => {
         }
         html += renderAddButton();
         host.innerHTML = html;
-        const anyShown = state.showClock||state.showToken||state.showDiary||state.showAhuiTopBar||state.showAhuiNotebook||state.showAhuiBottomCard;
+        const anyShown = state.showToken||state.showDiary||state.showAhuiTopBar||state.showAhuiNotebook||state.showAhuiBottomCard;
         // 没有任何 widget 显示时,加 class 提示用户可添加
         host.classList.toggle('sys-widgets-empty', !anyShown);
     };
@@ -3309,8 +3275,7 @@ const DesktopWidgets = (() => {
 
     // ── 删除 widget ──
     const removeWidget = (kind) => {
-        if (kind === 'clock') state.showClock = false;
-        else if (kind === 'token') state.showToken = false;
+        if (kind === 'token') state.showToken = false;
         else if (kind === 'diary') state.showDiary = false;
         else if (kind === 'ahuiTopBar') state.showAhuiTopBar = false;
         else if (kind === 'ahuiNotebook') state.showAhuiNotebook = false;
@@ -3322,7 +3287,6 @@ const DesktopWidgets = (() => {
     // ── 添加 widget(从添加按钮唤起) ──
     const showAddMenu = () => {
         const opts = [];
-        if (!state.showClock) opts.push({ id: 'clock', name: '时钟' });
         if (!state.showToken) opts.push({ id: 'token', name: 'Token 头像' });
         if (!state.showDiary) opts.push({ id: 'diary', name: '日记' });
         if (!state.showAhuiTopBar) opts.push({ id: 'ahuiTopBar', name: 'A-Hui 状态条' });
@@ -3330,8 +3294,7 @@ const DesktopWidgets = (() => {
         if (!state.showAhuiBottomCard) opts.push({ id: 'ahuiBottomCard', name: 'A-Hui 浮动卡片' });
         if (!opts.length) return;
         if (opts.length === 1) {
-            if (opts[0].id === 'clock')              state.showClock = true;
-            else if (opts[0].id === 'token')         state.showToken = true;
+            if (opts[0].id === 'token')         state.showToken = true;
             else if (opts[0].id === 'diary')         state.showDiary = true;
             else if (opts[0].id === 'ahuiTopBar')    state.showAhuiTopBar = true;
             else if (opts[0].id === 'ahuiNotebook')  state.showAhuiNotebook = true;
@@ -3344,8 +3307,7 @@ const DesktopWidgets = (() => {
         if (!idxStr) return;
         const idx = parseInt(idxStr, 10) - 1;
         if (isNaN(idx) || idx < 0 || idx >= opts.length) return;
-        if (opts[idx].id === 'clock')              state.showClock = true;
-        else if (opts[idx].id === 'token')         state.showToken = true;
+        if (opts[idx].id === 'token')         state.showToken = true;
         else if (opts[idx].id === 'diary')         state.showDiary = true;
         else if (opts[idx].id === 'ahuiTopBar')    state.showAhuiTopBar = true;
         else if (opts[idx].id === 'ahuiNotebook')  state.showAhuiNotebook = true;
@@ -3365,7 +3327,7 @@ const DesktopWidgets = (() => {
                 e.stopPropagation();
                 if (typeof window.IconInteract !== 'undefined' && !window.IconInteract.isEditMode()) return;
                 const kind = del.getAttribute('data-widget-del');
-                const nameMap = { token:'Token 头像', diary:'日记', clock:'时钟', ahuiTopBar:'A-Hui 状态条', ahuiNotebook:'A-Hui 笔记本', ahuiBottomCard:'A-Hui 浮动卡片' };
+                const nameMap = { token:'Token 头像', diary:'日记', ahuiTopBar:'A-Hui 状态条', ahuiNotebook:'A-Hui 笔记本', ahuiBottomCard:'A-Hui 浮动卡片' };
                 if (confirm(`确定删除${nameMap[kind] || kind}组件吗？`)) {
                     removeWidget(kind);
                 }
@@ -3626,7 +3588,7 @@ const DesktopWidgets = (() => {
         // 供设置页直接拨动组件显示状态
         _toggleWidget: (kind) => {
             const keyMap = {
-                clock:'showClock', token:'showToken', diary:'showDiary',
+                token:'showToken', diary:'showDiary',
                 ahuiTopBar:'showAhuiTopBar', ahuiNotebook:'showAhuiNotebook', ahuiBottomCard:'showAhuiBottomCard'
             };
             const k = keyMap[kind];
@@ -3634,7 +3596,7 @@ const DesktopWidgets = (() => {
         },
         _isShown: (kind) => {
             const keyMap = {
-                clock:'showClock', token:'showToken', diary:'showDiary',
+                token:'showToken', diary:'showDiary',
                 ahuiTopBar:'showAhuiTopBar', ahuiNotebook:'showAhuiNotebook', ahuiBottomCard:'showAhuiBottomCard'
             };
             const k = keyMap[kind]; return k ? !!state[k] : false;
@@ -4266,16 +4228,12 @@ ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
             ${GROUP([
                 ROW(ICON('var(--st-ink,#171717)', I.wallpaper), '壁纸', {act:'b_wallpaper'}),
                 ROW(ICON('#5856D6', I.iconStyle), '应用图标', {act:'b_icons'}),
-                ROW(ICON('var(--st-ink,#171717)', I.widgets), '桌面组件', {act:'b_widgets'}),
                 ROW(ICON('var(--st-ink,#171717)', I.widgets), '组件商店', {act:'ac_widgets'}),
                 ROW(ICON('#34363b', I.bubble), '聊天气泡', {act:'b_bubbles'}),
                 ROW(ICON('#FF2D55', I.chatbg), '页面背景', {act:'b_chatbg'}),
                 ROW(ICON('var(--st-ink-60,rgba(23,23,23,.6))', I.layout), '布局与状态栏', {act:'b_layout'}),
                 ROW(ICON('var(--st-ink,#171717)', I.widgets), '圆体字体', {value: (()=>{try{return localStorage.getItem('af_round_font_v1')==='1'?'已开启':'关闭';}catch(e){return '关闭';}})(), act:'af_roundfont'}),
                 ROW(ICON('var(--st-ink,#171717)', I.wallpaper), '主题', {value: (typeof window !== 'undefined' && window.GroupV ? window.GroupV.currentTheme().name : '归巢默认'), act:'gv_theme'})
-            ])}
-            ${GROUP([
-                ROW(ICON('var(--st-ink,#171717)', I.widgets), '桌面小组件', {act:'widgetStore'})
             ])}
             <div style="height:40px;"></div>
         </div>`;
@@ -4976,7 +4934,6 @@ ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
         const beautySubMap = {
             b_wallpaper: 'wallpaper',
             b_icons:     'icons',
-            b_widgets:   'widgets',
             b_bubbles:   'bubbles',
             b_chatbg:    'chatbg',
             b_layout:    'layout'
@@ -4990,8 +4947,6 @@ ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
         if (act && act.indexOf('ah_') === 0 && window.GroupAH) { window.GroupAH.open(act.slice(3), win); return; }
         switch(act) {
             case 'gv_theme': if (window.GroupV) window.GroupV.openThemeSheet(); break;
-            // [W组] 小组件商店 / 番茄猫入口
-            case 'widgetStore': { if (window.GroupW) window.GroupW.openWidgetStore(win); break; }
             case 'w_focus': { if (window.GroupW) window.GroupW.openPomodoro(); break; }
             // [O组] 内心生活子页：调试页 / 承诺清单（动态建页，数据来自 CharInnerLife，不另存）
             // [BH组] 电话铃声子页：内置/本地/链接三来源 + 专属铃声 + 振动
@@ -5094,23 +5049,7 @@ ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
  case 'api':
                 if (window.GlobalAPI) GlobalAPI.open();
                 break;
-            case 'lunarSuffix': {
-                const curLunar = (typeof window.XWClockLunarSuffix === 'function') ? window.XWClockLunarSuffix() : '';
-                SysDialog.prompt('', curLunar, { title: '时钟组件农历后缀', placeholder: '留空则自动按当日农历显示', maxlength: 20 }).then(nv => {
-                    if (nv === null) return;
-                    const trimmed = (nv || '').trim();
-                    try { if (trimmed) localStorage.setItem('phone_clock_widget_lunar', trimmed); else localStorage.removeItem('phone_clock_widget_lunar'); } catch(e){}
-                    const cd = document.getElementById('sys-w-clock-date');
-                    if (cd) {
-                        const now = new Date();
-                        const days = ['周日','周一','周二','周三','周四','周五','周六'];
-                        const suffix = trimmed || ((typeof window.XWLunarSuffix === 'function') ? window.XWLunarSuffix() : '');
-                        cd.innerText = (now.getMonth()+1) + '月' + now.getDate() + '日' + days[now.getDay()] + (suffix ? ' · ' + suffix : '');
-                    }
-                    SysDialog.alert('已保存，时钟组件将显示新后缀');
-                });
-                break;
-            }
+            case 'lunarSuffix': { if (window.GroupW) window.GroupW.openLunarSuffix(); break; }
             case 'fullscreen':
                 if (document.documentElement.requestFullscreen) {
                     document.documentElement.requestFullscreen().catch(()=>{});
@@ -5711,12 +5650,12 @@ AppManager.register('beautify', (() => {
                           </div>
                           <div class="b-home-row-arrow">›</div>
                       </div>
-                      <div class="b-home-row" onclick="window.BeautifyEngine.switchPage('widgets')">
+                      <div class="b-home-row" onclick="window.ACWidgets&&window.ACWidgets.openStore()">
                           <div class="b-home-row-icon" style="background:var(--st-silver-light,#dce2f1);">
                               <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                           </div>
                           <div class="b-home-row-text">
-                              <div class="b-home-row-title">桌面组件</div>
+                              <div class="b-home-row-title">组件商店</div>
                               <div class="b-home-row-sub">小组件与样式</div>
                           </div>
                           <div class="b-home-row-arrow">›</div>
@@ -5767,7 +5706,7 @@ AppManager.register('beautify', (() => {
           <div class="b-nav-rail" style="display:none;">
     <div class="b-rail-tab active" onclick="window.BeautifyEngine.switchPage('wallpaper')">壁纸</div>
     <div class="b-rail-tab" onclick="window.BeautifyEngine.switchPage('bubbles')">气泡</div>
-    <div class="b-rail-tab" onclick="window.BeautifyEngine.switchPage('widgets')">小组件</div>
+    <div class="b-rail-tab" onclick="window.ACWidgets&&window.ACWidgets.openStore()">小组件</div>
     <div class="b-rail-tab" onclick="window.BeautifyEngine.switchPage('icons')">应用图标</div>
 </div>
 
@@ -5915,102 +5854,6 @@ AppManager.register('beautify', (() => {
    </div>
    </div>
 
-   <div id="b-page-widgets" class="b-page-view b-sub"><div class="b-sub-bar"><div class="b-sub-bar-row"><div class="b-sub-back" onclick="window.BeautifyEngine.goHome()"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>返回</div><div class="b-sub-title">桌面组件</div></div></div><div class="b-sub-content">
-       <div class="b-card-frame">
-           <div class="b-card-title">样式选择</div>
-           <div class="b-widgets-layout">
-               <div class="b-widget-shell">
-                   <div class="b-widget-viewport" onclick="window.BeautifyEngine.openWidgetModal('gameboy')" style="background: #FAFAFA;">
-                       <svg width="100%" height="100%" viewBox="0 0 100 100" style="position:absolute; top:4px; left:0;">
-                           <path id="b-gb-shell" d="M12 4 L88 4 C94 4 96 6 96 12 L96 82 C96 92 88 96 78 96 L22 96 C12 96 4 92 4 82 L4 12 C4 6 6 4 12 4 Z" fill="${BStore.widgets.gameboy.color}" stroke="#171717" stroke-width="1.5"/>
-                           <rect x="15" y="16" width="70" height="46" rx="6" fill="#3A3A3C" stroke="#171717" stroke-width="1.5" />
-                       </svg>
-                       <div style="position:absolute; top:20.5%; left:22.5%; width:55%; height:37%; border-radius:3px; overflow:hidden; z-index:5; background:#D4D9D2; display:flex; align-items:center; justify-content:center;">
-                           <img id="b-preview-thumb-gameboy" src="${BStore.widgets.gameboy.img}" style="width:100%;height:100%;object-fit:cover; opacity:${BStore.widgets.gameboy.opacity/100};" />
-                       </div>
-                   </div>
-                   <div class="b-widget-desc">掌心机</div>
-               </div>
-
-               <div class="b-widget-shell">
-                   <div class="b-widget-viewport" onclick="window.BeautifyEngine.openWidgetModal('calendar')" style="background:var(--st-paper,#fffdf8); flex-direction:column; justify-content:space-between; padding:0; border:1px solid var(--st-silver,#bfc8e0);">
-                       <div id="b-view-cal-top" style="background:${BStore.widgets.calendar.color}; width:100%; padding:4px 0; text-align:center; color:var(--st-paper,#fffdf8); font-size:12px; font-weight:900; letter-spacing:1px; font-family:monospace;">
-                           CAL
-                       </div>
-                       <div id="b-preview-text-calendar" style="flex:1; display:flex; align-items:center; justify-content:center; font-size:${BStore.widgets.calendar.fontSize}px; font-weight:900; color:var(--st-ink,#1e2748); font-family:-apple-system, sans-serif; letter-spacing:-1px; opacity:${BStore.widgets.calendar.opacity/100};">
-                           14
-                       </div>
-                   </div>
-                   <div class="b-widget-desc">原生纪年历</div>
-               </div>
-           </div>
-       </div>
-
-       <div class="b-card-frame">
-           <div class="b-card-title">组件设置</div>
-           <div class="b-flex-row">
-               <span>大小控制</span>
-               <input type="range" min="50" max="150" value="100" style="accent-color:var(--st-silver,#bfc8e0);" onchange="document.documentElement.style.setProperty('--widget-scale', this.value/100)" />
-           </div>
-       </div>
-
-       <div class="b-card-frame" style="margin-top:12px;">
-           <div class="b-card-title">A-Hui 精致白灰组件</div>
-           <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin:-4px 0 10px;padding:0 2px;">来自「A-Hui's Virtual Horizon」桌面风格</div>
-           <div class="b-widgets-layout">
-               <div class="b-widget-shell">
-                   <div class="b-widget-viewport" style="background:#f9f9f9;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:8px;"
-                        onclick="if(window.DesktopWidgets){window.DesktopWidgets._toggleWidget('ahuiTopBar');this.querySelector('.ahui-wbtn').textContent=window.DesktopWidgets._isShown('ahuiTopBar')?'已显示':'添加到桌面';}">
-                       <div style="width:88%;height:38px;background:var(--st-paper,#fffdf8);border-radius:20px;border:1.5px solid #f0f0f0;display:flex;align-items:center;justify-content:center;gap:4px;">
-                           <div style="width:24px;height:24px;border-radius:50%;background:#e8e8e8;"></div>
-                           <div style="flex:1;display:flex;flex-direction:column;align-items:center;">
-                               <div style="font-size:12px;font-weight:700;color:#b0b0b0;letter-spacing:2px;">14:50</div>
-                           </div>
-                           <div style="width:22px;height:22px;border-radius:50%;border:2px solid #eee;display:flex;align-items:center;justify-content:center;font-size:8px;color:#aaa;"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 2.5-8 11h6l-1 8 8-11h-6Z" fill="currentColor" stroke="none"/></svg></div>
-                       </div>
-                       <div class="ahui-wbtn" style="font-size:12px;color:var(--st-ink,#1e2748);margin-top:2px;">添加到桌面</div>
-                   </div>
-                   <div class="b-widget-desc">A-Hui 状态条</div>
-               </div>
-               <div class="b-widget-shell">
-                   <div class="b-widget-viewport" style="background:#f9f9f9;flex-direction:column;justify-content:center;align-items:center;padding:6px;"
-                        onclick="if(window.DesktopWidgets){window.DesktopWidgets._toggleWidget('ahuiNotebook');this.querySelector('.ahui-wbtn').textContent=window.DesktopWidgets._isShown('ahuiNotebook')?'已显示':'添加到桌面';}">
-                       <div style="width:90%;height:52px;display:flex;align-items:stretch;gap:0;margin-bottom:3px;">
-                           <div style="flex:1;background:var(--st-paper,#fffdf8);border:1.5px solid #f0f0f0;border-right:none;border-radius:8px 0 0 8px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:4px;">
-                               <div style="height:8px;background:#f5f5f5;border-radius:4px;"></div>
-                               <div style="height:8px;background:#f5f5f5;border-radius:4px;width:80%;"></div>
-                               <div style="height:8px;background:#f5f5f5;border-radius:4px;width:60%;"></div>
-                           </div>
-                           <div style="width:10px;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;">
-                               <div style="width:12px;height:5px;background:#ddd;border-radius:3px;"></div>
-                               <div style="width:12px;height:5px;background:#ddd;border-radius:3px;"></div>
-                               <div style="width:12px;height:5px;background:#ddd;border-radius:3px;"></div>
-                           </div>
-                           <div style="flex:1;background:var(--st-paper,#fffdf8);border:1.5px solid #f0f0f0;border-left:none;border-radius:0 8px 8px 0;display:flex;align-items:center;justify-content:center;">
-                               <div style="width:70%;height:78%;background:#f0f0f0;border-radius:4px;transform:rotate(4deg);box-shadow:1px 2px 4px rgba(0,0,0,0.08);"></div>
-                           </div>
-                       </div>
-                       <div class="ahui-wbtn" style="font-size:12px;color:var(--st-ink,#1e2748);">添加到桌面</div>
-                   </div>
-                   <div class="b-widget-desc">A-Hui 笔记本</div>
-               </div>
-               <div class="b-widget-shell">
-                   <div class="b-widget-viewport" style="background:#f9f9f9;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:8px;"
-                        onclick="if(window.DesktopWidgets){window.DesktopWidgets._toggleWidget('ahuiBottomCard');this.querySelector('.ahui-wbtn').textContent=window.DesktopWidgets._isShown('ahuiBottomCard')?'已显示':'添加到桌面';}">
-                       <div style="width:36px;height:36px;border-radius:50%;background:#e8e8e8;border:2px solid var(--st-paper,#fffdf8);box-shadow:0 2px 6px rgba(0,0,0,0.06);"></div>
-                       <div style="font-size:12px;color:#888;font-weight:700;">ω かわい.!!</div>
-                       <div style="font-size:12px;color:#777;font-weight:700;letter-spacing:1px;">14:50</div>
-                       <div class="ahui-wbtn" style="font-size:12px;color:var(--st-ink,#1e2748);">添加到桌面</div>
-                   </div>
-                   <div class="b-widget-desc">A-Hui 浮动卡片</div>
-               </div>
-           </div>
-           <div style="padding:0 2px 4px;font-size:12px;color:var(--st-ink-60,rgba(30,39,72,.6));line-height:1.5;margin-top:8px;">
-               点击上方组件可快速添加/移除。长按桌面组件可拖拽调整位置。
-           </div>
-       </div>
-   </div>
-   </div>
 
    <div id="b-page-icons" class="b-page-view b-sub"><div class="b-sub-bar"><div class="b-sub-bar-row"><div class="b-sub-back" onclick="window.BeautifyEngine.goHome()"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>返回</div><div class="b-sub-title">应用图标</div></div></div><div class="b-sub-content">
        <div id="b-icons-dynamic-host"><!-- 由 BeautifyIconPage 动态填充 --></div>
@@ -6534,6 +6377,104 @@ AppManager.register('beautify', (() => {
                },
 
                // ================= 弹窗编辑系统核心交互驱动 =================
+               widgetStyleSectionHTML: () => {
+                   return `
+       <div class="b-card-frame">
+           <div class="b-card-title">样式选择</div>
+           <div class="b-widgets-layout">
+               <div class="b-widget-shell">
+                   <div class="b-widget-viewport" onclick="window.ACWidgets&&window.ACWidgets.closeStore();window.BeautifyEngine.openWidgetModal('gameboy')" style="background: #FAFAFA;">
+                       <svg width="100%" height="100%" viewBox="0 0 100 100" style="position:absolute; top:4px; left:0;">
+                           <path id="b-gb-shell" d="M12 4 L88 4 C94 4 96 6 96 12 L96 82 C96 92 88 96 78 96 L22 96 C12 96 4 92 4 82 L4 12 C4 6 6 4 12 4 Z" fill="${BStore.widgets.gameboy.color}" stroke="#171717" stroke-width="1.5"/>
+                           <rect x="15" y="16" width="70" height="46" rx="6" fill="#3A3A3C" stroke="#171717" stroke-width="1.5" />
+                       </svg>
+                       <div style="position:absolute; top:20.5%; left:22.5%; width:55%; height:37%; border-radius:3px; overflow:hidden; z-index:5; background:#D4D9D2; display:flex; align-items:center; justify-content:center;">
+                           <img id="b-preview-thumb-gameboy" src="${BStore.widgets.gameboy.img}" style="width:100%;height:100%;object-fit:cover; opacity:${BStore.widgets.gameboy.opacity/100};" />
+                       </div>
+                   </div>
+                   <div class="b-widget-desc">掌心机</div>
+               </div>
+
+               <div class="b-widget-shell">
+                   <div class="b-widget-viewport" onclick="window.ACWidgets&&window.ACWidgets.closeStore();window.BeautifyEngine.openWidgetModal('calendar')" style="background:var(--st-paper,#fffdf8); flex-direction:column; justify-content:space-between; padding:0; border:1px solid var(--st-silver,#bfc8e0);">
+                       <div id="b-view-cal-top" style="background:${BStore.widgets.calendar.color}; width:100%; padding:4px 0; text-align:center; color:var(--st-paper,#fffdf8); font-size:12px; font-weight:900; letter-spacing:1px; font-family:monospace;">
+                           CAL
+                       </div>
+                       <div id="b-preview-text-calendar" style="flex:1; display:flex; align-items:center; justify-content:center; font-size:${BStore.widgets.calendar.fontSize}px; font-weight:900; color:var(--st-ink,#1e2748); font-family:-apple-system, sans-serif; letter-spacing:-1px; opacity:${BStore.widgets.calendar.opacity/100};">
+                           14
+                       </div>
+                   </div>
+                   <div class="b-widget-desc">原生纪年历</div>
+               </div>
+           </div>
+       </div>
+
+       <div class="b-card-frame">
+           <div class="b-card-title">组件设置</div>
+           <div class="b-flex-row">
+               <span>大小控制</span>
+               <input type="range" min="50" max="150" value="100" style="accent-color:var(--st-silver,#bfc8e0);" onchange="document.documentElement.style.setProperty('--widget-scale', this.value/100)" />
+           </div>
+       </div>
+
+       <div class="b-card-frame" style="margin-top:12px;">
+           <div class="b-card-title">A-Hui 精致白灰组件</div>
+           <div style="font-size:13px;color:var(--st-ink-60,rgba(30,39,72,.6));margin:-4px 0 10px;padding:0 2px;">来自「A-Hui's Virtual Horizon」桌面风格</div>
+           <div class="b-widgets-layout">
+               <div class="b-widget-shell">
+                   <div class="b-widget-viewport" style="background:#f9f9f9;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:8px;"
+                        onclick="if(window.DesktopWidgets){window.DesktopWidgets._toggleWidget('ahuiTopBar');this.querySelector('.ahui-wbtn').textContent=window.DesktopWidgets._isShown('ahuiTopBar')?'已显示':'添加到桌面';}">
+                       <div style="width:88%;height:38px;background:var(--st-paper,#fffdf8);border-radius:20px;border:1.5px solid #f0f0f0;display:flex;align-items:center;justify-content:center;gap:4px;">
+                           <div style="width:24px;height:24px;border-radius:50%;background:#e8e8e8;"></div>
+                           <div style="flex:1;display:flex;flex-direction:column;align-items:center;">
+                               <div style="font-size:12px;font-weight:700;color:#b0b0b0;letter-spacing:2px;">14:50</div>
+                           </div>
+                           <div style="width:22px;height:22px;border-radius:50%;border:2px solid #eee;display:flex;align-items:center;justify-content:center;font-size:8px;color:#aaa;"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 2.5-8 11h6l-1 8 8-11h-6Z" fill="currentColor" stroke="none"/></svg></div>
+                       </div>
+                       <div class="ahui-wbtn" style="font-size:12px;color:var(--st-ink,#1e2748);margin-top:2px;">添加到桌面</div>
+                   </div>
+                   <div class="b-widget-desc">A-Hui 状态条</div>
+               </div>
+               <div class="b-widget-shell">
+                   <div class="b-widget-viewport" style="background:#f9f9f9;flex-direction:column;justify-content:center;align-items:center;padding:6px;"
+                        onclick="if(window.DesktopWidgets){window.DesktopWidgets._toggleWidget('ahuiNotebook');this.querySelector('.ahui-wbtn').textContent=window.DesktopWidgets._isShown('ahuiNotebook')?'已显示':'添加到桌面';}">
+                       <div style="width:90%;height:52px;display:flex;align-items:stretch;gap:0;margin-bottom:3px;">
+                           <div style="flex:1;background:var(--st-paper,#fffdf8);border:1.5px solid #f0f0f0;border-right:none;border-radius:8px 0 0 8px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:4px;">
+                               <div style="height:8px;background:#f5f5f5;border-radius:4px;"></div>
+                               <div style="height:8px;background:#f5f5f5;border-radius:4px;width:80%;"></div>
+                               <div style="height:8px;background:#f5f5f5;border-radius:4px;width:60%;"></div>
+                           </div>
+                           <div style="width:10px;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;">
+                               <div style="width:12px;height:5px;background:#ddd;border-radius:3px;"></div>
+                               <div style="width:12px;height:5px;background:#ddd;border-radius:3px;"></div>
+                               <div style="width:12px;height:5px;background:#ddd;border-radius:3px;"></div>
+                           </div>
+                           <div style="flex:1;background:var(--st-paper,#fffdf8);border:1.5px solid #f0f0f0;border-left:none;border-radius:0 8px 8px 0;display:flex;align-items:center;justify-content:center;">
+                               <div style="width:70%;height:78%;background:#f0f0f0;border-radius:4px;transform:rotate(4deg);box-shadow:1px 2px 4px rgba(0,0,0,0.08);"></div>
+                           </div>
+                       </div>
+                       <div class="ahui-wbtn" style="font-size:12px;color:var(--st-ink,#1e2748);">添加到桌面</div>
+                   </div>
+                   <div class="b-widget-desc">A-Hui 笔记本</div>
+               </div>
+               <div class="b-widget-shell">
+                   <div class="b-widget-viewport" style="background:#f9f9f9;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:8px;"
+                        onclick="if(window.DesktopWidgets){window.DesktopWidgets._toggleWidget('ahuiBottomCard');this.querySelector('.ahui-wbtn').textContent=window.DesktopWidgets._isShown('ahuiBottomCard')?'已显示':'添加到桌面';}">
+                       <div style="width:36px;height:36px;border-radius:50%;background:#e8e8e8;border:2px solid var(--st-paper,#fffdf8);box-shadow:0 2px 6px rgba(0,0,0,0.06);"></div>
+                       <div style="font-size:12px;color:#888;font-weight:700;">ω かわい.!!</div>
+                       <div style="font-size:12px;color:#777;font-weight:700;letter-spacing:1px;">14:50</div>
+                       <div class="ahui-wbtn" style="font-size:12px;color:var(--st-ink,#1e2748);">添加到桌面</div>
+                   </div>
+                   <div class="b-widget-desc">A-Hui 浮动卡片</div>
+               </div>
+           </div>
+           <div style="padding:0 2px 4px;font-size:12px;color:var(--st-ink-60,rgba(30,39,72,.6));line-height:1.5;margin-top:8px;">
+               点击上方组件可快速添加/移除。长按桌面组件可拖拽调整位置。
+           </div>
+       </div>
+`;
+               },
+
                openWidgetModal: (widgetKey) => {
                    BStore.activeWidgetEdit = widgetKey;
                    const conf = BStore.widgets[widgetKey];
@@ -7962,8 +7903,6 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           #wx-view-chat-detail .wx-header-title { position: static; left: auto; top: auto; transform: none; flex: 1 1 auto; width: auto; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 16.5px; font-weight: 500; color: #25262a !important; line-height: 1.2; cursor: pointer; }
           #wx-view-chat-detail .wx-header-title::after { display: none; }
           #wx-view-chat-detail .wx-header-title.wx-typing-title::after { display: none; }
-          #wx-view-chat-detail #wx-chat-more-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; background: #f0f0f0; border-radius: 50%; flex-shrink: 0; }
-          #wx-view-chat-detail #wx-chat-more-btn svg { width: 22px; height: 22px; }
           /* ══ Instagram DM 风格（聊天室）：灰气泡 #f0f0f0 / 自己 #0095f6 白字，全圆角 22px 无尾巴；回复行 + 已读 + 输入中三点气泡 + 底部 +/输入/麦克风 ══
              层叠说明：气泡底色/字色/圆角被 css/20 的 !important 预设规则（读 --wx-bubble-* 变量）锁住，
              顶栏底色被 css/20 的 !important（读 --wx-bg-page）锁住，发送键底色被 css/37 的 !important
@@ -7971,7 +7910,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
              直接写颜色的规则留作后备（css/20、css/37 不在时才生效）。输入框没有变量可走，
              只能用高特异性 !important 顶掉 css/37 的锁定（见 .wx-textarea 规则）。 */
           #wx-view-chat-detail { --wx-bubble-self-bg: #0095f6; --wx-bubble-self-color: #ffffff; --wx-bubble-friend-bg: #f0f0f0; --wx-bubble-friend-color: #262626; --wx-bubble-radius: 22px; }
-          #wx-view-chat-detail .wx-chat-avatar { width: 38px; height: 38px; }
+          #wx-view-chat-detail .wx-chat-avatar { width: 56px; height: 56px; font-size: 26px; }
           #wx-view-chat-detail .wx-ig-namepill { display: flex; align-items: center; gap: 5px; background: #f0f0f0; border-radius: 999px; padding: 4px 12px; font-size: 15px; font-weight: 600; color: #262626; line-height: 1.25; max-width: 100%; }
           #wx-view-chat-detail .wx-ig-namepill #wx-chat-title-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
           #wx-view-chat-detail .wx-ig-thought { font-size: 12px; font-weight: 400; line-height: 1.25; color: #8a8a8e; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
@@ -7984,6 +7923,12 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           #wx-view-chat-detail .wx-msg-row.wx-self .wx-bubble { background-color: #0095f6; color: #ffffff; border-radius: 22px; }
           #wx-view-chat-detail .wx-bubble::before { display: none; }
           #wx-view-chat-detail .wx-ig-quote { font-size: 12.5px; line-height: 1.35; color: #8e8e93; padding: 0 4px; margin-bottom: 3px; }
+          #wx-view-chat-detail .wx-ig-quote-text { font-size: 12.5px; line-height: 1.4; color: #8e8e93; padding: 2px 4px 2px 8px; margin: 0 4px 4px; border-left: 2px solid #d1d1d6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          #wx-view-chat-detail .wx-reply-bar { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: #f5f5f7; border-top: 1px solid #ececef; font-size: 13px; color: #636366; flex-shrink: 0; }
+          #wx-view-chat-detail .wx-reply-bar[hidden] { display: none; }
+          #wx-view-chat-detail .wx-reply-label { font-weight: 600; color: #262626; flex-shrink: 0; }
+          #wx-view-chat-detail .wx-reply-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          #wx-view-chat-detail .wx-reply-x { border: 0; background: none; font-size: 16px; line-height: 1; color: #8e8e93; cursor: pointer; padding: 2px 6px; flex-shrink: 0; }
           #wx-view-chat-detail .wx-seen-mark { font-size: 12.5px; line-height: 1.35; color: #8e8e93; padding: 0 4px; margin-top: 3px; }
           #wx-view-chat-detail .wx-typing-bubble { background-color: #f0f0f0; border-radius: 22px; padding: 13px 15px; display: flex; gap: 5px; align-items: center; }
           #wx-view-chat-detail .wx-typing-bubble span { width: 8px; height: 8px; border-radius: 50%; background: #8e8e93; animation: wxIgTypingDot 1.2s infinite ease-in-out; }
@@ -8096,7 +8041,6 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-header, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-header { background-color: #111111 !important; border-bottom-color: rgba(255,255,255,0.08) !important; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-header-left::after, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-header-left::after { border-left-color: #d5d5d5; border-bottom-color: #d5d5d5; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-header-title, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-header-title { color: #d5d5d5 !important; }
-          .wx-app-root.av-wx-night #wx-view-chat-detail #wx-chat-more-btn, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail #wx-chat-more-btn { filter: invert(0.85); }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-msg-row.wx-self .voice-bubble, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-msg-row.wx-self .voice-bubble { background-color: #3eb575; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-msg-row:not(.wx-self) .voice-bubble, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-msg-row:not(.wx-self) .voice-bubble { background-color: #2c2c2c; color: #d5d5d5; }
           .wx-app-root.av-wx-night #wx-view-chat-detail .wx-msg-row.wx-self .voice-bubble::after, .wx-app-root[data-wx-theme="dark-night"] #wx-view-chat-detail .wx-msg-row.wx-self .voice-bubble::after { border-left-color: #3eb575; }
@@ -8202,6 +8146,15 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                       </div>
                   </div>
                   <div id="wx-sessions-container" data-gc-stagger></div>
+              </div>
+              
+              
+             <div class="wx-view-box" id="wx-view-contacts">
+                  <div class="wx-session-item" onclick="WeChatAppEngine.openAddFriend()">
+                      <div class="wx-avatar-wrapper"><div style="width:100%;height:100%;border-radius:50%;background:#07c160;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;">+</div></div>
+                      <div class="wx-session-info"><div class="wx-session-name">新的朋友</div></div>
+                  </div>
+                  <div id="wx-contacts-dynamic"></div>
               </div>
               
               
@@ -8324,14 +8277,17 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
             <div class="wx-tab-item wx-active" onclick="WeChatAppEngine.switchTab('sessions', '聊天', this)">
                 <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M8.5 17.5l-3 3v-3H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8.5z"></path><path d="M16 14v1a2 2 0 0 1-2 2h-1.5l-2.5 2.5v-2.5H9"></path></svg></span><span class="wx-tab-label">聊天</span>
             </div>
+            <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('contacts', '联系人', this)">
+                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span><span class="wx-tab-label">联系人</span>
+            </div>
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('otome', '模拟器', this)">
                 <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path d="M8 11v4m-2-2h4m7-.5h.1m2 2h.1"/></svg></span><span class="wx-tab-label">模拟器</span>
             </div>
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('moments', '朋友圈', this)">
                 <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg></span><span class="wx-tab-label">朋友圈</span>
             </div>
-            <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('me', '旅行', this)">
-                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span><span class="wx-tab-label">旅行</span>
+            <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('me', '主页', this)">
+                <span class="wx-tab-icon"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></span><span class="wx-tab-label">主页</span>
             </div>
         </div>
               <!-- 左侧抽屉（Muse 侧边栏）：仅 tab 页可开，聊天页内不开 -->
@@ -8341,18 +8297,16 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                       <div class="wx-avatar-wrapper" id="wx-side-avatar"></div>
                       <div style="min-width:0;flex:1;">
                           <div class="wx-side-profile-name" id="wx-side-name">我</div>
-                          <div class="wx-side-profile-id">查看旅行 ›</div>
+                          <div class="wx-side-profile-id">查看主页 ›</div>
                       </div>
                   </div>
                   <div class="wx-side-list">
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openOtomeDiary()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div><span>日记</span></div>
-                      <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openMoodPage()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></div><span>心绪</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openSidebarPlay()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path d="M8 11v4m-2-2h4m7-.5h.1m2 2h.1"/></svg></div><span>情侣小游戏</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);window.GroupAH && window.GroupAH.open('toys')"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg></div><span>玩具盒</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openSubjectSuggestions()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></div><span>建议箱</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openDiscoverSearch()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div><span>搜一搜</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openNearby()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></div><span>附近的人</span></div>
-                      <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openMiniPrograms()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></div><span>小程序</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openFavorites()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></div><span>收藏</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openMomentsPage('我的')"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></div><span>相册</span></div>
                       <div class="wx-side-row" onclick="WeChatAppEngine.toggleWxSidebar(false);WeChatAppEngine.openTagsList()"><div class="wx-cell-icon"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg></div><span>标签</span></div>
@@ -8370,9 +8324,6 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                       <div class="wx-header-right" style="display:flex;align-items:center;gap:2px;">
                           <button type="button" class="wxdr-hbtn" onclick="WeChatAppEngine.startVoiceCall&&WeChatAppEngine.startVoiceCall()" aria-label="打电话"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#25262a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
                           <button type="button" class="wxdr-hbtn" onclick="window.__wxAgentDrawer&&window.__wxAgentDrawer.openGiftPicker()" aria-label="礼物"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#25262a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></button>
-                          <div id="wx-chat-more-btn" onclick="WeChatAppEngine.toggleChatMoreMenu(event)" style="display:flex;align-items:center;" aria-haspopup="true" aria-expanded="false">
-                          <svg viewBox="0 0 24 24" width="22" height="22" fill="#25262a"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
-                          </div>
                       </div>
                   </div>
 
@@ -8381,6 +8332,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                   <div class="wx-msg-stream" id="wx-msg-stream-container"></div>
                   
                   <div class="wx-at-panel" id="wx-at-panel"></div>
+                  <div class="wx-reply-bar" id="wx-reply-bar" hidden><span class="wx-reply-label">正在回复</span><span class="wx-reply-text" id="wx-reply-text"></span><button type="button" class="wx-reply-x" onclick="WeChatAppEngine.cancelRefQuote()" aria-label="取消引用">×</button></div>
                   <div class="wx-input-bar">
                       <div class="wx-icon-btn" id="wx-plus-btn" onclick="WeChatAppEngine.toggleExtPanel('tool', event)" style="flex-shrink:0;"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#262626" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
                       <div class="wx-input-wrap" id="wx-input-wrap"><textarea class="wx-textarea" id="wx-msg-input" placeholder="私信" rows="1"
@@ -9772,7 +9724,8 @@ const sBox = document.getElementById('wx-sessions-container');
               }
               
               const _refAuthor = m.refAuthor || (isSelf ? curSess.name : (store.accountMeta.nickname || '我'));
-              const refBlock = m.ref ? `<div class="wx-ig-quote">↩ 回复了 ${_refAuthor}</div>` : '';
+              const _escRef = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+              const refBlock = m.ref ? `<div class="wx-ig-quote">↩ 回复了 ${_escRef(_refAuthor)}</div><div class="wx-ig-quote-text">${_escRef(String(m.ref).slice(0, 80))}</div>` : '';
               
               const _bareWrap = ['transfer', 'location', 'voice', 'receipt', 'gift'].includes(m.type) ? ' wx-bare-wrap' : '';
               const bubbleWrapperContent = isRichType ? `
@@ -10081,7 +10034,7 @@ const sBox = document.getElementById('wx-sessions-container');
       const root = document.getElementById('wx-app-root');
       const scope = root || document;
       scope.querySelectorAll('.wx-tab-item').forEach(t => t.classList.remove('wx-active'));
-      const tabOrder = { sessions: 1, moments: 2, otome: 3, me: 4 };
+      const tabOrder = { sessions: 1, contacts: 2, otome: 3, moments: 4, me: 5 };
       const node = tabNode || scope.querySelector('.wx-tab-item:nth-child(' + (tabOrder[viewId] || 1) + ')');
       if (node) node.classList.add('wx-active');
       scope.querySelectorAll('.wx-view-box').forEach(v => v.classList.remove('wx-active'));
@@ -10097,7 +10050,7 @@ const sBox = document.getElementById('wx-sessions-container');
       const mainHeader = document.getElementById('wx-main-header');
       const plusBtn = document.getElementById('wx-top-plus-btn');
       const pubBtn = document.getElementById('wx-top-publish-btn');
-      const titles = { sessions: '聊天', moments: '朋友圈', otome: '模拟器', me: '旅行' };
+      const titles = { sessions: '聊天', contacts: '联系人', moments: '朋友圈', otome: '模拟器', me: '主页' };
       if (viewId === 'me') {
           if (mainHeader) mainHeader.style.display = 'none';
       } else {
@@ -11393,7 +11346,7 @@ exitFullscreen: (e) => {
       input.value = ''; input.style.height = 'auto'; input.placeholder = '发消息...';
       // 发完回到空输入态：发送键收起、麦克风回来（否则发送键会一直亮着）
       WeChatAppEngine.handleInput(input);
-      WeChatAppEngine.refQuote = ''; WeChatAppEngine.refQuoteAuthor = ''; document.getElementById('wx-input-wrap')?.classList.remove('wx-quoting');
+      WeChatAppEngine.cancelRefQuote();
       WeChatAppEngine.renderUpdates();
       setTimeout(() => { const b = document.getElementById('wx-msg-stream-container'); if (b) b.scrollTop = b.scrollHeight; }, 20);
       if (!curSess.isGroup) {
@@ -12277,7 +12230,9 @@ sysPrompt += `\n
       }, 50);
   },
   
-  closeChatDetail: () => { WeChatAppEngine.closeOtomeAll(); document.getElementById('wx-view-chat-detail')?.classList.remove('wx-active'); WeChatAppEngine.refQuote = ''; WeChatAppEngine.refQuoteAuthor = ''; document.getElementById('wx-input-wrap')?.classList.remove('wx-quoting'); const _inp = document.getElementById('wx-msg-input'); if (_inp) _inp.placeholder = '发消息...'; },
+  closeChatDetail: () => { WeChatAppEngine.closeOtomeAll(); document.getElementById('wx-view-chat-detail')?.classList.remove('wx-active'); WeChatAppEngine.cancelRefQuote(); },
+  syncReplyBar: () => { const bar = document.getElementById('wx-reply-bar'); const txt = document.getElementById('wx-reply-text'); if (!bar) return; if (WeChatAppEngine.refQuote) { if (txt) txt.textContent = (WeChatAppEngine.refQuoteAuthor ? WeChatAppEngine.refQuoteAuthor + ' · ' : '') + WeChatAppEngine.refQuote; bar.removeAttribute('hidden'); } else { bar.setAttribute('hidden', ''); } },
+  cancelRefQuote: () => { WeChatAppEngine.refQuote = ''; WeChatAppEngine.refQuoteAuthor = ''; document.getElementById('wx-input-wrap')?.classList.remove('wx-quoting'); const _inp = document.getElementById('wx-msg-input'); if (_inp) _inp.placeholder = '发消息...'; WeChatAppEngine.syncReplyBar(); },
   
   // ── 联系人选择器（单选）：chat=换聊天对象；otome=选乙女游戏角色；diary=选日记对象；play=选一起玩的对象 ──
   openChatAvatar: () => {
@@ -12646,7 +12601,7 @@ sysPrompt += `\n
           `<div class="wx-info-card"><div class="wx-info-head"><div class="wx-avatar-wrapper">${av}</div>`
           + `<div class="wx-info-name">${curSess.remark || curSess.name}</div><div class="wx-info-sub">${sub}</div></div></div>`
           + `<div class="wx-info-card">`
-          + `<div class="wx-info-row" onclick="WeChatAppEngine.closeChatInfo();WeChatAppEngine.openProfileFromChat()"><span>TA的主页</span><span style="color:#8a8b91;">›</span></div>`
+          + `<div class="wx-info-row" onclick="WeChatAppEngine.closeChatInfo();window.__wxAgentDrawer?window.__wxAgentDrawer.openFromAvatar():WeChatAppEngine.openProfileFromChat()"><span>TA的主页</span><span style="color:#8a8b91;">›</span></div>`
           + `<div class="wx-info-row"><span>消息免打扰</span><div class="wx-switch ${curSess.isMuted ? 'wx-active' : ''}" onclick="WeChatAppEngine.toggleChatInfoMute()"></div></div>`
           + `<div class="wx-info-row"><span>置顶聊天</span><div class="wx-switch ${curSess.isPinned ? 'wx-active' : ''}" onclick="WeChatAppEngine.toggleChatInfoPin()"></div></div>`
           + `</div>`
@@ -12841,7 +12796,7 @@ sysPrompt += `\n
           WeChatAppEngine.refQuote = _q;
           WeChatAppEngine.refQuoteAuthor = targetMsg.sender; // GROUP-WECHAT · 第 22 项 §8：引用作者用真文字
           const input = document.getElementById('wx-msg-input');
-          if (input) { input.placeholder = `引用: ${WeChatAppEngine.refQuote.slice(0,10)}...`; input.focus(); document.getElementById('wx-input-wrap')?.classList.add('wx-quoting'); }
+          if (input) { input.placeholder = `引用: ${WeChatAppEngine.refQuote.slice(0,10)}...`; input.focus(); document.getElementById('wx-input-wrap')?.classList.add('wx-quoting'); WeChatAppEngine.syncReplyBar(); }
       } else if (action === 'copy') {
           const txt = targetMsg.type === 'text' ? (targetMsg.content || '') : (targetMsg.type === 'image' ? '[图片]' : (targetMsg.content || ('[' + targetMsg.type + ']')));
           WeChatAppEngine.copyText(txt, () => WeChatAppEngine.triggerToast('已复制'));
@@ -19026,11 +18981,6 @@ const bindWidgetRow = () => {
     else if (kind === 'clock') { /* 不做新功能 */ }
   });
 };
-// ── 11. 设置子页「小组件商店」（st-sub，复用设置页现有样式与返回链）──
-//   R3-STEP5a：桌面与外观页已删；小组件仓库 / 管理是唯一保留下来的部分，
-//   独立成页，由主题美化「桌面小组件」行（act 'widgetStore'）打开。
-//   R3-STEP8：时钟样式 seg + 农历后缀行已搬入本页，挂在时钟目录项之下；
-//   CLOCK_STYLES 表与渲染消费者（renderWidget 读 clockStyle）保留不动。
 const renderWidgetStoreHTML = () => {
   const p = loadPrefs();
   const w = widgetLoad();
@@ -19073,98 +19023,67 @@ const renderWidgetStoreHTML = () => {
     '<div class="gw-set-h">说明</div>' +
     '<div class="muted">小组件布局存在 phone_widgets_w_v1（AC 组的 phone_widgets_v1 不动）。</div>';
 };
-const openWidgetStore = (win) => {
-  try {
-    let host = win || null;
-    if (!host) {
-      const root = document.getElementById('st-root');
-      if (root && root.parentElement) host = root.parentElement;
+
+/* [STORE-MERGE 2026-12-04] 农历后缀设置：唯一实现。设置页 case 'lunarSuffix' 与
+   组件商店内本节的 data-act="lunarSuffix" 都走这里。SysDialog 浮层 z-index 100000，
+   在商店浮层（9999）之上，不用先关商店。 */
+const openLunarSuffix = () => {
+  const curLunar = (typeof window.XWClockLunarSuffix === 'function') ? window.XWClockLunarSuffix() : '';
+  SysDialog.prompt('', curLunar, { title: '时钟组件农历后缀', placeholder: '留空则自动按当日农历显示', maxlength: 20 }).then(nv => {
+    if (nv === null) return;
+    const trimmed = (nv || '').trim();
+    try { if (trimmed) localStorage.setItem('phone_clock_widget_lunar', trimmed); else localStorage.removeItem('phone_clock_widget_lunar'); } catch(e){}
+    const cd = document.getElementById('sys-w-clock-date');
+    if (cd) {
+      const now = new Date();
+      const days = ['周日','周一','周二','周三','周四','周五','周六'];
+      const suffix = trimmed || ((typeof window.XWLunarSuffix === 'function') ? window.XWLunarSuffix() : '');
+      cd.innerText = (now.getMonth()+1) + '月' + now.getDate() + '日' + days[now.getDay()] + (suffix ? ' · ' + suffix : '');
     }
-    if (!host) {
-      try { if (typeof AppManager !== 'undefined' && AppManager.launch) AppManager.launch('settings'); } catch (e) {}
-      let tries = 0;
-      const poll = setInterval(() => {
-        tries++;
-        const root = document.getElementById('st-root');
-        if (root && root.parentElement) { clearInterval(poll); openWidgetStore(root.parentElement); }
-        else if (tries > 20) clearInterval(poll);
-      }, 100);
-      return false;
-    }
-    let sub = host.querySelector('#st-sub-widget-store');
-    if (!sub) {
-      const tmp = document.createElement('div');
-      tmp.innerHTML = '<div class="st-sub" id="st-sub-widget-store">' + stSubBar('桌面小组件') + '<div id="gw-store-body" style="padding:0 16px 30px"></div></div>';
-      sub = tmp.firstElementChild;
-      host.appendChild(sub);
-      sub.addEventListener('click', (e) => {
-        if (e.target.closest('[data-back]')) return;
-        /* R3-STEP8：时钟样式 seg（旧桌面与外观页同款委托，随旧页删除后在此重建）：
-           setPref 写 phone_ui_prefs_v1.clockStyle，renderWidgets() 让桌面时钟立即按新样式重渲染，
-           再重刷本页使 seg 高亮跟上。 */
-        const setBtn = e.target.closest('[data-gw-set]');
-        if (setBtn) {
-          e.stopPropagation();
-          setPref(setBtn.getAttribute('data-gw-set'), setBtn.getAttribute('data-v'));
-          renderWidgets();
-          const body = sub.querySelector('#gw-store-body');
-          if (body) body.innerHTML = renderWidgetStoreHTML();
-          return;
-        }
-        const tog = e.target.closest('[data-gw-toggle]');
-        if (tog) {
-          e.stopPropagation();
-          const key = tog.getAttribute('data-gw-toggle');
-          const p = loadPrefs();
-          setPref(key, !(p[key] !== false));
-          renderWidgets();
-          renderPet();
-          const body = sub.querySelector('#gw-store-body');
-          if (body) body.innerHTML = renderWidgetStoreHTML();
-          return;
-        }
-        const opencal = e.target.closest('[data-gw-opencal]');
-        if (opencal) { /* GROUP-WIDGET（第 3 项）: 设置里日历行的“打开”进日历页。 */
-          e.stopPropagation();
-          try { if (window.GroupWIDGET) GroupWIDGET.openCalendar(); } catch (err) {}
-          return;
-        }
-        const wadd = e.target.closest('[data-gw-wadd]');
-        if (wadd) {
-          e.stopPropagation();
-          widgetAdd(wadd.getAttribute('data-gw-wadd'), wadd.getAttribute('data-wsize') || 'M');
-          const body = sub.querySelector('#gw-store-body');
-          if (body) body.innerHTML = renderWidgetStoreHTML();
-          return;
-        }
-        const wdel = e.target.closest('[data-gw-wdel]');
-        if (wdel) {
-          e.stopPropagation();
-          widgetRemove(wdel.getAttribute('data-gw-wdel'));
-          const body = sub.querySelector('#gw-store-body');
-          if (body) body.innerHTML = renderWidgetStoreHTML();
-          return;
-        }
-        const wsize = e.target.closest('[data-gw-wsize]');
-        if (wsize) {
-          e.stopPropagation();
-          widgetResize(wsize.getAttribute('data-gw-wsize'));
-          const body = sub.querySelector('#gw-store-body');
-          if (body) body.innerHTML = renderWidgetStoreHTML();
-          return;
-        }
-        if (e.target.closest('[data-gw-acstore]')) {
-          e.stopPropagation();
-          try { if (window.ACWidgets && window.ACWidgets.openStore) window.ACWidgets.openStore(); else toast('组件商店尚未加载。'); } catch (err) { toast('组件商店尚未加载。'); }
-          return;
-        }
-      });
-    }
-    const body = sub.querySelector('#gw-store-body');
-    if (body) body.innerHTML = renderWidgetStoreHTML();
-    requestAnimationFrame(() => sub.classList.add('show'));
+    SysDialog.alert('已保存，时钟组件将显示新后缀');
+  });
+};
+/* [STORE-MERGE 2026-12-04] 组件商店内嵌的桌面小组件节：复用 renderWidgetStoreHTML，
+   只去掉“更多小组件 → 打开商店”那行（在商店里再开商店没有意义）。 */
+const storeSectionHTML = () => {
+  const html = renderWidgetStoreHTML();
+  return html.replace('<div class="gw-set-row"><div class="lb">更多小组件<div class="sub">专注热力图、宠物状态、共读统计等由 AC 组组件商店管理。</div></div><button data-gw-acstore="1" style="border:1px solid var(--st-silver,#bfc8e0);background:var(--st-paper,#fffdf8);border-radius:8px;padding:7px 10px;font-size:13px">打开商店</button></div>', '');
+};
+/* [STORE-MERGE 2026-12-04] 商店内桌面小组件节的点击委托：接管 data-gw-* 与农历行，
+   返回 true 表示已处理（调用方刷新本节 HTML）。日历“打开”会切走整页，先关商店
+   （商店遮罩 z-index 9999 会盖住日历应用）。 */
+const storeAction = (target) => {
+  if (!target || !target.closest) return false;
+  const setBtn = target.closest('[data-gw-set]');
+  if (setBtn) {
+    setPref(setBtn.getAttribute('data-gw-set'), setBtn.getAttribute('data-v'));
+    renderWidgets();
     return true;
-  } catch (e) { return false; }
+  }
+  const tog = target.closest('[data-gw-toggle]');
+  if (tog) {
+    const key = tog.getAttribute('data-gw-toggle');
+    const p = loadPrefs();
+    setPref(key, !(p[key] !== false));
+    renderWidgets();
+    try { renderPet(); } catch (e) {}
+    return true;
+  }
+  const opencal = target.closest('[data-gw-opencal]');
+  if (opencal) {
+    try { if (window.ACWidgets && window.ACWidgets.closeStore) window.ACWidgets.closeStore(); } catch (e) {}
+    try { if (window.GroupWIDGET) GroupWIDGET.openCalendar(); } catch (err) {}
+    return true;
+  }
+  const wadd = target.closest('[data-gw-wadd]');
+  if (wadd) { widgetAdd(wadd.getAttribute('data-gw-wadd'), wadd.getAttribute('data-wsize') || 'M'); return true; }
+  const wdel = target.closest('[data-gw-wdel]');
+  if (wdel) { widgetRemove(wdel.getAttribute('data-gw-wdel')); return true; }
+  const wsize = target.closest('[data-gw-wsize]');
+  if (wsize) { widgetResize(wsize.getAttribute('data-gw-wsize')); return true; }
+  const lunar = target.closest('[data-act="lunarSuffix"]');
+  if (lunar) { openLunarSuffix(); return true; }
+  return false;
 };
 
 // ── 12. 番茄猫全屏浮层 ─────────────────────────────────────────────
@@ -19550,7 +19469,7 @@ return {
   WIDGET_CATALOG: WIDGET_CATALOG, widgetLoad: widgetLoad, widgetSave: widgetSave, widgetAdd: widgetAdd, widgetRemove: widgetRemove, /* GROUP-WIDGET: 导出 widgetSave 供 GroupWIDGET 改小组件 opts（房间/开合）用 */
   widgetMove: widgetMove, widgetResize: widgetResize, widgetSetSize: widgetSetSize, renderWidgets: renderWidgets,
   memoryToday: memoryToday, petStep: petStep, showBubble: showBubble, petSay: petSay, petCutoutImg: petCutoutImg,
-  renderWidgetStoreHTML: renderWidgetStoreHTML, openWidgetStore: openWidgetStore,
+  renderWidgetStoreHTML: renderWidgetStoreHTML, storeSectionHTML: storeSectionHTML, storeAction: storeAction, openLunarSuffix: openLunarSuffix,
   openPomodoro: openPomodoro, closePomodoro: closePomodoro, renderPomo: renderPomo, shopHTML: renderShopHTML,
   chimeNotes: chimeNotes, chime: chime, ambientStart: ambientStart, ambientStop: ambientStop, _audioCtx: _audioCtx,
   tickSecond: tickSecond, tickPet: tickPet, initDesktop: initDesktop, buildPetLayer: buildPetLayer,
