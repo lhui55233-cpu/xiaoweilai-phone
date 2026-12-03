@@ -7922,8 +7922,8 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           #wx-view-chat-detail .wx-msg-row:not(.wx-self) .wx-bubble { background-color: #f0f0f0; color: #262626; border-radius: 22px; }
           #wx-view-chat-detail .wx-msg-row.wx-self .wx-bubble { background-color: #0095f6; color: #ffffff; border-radius: 22px; }
           #wx-view-chat-detail .wx-bubble::before { display: none; }
-          #wx-view-chat-detail .wx-ig-quote { font-size: 12.5px; line-height: 1.35; color: #8e8e93; padding: 0 4px; margin-bottom: 3px; }
-          #wx-view-chat-detail .wx-ig-quote-text { font-size: 12.5px; line-height: 1.4; color: #8e8e93; padding: 2px 4px 2px 8px; margin: 0 4px 4px; border-left: 2px solid #d1d1d6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          #wx-view-chat-detail .wx-ig-quote { font-size: 12.5px; line-height: 1.35; color: #8e8e93; padding: 0 4px; margin-bottom: 3px; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          #wx-view-chat-detail .wx-ig-quote-text { font-size: 12.5px; line-height: 1.4; color: #262626; background: #f0f0f0; border-radius: 14px; padding: 7px 12px; margin-bottom: 4px; width: max-content; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           #wx-view-chat-detail .wx-reply-bar { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: #f5f5f7; border-top: 1px solid #ececef; font-size: 13px; color: #636366; flex-shrink: 0; }
           #wx-view-chat-detail .wx-reply-bar[hidden] { display: none; }
           #wx-view-chat-detail .wx-reply-label { font-weight: 600; color: #262626; flex-shrink: 0; }
@@ -9725,7 +9725,8 @@ const sBox = document.getElementById('wx-sessions-container');
               
               const _refAuthor = m.refAuthor || (isSelf ? curSess.name : (store.accountMeta.nickname || '我'));
               const _escRef = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-              const refBlock = m.ref ? `<div class="wx-ig-quote">↩ 回复了 ${_escRef(_refAuthor)}</div><div class="wx-ig-quote-text">${_escRef(String(m.ref).slice(0, 80))}</div>` : '';
+              const _refLabel = isSelf ? ('你回复了' + _refAuthor) : ((m.sender || curSess.name) + '回复了你');
+              const refBlock = m.ref ? `<div class="wx-ig-quote">↩ ${_escRef(_refLabel)}</div><div class="wx-ig-quote-text">${_escRef(String(m.ref).slice(0, 40))}</div>` : '';
               
               const _bareWrap = ['transfer', 'location', 'voice', 'receipt', 'gift'].includes(m.type) ? ' wx-bare-wrap' : '';
               const bubbleWrapperContent = isRichType ? `
