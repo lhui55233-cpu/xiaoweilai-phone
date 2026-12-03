@@ -65,7 +65,7 @@ petSkin: 'default', // 宠物皮肤
 clockStyle: 'default', // 时钟组件样式
 migratedFrom: [] // 本次迁移读过哪些旧键（只读一次，不回写旧键）
 } */
-var PREFS_DEFAULT = { lang: 'zh-CN', theme: 'light', themeCustom: { c1: '#ffffff', c2: '#34363b'}, customThemes: [], layout: 'default', lastChar: '', lastChat: '', wallpaper: 'fish', fishStyle: 'ascii', fishBg: '#ffffff', fishFollowTheme: false, fishWater: true, fishRain: true, wallpaperMigrated: false, iconStyle: 'default', widgetsEnabled: true, petEnabled: true, petMode: 'full', petSize: 'medium', petSkin: 'default', clockStyle: 'default', pet3d: false, petSound: true, migratedFrom: []}; /* [R3-S8c] pet3d: js/58 VRM 桌面宠开关（isDesktopVRMOn 读 phone_ui_prefs_v1.pet3d）；不在表里会被 setUiPrefs 的键过滤悄悄丢掉——并入 js/00/js/19 写通道后尤其如此，故补进唯一真相表，默认 false（关）。 */ /* petSound: 宠物音效开关（js/16 data-ab-petsound，默认开；读法 loadPrefs().petSound !== false）。 */
+var PREFS_DEFAULT = { lang: 'zh-CN', theme: 'light', themeCustom: { c1: '#ffffff', c2: '#34363b'}, customThemes: [], layout: 'default', lastChar: '', lastChat: '', wallpaper: 'fish', fishStyle: 'ascii', fishBg: '#ffffff', fishFollowTheme: false, fishWater: true, fishRain: true, wallpaperMigrated: false, iconStyle: 'default', widgetsEnabled: true, petEnabled: true, petMode: 'full', petSize: 'medium', petSkin: 'default', clockStyle: 'default', pet3d: false, petSound: true, diaryFolioSound: true, migratedFrom: []}; /* [R3-S8c] pet3d: js/58 VRM 桌面宠开关（isDesktopVRMOn 读 phone_ui_prefs_v1.pet3d）；不在表里会被 setUiPrefs 的键过滤悄悄丢掉——并入 js/00/js/19 写通道后尤其如此，故补进唯一真相表，默认 false（关）。 */ /* petSound: 宠物音效开关（js/16 data-ab-petsound，默认开；读法 loadPrefs().petSound !== false）。 */ /* diaryFolioSound: 册子式日记本音效开关（js/90 翻页/取放/翻面合成音，默认开；读法 getUiPrefs().diaryFolioSound !== false）。 */
 
 /* ── A20 命名空间方案（文档化）──
 char: 命名空间：一切「属于这个角色」的数据都归 char: 前缀（或历史遗留的

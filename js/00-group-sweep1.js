@@ -10241,7 +10241,14 @@ const sBox = document.getElementById('wx-sessions-container');
       if (type === 'diary') {
         var diaryWrap = document.querySelector('#wechat-modal-diary .wechat-diary-wrap');
         var diaryStore = (typeof AppRegistry !== 'undefined' && AppRegistry['wechat']) ? AppRegistry['wechat'].wxStore : null;
-        if (diaryWrap) DiaryShelfUI.mount(diaryWrap, OtomeF.diaryShelfCollect({}, {}, DiaryShelfUI.fromWxStore(diaryStore), []), { readOnly: true });
+        if (diaryWrap && window.__wxFolioDiary) {
+          var wxDiaries = (diaryStore && Array.isArray(diaryStore.diaries)) ? diaryStore.diaries.map(function (d) { return { role: '', kind: 'diary', date: (d.date || '').split(' ')[0] || '未标注日期', weather: d.weather || '', text: d.content || '' }; }) : [];
+          window.__wxFolioDiary.mount(diaryWrap, {
+            collectEntries: function () { return OtomeF.diaryShelfCollect({}, {}, wxDiaries, []); },
+            readOnly: true, role: '',
+            getSettings: folioDiarySettingsFromStorage
+          });
+        }
       }
       document.getElementById('wechat-modal-' + type)?.classList.add('wx-active');
   },
@@ -14625,7 +14632,7 @@ handleImgUpload: (input) => {
   // ══════════════════════════════════════════════════════════════
   _otome: null,
   _otomeState: () => {
-    if (!WeChatAppEngine._otome) WeChatAppEngine._otome = { charName: '', story: null, panel: null, explore: null, diary: null, room: 'living', mePos: { x: 22, y: 34 }, blink: { phase: 'open', nextAt: 0 }, blinkTimer: null, raf: 0, spring: { x: 0, v: 0 }, gaze: { x: 0, y: 0 }, mouthTimer: null, typeTimer: null, cutout: null, petKind: 'cat' };
+    if (!WeChatAppEngine._otome) WeChatAppEngine._otome = { charName: '', story: null, panel: null, explore: null, room: 'living', mePos: { x: 22, y: 34 }, blink: { phase: 'open', nextAt: 0 }, blinkTimer: null, raf: 0, spring: { x: 0, v: 0 }, gaze: { x: 0, y: 0 }, mouthTimer: null, typeTimer: null, cutout: null, petKind: 'cat' };
     return WeChatAppEngine._otome;
   },
   _otomeCurSess: () => { const s = AppRegistry['wechat']?.wxStore; return (s && s.sessions.find(x => x.id === s.currentChatId)) || null; },
@@ -14710,61 +14717,26 @@ handleImgUpload: (input) => {
     }
     document.getElementById('wx-otome-profile')?.classList.add('wx-active');
   },
-  // ── 日记：读此刻 ck_diary_meta_v1 + cike_cache_v1（只读），朴素分页阅读器 ──
+  // ── 日记：读此刻 ck_diary_meta_v1 + cike_cache_v1（只读），册子式日记本 ──
   openOtomeDiary: () => {
-    const st = WeChatAppEngine._otomeState();
-    let meta = {}, cache = {};
-    try { meta = JSON.parse(localStorage.getItem('ck_diary_meta_v1') || '{}'); } catch (e) {}
-    try { cache = JSON.parse(localStorage.getItem('cike_cache_v1') || '{}'); } catch (e) {}
-    const data = OtomeF.diaryEntries(meta, cache);
-    st.diary = { entries: data.diary, notes: data.notes, cur: null, page: 0 };
     const body = document.getElementById('ot-diary-body');
-    const esc = OtomeF.esc;
-    if (!body) return;
-    // GROUP-MERGEDIARY A1：书架挂载（替换旧列表拼接；数据仍走 OtomeF.diaryEntries，不改数据源）
-    var shelfEntries = [];
-    var handEntries = [];
-    try { handEntries = DiaryShelfSync.pull(); } catch (e) { handEntries = []; }
-    try { shelfEntries = OtomeF.diaryShelfCollect(meta, cache, null, handEntries); } catch (e) { shelfEntries = []; }
+    if (!body || !window.__wxFolioDiary) return;
     var digs = [];
     try { if (window.WxLongChat && typeof window.WxLongChat.latestDigests === 'function') digs = window.WxLongChat.latestDigests(3) || []; } catch (e) { digs = []; }
-    DiaryShelfUI.mount(body, shelfEntries, {
-      readOnly: true,
-      digests: digs,
-      onOpenBook: function (entry) {
-        if (entry.ref) { WeChatAppEngine.otomeDiaryOpen(entry.ref.kind, entry.ref.idx); }
-        else { DiaryShelfUI.read(body, entry, { onClose: function () { WeChatAppEngine.openOtomeDiary(); } }); }
-      }
+    window.__wxFolioDiary.mount(body, {
+      collectEntries: function () {
+        var m = {}, c = {}, h = [];
+        try { m = JSON.parse(localStorage.getItem('ck_diary_meta_v1') || '{}'); } catch (e) {}
+        try { c = JSON.parse(localStorage.getItem('cike_cache_v1') || '{}'); } catch (e) {}
+        try { h = DiaryShelfSync.pull(); } catch (e) { h = []; }
+        return OtomeF.diaryShelfCollect(m, c, null, h);
+      },
+      readOnly: true, role: '', digests: digs,
+      getSettings: folioDiarySettingsFromStorage
     });
     document.getElementById('wx-otome-diary')?.classList.add('wx-active');
   },
-  otomeDiaryOpen: (kind, idx) => {
-    const st = WeChatAppEngine._otomeState();
-    if (!st.diary) return;
-    const item = kind === 'note' ? st.diary.notes[idx] : st.diary.entries[idx];
-    if (!item) return;
-    st.diary.cur = { kind, idx, pages: OtomeF.paginate(item.text, 120), item };
-    st.diary.page = 0;
-    WeChatAppEngine._otomeDiaryRender();
-  },
-  _otomeDiaryRender: () => {
-    const st = WeChatAppEngine._otomeState();
-    const body = document.getElementById('ot-diary-body');
-    if (!body || !st.diary || !st.diary.cur) return;
-    const esc = OtomeF.esc;
-    const cur = st.diary.cur, pages = cur.pages, pg = st.diary.page;
-    const item = cur.item;
-    body.innerHTML = '<div style="padding:0 12px;"><button class="ot-btn ot-btn-ghost" onclick="WeChatAppEngine.openOtomeDiary()" aria-label="合上放回书架">‹</button></div>'
-      + '<div class="ot-card"><div style="display:flex;justify-content:space-between;align-items:baseline;"><div style="font-weight:700;">' + esc(item.role) + ' · ' + esc(item.date) + '</div><div class="ot-muted">' + esc(item.weather || '') + '</div></div>'
-      + '<div class="ot-diary-page" style="margin-top:10px;">' + esc(pages[pg] || '') + '</div>'
-      + '<div class="ot-pager"><button ' + (pg === 0 ? 'disabled' : '') + ' onclick="WeChatAppEngine.otomeDiaryTurn(-1)">‹ 上一页</button><span class="ot-muted">' + (pg + 1) + ' / ' + pages.length + '</span><button ' + (pg >= pages.length - 1 ? 'disabled' : '') + ' onclick="WeChatAppEngine.otomeDiaryTurn(1)">下一页 ›</button></div></div>';
-  },
-  otomeDiaryTurn: (dir) => {
-    const st = WeChatAppEngine._otomeState();
-    if (!st.diary || !st.diary.cur) return;
-    const next = st.diary.page + dir;
-    if (next >= 0 && next < st.diary.cur.pages.length) { st.diary.page = next; WeChatAppEngine._otomeDiaryRender(); }
-  },
+
   // ── 3D家：立体书房子（房间绕书脊扇形展开，等距纸卡家具） + 点按走动 ──
   _otomeRooms: () => [
     { id: 'living', name: '客厅', en: 'LIVING', cls: 'ot-room-living', furn: [{ id: 'sofa', ico: '<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11V7.5A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5V11"/><path d="M3.5 13a2 2 0 0 1 4 0v1h9v-1a2 2 0 0 1 4 0v2.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V13Z"/><path d="M7 19.5v1.5m10-1.5v1.5"/></svg>', label: '坐下' }, { id: 'tea', ico: '<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5v-6Zm12 1h1.5a3 3 0 0 1 0 6h-1.8M7 4.5c0 1 .8 1.3.8 2.3m3-2.3c0 1 .8 1.3.8 2.3M4 21h14"/></svg>', label: '喝茶' }, { id: 'books', ico: '<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3.2-.9 5.9-.3 8 1.5 2.1-1.8 4.8-2.4 8-1.5v14c-3.2-.8-5.9-.2-8 1.5-2.1-1.7-4.8-2.3-8-1.5Z"/><path d="M12 7v14m-5-12h2m6 0h2"/></svg>', label: '看书' }] },
@@ -20287,44 +20259,7 @@ const diaryShelfSpineColor = (entry) => {
   return SHELF_CLOTH[h % SHELF_CLOTH.length];
 };
 // 书架 HTML（纯字符串，不碰 DOM；不预填任何假日记，entries 为空即空态）
-const diaryShelfHTML = (entries, opts) => {
-  const o = opts || {};
-  const kindLabel = (k) => (k === 'trip' ? '相遇' : k === 'hand' ? '手写' : '日记'); /* GROUP-FIX5-R: 该分支不再产生（见 C19） */
-  let html = '';
-  if ((o.digests || []).length) {
-    html += '<div class="ds-digest"><div class="ds-digest-title">到目前为止 · 最新梗概</div>'
-      + o.digests.map((d) => '<div class="ds-digest-line">' + esc(d.text || '') + '</div>').join('')
-      + '<div class="ds-digest-note">模板梗概，非模型生成。</div></div>';
-  }
-  html += '<div class="ds-shelf">';
-  if (!entries.length) {
-    html += '<div class="ds-empty">书架还是空的<br>去此刻 app 写一篇日记，再回来这里读吧。</div>';
-  } else {
-    html += entries.map((e, i) => '<button type="button" class="ds-book" data-ds-open="' + i + '" style="--ds-cloth:' + diaryShelfSpineColor(e) + '">'
-      + '<span class="ds-book-spine"></span>'
-      + '<span class="ds-book-label">' + esc(kindLabel(e.kind)) + '</span>'
-      + '<span class="ds-book-sub">' + esc([e.role, e.date].filter(Boolean).join(' · ')) + '</span></button>').join('');
-  }
-  if (!o.readOnly) html += '<button type="button" class="ds-book ds-book-blank" data-ds-write="1"><span class="ds-book-label">＋ 写一篇</span><span class="ds-book-sub">手写日记</span></button>';
-  html += '</div><div class="ds-shelf-board"></div>';
-  return html;
-};
-// 翻开一册的阅读 HTML（分页复用 paginate，不另写分页）
-const diaryShelfRead = (entry, page) => {
-  const pages = paginate(entry.text || '', 120);
-  const pg = Math.max(0, Math.min(page || 0, pages.length - 1));
-  const title = [entry.role, entry.date, entry.weather].filter(Boolean).join(' · ');
-  const html = '<div class="ds-open"><div class="ds-open-cover" style="--ds-cloth:' + diaryShelfSpineColor(entry) + '">'
-    + '<div class="ds-open-title">' + esc(title || '日记') + '</div>'
-    + (entry.mood ? '<div class="ds-open-mood">' + esc(entry.mood) + '</div>' : '')
-    + '<div class="ds-open-hint">点封面合上</div></div>'
-    + '<div class="ds-open-page">' + esc(pages[pg] || '') + '</div>'
-    + '<div class="ds-open-pager"><button type="button" data-ds-prev="1"' + (pg === 0 ? ' disabled' : '') + '>‹ 上一页</button>'
-    + '<span>' + (pg + 1) + ' / ' + pages.length + '</span>'
-    + '<button type="button" data-ds-next="1"' + (pg >= pages.length - 1 ? ' disabled' : '') + '>下一页 ›</button></div>'
-    + '<button type="button" class="ds-close" data-ds-close="1" aria-label="合上放回书架">‹</button></div>';
-  return { html: html, total: pages.length, page: pg };
-};
+
 // 日记分页：每页约120字，优先在句号处断页
 const paginate = (text, per) => {
 const t = String(text || '');
@@ -20488,7 +20423,7 @@ AFF_KEY, HOME_KEY, LOOK_KEY, META_KEY, CACHE_KEY, GIFTS, EXPLORE_LOCS, EXPLORE_E
 esc, todayStr, loadLook, tierOf, loadAff, loadAffAll, saveAff, addAff,
 loadHome, saveHome, adoptPet, petTick, feedPet, patPet,
 giftById, giveGift, exprFor, blinkNext, springStep,
-diaryEntries, paginate, realPlaces, exploreEvent, applyExploreChoice, diaryShelfCollect, diaryShelfSpineColor, diaryShelfHTML, diaryShelfRead,
+diaryEntries, paginate, realPlaces, exploreEvent, applyExploreChoice, diaryShelfCollect, diaryShelfSpineColor,
 buildStory, charSVG, meSVG
 };
 })();
@@ -20532,97 +20467,13 @@ const DiaryShelfSync = (() => {
   };
 })();
 
-// GROUP-MERGEDIARY · C3 —— 日记书架 DOM 绑定（唯一一份；A1/A3/B1 三处共用） ——
-// mount 时用事件委托在容器上绑一次（dataset.dsBound 防重复挂载）；
-// innerHTML 重渲染不会残留旧监听（旧子节点随 innerHTML 一起丢弃）。
-// 样式全部走 .ds-（见改动 D），本对象不写任何行内样式（除 --ds-cloth 这一处）。
-const DiaryShelfUI = {
-  fromWxStore: function (store) {
-    const list = (store && Array.isArray(store.diaries)) ? store.diaries : [];
-    return list.map((d) => ({ role: '', kind: 'diary', date: (d.date || '').split(' ')[0] || '未标注日期', weather: d.weather || '', text: d.content || '' }));
-  },
-  mount: function (container, entries, opts) {
-    if (!container) return;
-    const o = opts || {};
-    container._ds = { entries: entries || [], opts: o };
-    container._dsRead = null;
-    container.innerHTML = OtomeF.diaryShelfHTML(entries || [], { readOnly: !!o.readOnly, digests: o.digests || [], showWrite: !o.readOnly });
-    if (!container.dataset.dsBound) {
-      container.dataset.dsBound = '1';
-      container.addEventListener('click', (ev) => {
-        const st = container._ds;
-        if (!st) return;
-        const openBtn = ev.target.closest('[data-ds-open]');
-        if (openBtn) {
-          const entry = st.entries[Number(openBtn.getAttribute('data-ds-open'))];
-          if (!entry) return;
-          if (st.opts.onOpenBook) st.opts.onOpenBook(entry);
-          else DiaryShelfUI.read(container, entry, {});
-          return;
-        }
-        if (ev.target.closest('[data-ds-write]')) { DiaryShelfUI.write(container, st.opts); return; }
-        if (ev.target.closest('[data-ds-close]')) {
-          const rd = container._dsRead;
-          if (rd && typeof rd.onClose === 'function') { container._dsRead = null; rd.onClose(); }
-          else if (st.opts.onCloseBook) st.opts.onCloseBook();
-          else DiaryShelfUI.mount(container, st.entries, st.opts);
-          return;
-        }
-        if (ev.target.closest('[data-ds-prev]')) { DiaryShelfUI._turn(container, -1); return; }
-        if (ev.target.closest('[data-ds-next]')) { DiaryShelfUI._turn(container, 1); return; }
-        if (ev.target.closest('[data-ds-save]')) { DiaryShelfUI._saveHand(container, st.opts); }
-      });
-    }
-  },
-  read: function (container, entry, opts) {
-    if (!container || !entry) return;
-    const o = opts || {};
-    const r = OtomeF.diaryShelfRead(entry, 0);
-    container._dsRead = { entry: entry, page: r.page, total: r.total, onClose: o.onClose || null };
-    container.innerHTML = r.html;
-  },
-  _turn: function (container, dir) {
-    const s = container._dsRead;
-    if (!s) return;
-    const next = s.page + dir;
-    if (next < 0 || next >= s.total) return;
-    const r = OtomeF.diaryShelfRead(s.entry, next);
-    s.page = r.page;
-    container.innerHTML = r.html;
-  },
-  write: function (container, opts) {
-    if (!container) return;
-    const o = opts || {};
-    container._dsRead = null;
-    const now = new Date();
-    const dateStr = (now.getMonth() + 1) + '月' + now.getDate() + '日';
-    container.innerHTML = '<div class="ds-editor"><div class="ds-editor-title">写一篇日记</div>'
-      + '<label class="ds-editor-row">日期 <input type="text" data-ds-f="date" value="' + dateStr + '"></label>'
-      + '<label class="ds-editor-row">天气 <input type="text" data-ds-f="weather" placeholder="晴 / 雨 / 阴"></label>'
-      + '<label class="ds-editor-row">心情词 <input type="text" data-ds-f="mood" maxlength="10" placeholder="≤10 字，可空"></label>'
-      + '<textarea data-ds-f="text" placeholder="写下来，合上就放回书架了…"></textarea>'
-      + '<div class="ds-editor-err" data-ds-err hidden></div>'
-      + '<div class="ds-editor-btns"><button type="button" data-ds-save="1">放回书架</button>'
-      + '<button type="button" data-ds-close="1">不写了</button></div></div>';
-  },
-  _saveHand: function (container, opts) {
-    const o = opts || {};
-    const q = (k) => { const el = container.querySelector('[data-ds-f="' + k + '"]'); return el ? el.value.trim() : ''; };
-    const text = q('text');
-    const err = container.querySelector('[data-ds-err]');
-    if (!text) {
-      if (err) { err.hidden = false; err.textContent = '先写点什么，再放回书架吧。'; }
-      return;
-    }
-    const entry = { id: 'h' + Date.now().toString(36), role: o.role || '', date: q('date'), weather: q('weather'), mood: q('mood').slice(0, 10), text: text, createdAt: Date.now(), source: 'hand' };
-    const r = DiaryShelfSync.push(entry);
-    if (!r.ok) {
-      if (err) { err.hidden = false; err.textContent = '保存失败：浏览器存储不可用（' + (r.reason || '未知') + '），没有存下来。'; }
-      return;
-    }
-    if (typeof o.onAfterWrite === 'function') o.onAfterWrite();
-    else DiaryShelfUI.mount(container, OtomeF.diaryShelfCollect({}, {}, null, DiaryShelfSync.pull()), { readOnly: !!o.readOnly, role: o.role });
-  }
+// GROUP-FOLIO-DIARY · 封面设置只读快照（ck_diary_settings；微信弹窗 / 乙女页两个只读面共用，
+// 此刻面用闭包里的实时变量 folioDiarySettings，不走这里，避免存储往返）。
+const folioDiarySettingsFromStorage = () => {
+  try {
+    const ds = JSON.parse(localStorage.getItem('ck_diary_settings') || '{}');
+    return { coverImg: ds.coverImg || '', coverColor: ds.coverColor || '', customCSS: ds.customCSS || '' };
+  } catch (e) { return { coverImg: '', coverColor: '', customCSS: '' }; }
 };
 // Live2D 真实模型接口（预留）：现在调它就诚实提示暂未接入。
 // 原因：参考仓库 zziying/ai-live2d-body 是一篇架构思路文档（CC BY 4.0），
@@ -22183,9 +22034,7 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
     };
 
     const renderView = () => `
-    <style>
-        /* ── 根容器：归巢纸底 ── */
-        .ck-root { width:100%; height:100%; position:relative; overflow-y:auto; overflow-x:hidden;
+    <style>/* ── 根容器：归巢纸底 ── */.ck-root { width:100%; height:100%; position:relative; overflow-y:auto; overflow-x:hidden;
             background:
               radial-gradient(ellipse 260px 200px at 10% 8%,  rgba(220,226,241,0.55), transparent 65%),
               radial-gradient(ellipse 220px 220px at 90% 48%, rgba(232,201,208,0.35), transparent 65%),
@@ -22193,72 +22042,33 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
               linear-gradient(170deg, #fbf9f4 0%, #fffdf8 50%, #fbf9f4 100%);
             font-family:-apple-system,'PingFang SC',sans-serif; color:#1e2748;
             padding: calc(var(--sys-island-safe-top, 62px) + 42px) 20px 60px;
-            box-sizing:border-box; -webkit-overflow-scrolling:touch; }
-        .ck-root::-webkit-scrollbar { display:none; }
-
-        /* ── 叠层标题 ── */
-        .ck-hero { position:relative; height:118px; margin-bottom:4px; z-index:1; }
-        .ck-hero-D { position:absolute; left:-6px; top:-8px; font-size:110px;
+            box-sizing:border-box; -webkit-overflow-scrolling:touch; }.ck-root::-webkit-scrollbar { display:none; }/* ── 叠层标题 ── */.ck-hero { position:relative; height:118px; margin-bottom:4px; z-index:1; }.ck-hero-D { position:absolute; left:-6px; top:-8px; font-size:110px;
             font-weight:800; font-family:'Times New Roman',serif; line-height:1;
             color:transparent; -webkit-text-stroke:1.5px rgba(30,39,72,0.18);
-            pointer-events:none; }
-        .ck-hero-cn { position:absolute; left:46px; top:18px; font-size:46px;
+            pointer-events:none; }.ck-hero-cn { position:absolute; left:46px; top:18px; font-size:46px;
             font-weight:800; color:#1e2748; letter-spacing:10px;
-            font-family:'Songti SC',serif; text-shadow:0 2px 16px rgba(30,39,72,0.18); }
-        .ck-hero-cn .dot { font-size:18px; color:#a9b3cc; vertical-align:14px; margin:0 2px; }
-        .ck-hero-dating { position:absolute; left:60px; top:74px; font-size:30px;
+            font-family:'Songti SC',serif; text-shadow:0 2px 16px rgba(30,39,72,0.18); }.ck-hero-cn .dot { font-size:18px; color:#a9b3cc; vertical-align:14px; margin:0 2px; }.ck-hero-dating { position:absolute; left:60px; top:74px; font-size:30px;
             font-weight:300; letter-spacing:9px; color:rgba(30,39,72,0.35);
-            font-family:'Times New Roman',serif; }
-        .ck-hero-online { position:absolute; left:120px; top:54px; font-size:30px;
+            font-family:'Times New Roman',serif; }.ck-hero-online { position:absolute; left:120px; top:54px; font-size:30px;
             color:#5c6884; font-family:'Snell Roundhand','Brush Script MT',cursive;
-            font-style:italic; transform:rotate(-6deg); opacity:0.85; }
-        .ck-hero-spark { position:absolute; right:14px; top:8px; font-size:13px;
-            color:#a9b3cc; letter-spacing:2px; }
-
-        /* ── 角色切换 ── */
-        .ck-rolebar { display:flex; justify-content:flex-end; margin:4px 2px 16px;
-            position:relative; z-index:2; }
-        .ck-role-btn { display:flex; align-items:center; gap:8px;
+            font-style:italic; transform:rotate(-6deg); opacity:0.85; }.ck-hero-spark { position:absolute; right:14px; top:8px; font-size:13px;
+            color:#a9b3cc; letter-spacing:2px; }/* ── 角色切换 ── */.ck-rolebar { display:flex; justify-content:flex-end; margin:4px 2px 16px;
+            position:relative; z-index:2; }.ck-role-btn { display:flex; align-items:center; gap:8px;
             background:rgba(255,255,255,0.82); padding:6px 12px 6px 6px; border-radius:24px;
             box-shadow:0 4px 16px rgba(210,130,100,0.18), 0 0 0 1px rgba(255,255,255,0.9);
             cursor:pointer; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-            transition:transform .15s; }
-        .ck-role-btn:active { transform:scale(0.96); }
-        .ck-role-av { width:30px; height:30px; border-radius:50%; overflow:hidden; flex-shrink:0; }
-        .ck-role-av img { width:100%; height:100%; object-fit:cover; }
-        .ck-role-meta { display:flex; flex-direction:column; line-height:1.2; }
-        .ck-role-lab { font-size:8px; color:#46536f; letter-spacing:2px; }
-        .ck-role-nm { font-size:13px; font-weight:700; color:#1e2748; }
-        .ck-role-ar { font-size:8px; color:#a9b3cc; }
-
-
-        /* ── 角色选择弹层 ── */
-        .ck-pop { position:absolute; inset:0;
+            transition:transform .15s; }.ck-role-btn:active { transform:scale(0.96); }.ck-role-av { width:30px; height:30px; border-radius:50%; overflow:hidden; flex-shrink:0; }.ck-role-av img { width:100%; height:100%; object-fit:cover; }.ck-role-meta { display:flex; flex-direction:column; line-height:1.2; }.ck-role-lab { font-size:8px; color:#46536f; letter-spacing:2px; }.ck-role-nm { font-size:13px; font-weight:700; color:#1e2748; }.ck-role-ar { font-size:8px; color:#a9b3cc; }/* ── 角色选择弹层 ── */.ck-pop { position:absolute; inset:0;
             background:rgba(200,150,120,0.35);
             backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-            display:none; align-items:center; justify-content:center; z-index:90; pointer-events:auto; }
-        .ck-pop.show { display:flex; }
-        .ck-pop-panel { background:rgba(255,252,248,0.95); border-radius:24px; padding:14px;
+            display:none; align-items:center; justify-content:center; z-index:90; pointer-events:auto; }.ck-pop.show { display:flex; }.ck-pop-panel { background:rgba(255,252,248,0.95); border-radius:24px; padding:14px;
             width:78%; max-width:300px;
-            box-shadow:0 2px 6px rgba(30,39,72,.12), 0 16px 40px rgba(30,39,72,.14), 0 0 0 1px rgba(255,255,255,0.95); }
-        .ck-pop-title { text-align:center; font-size:12px; color:#46536f;
-            letter-spacing:3px; padding:6px 0 12px; }
-        .ck-pop-opt { display:flex; align-items:center; gap:12px; padding:11px 14px;
-            font-size:15px; color:#1e2748; border-radius:16px; cursor:pointer; }
-        .ck-pop-opt:active { background:rgba(30,39,72,0.08); }
-        .ck-pop-opt.on { background:rgba(220,226,241,0.6); font-weight:700; color:#1e2748; }
-        .ck-pop-opt-av { width:36px; height:36px; border-radius:50%; overflow:hidden; flex-shrink:0; }
-        .ck-pop-opt-av img { width:100%; height:100%; object-fit:cover; }
-        .ck-pop-ck { margin-left:auto; color:#1e2748; }
-
-        /* ── 子页层：6 个 .ck-sub 的非滚动父层（2026-11-28 Bug 3 结构修）──
+            box-shadow:0 2px 6px rgba(30,39,72,.12), 0 16px 40px rgba(30,39,72,.14), 0 0 0 1px rgba(255,255,255,0.95); }.ck-pop-title { text-align:center; font-size:12px; color:#46536f;
+            letter-spacing:3px; padding:6px 0 12px; }.ck-pop-opt { display:flex; align-items:center; gap:12px; padding:11px 14px;
+            font-size:15px; color:#1e2748; border-radius:16px; cursor:pointer; }.ck-pop-opt:active { background:rgba(30,39,72,0.08); }.ck-pop-opt.on { background:rgba(220,226,241,0.6); font-weight:700; color:#1e2748; }.ck-pop-opt-av { width:36px; height:36px; border-radius:50%; overflow:hidden; flex-shrink:0; }.ck-pop-opt-av img { width:100%; height:100%; object-fit:cover; }.ck-pop-ck { margin-left:auto; color:#1e2748; }/* ── 子页层：6 个 .ck-sub 的非滚动父层（2026-11-28 Bug 3 结构修）──
            .ck-sub 原先挂在会滚动的 .ck-root 里，锚在滚动内容原点，Hub 滚多少
            子页就往上错多少；改挂到与 .ck-root 平级的 .ck-subs（App 窗口根，
            不滚动），子页与 Hub 滚动彻底脱钩。pointer-events:none 让关闭的
-           子页不挡 Hub；子页自身 pointer-events:auto 恢复点按。 */
-        .ck-subs { position:absolute; inset:0; pointer-events:none; }
-        /* ── 详情页 ── */
-        .ck-sub { position:absolute; inset:0; z-index:95;
+           子页不挡 Hub；子页自身 pointer-events:auto 恢复点按。 */.ck-subs { position:absolute; inset:0; pointer-events:none; }/* ── 详情页 ── */.ck-sub { position:absolute; inset:0; z-index:95;
             background: #fbf9f4;
             background: linear-gradient(170deg, #fbf9f4 0%, #fffdf8 100%);
             transform:translateX(100%); transition:transform .32s cubic-bezier(.25,.8,.25,1);
@@ -22266,880 +22076,98 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
             min-height:100%;
             overscroll-behavior:none; -webkit-overflow-scrolling:touch;
             padding: max(calc(var(--sys-island-safe-top, 62px) + 22px), calc(var(--sys-status-bar-height, 40px) + 28px)) 20px 40px;
-            box-sizing:border-box; pointer-events:auto; }
-        .ck-sub.show { transform:translateX(0); visibility:visible; }
-        .ck-sub::-webkit-scrollbar { display:none; }
-
-        /* ══════════════ 日记本 ══════════════ */
-        /* 整体容器 */
-        .ck-diary-wrap { width:100%; margin-top:4px; }
-
-        /* 封面样式选择器 */
-        .ck-diary-style-bar {
-            display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;
-        }
-        .ck-diary-style-chip {
-            padding:5px 13px; border-radius:20px; font-size:12px; cursor:pointer;
-            transition:all .18s; border:1.5px solid transparent;
-            background:rgba(255,255,255,0.7); color:#334e68;
-        }
-        .ck-diary-style-chip.active {
-            background:#1a1a2e; color:#fff; border-color:#1a1a2e;
-        }
-
-        /* 书本整体：左封面 + 右内页 并排 */
-        .ck-diary-book {
-            display:flex; width:100%; min-height:340px;
-            border-radius:8px; overflow:visible;
-            filter:drop-shadow(0 16px 40px rgba(0,0,0,0.35));
-        }
-
-        /* ── 封面（左侧） ── */
-        .ck-diary-cover {
-            flex:0 0 42%; position:relative; overflow:hidden;
-            border-radius:10px 0 0 10px; cursor:pointer;
-            transform-origin:right center;
-            transition:transform .7s cubic-bezier(.4,0,.2,1);
-            transform-style:preserve-3d; z-index:2;
-        }
-        .ck-diary-book.opened .ck-diary-cover {
-            transform:rotateY(-28deg);
-        }
-        /* 书脊高光 */
-        .ck-diary-cover::after {
-            content:''; position:absolute; top:0; right:0; bottom:0; width:14px;
-            background:linear-gradient(90deg,rgba(255,255,255,0.05),rgba(255,255,255,0.18),rgba(255,255,255,0.04));
-            pointer-events:none;
-        }
-        /* 封面内容 */
-        .ck-diary-cover-inner {
-            position:absolute; inset:0; display:flex; flex-direction:column;
-            justify-content:center; align-items:center; padding:20px 16px;
-        }
-        .ck-diary-cover-en {
-            font-size:17px; font-weight:300; letter-spacing:3px; margin-bottom:20px;
-            font-family:'Georgia','Times New Roman',serif;
-        }
-        .ck-diary-cover-box {
-            border:1px solid; padding:8px 14px; text-align:center;
-        }
-        .ck-diary-cover-exlibris {
-            font-size:9px; letter-spacing:3px; margin-bottom:4px;
-            font-family:'Georgia',serif; opacity:0.7;
-        }
-        .ck-diary-cover-season {
-            font-size:10px; letter-spacing:2px;
-            font-family:'Georgia',serif;
-        }
-        .ck-diary-cover-hint {
-            position:absolute; bottom:14px; left:50%; transform:translateX(-50%);
-            font-size:10px; letter-spacing:2px; opacity:0.5; white-space:nowrap;
-            animation:ck-hint-pulse 2s ease-in-out infinite;
-        }
-        @keyframes ck-hint-pulse { 0%,100%{opacity:0.4;} 50%{opacity:0.8;} }
-        .ck-diary-book.opened .ck-diary-cover-hint { display:none; }
-
-        /* ── 内页（右侧） ── */
-        .ck-diary-page {
-            flex:1; position:relative; overflow:hidden;
-            border-radius:0 10px 10px 0; padding:22px 18px 18px 20px;
-            min-height:340px;
-        }
-        /* 装订线 */
-        .ck-diary-page::before {
-            content:''; position:absolute; left:0; top:10px; bottom:10px; width:1px;
-            opacity:0.25;
-        }
-        /* 页码圆圈 */
-        .ck-diary-page-num {
-            position:absolute; bottom:14px; right:16px;
-            width:26px; height:26px; border-radius:50%; border:1px solid;
-            display:flex; align-items:center; justify-content:center;
-            font-size:10px; font-family:'Georgia',serif; opacity:0.4;
-        }
-        .ck-diary-page-title {
-            font-size:16px; font-weight:700; margin-bottom:6px;
-            font-family:'Georgia','Songti SC',serif; letter-spacing:1px;
-        }
-        .ck-diary-page-mood {
-            font-size:11px; letter-spacing:2px; margin-bottom:14px; opacity:0.55;
-        }
-        .ck-diary-page-divider {
-            height:0.5px; margin-bottom:14px; opacity:0.2;
-        }
-        .ck-diary-page-text {
-            font-size:14.5px; line-height:2; white-space:pre-wrap;
-        }
-        /* 内页横线 */
-        .ck-diary-page-ruled {
-            background:repeating-linear-gradient(transparent,transparent 28px,currentColor 28px,currentColor 29px);
-            opacity:0.08; position:absolute; inset:60px 16px 16px; pointer-events:none;
-        }
-
-        /* 分页按钮 */
-        .ck-diary-pagination {
-            display:flex; align-items:center; justify-content:flex-end; gap:8px;
-            margin-top:12px;
-        }
-        .ck-diary-page-btn {
-            padding:6px 16px; border-radius:20px; font-size:12px; cursor:pointer;
-            border:1px solid rgba(0,0,0,0.15); background:rgba(255,255,255,0.8);
-            color:#334e68; transition:all .15s;
-        }
-        .ck-diary-page-btn:active { transform:scale(0.96); }
-
-        /* ══ 主题定义 ══ */
-        /* 主题0：纸白（默认出厂主题） */
-        .ck-diary-theme-paper .ck-diary-cover-board,
-        .ck-diary-theme-paper .ck-diary-open-left { background:#fbf9f4; }
-        .ck-diary-theme-paper .ck-diary-spine { background:linear-gradient(90deg,#dce2f1,#bfc8e0); }
-        .ck-diary-theme-paper .ck-diary-cover-en,
-        .ck-diary-theme-paper .ck-diary-cover-frame,
-        .ck-diary-theme-paper .ck-diary-cover-exlibris,
-        .ck-diary-theme-paper .ck-diary-cover-name,
-        .ck-diary-theme-paper .ck-diary-cover-hint,
-        .ck-diary-theme-paper .ck-diary-open-left-title,
-        .ck-diary-theme-paper .ck-diary-open-left-frame,
-        .ck-diary-theme-paper .ck-diary-open-left-exlib,
-        .ck-diary-theme-paper .ck-diary-open-left-name,
-        .ck-diary-theme-paper .ck-diary-open-left-close { color:#1e2748; }
-        .ck-diary-theme-paper .ck-diary-cover-frame { border-color:rgba(30,39,72,0.25); }
-        .ck-diary-theme-paper .ck-diary-open-right { background:#fffdf8; color:#1e2748; }
-        .ck-diary-theme-paper .ck-diary-open-date { color:#1e2748; }
-        .ck-diary-theme-paper .ck-diary-open-mood { color:#5c6884; }
-        .ck-diary-theme-paper .ck-diary-open-text { color:#1e2748; font-family:'Songti SC',serif; }
-
-        /* 主题1：黑金（参考图片） */
-        /* 主题1：黑金 */
-        .ck-diary-theme-noir .ck-diary-cover-board,
-        .ck-diary-theme-noir .ck-diary-open-left { background:#0f0f0f; }
-        .ck-diary-theme-noir .ck-diary-spine { background:linear-gradient(90deg,#050505,#1a1a1a); }
-        .ck-diary-theme-noir .ck-diary-cover-en,
-        .ck-diary-theme-noir .ck-diary-cover-frame,
-        .ck-diary-theme-noir .ck-diary-cover-exlibris,
-        .ck-diary-theme-noir .ck-diary-cover-name,
-        .ck-diary-theme-noir .ck-diary-cover-hint,
-        .ck-diary-theme-noir .ck-diary-open-left-title,
-        .ck-diary-theme-noir .ck-diary-open-left-frame,
-        .ck-diary-theme-noir .ck-diary-open-left-exlib,
-        .ck-diary-theme-noir .ck-diary-open-left-name,
-        .ck-diary-theme-noir .ck-diary-open-left-close { color:rgba(255,255,255,0.75); }
-        .ck-diary-theme-noir .ck-diary-cover-frame { border-color:rgba(255,255,255,0.3); }
-        .ck-diary-theme-noir .ck-diary-open-right { background:#fffef8; color:#2d2010; }
-        .ck-diary-theme-noir .ck-diary-open-date { color:#1a1208; }
-        .ck-diary-theme-noir .ck-diary-open-mood { color:#8b7355; }
-        .ck-diary-theme-noir .ck-diary-open-text { color:#2d2010; font-family:'Songti SC',serif; }
-
-        /* 主题2：深紫 */
-        .ck-diary-theme-violet .ck-diary-cover-board,
-        .ck-diary-theme-violet .ck-diary-open-left { background:linear-gradient(160deg,#1e1340,#2d1b6b); }
-        .ck-diary-theme-violet .ck-diary-spine { background:linear-gradient(90deg,#0d0920,#1e1340); }
-        .ck-diary-theme-violet .ck-diary-cover-en,
-        .ck-diary-theme-violet .ck-diary-cover-frame,
-        .ck-diary-theme-violet .ck-diary-cover-exlibris,
-        .ck-diary-theme-violet .ck-diary-cover-name,
-        .ck-diary-theme-violet .ck-diary-cover-hint,
-        .ck-diary-theme-violet .ck-diary-open-left-title,
-        .ck-diary-theme-violet .ck-diary-open-left-frame,
-        .ck-diary-theme-violet .ck-diary-open-left-exlib,
-        .ck-diary-theme-violet .ck-diary-open-left-name,
-        .ck-diary-theme-violet .ck-diary-open-left-close { color:rgba(196,181,253,0.85); }
-        .ck-diary-theme-violet .ck-diary-cover-frame { border-color:rgba(167,139,250,0.5); }
-        .ck-diary-theme-violet .ck-diary-open-right { background:#f8f5ff; color:#1e0a4a; }
-        .ck-diary-theme-violet .ck-diary-open-date { color:#2e1065; }
-        .ck-diary-theme-violet .ck-diary-open-mood { color:#7c3aed; }
-        .ck-diary-theme-violet .ck-diary-open-text { color:#1e0a4a; font-family:'Songti SC',serif; }
-
-        /* 主题3：暖棕 */
-        .ck-diary-theme-sepia .ck-diary-cover-board,
-        .ck-diary-theme-sepia .ck-diary-open-left { background:linear-gradient(160deg,#3b2314,#5c3317); }
-        .ck-diary-theme-sepia .ck-diary-spine { background:linear-gradient(90deg,#1e1008,#3b2314); }
-        .ck-diary-theme-sepia .ck-diary-cover-en,
-        .ck-diary-theme-sepia .ck-diary-cover-frame,
-        .ck-diary-theme-sepia .ck-diary-cover-exlibris,
-        .ck-diary-theme-sepia .ck-diary-cover-name,
-        .ck-diary-theme-sepia .ck-diary-cover-hint,
-        .ck-diary-theme-sepia .ck-diary-open-left-title,
-        .ck-diary-theme-sepia .ck-diary-open-left-frame,
-        .ck-diary-theme-sepia .ck-diary-open-left-exlib,
-        .ck-diary-theme-sepia .ck-diary-open-left-name,
-        .ck-diary-theme-sepia .ck-diary-open-left-close { color:rgba(253,230,138,0.85); }
-        .ck-diary-theme-sepia .ck-diary-cover-frame { border-color:rgba(253,230,138,0.4); }
-        .ck-diary-theme-sepia .ck-diary-open-right { background:#fdf6e3; color:#2c1a08; }
-        .ck-diary-theme-sepia .ck-diary-open-date { color:#3b1f08; }
-        .ck-diary-theme-sepia .ck-diary-open-mood { color:#a0522d; }
-        .ck-diary-theme-sepia .ck-diary-open-text { color:#2c1a08; font-family:'Songti SC',serif; }
-
-        /* 主题4：蓝灰 */
-        .ck-diary-theme-slate .ck-diary-cover-board,
-        .ck-diary-theme-slate .ck-diary-open-left { background:linear-gradient(160deg,#0f172a,#1e293b); }
-        .ck-diary-theme-slate .ck-diary-spine { background:linear-gradient(90deg,#050a14,#0f172a); }
-        .ck-diary-theme-slate .ck-diary-cover-en,
-        .ck-diary-theme-slate .ck-diary-cover-frame,
-        .ck-diary-theme-slate .ck-diary-cover-exlibris,
-        .ck-diary-theme-slate .ck-diary-cover-name,
-        .ck-diary-theme-slate .ck-diary-cover-hint,
-        .ck-diary-theme-slate .ck-diary-open-left-title,
-        .ck-diary-theme-slate .ck-diary-open-left-frame,
-        .ck-diary-theme-slate .ck-diary-open-left-exlib,
-        .ck-diary-theme-slate .ck-diary-open-left-name,
-        .ck-diary-theme-slate .ck-diary-open-left-close { color:rgba(148,163,184,0.85); }
-        .ck-diary-theme-slate .ck-diary-cover-frame { border-color:rgba(100,116,139,0.5); }
-        .ck-diary-theme-slate .ck-diary-open-right { background:#f8fafc; color:#1e293b; }
-        .ck-diary-theme-slate .ck-diary-open-date { color:#0f172a; }
-        .ck-diary-theme-slate .ck-diary-open-mood { color:#475569; }
-        .ck-diary-theme-slate .ck-diary-open-text { color:#1e293b; font-family:'Songti SC',serif; }
-
-        /* ══ 日记子页 Header ══ */
-        .ck-diary-header {
-            display:flex; align-items:center; justify-content:space-between;
-            margin-bottom:14px;
-        }
-        .ck-diary-header-title {
-            font-size:18px; font-weight:800; color:#1e2748;
-            font-family:'Songti SC',serif; letter-spacing:2px;
-        }
-        .ck-diary-settings-btn {
-            width:34px; height:34px; border-radius:50%;
-            background:rgba(255,255,255,0.8); display:flex; align-items:center;
-            justify-content:center; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.1);
-            transition:transform .2s;
-        }
-        .ck-diary-settings-btn:active { transform:rotate(45deg) scale(0.95); }
-
-        /* ══ 设置面板 ══ */
-        .ck-diary-settings-panel {
-            background:rgba(255,252,248,0.98); border-radius:20px;
-            padding:20px 18px; margin-bottom:16px;
-            box-shadow:0 8px 32px rgba(0,0,0,0.12);
-            border:1px solid rgba(0,0,0,0.06);
-            display:none;
-        }
-        .ck-diary-settings-panel.show { display:block; }
-        .ck-diary-settings-section {
-            margin-bottom:18px;
-        }
-        .ck-diary-settings-section:last-child { margin-bottom:0; }
-        .ck-diary-settings-label {
-            font-size:10px; color:#46536f; letter-spacing:2px; font-weight:700;
-            margin-bottom:10px; text-transform:uppercase;
-        }
-        /* 主题色块 */
-        .ck-diary-theme-grid {
-            display:grid; grid-template-columns:repeat(4,1fr); gap:8px;
-        }
-        .ck-diary-theme-swatch {
-            aspect-ratio:1; border-radius:10px; cursor:pointer;
-            display:flex; align-items:flex-end; justify-content:center;
-            padding-bottom:5px; font-size:9px; color:#fff;
-            position:relative; overflow:hidden; transition:transform .15s;
-            box-shadow:0 2px 8px rgba(0,0,0,0.2);
-        }
-        .ck-diary-theme-swatch:active { transform:scale(0.92); }
-        .ck-diary-theme-swatch.active { box-shadow: inset 0 0 0 100px rgba(0,0,0,0.3); }
-        .ck-diary-theme-swatch.active::after {
-            content:''; position:absolute; left:50%; top:50%;
-            width:8px; height:14px; margin:-9px 0 0 -4px;
-            border-right:3px solid #fff; border-bottom:3px solid #fff;
-            transform:rotate(45deg);
-        }
-        /* 颜色选择 */
-        .ck-diary-color-row {
-            display:flex; gap:10px; align-items:center;
-        }
-        .ck-diary-color-input {
-            width:36px; height:36px; border-radius:8px; border:none;
-            cursor:pointer; padding:0; overflow:hidden;
-        }
-        .ck-diary-color-label { font-size:12px; color:#8A6050; flex:1; }
-        /* URL 输入 */
-        .ck-diary-url-row {
-            display:flex; gap:8px; align-items:stretch;
-        }
-        .ck-diary-url-input {
-            flex:1; border:1px solid rgba(30,39,72,0.16); border-radius:10px;
-            padding:8px 12px; font-size:12px; color:#1e2748; outline:none;
-            background:#fffdf8;
-        }
-        .ck-diary-url-input:focus { border-color:#1e2748; }
-        .ck-diary-url-btn {
-            padding:8px 14px; background:#1e2748; color:#fff;
-            border-radius:10px; font-size:12px; font-weight:600; cursor:pointer;
-            white-space:nowrap;
-        }
-        .ck-diary-url-btn:active { opacity:0.8; }
-        /* CSS 输入 */
-        .ck-diary-css-input {
-            width:100%; border:1px solid rgba(30,39,72,0.16); border-radius:10px;
-            padding:10px 12px; font-size:11px; color:#1e2748; outline:none;
-            background:#fffdf8; resize:vertical; min-height:70px;
-            font-family:'Courier New',monospace; box-sizing:border-box;
-        }
-        .ck-diary-css-input:focus { border-color:#38bdf8; }
-        .ck-diary-css-apply {
-            margin-top:6px; padding:7px 16px; background:#1e293b; color:#fff;
-            border-radius:10px; font-size:12px; font-weight:600; cursor:pointer;
-            display:inline-block;
-        }
-
-        /* ══════════════════════════════════
-           日记本 · 完整翻书系统
-           ══════════════════════════════════ */
-
-        /* ── 翻书容器（perspective 透视根） ── */
-        .ck-diary-scene {
-            width: 100%;
-            perspective: 1200px;
-            perspective-origin: center center;
-        }
-
-        /* ── 书本壳（闭合/展开共享） ── */
-        .ck-diary-book {
-            position: relative;
-            width: 100%;
-            min-height: 260px;
-            display: flex;
-            border-radius: 4px 8px 8px 4px;
-            filter: drop-shadow(0 16px 40px rgba(0,0,0,0.38));
-            transform-origin: left center;
-            transition: filter .3s;
-        }
-
-        /* ── 书脊 ── */
-        .ck-diary-spine {
-            width: 20px;
-            flex-shrink: 0;
-            border-radius: 4px 0 0 4px;
-            position: relative;
-            z-index: 3;
-        }
-        /* 书脊内嵌凹槽 */
-        .ck-diary-spine::after {
-            content: '';
-            position: absolute;
-            top: 0; bottom: 0;
-            right: 0; width: 3px;
-            background: rgba(0,0,0,0.22);
-        }
-
-        /* ── 封面封底（左侧固定板） ── */
-        .ck-diary-cover-board {
-            flex: 0 0 42%;
-            position: relative;
-            overflow: hidden;
-            border-radius: 0;
-            cursor: pointer;
-            z-index: 2;
-        }
-        .ck-diary-cover-board::after {  /* 装订暗影线 */
-            content: '';
-            position: absolute;
-            top: 0; bottom: 0; right: 0;
-            width: 1px;
-            background: rgba(0,0,0,0.18);
-        }
-        .ck-diary-cover-inner {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            padding: 18px 14px;
-            gap: 0;
-        }
-
-        /* 封面文字 */
-        .ck-diary-cover-en {
-            font-family: 'Georgia', 'Times New Roman', serif;
-            font-size: 10px;
-            font-weight: 400;
-            letter-spacing: 5px;
-            margin-bottom: 20px;
-            opacity: .7;
-        }
-        .ck-diary-cover-frame {
-            border: 1px solid;
-            padding: 8px 16px;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        .ck-diary-cover-exlibris {
-            font-family: 'Georgia', serif;
-            font-size: 7.5px;
-            letter-spacing: 3px;
-            opacity: .55;
-            margin-bottom: 4px;
-            text-transform: uppercase;
-        }
-        .ck-diary-cover-name {
-            font-family: 'Georgia', serif;
-            font-size: 11px;
-            letter-spacing: 2px;
-        }
-
-        /* 封面提示 */
-        .ck-diary-cover-hint {
-            position: absolute;
-            bottom: 14px;
-            left: 0; right: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            font-size: 9px;
-            letter-spacing: 2px;
-            opacity: .42;
-            animation: ck-hint-pulse 2.6s ease-in-out infinite;
-        }
-        .ck-diary-cover-hint svg { opacity: .7; }
-
-        /* ── 页面堆叠（右侧书页边缘视觉） ── */
-        .ck-diary-pages-edge {
-            width: 10px;
-            flex-shrink: 0;
-            align-self: stretch;
-            background: repeating-linear-gradient(
-                to bottom,
-                #f5f0e8, #f5f0e8 2px,
-                #e8e3d8 2px, #e8e3d8 3px
-            );
-            border-left: 1px solid rgba(0,0,0,0.08);
-            border-radius: 0 2px 2px 0;
-            position: relative;
-            z-index: 1;
-        }
-
-        /* ══ 翻页动画容器 ══ */
-        .ck-diary-flip-stage {
-            position: relative;
-            width: 100%;
-            min-height: 260px;
-            display: flex;
-        }
-
-        /* ── 翻页叶片（CSS 3D flip） ── */
-        .ck-diary-page-flipper {
-            position: absolute;
-            top: 0; left: 0;
-            width: 58%;   /* 右半边宽度 */
-            height: 100%;
-            transform-origin: left center;
-            transform-style: preserve-3d;
-            z-index: 10;
-            pointer-events: none;
-            /* 翻开动画 */
-            animation: ck-flip-open .55s cubic-bezier(.4,0,.2,1) forwards;
-        }
-        @keyframes ck-flip-open {
-            from { transform: rotateY(0deg);   opacity: 1; }
-            40%  { transform: rotateY(-40deg); opacity: 1; }
-            to   { transform: rotateY(-180deg); opacity: 0; }
-        }
-        .ck-diary-page-flipper.closing {
-            animation: ck-flip-close .45s cubic-bezier(.4,0,.2,1) forwards;
-        }
-        @keyframes ck-flip-close {
-            from { transform: rotateY(-180deg); opacity: 0; }
-            40%  { transform: rotateY(-40deg);  opacity: 1; }
-            to   { transform: rotateY(0deg);    opacity: 1; }
-        }
-
-        /* 叶片正面（封面颜色） */
-        .ck-diary-page-flipper-front,
-        .ck-diary-page-flipper-back {
-            position: absolute;
-            inset: 0;
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
-            border-radius: 0 4px 4px 0;
-        }
-        .ck-diary-page-flipper-back {
-            transform: rotateY(180deg);
-            background: #fffef8;
-        }
-        /* 翻页时的卷曲阴影 */
-        .ck-diary-page-flipper::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; bottom: 0;
-            width: 8px;
-            background: linear-gradient(to right, rgba(0,0,0,0.12), transparent);
-            z-index: 11;
-            pointer-events: none;
-        }
-
-        /* ══ 展开态：双页内容 ══ */
-        .ck-diary-open-wrap {
-            /* 入场用透明度，翻页完成后显示 */
-            animation: ck-open-appear .2s .45s ease both;
-        }
-        @keyframes ck-open-appear { from{opacity:0;} to{opacity:1;} }
-
-        .ck-diary-book-open {
-            display: flex;
-            width: 100%;
-            min-height: 280px;
-            border-radius: 4px 8px 8px 4px;
-            filter: drop-shadow(0 12px 32px rgba(0,0,0,0.30));
-            position: relative;
-            overflow: hidden;
-        }
-        /* 书本展开时中缝阴影 */
-        .ck-diary-book-open::after {
-            content: '';
-            position: absolute;
-            top: 0; bottom: 0;
-            left: 42%;
-            width: 4px;
-            background: linear-gradient(to right,
-                rgba(0,0,0,0.14) 0%,
-                rgba(0,0,0,0.04) 50%,
-                transparent 100%
-            );
-            z-index: 5;
-            pointer-events: none;
-        }
-
-        .ck-diary-open-left {
-            flex: 0 0 42%;
-            position: relative;
-            overflow: hidden;
-            cursor: pointer;
-            transition: filter .15s;
-        }
-        .ck-diary-open-left:active { filter: brightness(.92); }
-        .ck-diary-open-left-inner {
-            position: absolute; inset: 0;
-            display: flex; flex-direction: column;
-            justify-content: center; align-items: center;
-            padding: 16px;
-        }
-        /* 左页（封面）顶部书名条 */
-        .ck-diary-open-left-title {
-            font-family: 'Georgia', serif;
-            font-size: 9px;
-            letter-spacing: 4px;
-            opacity: .6;
-            margin-bottom: 14px;
-        }
-        .ck-diary-open-left-frame {
-            border: 1px solid;
-            padding: 6px 12px;
-            text-align: center;
-        }
-        .ck-diary-open-left-exlib {
-            font-family: 'Georgia', serif;
-            font-size: 7px;
-            letter-spacing: 2px;
-            opacity: .5;
-            margin-bottom: 3px;
-        }
-        .ck-diary-open-left-name {
-            font-family: 'Georgia', serif;
-            font-size: 10px;
-            letter-spacing: 1.5px;
-        }
-        .ck-diary-open-left-close {
-            position: absolute;
-            bottom: 12px; left: 0; right: 0;
-            text-align: center;
-            font-size: 9px;
-            letter-spacing: 2px;
-            opacity: .38;
-            animation: ck-hint-pulse 2.6s ease-in-out infinite;
-        }
-
-        /* ── 右页（内容页） ── */
-        .ck-diary-open-right {
-            flex: 1;
-            position: relative;
-            padding: 18px 14px 38px 18px;
-            overflow: hidden;
-        }
-        /* 横线纸纹 */
-        .ck-diary-open-ruled {
-            position: absolute;
-            inset: 0;
-            background-image: repeating-linear-gradient(
-                transparent, transparent 26px,
-                rgba(0,0,0,0.055) 26px, rgba(0,0,0,0.055) 27px
-            );
-            background-position: 0 46px;
-            pointer-events: none;
-        }
-        /* 左侧红线（信笺风） */
-        .ck-diary-open-right::before {
-            content: '';
-            position: absolute;
-            top: 0; bottom: 0;
-            left: 28px;
-            width: 1px;
-            background: rgba(220,100,80,0.18);
-            pointer-events: none;
-        }
-        .ck-diary-open-date {
-            position: relative;
-            font-size: 13px;
-            font-weight: 700;
-            font-family: 'Georgia', serif;
-            letter-spacing: 1px;
-            margin-bottom: 3px;
-            padding-left: 6px;
-        }
-        .ck-diary-open-mood {
-            position: relative;
-            font-size: 9.5px;
-            letter-spacing: 2px;
-            opacity: .45;
-            margin-bottom: 10px;
-            padding-left: 6px;
-        }
-        .ck-diary-open-divider {
-            position: relative;
-            height: 0.5px;
-            background: currentColor;
-            opacity: .12;
-            margin-bottom: 10px;
-        }
-        .ck-diary-open-text {
-            position: relative;
-            font-size: 13px;
-            line-height: 2;
-            font-family: 'Songti SC', 'Georgia', serif;
-            color: inherit;
-            word-break: break-all;
-            padding-left: 6px;
-        }
-        /* 页码 */
-        .ck-diary-open-pagenum {
-            position: absolute;
-            bottom: 10px; right: 14px;
-            width: 22px; height: 22px;
-            border-radius: 50%;
-            border: 1px solid;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 9px;
-            font-family: 'Georgia', serif;
-            opacity: .3;
-        }
-        /* 翻页按钮（底部左右箭头） */
-        .ck-diary-open-pager {
-            position: absolute;
-            bottom: 10px; left: 14px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .ck-diary-open-pager-btn {
-            width: 26px; height: 26px;
-            border-radius: 50%;
-            border: 1px solid;
-            opacity: .4;
-            display: flex; align-items: center; justify-content: center;
-            cursor: pointer;
-            font-size: 13px;
-            transition: opacity .15s, transform .12s;
-        }
-        .ck-diary-open-pager-btn:active { transform: scale(.88); opacity: .8; }
-        .ck-diary-open-pager-btn.disabled { opacity: .15; pointer-events: none; }
-        .ck-diary-open-pager-info {
-            font-size: 9px;
-            opacity: .35;
-            font-family: 'Georgia', serif;
-            letter-spacing: 1px;
-        }
-
-        /* ── 翻页时的纸张飞过动画 ── */
-        @keyframes ck-page-turn {
-            0%  { transform: rotateY(0deg)   scaleX(1);   box-shadow:  4px 0 12px rgba(0,0,0,.12); }
-            40% { transform: rotateY(-70deg) scaleX(.85); box-shadow: -2px 0  6px rgba(0,0,0,.08); }
-            100%{ transform: rotateY(-180deg) scaleX(1);  box-shadow:  0 0  0 transparent; }
-        }
-        .ck-diary-turning-page {
-            position: absolute;
-            top: 0; right: 0;
-            width: 58%;
-            height: 100%;
-            transform-origin: left center;
-            transform-style: preserve-3d;
-            animation: ck-page-turn .45s cubic-bezier(.4,0,.2,1) forwards;
-            pointer-events: none;
-            z-index: 20;
-            border-radius: 0 4px 4px 0;
-        }
-
-        /* 主题色 chip */
-        .ck-diary-settings-bar {
-            margin-top: 14px;
-            padding: 10px 14px;
-            background: rgba(255,255,255,0.6);
-            border-radius: 12px;
-        }
-        .ck-diary-theme-chips { display: flex; gap: 8px; align-items: center; }
-        .ck-diary-theme-chip {
-            width: 22px; height: 22px;
-            border-radius: 50%;
-            cursor: pointer;
-            border: 2.5px solid transparent;
-            transition: border-color .15s, transform .12s;
-        }
-        .ck-diary-theme-chip:active { transform: scale(.88); }
-        .ck-diary-theme-chip.active {
-            border-color: #fff;
-            box-shadow: 0 0 0 1.5px rgba(0,0,0,0.22);
-        }
-
-        /* ══ 信件箱 ══ */
-        /* 新信件标签 */
-        .ck-inbox-new-label {
+            box-sizing:border-box; pointer-events:auto; }.ck-sub.show { transform:translateX(0); visibility:visible; }.ck-sub::-webkit-scrollbar { display:none; }@keyframes ck-hint-pulse { 0%,100%{opacity:0.4;} 50%{opacity:0.8;} }/* ══ 信件箱 ══ *//* 新信件标签 */.ck-inbox-new-label {
             font-size:10px; letter-spacing:3px; color:#a89070; font-weight:700;
             margin-bottom:10px; display:flex; align-items:center; gap:6px;
-        }
-        .ck-inbox-new-dot {
+        }.ck-inbox-new-dot {
             width:6px; height:6px; border-radius:50%; background:#c8a878;
             animation:ck-blink 1.4s ease-in-out infinite;
-        }
-        @keyframes ck-blink { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
-
-        /* 最新信件大卡（米色奶咖系） */
-        .ck-letter-new {
+        }@keyframes ck-blink { 0%,100%{opacity:1;} 50%{opacity:0.2;} }/* 最新信件大卡（米色奶咖系） */.ck-letter-new {
             background:rgba(255,253,248,0.94); border-radius:20px;
             overflow:hidden; cursor:pointer;
             box-shadow:0 8px 28px rgba(180,150,110,0.14), 0 0 0 1.5px rgba(255,255,255,0.95);
             transition:transform .18s;
-        }
-        .ck-letter-new:active { transform:scale(0.98); }
-        .ck-letter-new-tape {
+        }.ck-letter-new:active { transform:scale(0.98); }.ck-letter-new-tape {
             height:5px;
             background:linear-gradient(90deg,#e8dcc0,#d4c0a0,#c8a878,#d4c0a0,#e8dcc0);
-        }
-        .ck-letter-new-body { padding:20px 20px 16px; }
-        .ck-letter-new-header { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
-        .ck-letter-new-seal {
+        }.ck-letter-new-body { padding:20px 20px 16px; }.ck-letter-new-header { display:flex; align-items:center; gap:10px; margin-bottom:14px; }.ck-letter-new-seal {
             width:40px; height:40px; border-radius:50%;
             background:linear-gradient(135deg,#e8dcc0,#c8a878);
             display:flex; align-items:center; justify-content:center;
             font-size:18px; flex-shrink:0; color:#fff;
             box-shadow:0 2px 8px rgba(180,140,90,0.25);
-        }
-        .ck-letter-new-meta { flex:1; }
-        .ck-letter-new-from { font-size:15px; font-weight:700; color:#5a4830; margin-bottom:2px; }
-        .ck-letter-new-time { font-size:10px; color:#a89888; letter-spacing:1px; }
-        .ck-letter-new-preview {
+        }.ck-letter-new-meta { flex:1; }.ck-letter-new-from { font-size:15px; font-weight:700; color:#5a4830; margin-bottom:2px; }.ck-letter-new-time { font-size:10px; color:#a89888; letter-spacing:1px; }.ck-letter-new-preview {
             font-size:14px; color:#5a4838; line-height:1.8;
             display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical;
             overflow:hidden; margin-bottom:14px;
-        }
-        .ck-letter-new-cta {
+        }.ck-letter-new-cta {
             font-size:12px; color:#a89070; font-weight:600;
             display:flex; align-items:center; gap:4px;
-        }
-
-        /* 历史入口按钮 */
-        .ck-inbox-history-btn {
+        }/* 历史入口按钮 */.ck-inbox-history-btn {
             display:flex; align-items:center; justify-content:space-between;
             padding:14px 18px; margin-top:14px;
             background:rgba(255,252,245,0.72); border-radius:16px;
             cursor:pointer; transition:transform .15s;
             border:1px solid rgba(255,255,255,0.9);
             box-shadow:0 2px 10px rgba(180,150,110,0.10);
-        }
-        .ck-inbox-history-btn:active { transform:scale(0.98); }
-        .ck-inbox-history-left { display:flex; align-items:center; gap:10px; }
-        .ck-inbox-history-icon {
+        }.ck-inbox-history-btn:active { transform:scale(0.98); }.ck-inbox-history-left { display:flex; align-items:center; gap:10px; }.ck-inbox-history-icon {
             width:34px; height:34px; border-radius:10px;
             background:rgba(232,220,192,0.55);
             display:flex; align-items:center; justify-content:center; font-size:16px;
-        }
-        .ck-inbox-history-text { font-size:14px; font-weight:600; color:#5a4830; }
-        .ck-inbox-history-count { font-size:11px; color:#a89888; margin-top:1px; }
-
-        /* 历史信件列表滑入页 */
-        .ck-inbox-history-page {
+        }.ck-inbox-history-text { font-size:14px; font-weight:600; color:#5a4830; }.ck-inbox-history-count { font-size:11px; color:#a89888; margin-top:1px; }/* 历史信件列表滑入页 */.ck-inbox-history-page {
             position:absolute; inset:0; z-index:8;
             background:linear-gradient(170deg,#f9f4ea,#f0e8d8);
             transform:translateX(100%); transition:transform .3s cubic-bezier(.25,.8,.25,1);
             overflow-y:auto; padding:20px 20px 40px; box-sizing:border-box;
             visibility:hidden;
-        }
-        .ck-inbox-history-page.show { transform:translateX(0); visibility:visible; }
-        .ck-inbox-history-page::-webkit-scrollbar { display:none; }
-        .ck-inbox-history-back {
+        }.ck-inbox-history-page.show { transform:translateX(0); visibility:visible; }.ck-inbox-history-page::-webkit-scrollbar { display:none; }.ck-inbox-history-back {
             display:flex; align-items:center; gap:5px; color:#a89070;
             font-size:15px; font-weight:600; cursor:pointer; margin-bottom:16px;
-        }
-        .ck-history-title {
+        }.ck-history-title {
             font-size:17px; font-weight:800; color:#5a4830;
             margin-bottom:14px; letter-spacing:1px;
-        }
-
-        /* 历史信件小卡 */
-        .ck-letter-list { display:flex; flex-direction:column; gap:10px; }
-        .ck-letter-item {
+        }/* 历史信件小卡 */.ck-letter-list { display:flex; flex-direction:column; gap:10px; }.ck-letter-item {
             background:rgba(255,253,248,0.9); border-radius:14px;
             padding:13px 16px; cursor:pointer;
             border:1px solid rgba(255,255,255,0.95);
             box-shadow:0 2px 10px rgba(180,150,110,0.10);
             transition:transform .15s;
-        }
-        .ck-letter-item:active { transform:scale(0.98); }
-        .ck-letter-header { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
-        .ck-letter-seal {
+        }.ck-letter-item:active { transform:scale(0.98); }.ck-letter-header { display:flex; align-items:center; gap:8px; margin-bottom:6px; }.ck-letter-seal {
             width:28px; height:28px; border-radius:50%;
             background:linear-gradient(135deg,#e8dcc0,#c8a878);
             display:flex; align-items:center; justify-content:center;
             font-size:12px; flex-shrink:0; color:#fff;
-        }
-        .ck-letter-from { font-size:13px; font-weight:700; color:#5a4830; }
-        .ck-letter-date { font-size:10px; color:#a89888; margin-left:auto; }
-        .ck-letter-preview {
+        }.ck-letter-from { font-size:13px; font-weight:700; color:#5a4830; }.ck-letter-date { font-size:10px; color:#a89888; margin-left:auto; }.ck-letter-preview {
             font-size:12px; color:#7a6a55; line-height:1.6;
             overflow:hidden; display:-webkit-box;
             -webkit-line-clamp:2; -webkit-box-orient:vertical;
-        }
-
-        /* 信件详情页背景：暖米色奶咖渐变 */
-        .ck-letter-full {
+        }/* 信件详情页背景：暖米色奶咖渐变 */.ck-letter-full {
             position:absolute; inset:0; z-index:10;
             background:linear-gradient(170deg,#f9f4ea 0%,#f2e9d6 100%);
             transform:translateX(100%); transition:transform .3s cubic-bezier(.25,.8,.25,1);
             overflow-y:auto;
             padding:calc(var(--sys-island-safe-top,62px) + 22px) 20px 40px;
             box-sizing:border-box; visibility:hidden;
-        }
-        .ck-letter-full.show { transform:translateX(0); visibility:visible; }
-        .ck-letter-full::-webkit-scrollbar { display:none; }
-        .ck-letter-paper {
+        }.ck-letter-full.show { transform:translateX(0); visibility:visible; }.ck-letter-full::-webkit-scrollbar { display:none; }.ck-letter-paper {
             background:rgba(255,253,248,0.94); border-radius:20px;
             padding:28px 22px 32px; margin-top:16px;
             box-shadow:0 8px 28px rgba(180,150,110,0.10);
             border:1px solid rgba(255,255,255,0.95);
             position:relative; overflow:hidden;
-        }
-        .ck-letter-paper::before {
+        }.ck-letter-paper::before {
             content:''; position:absolute; top:0; left:0; right:0; height:5px;
             background:linear-gradient(90deg,#e8dcc0,#c8a878,#a88858);
-        }
-        .ck-letter-paper-lines {
+        }.ck-letter-paper-lines {
             background:repeating-linear-gradient(transparent,transparent 27px,rgba(180,150,110,0.20) 27px,rgba(180,150,110,0.20) 28px);
             position:absolute; inset:50px 0 0; pointer-events:none; opacity:0.5;
-        }
-        .ck-letter-greeting { font-size:15px; color:#7a5535; margin-bottom:14px; font-weight:600; position:relative;z-index:1; }
-        .ck-letter-body { font-size:15px; line-height:2; color:#3a2a18; white-space:pre-wrap; position:relative;z-index:1; }
-        .ck-letter-sign { font-size:13px; color:#a89070; margin-top:24px; text-align:right; font-style:italic; position:relative;z-index:1; }
-
-        /* ══ 信封展开动画 ══ */
-        .ck-letter-stage {
+        }.ck-letter-greeting { font-size:15px; color:#7a5535; margin-bottom:14px; font-weight:600; position:relative;z-index:1; }.ck-letter-body { font-size:15px; line-height:2; color:#3a2a18; white-space:pre-wrap; position:relative;z-index:1; }.ck-letter-sign { font-size:13px; color:#a89070; margin-top:24px; text-align:right; font-style:italic; position:relative;z-index:1; }/* ══ 信封展开动画 ══ */.ck-letter-stage {
             position: relative;
             margin: 8px auto 0;
             width: 100%;
             max-width: 360px;
             min-height: 480px;
             perspective: 1400px;
-        }
-        /* 信封本体（顶层，z-3） */
-        .ck-letter-envelope {
+        }/* 信封本体（顶层，z-3） */.ck-letter-envelope {
             position: absolute;
             top: 24px; left: 50%;
             transform: translateX(-50%);
@@ -23155,14 +22183,10 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
             overflow: hidden;
             opacity: 0;
             animation: ck-env-in .6s .1s cubic-bezier(.25,.8,.25,1) forwards;
-        }
-        @keyframes ck-env-in {
+        }@keyframes ck-env-in {
             from { opacity: 0; transform: translateX(-50%) translateY(20px) scale(.95); }
             to   { opacity: 1; transform: translateX(-50%) translateY(0)    scale(1);   }
-        }
-
-        /* 信封封口三角（顶部下垂的盖子） */
-        .ck-letter-envelope-flap {
+        }/* 信封封口三角（顶部下垂的盖子） */.ck-letter-envelope-flap {
             position: absolute;
             top: 0; left: 0;
             width: 100%; height: 60%;
@@ -23172,13 +22196,9 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
             transform-origin: top center;
             transition: transform .45s cubic-bezier(.4,0,.2,1);
             z-index: 5;
-        }
-        .ck-letter-stage.opened .ck-letter-envelope-flap {
+        }.ck-letter-stage.opened .ck-letter-envelope-flap {
             transform: rotateX(-180deg);
-        }
-
-        /* 信封正面装饰：邮票 */
-        .ck-letter-stamp {
+        }/* 信封正面装饰：邮票 */.ck-letter-stamp {
             position: absolute;
             top: 12px; right: 12px;
             width: 56px; height: 64px;
@@ -23194,8 +22214,7 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
             background-size: 8px 100%, 8px 100%;
             background-position: left center, right center;
             background-repeat: repeat-y, repeat-y;
-        }
-        .ck-letter-stamp-inner {
+        }.ck-letter-stamp-inner {
             width: 100%; height: 100%;
             background: linear-gradient(135deg, #b8a08e 0%, #8b7355 50%, #6b5841 100%);
             border-radius: 1px;
@@ -23206,11 +22225,7 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
             font-size: 8px;
             letter-spacing: 1px;
             text-align: center;
-        }
-        .ck-letter-stamp-inner .heart { font-size: 18px; line-height: 1; margin-bottom: 2px; }
-
-        /* 信封正面收件人 */
-        .ck-letter-envelope-to {
+        }.ck-letter-stamp-inner .heart { font-size: 18px; line-height: 1; margin-bottom: 2px; }/* 信封正面收件人 */.ck-letter-envelope-to {
             position: absolute;
             bottom: 18px;
             left: 22px;
@@ -23218,22 +22233,17 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
             color: #6b5841;
             line-height: 1.5;
             z-index: 4;
-        }
-        .ck-letter-envelope-to-label {
+        }.ck-letter-envelope-to-label {
             font-size: 9px;
             letter-spacing: 2.5px;
             opacity: .55;
             margin-bottom: 3px;
             text-transform: uppercase;
-        }
-        .ck-letter-envelope-to-name {
+        }.ck-letter-envelope-to-name {
             font-size: 14px;
             font-weight: 600;
             letter-spacing: 1px;
-        }
-
-        /* 信封提示 tap 提示 */
-        .ck-letter-tap-hint {
+        }/* 信封提示 tap 提示 */.ck-letter-tap-hint {
             position: absolute;
             bottom: -28px;
             left: 0; right: 0;
@@ -23243,11 +22253,7 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
             color: rgba(110,90,60,0.5);
             animation: ck-hint-pulse 2s ease-in-out infinite;
             z-index: 2;
-        }
-        .ck-letter-stage.opened .ck-letter-tap-hint { display: none; }
-
-        /* 信纸（藏在信封后面，会从信封上方滑出） */
-        .ck-letter-paper-slide {
+        }.ck-letter-stage.opened .ck-letter-tap-hint { display: none; }/* 信纸（藏在信封后面，会从信封上方滑出） */.ck-letter-paper-slide {
             position: absolute;
             top: 60px;
             left: 50%;
@@ -23273,47 +22279,36 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
             transition:
                 transform .85s cubic-bezier(.25,.8,.25,1),
                 opacity .25s ease;
-        }
-        /* 信纸左侧红边竖线（信笺纸风） */
-        .ck-letter-paper-slide::before {
+        }/* 信纸左侧红边竖线（信笺纸风） */.ck-letter-paper-slide::before {
             content: '';
             position: absolute;
             top: 0; bottom: 0;
             left: 22px;
             width: 1px;
             background: rgba(200,90,70,0.20);
-        }
-        .ck-letter-stage.opened .ck-letter-paper-slide {
+        }.ck-letter-stage.opened .ck-letter-paper-slide {
             opacity: 1;
             transform: translateX(-50%) translateY(-360px);
             z-index: 6;
-        }
-
-        /* 信纸内容样式 */
-        .ck-letter-slide-greeting {
+        }/* 信纸内容样式 */.ck-letter-slide-greeting {
             font-size: 15px;
             color: #7a5535;
             margin-bottom: 14px;
             font-weight: 500;
             padding-left: 8px;
-        }
-        .ck-letter-slide-body {
+        }.ck-letter-slide-body {
             font-size: 13.5px;
             line-height: 2;
             color: #3a2a18;
             white-space: pre-wrap;
             padding-left: 8px;
-        }
-        .ck-letter-slide-sign {
+        }.ck-letter-slide-sign {
             font-size: 12px;
             color: #a08868;
             margin-top: 22px;
             text-align: right;
             font-style: italic;
-        }
-
-        /* 特殊信件（系统欢迎信）金边标签 */
-        .ck-letter-special-badge {
+        }/* 特殊信件（系统欢迎信）金边标签 */.ck-letter-special-badge {
             display: inline-block;
             font-size: 9px;
             background: linear-gradient(135deg,#d4af6a,#c89858);
@@ -23323,363 +22318,109 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
             letter-spacing: 1.5px;
             margin-bottom: 8px;
             box-shadow: 0 2px 4px rgba(180,140,90,0.3);
-        }
-        /* 查手机：手机框 */
-        .ck-phone-frame {
+        }/* 查手机：手机框 */.ck-phone-frame {
             width:100%; max-width:100%;
             background:#1c1c1e; border-radius:22px;
             padding:8px; box-shadow:0 12px 40px rgba(0,0,0,0.35);
             box-sizing:border-box;
-        }
-        .ck-phone-screen {
+        }.ck-phone-screen {
             background:#fff; border-radius:16px;
             overflow:hidden; position:relative;
             display:flex; flex-direction:column;
-        }
-        .ck-phone-statusbar {
+        }.ck-phone-statusbar {
             background:#fff; height:32px; display:flex; align-items:center;
             justify-content:space-between; padding:0 16px;
             font-size:11px; color:#000; font-weight:600; border-bottom:0.5px solid #f0f0f0;
-        }
-        .ck-phone-nav {
+        }.ck-phone-nav {
             background:#fff; height:44px; display:flex; align-items:center;
             padding:0 12px; border-bottom:0.5px solid #eee; gap:12px;
-        }
-        .ck-phone-nav-back { font-size:16px; color:#007AFF; cursor:pointer; }
-        .ck-phone-nav-title { font-size:16px; font-weight:600; color:#000; flex:1; text-align:center; }
-        .ck-phone-apps {
+        }.ck-phone-nav-back { font-size:16px; color:#007AFF; cursor:pointer; }.ck-phone-nav-title { font-size:16px; font-weight:600; color:#000; flex:1; text-align:center; }.ck-phone-apps {
             display:grid; grid-template-columns:repeat(4,1fr); gap:16px;
             padding:20px 16px;
-        }
-        .ck-phone-app {
+        }.ck-phone-app {
             display:flex; flex-direction:column; align-items:center; gap:5px;
             cursor:pointer;
-        }
-        .ck-phone-app:active { opacity:0.7; }
-        .ck-phone-app-icon {
+        }.ck-phone-app:active { opacity:0.7; }.ck-phone-app-icon {
             width:52px; height:52px; border-radius:14px;
             display:flex; align-items:center; justify-content:center;
             font-size:22px; box-shadow:0 2px 8px rgba(0,0,0,0.15);
-        }
-        .ck-phone-app-label { font-size:10px; color:#000; }
-        .ck-phone-content { padding:0; overflow-y:auto; max-height:52vh; }
-        .ck-phone-content::-webkit-scrollbar { display:none; }
-        .ck-phone-list-item {
+        }.ck-phone-app-label { font-size:10px; color:#000; }.ck-phone-content { padding:0; overflow-y:auto; max-height:52vh; }.ck-phone-content::-webkit-scrollbar { display:none; }.ck-phone-list-item {
             padding:13px 16px; border-bottom:0.5px solid #f0f0f0;
             cursor:pointer; transition:background .15s;
-        }
-        .ck-phone-list-item:active { background:#f5f5f5; }
-        .ck-phone-list-title { font-size:14px; font-weight:500; color:#000; margin-bottom:3px; }
-        .ck-phone-list-sub { font-size:12px; color:#999; }
-        .ck-phone-detail { padding:16px; }
-        .ck-phone-detail-title { font-size:16px; font-weight:700; color:#000; margin-bottom:4px; }
-        .ck-phone-detail-meta { font-size:11px; color:#999; margin-bottom:14px; }
-        .ck-phone-detail-body { font-size:14px; color:#333; line-height:1.8; }
-        /* 查手机：APP图标网格 */
-        .ck-phone-app-grid {
+        }.ck-phone-list-item:active { background:#f5f5f5; }.ck-phone-list-title { font-size:14px; font-weight:500; color:#000; margin-bottom:3px; }.ck-phone-list-sub { font-size:12px; color:#999; }.ck-phone-detail { padding:16px; }.ck-phone-detail-title { font-size:16px; font-weight:700; color:#000; margin-bottom:4px; }.ck-phone-detail-meta { font-size:11px; color:#999; margin-bottom:14px; }.ck-phone-detail-body { font-size:14px; color:#333; line-height:1.8; }/* 查手机：APP图标网格 */.ck-phone-app-grid {
             display:grid; grid-template-columns:repeat(4,1fr); gap:4px;
             padding:12px 8px 8px;
-        }
-        .ck-phone-app-item {
+        }.ck-phone-app-item {
             display:flex; flex-direction:column; align-items:center; gap:4px;
             padding:8px 4px; border-radius:12px; cursor:pointer; transition:background .15s;
-        }
-        .ck-phone-app-item:active { background:rgba(0,0,0,0.06); }
-        .ck-phone-app-item.active { background:rgba(167,139,250,0.12); }
-        .ck-phone-app-item-icon {
+        }.ck-phone-app-item:active { background:rgba(0,0,0,0.06); }.ck-phone-app-item.active { background:rgba(167,139,250,0.12); }.ck-phone-app-item-icon {
             width:48px; height:48px; border-radius:12px;
             display:flex; align-items:center; justify-content:center;
             box-shadow:0 2px 8px rgba(0,0,0,0.18); position:relative;
-        }
-        .ck-phone-app-item-icon .ck-app-badge {
+        }.ck-phone-app-item-icon .ck-app-badge {
             position:absolute; top:-2px; right:-2px; width:14px; height:14px;
             background:#FF3B30; border-radius:50%; border:1.5px solid #fff;
-        }
-        .ck-phone-app-item-label { font-size:10px; color:#3a3a3c; text-align:center; line-height:1.2; }
-        /* 生成中骨架屏 */
-        .ck-phone-skeleton { padding:16px; }
-        /* [AP组] 骨架屏只做一次短暂淡入占位，不持续闪烁：静态灰块，数据一到就替换 */
-        .ck-phone-skeleton-row {
+        }.ck-phone-app-item-label { font-size:10px; color:#3a3a3c; text-align:center; line-height:1.2; }/* 生成中骨架屏 */.ck-phone-skeleton { padding:16px; }/* [AP组] 骨架屏只做一次短暂淡入占位，不持续闪烁：静态灰块，数据一到就替换 */.ck-phone-skeleton-row {
             height:14px; border-radius:12px; margin-bottom:10px;
             background:var(--gc-skeleton, #f0f0f0);
             animation:gc-fade var(--gc-trans-fast, .25s) ease both;
-        }
-        /* 相遇：导演模式卡片 */
-        .ck-encounter-bubble {
+        }/* 相遇：导演模式卡片 */.ck-encounter-bubble {
             background:#fff; border-radius:16px;
             padding:20px; margin-bottom:12px;
             box-shadow:0 4px 16px rgba(100,160,220,0.12);
             border:1px solid rgba(125,211,252,0.2);
             position:relative;
-        }
-        .ck-encounter-bubble::before {
+        }.ck-encounter-bubble::before {
             content:'"'; position:absolute; top:8px; left:12px;
             font-size:36px; color:rgba(125,211,252,0.25);
             font-family:Georgia,serif; line-height:1;
-        }
-        .ck-encounter-text {
+        }.ck-encounter-text {
             font-size:15px; line-height:1.9; color:#1e3a5f;
             white-space:pre-wrap; padding:0 4px;
-        }
-        .ck-encounter-meta {
+        }.ck-encounter-meta {
             display:flex; gap:6px; margin-top:10px; padding-top:10px;
             border-top:0.5px solid rgba(125,211,252,0.2);
-        }
-        .ck-encounter-tag {
+        }.ck-encounter-tag {
             font-size:10px; color:#38bdf8; background:rgba(186,230,253,0.3);
             padding:3px 10px; border-radius:12px; letter-spacing:1px;
-        }
-        /* 导演指令 */
-        .ck-director-toggle {
+        }/* 导演指令 */.ck-director-toggle {
             display:flex; align-items:center; gap:8px; cursor:pointer;
             padding:10px 14px; margin:8px 0;
             background:rgba(255,255,255,0.6); border-radius:14px;
             border:1px solid rgba(255,255,255,0.85);
-        }
-        .ck-director-toggle:active { opacity:0.75; }
-        .ck-encounter-av {
+        }.ck-director-toggle:active { opacity:0.75; }.ck-encounter-av {
             width:30px; height:30px; border-radius:50%; overflow:hidden; flex-shrink:0;
-        }
-        #ck-dir-arrow { transition:transform .2s; flex-shrink:0; margin-left:auto; }
-        .ck-director-bar { /* GROUP-BM BM-1：补回丢失的选择器，孤儿声明此前整段被 CSS 容错丢弃 */
+        }#ck-dir-arrow { transition:transform .2s; flex-shrink:0; margin-left:auto; }.ck-director-bar { /* GROUP-BM BM-1：补回丢失的选择器，孤儿声明此前整段被 CSS 容错丢弃 */
             background:rgba(255,253,248,0.95); border-radius:16px;
             padding:12px 14px; margin-top:12px;
             border:1px solid rgba(30,39,72,0.16);
             display:flex; flex-direction:column; gap:8px;
-        }
-        .ck-director-label { font-size:10px; color:#46536f; letter-spacing:2px; font-weight:600; }
-        .ck-director-input {
+        }.ck-director-label { font-size:10px; color:#46536f; letter-spacing:2px; font-weight:600; }.ck-director-input {
             border:none; outline:none; background:transparent;
             font-size:14px; color:#1e2748; width:100%;
             resize:none; min-height:36px;
-        }
-        .ck-director-actions { display:flex; gap:8px; flex-wrap:wrap; }
-        .ck-director-chip {
+        }.ck-director-actions { display:flex; gap:8px; flex-wrap:wrap; }.ck-director-chip {
             padding:5px 12px; border-radius:14px; background:#dce2f1;
             font-size:12px; color:#1e2748; cursor:pointer;
-        }
-        .ck-director-chip:active { background:rgba(30,39,72,0.12); }
-        .ck-sub-back { display:flex; align-items:center; gap:6px; color:#1e2748;
+        }.ck-director-chip:active { background:rgba(30,39,72,0.12); }.ck-sub-back { display:flex; align-items:center; gap:6px; color:#1e2748;
             font-size:15px; font-weight:600; cursor:pointer; margin-bottom:20px;
-            width:fit-content; padding:4px 0; min-height:44px; }
-        .ck-sub-back svg { width:22px; height:22px; }
-        .ck-sub-back:active { opacity:0.6; }
-        .ck-sub-head { display:flex; align-items:center; gap:13px; margin-bottom:8px; }
-        .ck-sub-av { width:54px; height:54px; border-radius:50%; overflow:hidden;
-            border:2px solid rgba(191,200,224,0.8); flex-shrink:0; }
-        .ck-sub-av img { width:100%; height:100%; object-fit:cover; }
-        .ck-sub-title { font-size:24px; font-weight:800; color:#1e2748;
-            letter-spacing:2px; font-family:'Songti SC',serif; }
-        .ck-sub-en { font-size:10px; letter-spacing:2px; color:#46536f; margin-top:3px; }
-        .ck-sub-card { background:rgba(255,253,248,0.92); border-radius:22px;
+            width:fit-content; padding:4px 0; min-height:44px; }.ck-sub-back svg { width:22px; height:22px; }.ck-sub-back:active { opacity:0.6; }.ck-sub-head { display:flex; align-items:center; gap:13px; margin-bottom:8px; }.ck-sub-av { width:54px; height:54px; border-radius:50%; overflow:hidden;
+            border:2px solid rgba(191,200,224,0.8); flex-shrink:0; }.ck-sub-av img { width:100%; height:100%; object-fit:cover; }.ck-sub-title { font-size:24px; font-weight:800; color:#1e2748;
+            letter-spacing:2px; font-family:'Songti SC',serif; }.ck-sub-en { font-size:10px; letter-spacing:2px; color:#46536f; margin-top:3px; }.ck-sub-card { background:rgba(255,253,248,0.92); border-radius:22px;
             padding:22px 20px; margin-top:20px; min-height:160px;
             box-shadow:0 2px 6px rgba(30,39,72,.08), 0 8px 22px rgba(30,39,72,.08);
-            border:1.5px solid rgba(255,255,255,0.95); }
-        .ck-gen-text { font-size:14.5px; line-height:2; color:#1e2748; white-space:pre-wrap; }
-        .ck-gen-empty { text-align:center; color:#5c6884; font-size:13px; padding:36px 10px; line-height:1.8; }
-        .ck-loading { text-align:center; padding:40px 10px; color:#1e2748; }
-        /* #070：30px 内联圈与主加载器同形——淡底 + 蓝色 243° 圆弧（圆头）、1.3 转/秒；SVG 用 data URI 内联。 */
-        .ck-spin { width:30px; height:30px; margin:0 auto 14px; border-radius:50%;
+            border:1.5px solid rgba(255,255,255,0.95); }.ck-gen-text { font-size:14.5px; line-height:2; color:#1e2748; white-space:pre-wrap; }.ck-gen-empty { text-align:center; color:#5c6884; font-size:13px; padding:36px 10px; line-height:1.8; }.ck-loading { text-align:center; padding:40px 10px; color:#1e2748; }/* #070：30px 内联圈与主加载器同形——淡底 + 蓝色 243° 圆弧（圆头）、1.3 转/秒；SVG 用 data URI 内联。 */.ck-spin { width:30px; height:30px; margin:0 auto 14px; border-radius:50%;
             background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'><circle cx='15' cy='15' r='12' fill='none' stroke='rgba(30,39,72,0.15)' stroke-width='3'/><circle cx='15' cy='15' r='12' fill='none' stroke='%231f5ae8' stroke-width='3' stroke-linecap='round' stroke-dasharray='50.9 75.4' transform='rotate(-90 15 15)'/></svg>") center/contain no-repeat;
-            animation:ckspin 0.769s linear infinite; }
-        @keyframes ckspin { to { transform:rotate(360deg); } }
-        .ck-btn-row { display:flex; gap:10px; margin-top:18px; }
-        .ck-btn { flex:1; text-align:center; padding:13px 0; border-radius:20px;
+            animation:ckspin 0.769s linear infinite; }@keyframes ckspin { to { transform:rotate(360deg); } }.ck-btn-row { display:flex; gap:10px; margin-top:18px; }.ck-btn { flex:1; text-align:center; padding:13px 0; border-radius:20px;
             font-size:14px; font-weight:700; cursor:pointer; letter-spacing:1px;
-            transition:transform .12s; }
-        .ck-btn:active { transform:scale(0.97); }
-        .ck-btn-main { background:linear-gradient(120deg, #1e2748, #46536f); color:#fff;
-            box-shadow:0 2px 6px rgba(30,39,72,.16), 0 6px 16px rgba(30,39,72,.16); }
-        .ck-btn-ghost { background:rgba(255,255,255,0.85); color:#1e2748;
-            border:1.5px solid rgba(30,39,72,0.16); }
-
-        /* ── 相册页 ── */
-        .ck-album-list { display:flex; flex-direction:column; gap:14px; margin-top:18px; }
-        .ck-photo-card { background:rgba(255,252,248,0.92); border-radius:18px; overflow:hidden;
-            box-shadow:0 2px 6px rgba(30,39,72,.08), 0 6px 16px rgba(30,39,72,.08); border:1.5px solid rgba(255,255,255,0.95); }
-        .ck-photo-frame { height:120px; display:flex; align-items:center; justify-content:center;
-            background:linear-gradient(150deg, rgba(220,226,241,0.55), rgba(232,201,208,0.4)); }
-        .ck-photo-meta { padding:12px 15px; }
-        .ck-photo-cap { font-size:13.5px; color:#1e2748; line-height:1.7; }
-        .ck-photo-sub { font-size:10px; color:#46536f; margin-top:6px; letter-spacing:1px; }
-
-/* ══════════ Group C · 立体书小世界（只用于此刻首页） ══════════ */
-.ck-popbook { position:relative; z-index:1; --ck-hair:#3a2a1e; --ck-eye:#2b2b2b;}
-.ck-pb-lastseen { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px;}
-.ck-pb-eyebrow { font-size:9px; letter-spacing:2.5px; color:#5c6884; font-weight:700;}
-.ck-pb-last { font-size:17px; font-weight:800; color:#1e2748; line-height:1.45; margin-top:4px; font-family:'Songti SC',serif;}
-.ck-pb-last .ck-sample-badge { display:inline-block; font-size:9px; font-weight:700; color:#b45309; background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; padding:1px 6px; vertical-align:2px; margin-left:4px; letter-spacing:1px;}
-.ck-pb-sub { font-size:11px; color:#46536f; margin-top:3px; line-height:1.5;}
-.ck-pb-lookbtn { flex-shrink:0; border:1.5px solid rgba(255,255,255,.95); background:rgba(255,255,255,.85); color:#46536f; font-size:12px; font-weight:700; border-radius:20px; padding:8px 12px; cursor:pointer; box-shadow:0 2px 6px rgba(30,39,72,.10), 0 6px 16px rgba(30,39,72,.08);}
-.ck-pb-lookbtn:active { transform:scale(.95);}
-.ck-pb-lookpanel { display:none; background:rgba(255,253,248,.96); border-radius:18px; padding:12px 14px; margin-bottom:10px; box-shadow:0 2px 6px rgba(30,39,72,.10), 0 8px 22px rgba(30,39,72,.10), 0 0 0 1px rgba(255,255,255,.9);}
-.ck-pb-lookpanel.open { display:block;}
-.ck-pb-look-title { font-size:12px; font-weight:800; color:#1e2748; letter-spacing:2px; margin-bottom:8px;}
-.ck-pb-look-row { display:flex; align-items:center; gap:8px; margin-bottom:8px;}
-.ck-pb-look-lab { font-size:11px; color:#46536f; width:44px; flex-shrink:0;}
-.ck-pb-sw { width:22px; height:22px; border-radius:50%; cursor:pointer; border:2px solid rgba(255,255,255,.9); box-shadow:0 1px 4px rgba(0,0,0,.2);}
-.ck-pb-sw.on { outline:2px solid #1e2748; outline-offset:1px;}
-.ck-pb-look-note { font-size:10px; color:#5c6884; line-height:1.5;}
-.ck-pb-look-close { font-size:11px; color:#1e2748; font-weight:700; cursor:pointer; text-align:right;}
-/* 书 */
-.ck-book { background:linear-gradient(160deg,#dce2f1,#bfc8e0); padding:10px 10px 0; border-radius:18px 18px 6px 6px; box-shadow:0 2px 6px rgba(30,39,72,.14), 0 12px 28px rgba(30,39,72,.12); perspective:900px;}
-.ck-book-page { position:relative; height:318px; border-radius:10px 10px 0 0; overflow:hidden; transform:rotateX(5deg); transform-origin:bottom center; transition:opacity.3s; background:linear-gradient(180deg,#a8d0f0 0%,#d8ecfa 62%,#fffdf8 100%);}
-.ck-book-page.ck-fading { opacity:.35;}
-#ck-popbook[data-phase="dusk"] .ck-book-page { background:linear-gradient(180deg,#e8c9d0 0%,#dce2f1 55%,#bfc8e0 100%);}
-#ck-popbook[data-phase="night"] .ck-book-page { background:linear-gradient(180deg,#3a4668 0%,#46536f 60%,#5c6884 100%);}
-.ck-tint { position:absolute; inset:0; pointer-events:none; z-index:3; background:rgba(255,255,255,0); transition:background.8s ease;}
-#ck-popbook[data-phase="dusk"] .ck-tint { background:rgba(232,201,208,.14);}
-#ck-popbook[data-phase="night"] .ck-tint { background:rgba(30,39,72,.16);}
-.ck-crease { position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:linear-gradient(180deg,rgba(0,0,0,.14),rgba(0,0,0,.05)); z-index:2; pointer-events:none;}
-.ck-sun { position:absolute; top:18px; right:22px; width:34px; height:34px; border-radius:50%; background:#ffd94d; box-shadow:0 0 24px 8px rgba(255,217,77,.55); z-index:1;}
-#ck-popbook[data-phase="dusk"] .ck-sun { background:#ff8c42; top:44px; box-shadow:0 0 28px 10px rgba(255,140,66,.5);}
-#ck-popbook[data-phase="night"] .ck-sun { background:#f4f1de; width:28px; height:28px; box-shadow:0 0 18px 6px rgba(244,241,222,.4);}
-.ck-stars { display:none; position:absolute; top:10px; left:14px; color:#fff; font-size:13px; letter-spacing:6px; opacity:.9; z-index:1;}
-#ck-popbook[data-phase="night"] .ck-stars { display:block;}
-.ck-cloud { position:absolute; top:26px; width:52px; height:16px; background:rgba(255,255,255,.85); border-radius:12px; z-index:1;}
-.ck-cloud::after { content:''; position:absolute; left:10px; top:-9px; width:26px; height:16px; background:rgba(255,255,255,.85); border-radius:12px;}
-.ck-cl1 { left:18px;}.ck-cl2 { left:110px; top:52px; transform:scale(.7);}
-#ck-popbook[data-phase="night"] .ck-cloud { opacity:.25;}
-/* 建筑：正面 + 屋顶 + 窗户 + 招牌 + 门 */
-.ck-buildings { position:absolute; left:0; right:0; bottom:64px; height:110px; z-index:2;}
-.ck-bldg { position:absolute; bottom:0; width:27%; height:96px; background:var(--ck-bc,#a9714b); border-radius:6px 6px 0 0; box-shadow:inset -8px 0 0 rgba(0,0,0,.12), inset 8px 0 0 rgba(255,255,255,.08);}
-.ck-bldg::before { content:''; position:absolute; top:-20px; left:-5%; width:110%; height:22px; background:#5a4632; clip-path:polygon(50% 0,100% 100%,0 100%);}
-.ck-bldg::after { content:''; position:absolute; top:0; right:-7px; width:7px; height:100%; background:rgba(0,0,0,.18);}
-.ck-sign { position:absolute; top:8px; left:50%; transform:translateX(-50%); background:#fff8ea; color:#5a3a22; font-size:10px; font-weight:800; padding:2px 7px; border-radius:4px; white-space:nowrap; box-shadow:0 2px 5px rgba(0,0,0,.18);}
-.ck-wins { position:absolute; top:38px; left:0; right:0; display:flex; justify-content:center; gap:8px;}
-.ck-wins i { width:13px; height:15px; background:#bfe3ff; border:1.5px solid rgba(255,255,255,.7); border-radius:2px;}
-#ck-popbook[data-phase="dusk"] .ck-wins i { background:#ffe1a0;}
-#ck-popbook[data-phase="night"] .ck-wins i { background:#ffd97a; box-shadow:0 0 9px 2px rgba(255,200,90,.75);}
-.ck-door { position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:18px; height:26px; background:#4a3524; border-radius:9px 9px 0 0;}
-#ck-popbook[data-phase="night"] .ck-door { background:#3a2a1a; box-shadow:inset 0 0 8px rgba(255,200,90,.5);}
-/* 街道 / 路灯 / 树 */
-.ck-street { position:absolute; left:0; right:0; bottom:0; height:64px; background:linear-gradient(180deg,#9aa0a8,#7c828c); z-index:2;}
-#ck-popbook[data-phase="night"] .ck-street { filter:brightness(.78);}
-#ck-popbook[data-phase="dusk"] .ck-street { filter:sepia(.3) brightness(.92);}
-.ck-street::before { content:''; position:absolute; left:0; right:0; top:30px; height:3px; background:repeating-linear-gradient(90deg,#f7e9c8 0 16px,transparent 16px 32px); opacity:.85;}
-.ck-lamp { position:absolute; bottom:64px; width:4px; height:52px; background:#3a3a3a; z-index:3;}
-.ck-lamp::before { content:''; position:absolute; top:-6px; left:-7px; width:18px; height:12px; border-radius:8px; background:#444;}
-.ck-lamp::after { content:''; position:absolute; top:-6px; left:-7px; width:18px; height:12px; border-radius:8px; background:transparent;}
-#ck-popbook[data-phase="night"] .ck-lamp::after { background:#ffd97a; box-shadow:0 0 22px 10px rgba(255,210,110,.55);}
-.ck-lamp-l { left:6%;}.ck-lamp-r { right:6%;}
-.ck-tree { position:absolute; bottom:64px; width:26px; height:56px; z-index:3;}
-.ck-tree::before { content:''; position:absolute; bottom:0; left:11px; width:4px; height:22px; background:#6b4a2f;}
-.ck-tree::after { content:''; position:absolute; top:0; left:0; width:26px; height:30px; border-radius:50%; background:#5e8f5a; box-shadow:inset -6px -6px 0 rgba(0,0,0,.15);}
-.ck-tree-l { left:2%;}.ck-tree-r { right:2%;}
-#ck-popbook[data-phase="night"] .ck-tree::after { filter:brightness(.85);}
-/* QQ 小人 */
-.ck-char { position:absolute; bottom:56px; left:12%; width:52px; height:66px; z-index:5; cursor:pointer; transition:left.14s linear; transform-origin:bottom center;}
-.ck-char svg { width:100%; height:100%; display:block; filter:drop-shadow(0 4px 5px rgba(0,0,0,.25));}
-.ck-char.ck-flip svg { transform:scaleX(-1);}
-.ck-char.ck-walking svg { animation:ck-bob.28s ease-in-out infinite alternate;}
-@keyframes ck-bob { from { transform:translateY(0);} to { transform:translateY(-3px);}}
-.ck-char.ck-flip.ck-walking svg { animation-name:ck-bob-flip;}
-@keyframes ck-bob-flip { from { transform:scaleX(-1) translateY(0);} to { transform:scaleX(-1) translateY(-3px);}}
-#ck-popbook.ck-zoomed .ck-char { left:50%!important; bottom:88px; transform:translateX(-50%) scale(3.1); z-index:8;}
-#ck-popbook.ck-zoomed .ck-char svg { filter:drop-shadow(0 10px 14px rgba(0,0,0,.35));}
-.ck-bubble { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); min-width:86px; max-width:150px; background:#fff; border-radius:12px; padding:6px 9px; font-size:11px; line-height:1.45; color:#1e2748; box-shadow:0 2px 6px rgba(30,39,72,.12), 0 6px 14px rgba(30,39,72,.08); text-align:center; z-index:6;}
-.ck-bubble::after { content:''; position:absolute; left:50%; bottom:-5px; margin-left:-5px; border:5px solid transparent; border-top-color:#fff; border-bottom:0;}
-.ck-bubble-tag { display:block; font-size:8px; color:#5c6884; letter-spacing:1px; margin-top:2px;}
-#ck-popbook.ck-zoomed .ck-bubble { display:none;}
-/* 放大互动面板 */
-.ck-char-panel { display:none; position:absolute; left:50%; transform:translateX(-50%); bottom:10px; width:88%; background:rgba(255,253,248,.97); border-radius:16px; padding:10px 12px; z-index:9; box-shadow:0 2px 6px rgba(30,39,72,.12), 0 8px 22px rgba(30,39,72,.12); text-align:center;}
-.ck-char-panel.open { display:block;}
-.ck-char-greet { font-size:14px; font-weight:800; color:#1e2748;}
-.ck-char-actions { display:flex; gap:8px; justify-content:center; margin:9px 0 6px;}
-.ck-char-actions button { border:0; background:#dce2f1; color:#1e2748; font-size:12px; font-weight:700; border-radius:16px; padding:7px 11px; cursor:pointer;}
-.ck-char-actions button:active { transform:scale(.94);}
-.ck-char-reply { font-size:12px; color:#46536f; line-height:1.5; min-height:16px;}
-.ck-char-shrink { font-size:10px; color:#5c6884; margin-top:4px; background:none; border:0; cursor:pointer;}
-/* 翻页按钮 */
-.ck-pagebtn { position:absolute; top:50%; transform:translateY(-50%); width:30px; height:30px; border-radius:50%; border:0; background:rgba(255,255,255,.88); color:#46536f; font-size:18px; font-weight:800; cursor:pointer; z-index:7; box-shadow:0 2px 6px rgba(30,39,72,.14), 0 6px 14px rgba(30,39,72,.10);}
-.ck-pagebtn:active { transform:translateY(-50%) scale(.9);}
-.ck-prev { left:8px;}.ck-next { right:8px;}
-/* 说明 + 时间线 */
-.ck-pb-caption { font-size:12px; color:#46536f; text-align:center; margin:10px 2px 8px; line-height:1.5;}
-.ck-pb-caption b { color:#1e2748;}
-.ck-timeline { display:flex; gap:8px; overflow-x:auto; padding:2px 2px 8px; scrollbar-width:none;}
-.ck-timeline::-webkit-scrollbar { display:none;}
-.ck-tl-item { flex:0 0 78px; background:rgba(255,255,255,.85); border-radius:14px; padding:6px 6px 7px; cursor:pointer; border:2px solid transparent; box-shadow:0 2px 6px rgba(30,39,72,.08), 0 6px 14px rgba(30,39,72,.06); text-align:center;}
-.ck-tl-item.on { border-color:#1e2748;}
-.ck-tl-thumb { height:44px; border-radius:9px; position:relative; overflow:hidden; margin-bottom:5px;}
-.ck-tl-thumb.day { background:linear-gradient(180deg,#a8d0f0,#fffdf8);}
-.ck-tl-thumb.dusk { background:linear-gradient(180deg,#e8c9d0,#dce2f1);}
-.ck-tl-thumb.night { background:linear-gradient(180deg,#3a4668,#5c6884);}
-.ck-tl-thumb::after { content:''; position:absolute; left:6px; bottom:0; width:16px; height:18px; background:#a9714b; border-radius:2px 2px 0 0; box-shadow:20px 4px 0 #7a8ba8, 40px 0 0 #c98a9b;}
-.ck-tl-date { font-size:11px; font-weight:800; color:#1e2748;}
-.ck-tl-place { font-size:10px; color:#46536f; line-height:1.35; margin-top:1px; min-height:26px;}
-.ck-tl-sample { font-size:8px; color:#b45309; background:#fef3c7; border-radius:6px; padding:0 4px;}
-/* ── 星露谷风 Hub：阶梯木框 + 缺角 + 米色纸 + 李色字（仅此刻 app，ck-hub-/ck-hud-/ck-sv- 作用域）── */
-/* 色板可信度：A 档（对话底 #F5DEB3 / 字体棕 #56160C / 金 #DAA520 / 淡金 #EEE8AA，社区整理自源码，非官方发布，仅作区间）
+            transition:transform .12s; }.ck-btn:active { transform:scale(0.97); }.ck-btn-main { background:linear-gradient(120deg, #1e2748, #46536f); color:#fff;
+            box-shadow:0 2px 6px rgba(30,39,72,.16), 0 6px 16px rgba(30,39,72,.16); }.ck-btn-ghost { background:rgba(255,255,255,0.85); color:#1e2748;
+            border:1.5px solid rgba(30,39,72,0.16); }/* ── 相册页 ── */.ck-album-list { display:flex; flex-direction:column; gap:14px; margin-top:18px; }.ck-photo-card { background:rgba(255,252,248,0.92); border-radius:18px; overflow:hidden;
+            box-shadow:0 2px 6px rgba(30,39,72,.08), 0 6px 16px rgba(30,39,72,.08); border:1.5px solid rgba(255,255,255,0.95); }.ck-photo-frame { height:120px; display:flex; align-items:center; justify-content:center;
+            background:linear-gradient(150deg, rgba(220,226,241,0.55), rgba(232,201,208,0.4)); }.ck-photo-meta { padding:12px 15px; }.ck-photo-cap { font-size:13.5px; color:#1e2748; line-height:1.7; }.ck-photo-sub { font-size:10px; color:#46536f; margin-top:6px; letter-spacing:1px; }/* ══════════ Group C · 立体书小世界（只用于此刻首页） ══════════ */.ck-popbook { position:relative; z-index:1; --ck-hair:#3a2a1e; --ck-eye:#2b2b2b;}.ck-pb-lastseen { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px;}.ck-pb-eyebrow { font-size:9px; letter-spacing:2.5px; color:#5c6884; font-weight:700;}.ck-pb-last { font-size:17px; font-weight:800; color:#1e2748; line-height:1.45; margin-top:4px; font-family:'Songti SC',serif;}.ck-pb-last .ck-sample-badge { display:inline-block; font-size:9px; font-weight:700; color:#b45309; background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; padding:1px 6px; vertical-align:2px; margin-left:4px; letter-spacing:1px;}.ck-pb-sub { font-size:11px; color:#46536f; margin-top:3px; line-height:1.5;}.ck-pb-lookbtn { flex-shrink:0; border:1.5px solid rgba(255,255,255,.95); background:rgba(255,255,255,.85); color:#46536f; font-size:12px; font-weight:700; border-radius:20px; padding:8px 12px; cursor:pointer; box-shadow:0 2px 6px rgba(30,39,72,.10), 0 6px 16px rgba(30,39,72,.08);}.ck-pb-lookbtn:active { transform:scale(.95);}.ck-pb-lookpanel { display:none; background:rgba(255,253,248,.96); border-radius:18px; padding:12px 14px; margin-bottom:10px; box-shadow:0 2px 6px rgba(30,39,72,.10), 0 8px 22px rgba(30,39,72,.10), 0 0 0 1px rgba(255,255,255,.9);}.ck-pb-lookpanel.open { display:block;}.ck-pb-look-title { font-size:12px; font-weight:800; color:#1e2748; letter-spacing:2px; margin-bottom:8px;}.ck-pb-look-row { display:flex; align-items:center; gap:8px; margin-bottom:8px;}.ck-pb-look-lab { font-size:11px; color:#46536f; width:44px; flex-shrink:0;}.ck-pb-sw { width:22px; height:22px; border-radius:50%; cursor:pointer; border:2px solid rgba(255,255,255,.9); box-shadow:0 1px 4px rgba(0,0,0,.2);}.ck-pb-sw.on { outline:2px solid #1e2748; outline-offset:1px;}.ck-pb-look-note { font-size:10px; color:#5c6884; line-height:1.5;}.ck-pb-look-close { font-size:11px; color:#1e2748; font-weight:700; cursor:pointer; text-align:right;}/* 书 */.ck-book { background:linear-gradient(160deg,#dce2f1,#bfc8e0); padding:10px 10px 0; border-radius:18px 18px 6px 6px; box-shadow:0 2px 6px rgba(30,39,72,.14), 0 12px 28px rgba(30,39,72,.12); perspective:900px;}.ck-book-page { position:relative; height:318px; border-radius:10px 10px 0 0; overflow:hidden; transform:rotateX(5deg); transform-origin:bottom center; transition:opacity.3s; background:linear-gradient(180deg,#a8d0f0 0%,#d8ecfa 62%,#fffdf8 100%);}.ck-book-page.ck-fading { opacity:.35;}#ck-popbook[data-phase="dusk"] .ck-book-page { background:linear-gradient(180deg,#e8c9d0 0%,#dce2f1 55%,#bfc8e0 100%);}#ck-popbook[data-phase="night"] .ck-book-page { background:linear-gradient(180deg,#3a4668 0%,#46536f 60%,#5c6884 100%);}.ck-tint { position:absolute; inset:0; pointer-events:none; z-index:3; background:rgba(255,255,255,0); transition:background.8s ease;}#ck-popbook[data-phase="dusk"] .ck-tint { background:rgba(232,201,208,.14);}#ck-popbook[data-phase="night"] .ck-tint { background:rgba(30,39,72,.16);}.ck-crease { position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:linear-gradient(180deg,rgba(0,0,0,.14),rgba(0,0,0,.05)); z-index:2; pointer-events:none;}.ck-sun { position:absolute; top:18px; right:22px; width:34px; height:34px; border-radius:50%; background:#ffd94d; box-shadow:0 0 24px 8px rgba(255,217,77,.55); z-index:1;}#ck-popbook[data-phase="dusk"] .ck-sun { background:#ff8c42; top:44px; box-shadow:0 0 28px 10px rgba(255,140,66,.5);}#ck-popbook[data-phase="night"] .ck-sun { background:#f4f1de; width:28px; height:28px; box-shadow:0 0 18px 6px rgba(244,241,222,.4);}.ck-stars { display:none; position:absolute; top:10px; left:14px; color:#fff; font-size:13px; letter-spacing:6px; opacity:.9; z-index:1;}#ck-popbook[data-phase="night"] .ck-stars { display:block;}.ck-cloud { position:absolute; top:26px; width:52px; height:16px; background:rgba(255,255,255,.85); border-radius:12px; z-index:1;}.ck-cloud::after { content:''; position:absolute; left:10px; top:-9px; width:26px; height:16px; background:rgba(255,255,255,.85); border-radius:12px;}.ck-cl1 { left:18px;}.ck-cl2 { left:110px; top:52px; transform:scale(.7);}#ck-popbook[data-phase="night"] .ck-cloud { opacity:.25;}/* 建筑：正面 + 屋顶 + 窗户 + 招牌 + 门 */.ck-buildings { position:absolute; left:0; right:0; bottom:64px; height:110px; z-index:2;}.ck-bldg { position:absolute; bottom:0; width:27%; height:96px; background:var(--ck-bc,#a9714b); border-radius:6px 6px 0 0; box-shadow:inset -8px 0 0 rgba(0,0,0,.12), inset 8px 0 0 rgba(255,255,255,.08);}.ck-bldg::before { content:''; position:absolute; top:-20px; left:-5%; width:110%; height:22px; background:#5a4632; clip-path:polygon(50% 0,100% 100%,0 100%);}.ck-bldg::after { content:''; position:absolute; top:0; right:-7px; width:7px; height:100%; background:rgba(0,0,0,.18);}.ck-sign { position:absolute; top:8px; left:50%; transform:translateX(-50%); background:#fff8ea; color:#5a3a22; font-size:10px; font-weight:800; padding:2px 7px; border-radius:4px; white-space:nowrap; box-shadow:0 2px 5px rgba(0,0,0,.18);}.ck-wins { position:absolute; top:38px; left:0; right:0; display:flex; justify-content:center; gap:8px;}.ck-wins i { width:13px; height:15px; background:#bfe3ff; border:1.5px solid rgba(255,255,255,.7); border-radius:2px;}#ck-popbook[data-phase="dusk"] .ck-wins i { background:#ffe1a0;}#ck-popbook[data-phase="night"] .ck-wins i { background:#ffd97a; box-shadow:0 0 9px 2px rgba(255,200,90,.75);}.ck-door { position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:18px; height:26px; background:#4a3524; border-radius:9px 9px 0 0;}#ck-popbook[data-phase="night"] .ck-door { background:#3a2a1a; box-shadow:inset 0 0 8px rgba(255,200,90,.5);}/* 街道 / 路灯 / 树 */.ck-street { position:absolute; left:0; right:0; bottom:0; height:64px; background:linear-gradient(180deg,#9aa0a8,#7c828c); z-index:2;}#ck-popbook[data-phase="night"] .ck-street { filter:brightness(.78);}#ck-popbook[data-phase="dusk"] .ck-street { filter:sepia(.3) brightness(.92);}.ck-street::before { content:''; position:absolute; left:0; right:0; top:30px; height:3px; background:repeating-linear-gradient(90deg,#f7e9c8 0 16px,transparent 16px 32px); opacity:.85;}.ck-lamp { position:absolute; bottom:64px; width:4px; height:52px; background:#3a3a3a; z-index:3;}.ck-lamp::before { content:''; position:absolute; top:-6px; left:-7px; width:18px; height:12px; border-radius:8px; background:#444;}.ck-lamp::after { content:''; position:absolute; top:-6px; left:-7px; width:18px; height:12px; border-radius:8px; background:transparent;}#ck-popbook[data-phase="night"] .ck-lamp::after { background:#ffd97a; box-shadow:0 0 22px 10px rgba(255,210,110,.55);}.ck-lamp-l { left:6%;}.ck-lamp-r { right:6%;}.ck-tree { position:absolute; bottom:64px; width:26px; height:56px; z-index:3;}.ck-tree::before { content:''; position:absolute; bottom:0; left:11px; width:4px; height:22px; background:#6b4a2f;}.ck-tree::after { content:''; position:absolute; top:0; left:0; width:26px; height:30px; border-radius:50%; background:#5e8f5a; box-shadow:inset -6px -6px 0 rgba(0,0,0,.15);}.ck-tree-l { left:2%;}.ck-tree-r { right:2%;}#ck-popbook[data-phase="night"] .ck-tree::after { filter:brightness(.85);}/* QQ 小人 */.ck-char { position:absolute; bottom:56px; left:12%; width:52px; height:66px; z-index:5; cursor:pointer; transition:left.14s linear; transform-origin:bottom center;}.ck-char svg { width:100%; height:100%; display:block; filter:drop-shadow(0 4px 5px rgba(0,0,0,.25));}.ck-char.ck-flip svg { transform:scaleX(-1);}.ck-char.ck-walking svg { animation:ck-bob.28s ease-in-out infinite alternate;}@keyframes ck-bob { from { transform:translateY(0);} to { transform:translateY(-3px);}}.ck-char.ck-flip.ck-walking svg { animation-name:ck-bob-flip;}@keyframes ck-bob-flip { from { transform:scaleX(-1) translateY(0);} to { transform:scaleX(-1) translateY(-3px);}}#ck-popbook.ck-zoomed .ck-char { left:50%!important; bottom:88px; transform:translateX(-50%) scale(3.1); z-index:8;}#ck-popbook.ck-zoomed .ck-char svg { filter:drop-shadow(0 10px 14px rgba(0,0,0,.35));}.ck-bubble { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); min-width:86px; max-width:150px; background:#fff; border-radius:12px; padding:6px 9px; font-size:11px; line-height:1.45; color:#1e2748; box-shadow:0 2px 6px rgba(30,39,72,.12), 0 6px 14px rgba(30,39,72,.08); text-align:center; z-index:6;}.ck-bubble::after { content:''; position:absolute; left:50%; bottom:-5px; margin-left:-5px; border:5px solid transparent; border-top-color:#fff; border-bottom:0;}.ck-bubble-tag { display:block; font-size:8px; color:#5c6884; letter-spacing:1px; margin-top:2px;}#ck-popbook.ck-zoomed .ck-bubble { display:none;}/* 放大互动面板 */.ck-char-panel { display:none; position:absolute; left:50%; transform:translateX(-50%); bottom:10px; width:88%; background:rgba(255,253,248,.97); border-radius:16px; padding:10px 12px; z-index:9; box-shadow:0 2px 6px rgba(30,39,72,.12), 0 8px 22px rgba(30,39,72,.12); text-align:center;}.ck-char-panel.open { display:block;}.ck-char-greet { font-size:14px; font-weight:800; color:#1e2748;}.ck-char-actions { display:flex; gap:8px; justify-content:center; margin:9px 0 6px;}.ck-char-actions button { border:0; background:#dce2f1; color:#1e2748; font-size:12px; font-weight:700; border-radius:16px; padding:7px 11px; cursor:pointer;}.ck-char-actions button:active { transform:scale(.94);}.ck-char-reply { font-size:12px; color:#46536f; line-height:1.5; min-height:16px;}.ck-char-shrink { font-size:10px; color:#5c6884; margin-top:4px; background:none; border:0; cursor:pointer;}/* 翻页按钮 */.ck-pagebtn { position:absolute; top:50%; transform:translateY(-50%); width:30px; height:30px; border-radius:50%; border:0; background:rgba(255,255,255,.88); color:#46536f; font-size:18px; font-weight:800; cursor:pointer; z-index:7; box-shadow:0 2px 6px rgba(30,39,72,.14), 0 6px 14px rgba(30,39,72,.10);}.ck-pagebtn:active { transform:translateY(-50%) scale(.9);}.ck-prev { left:8px;}.ck-next { right:8px;}/* 说明 + 时间线 */.ck-pb-caption { font-size:12px; color:#46536f; text-align:center; margin:10px 2px 8px; line-height:1.5;}.ck-pb-caption b { color:#1e2748;}.ck-timeline { display:flex; gap:8px; overflow-x:auto; padding:2px 2px 8px; scrollbar-width:none;}.ck-timeline::-webkit-scrollbar { display:none;}.ck-tl-item { flex:0 0 78px; background:rgba(255,255,255,.85); border-radius:14px; padding:6px 6px 7px; cursor:pointer; border:2px solid transparent; box-shadow:0 2px 6px rgba(30,39,72,.08), 0 6px 14px rgba(30,39,72,.06); text-align:center;}.ck-tl-item.on { border-color:#1e2748;}.ck-tl-thumb { height:44px; border-radius:9px; position:relative; overflow:hidden; margin-bottom:5px;}.ck-tl-thumb.day { background:linear-gradient(180deg,#a8d0f0,#fffdf8);}.ck-tl-thumb.dusk { background:linear-gradient(180deg,#e8c9d0,#dce2f1);}.ck-tl-thumb.night { background:linear-gradient(180deg,#3a4668,#5c6884);}.ck-tl-thumb::after { content:''; position:absolute; left:6px; bottom:0; width:16px; height:18px; background:#a9714b; border-radius:2px 2px 0 0; box-shadow:20px 4px 0 #7a8ba8, 40px 0 0 #c98a9b;}.ck-tl-date { font-size:11px; font-weight:800; color:#1e2748;}.ck-tl-place { font-size:10px; color:#46536f; line-height:1.35; margin-top:1px; min-height:26px;}.ck-tl-sample { font-size:8px; color:#b45309; background:#fef3c7; border-radius:6px; padding:0 4px;}/* ── 星露谷风 Hub：阶梯木框 + 缺角 + 米色纸 + 李色字（仅此刻 app，ck-hub-/ck-hud-/ck-sv- 作用域）── *//* 色板可信度：A 档（对话底 #F5DEB3 / 字体棕 #56160C / 金 #DAA520 / 淡金 #EEE8AA，社区整理自源码，非官方发布，仅作区间）
    + B 档面板区间（木框 #FFC878→#F8BA70→#EBA867 / 正文 #331F28，粉丝复刻，非官方）。
    蓝色：星露谷无统一蓝色按钮色值；深蓝描边 #34327A（Joja 蓝）+ 浅蓝填充 #ADD8E6（Bundle 蓝）取自 A 档区间，
-   此处为推断、非原样复刻（见调研报告 §1.3/§1.9）。不用渐变、不用模糊、不用柔和阴影、不用玻璃拟态。 */
-/* 拉丁字母/数字小标题像素字体：Press Start 2P / VT323（index.html 里 Google Fonts CDN 引入，离线回落系统等宽字体；中文仍用系统中文，不套像素英文字体） */
-.ck-px { font-family:'Press Start 2P','VT323',ui-monospace,Menlo,monospace; }
-.ck-hub-scene-wrap { position:relative; margin:2px 0 10px; }
-.ck-hub-farm { display:block; width:100%; box-sizing:border-box; margin:0; padding:0 0 8px; background:#f5deb3; border:3px solid #331f28; box-shadow:inset 0 0 0 4px #e8a04c, inset 0 0 0 8px #f8c878, inset 0 0 0 12px #a86a2e, inset 0 0 0 14px #7a4a28; clip-path:polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); cursor:pointer; overflow:hidden; }
-.ck-hub-farm:active { transform:translateY(2px); box-shadow:inset 0 0 0 4px #c97a2e, inset 0 0 0 8px #e8a04c, inset 0 0 0 12px #8a5a2e, inset 0 0 0 14px #5b3a1e; }
-.ck-hub-farm .ck-sv-scene { display:block; width:100%; height:auto; }
-.ck-hub-farm-scene { display:block; }
-.ck-hub-farm-hint { display:inline-block; margin:6px 0 0 10px; padding:3px 8px; font-size:10px; color:#34327a; background:#add8e6; border:2px solid #34327a; }
-.ck-hud { position:absolute; top:6px; right:6px; display:flex; flex-direction:column; align-items:flex-end; gap:4px; z-index:2; }
-.ck-hud-box { box-sizing:border-box; font-family:inherit; background:#f5deb3; border:2px solid #331f28; box-shadow:inset 0 0 0 3px #e8a04c; padding:3px 6px; font-size:11px; line-height:1.4; color:#56160c; font-weight:700; text-align:right; }
-.ck-hud-date { display:flex; gap:6px; }
-.ck-hud-wx { display:flex; align-items:center; gap:4px; }
-.ck-hud-season { display:flex; align-items:center; gap:3px; font-size:12px; font-weight:800; color:#56160c; }
-.ck-hud-season svg { display:block; }
-.ck-hud-wx svg { display:block; }
-.ck-hud-sep { width:1px; height:12px; background:#a86a2e; }
-.ck-hud-time { display:flex; align-items:center; gap:5px; }
-.ck-hud-dial { display:block; }
-.ck-hud-time .ck-px { font-size:11px; }
-.ck-hud-alert { cursor:pointer; min-width:22px; min-height:22px; padding:0 6px; font-size:14px; font-weight:800; color:#56160c; background:#daa520; animation:ck-hud-blink 1s steps(1,end) infinite; }
-@keyframes ck-hud-blink { 0%,49% { background:#daa520; } 50%,100% { background:#f5deb3; } }
-.ck-hub-talk { display:flex; gap:10px; align-items:flex-start; box-sizing:border-box; margin:0 0 10px; padding:8px 10px; background:#f5deb3; border:3px solid #331f28; box-shadow:inset 0 0 0 4px #e8a04c, inset 0 0 0 8px #f8c878, inset 0 0 0 10px #a86a2e; clip-path:polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); cursor:pointer; }
-.ck-hub-talk:active { transform:translateY(2px); }
-.ck-hub-av { width:44px; height:44px; flex-shrink:0; border:3px solid #7a4a28; box-shadow:inset 0 0 0 3px #f8c878; background:#fdf6e3; overflow:hidden; }
-.ck-hub-av img { width:100%; height:100%; object-fit:cover; display:block; }
-.ck-hub-talk-tx { flex:1; min-width:0; }
-.ck-hub-talk-nm { font-size:13px; font-weight:800; color:#56160c; }
-.ck-hub-talk-st { font-size:12px; line-height:1.5; color:#331f28; margin-top:1px; }
-.ck-hub-hearts { display:flex; align-items:center; gap:2px; margin-top:4px; }
-.ck-hub-hearts svg { display:block; }
-.ck-hub-tier { margin-left:8px; font-size:11px; font-weight:700; color:#56160c; }
-.ck-hub-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.ck-hub-btn { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 8px 10px; background:#f5deb3; border:3px solid #331f28; box-shadow:inset 0 0 0 4px #e8a04c, inset 0 0 0 8px #f8c878, inset 0 0 0 10px #a86a2e; clip-path:polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); cursor:pointer; text-align:center; }
-.ck-hub-btn::before, .ck-hub-btn::after { content:''; position:absolute; left:26px; right:26px; height:2px; background:#a86a2e; }
-.ck-hub-btn::before { top:6px; }
-.ck-hub-btn::after { bottom:6px; }
-.ck-hub-btn:active { transform:translateY(3px); background:#e8c96a; box-shadow:inset 0 0 0 4px #c97a2e, inset 0 0 0 8px #e8a04c, inset 0 0 0 10px #8a5a2e; }
-.ck-hub-btn-main { background:#e8a04c; }
-.ck-hub-nail { position:absolute; top:8px; width:4px; height:4px; background:#5b3a1e; }
-.ck-hub-nail.nl { left:8px; }
-.ck-hub-nail.nr { right:8px; }
-.ck-hub-ico { width:40px; height:40px; }
-.ck-hub-ico svg { width:40px; height:40px; display:block; }
-.ck-hub-nm { font-size:15px; font-weight:800; color:#56160c; letter-spacing:1px; }
-.ck-hub-sub { font-size:10px; color:#6e4a35; line-height:1.4; }
-.ck-hub-badge { position:absolute; right:5px; bottom:5px; min-width:16px; height:16px; padding:0 3px; box-sizing:border-box; background:#daa520; border:1px solid #56160c; color:#56160c; font-size:11px; font-weight:700; line-height:15px; text-align:center; }
-/* 宽屏限宽（2026-11-27 第二轮）：Hub 与子页在宽屏下不无限拉伸；只约束此刻 app 的 .ck-root，整机布局不动 */
-@media (min-width:600px) { .ck-root { max-width:480px; margin-left:auto; margin-right:auto; } .ck-subs { max-width:480px; margin-left:auto; margin-right:auto; } }
-        .gm-memtree { background:rgba(255,255,255,.82); border-radius:18px; padding:12px 14px; box-shadow:0 8px 24px rgba(160,110,80,.14), 0 0 0 1px rgba(255,255,255,.9); }
-        .gm-mt-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
-        .gm-mt-head span:first-child { font-size:15px; font-weight:800; color:#3a1e14; }
-        .gm-mt-sub { font-size:10px; color:#a08a7a; }
-        .gm-mt-lot { margin-top:8px; font-size:12px; line-height:1.6; color:#7a5a44; background:#fdf6ec; border:1px dashed #e8c9a0; border-radius:12px; padding:8px 10px; }
-        .gm-mt-lot button { border:0; background:#c87a5a; color:#fff; font-size:12px; font-weight:700; border-radius:14px; padding:5px 10px; cursor:pointer; }
-        .gm-mt-tree { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-        .gm-mt-tree-svg { margin-top:10px; }
-        .gm-mt-tree-svg svg { display:block; width:100%; height:auto; }
-        .gm-plank { position:relative; width:calc(50% - 4px); box-sizing:border-box; background:linear-gradient(160deg,#caa06e,#a97a4e); color:#fff8ea; border-radius:10px; padding:9px 10px; cursor:pointer; box-shadow:0 4px 12px rgba(120,70,30,.25); animation:gm-sway 5s ease-in-out infinite alternate; transform-origin:top center; }
-        @keyframes gm-sway { from { transform:rotate(-1.2deg); } to { transform:rotate(1.2deg); } }
-        .gm-plank-date { font-size:11px; font-weight:800; letter-spacing:1px; }
-        .gm-plank-title { font-size:12px; font-weight:700; margin-top:3px; line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-        .gm-plank-meta { font-size:10px; opacity:.85; margin-top:2px; }
-        .gm-plank-seal { font-size:10px; margin-top:4px; min-height:12px; }
-        .gm-plank.gm-sealed { background:linear-gradient(160deg,#d8a93c,#a87c14); box-shadow:0 0 0 2px #f3d27a, 0 6px 16px rgba(160,120,20,.35); }
-        .gm-mt-empty { font-size:12px; color:#a08a7a; line-height:1.7; padding:6px 2px; }
-    </style>
+   此处为推断、非原样复刻（见调研报告 §1.3/§1.9）。不用渐变、不用模糊、不用柔和阴影、不用玻璃拟态。 *//* 拉丁字母/数字小标题像素字体：Press Start 2P / VT323（index.html 里 Google Fonts CDN 引入，离线回落系统等宽字体；中文仍用系统中文，不套像素英文字体） */.ck-px { font-family:'Press Start 2P','VT323',ui-monospace,Menlo,monospace; }.ck-hub-scene-wrap { position:relative; margin:2px 0 10px; }.ck-hub-farm { display:block; width:100%; box-sizing:border-box; margin:0; padding:0 0 8px; background:#f5deb3; border:3px solid #331f28; box-shadow:inset 0 0 0 4px #e8a04c, inset 0 0 0 8px #f8c878, inset 0 0 0 12px #a86a2e, inset 0 0 0 14px #7a4a28; clip-path:polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); cursor:pointer; overflow:hidden; }.ck-hub-farm:active { transform:translateY(2px); box-shadow:inset 0 0 0 4px #c97a2e, inset 0 0 0 8px #e8a04c, inset 0 0 0 12px #8a5a2e, inset 0 0 0 14px #5b3a1e; }.ck-hub-farm .ck-sv-scene { display:block; width:100%; height:auto; }.ck-hub-farm-scene { display:block; }.ck-hub-farm-hint { display:inline-block; margin:6px 0 0 10px; padding:3px 8px; font-size:10px; color:#34327a; background:#add8e6; border:2px solid #34327a; }.ck-hud { position:absolute; top:6px; right:6px; display:flex; flex-direction:column; align-items:flex-end; gap:4px; z-index:2; }.ck-hud-box { box-sizing:border-box; font-family:inherit; background:#f5deb3; border:2px solid #331f28; box-shadow:inset 0 0 0 3px #e8a04c; padding:3px 6px; font-size:11px; line-height:1.4; color:#56160c; font-weight:700; text-align:right; }.ck-hud-date { display:flex; gap:6px; }.ck-hud-wx { display:flex; align-items:center; gap:4px; }.ck-hud-season { display:flex; align-items:center; gap:3px; font-size:12px; font-weight:800; color:#56160c; }.ck-hud-season svg { display:block; }.ck-hud-wx svg { display:block; }.ck-hud-sep { width:1px; height:12px; background:#a86a2e; }.ck-hud-time { display:flex; align-items:center; gap:5px; }.ck-hud-dial { display:block; }.ck-hud-time .ck-px { font-size:11px; }.ck-hud-alert { cursor:pointer; min-width:22px; min-height:22px; padding:0 6px; font-size:14px; font-weight:800; color:#56160c; background:#daa520; animation:ck-hud-blink 1s steps(1,end) infinite; }@keyframes ck-hud-blink { 0%,49% { background:#daa520; } 50%,100% { background:#f5deb3; } }.ck-hub-talk { display:flex; gap:10px; align-items:flex-start; box-sizing:border-box; margin:0 0 10px; padding:8px 10px; background:#f5deb3; border:3px solid #331f28; box-shadow:inset 0 0 0 4px #e8a04c, inset 0 0 0 8px #f8c878, inset 0 0 0 10px #a86a2e; clip-path:polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); cursor:pointer; }.ck-hub-talk:active { transform:translateY(2px); }.ck-hub-av { width:44px; height:44px; flex-shrink:0; border:3px solid #7a4a28; box-shadow:inset 0 0 0 3px #f8c878; background:#fdf6e3; overflow:hidden; }.ck-hub-av img { width:100%; height:100%; object-fit:cover; display:block; }.ck-hub-talk-tx { flex:1; min-width:0; }.ck-hub-talk-nm { font-size:13px; font-weight:800; color:#56160c; }.ck-hub-talk-st { font-size:12px; line-height:1.5; color:#331f28; margin-top:1px; }.ck-hub-hearts { display:flex; align-items:center; gap:2px; margin-top:4px; }.ck-hub-hearts svg { display:block; }.ck-hub-tier { margin-left:8px; font-size:11px; font-weight:700; color:#56160c; }.ck-hub-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }.ck-hub-btn { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 8px 10px; background:#f5deb3; border:3px solid #331f28; box-shadow:inset 0 0 0 4px #e8a04c, inset 0 0 0 8px #f8c878, inset 0 0 0 10px #a86a2e; clip-path:polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); cursor:pointer; text-align:center; }.ck-hub-btn::before, .ck-hub-btn::after { content:''; position:absolute; left:26px; right:26px; height:2px; background:#a86a2e; }.ck-hub-btn::before { top:6px; }.ck-hub-btn::after { bottom:6px; }.ck-hub-btn:active { transform:translateY(3px); background:#e8c96a; box-shadow:inset 0 0 0 4px #c97a2e, inset 0 0 0 8px #e8a04c, inset 0 0 0 10px #8a5a2e; }.ck-hub-btn-main { background:#e8a04c; }.ck-hub-nail { position:absolute; top:8px; width:4px; height:4px; background:#5b3a1e; }.ck-hub-nail.nl { left:8px; }.ck-hub-nail.nr { right:8px; }.ck-hub-ico { width:40px; height:40px; }.ck-hub-ico svg { width:40px; height:40px; display:block; }.ck-hub-nm { font-size:15px; font-weight:800; color:#56160c; letter-spacing:1px; }.ck-hub-sub { font-size:10px; color:#6e4a35; line-height:1.4; }.ck-hub-badge { position:absolute; right:5px; bottom:5px; min-width:16px; height:16px; padding:0 3px; box-sizing:border-box; background:#daa520; border:1px solid #56160c; color:#56160c; font-size:11px; font-weight:700; line-height:15px; text-align:center; }/* 宽屏限宽（2026-11-27 第二轮）：Hub 与子页在宽屏下不无限拉伸；只约束此刻 app 的 .ck-root，整机布局不动 */@media (min-width:600px) { .ck-root { max-width:480px; margin-left:auto; margin-right:auto; } .ck-subs { max-width:480px; margin-left:auto; margin-right:auto; } }.gm-memtree { background:rgba(255,255,255,.82); border-radius:18px; padding:12px 14px; box-shadow:0 8px 24px rgba(160,110,80,.14), 0 0 0 1px rgba(255,255,255,.9); }.gm-mt-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }.gm-mt-head span:first-child { font-size:15px; font-weight:800; color:#3a1e14; }.gm-mt-sub { font-size:10px; color:#a08a7a; }.gm-mt-lot { margin-top:8px; font-size:12px; line-height:1.6; color:#7a5a44; background:#fdf6ec; border:1px dashed #e8c9a0; border-radius:12px; padding:8px 10px; }.gm-mt-lot button { border:0; background:#c87a5a; color:#fff; font-size:12px; font-weight:700; border-radius:14px; padding:5px 10px; cursor:pointer; }.gm-mt-tree { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }.gm-mt-tree-svg { margin-top:10px; }.gm-mt-tree-svg svg { display:block; width:100%; height:auto; }.gm-plank { position:relative; width:calc(50% - 4px); box-sizing:border-box; background:linear-gradient(160deg,#caa06e,#a97a4e); color:#fff8ea; border-radius:10px; padding:9px 10px; cursor:pointer; box-shadow:0 4px 12px rgba(120,70,30,.25); animation:gm-sway 5s ease-in-out infinite alternate; transform-origin:top center; }@keyframes gm-sway { from { transform:rotate(-1.2deg); } to { transform:rotate(1.2deg); } }.gm-plank-date { font-size:11px; font-weight:800; letter-spacing:1px; }.gm-plank-title { font-size:12px; font-weight:700; margin-top:3px; line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.gm-plank-meta { font-size:10px; opacity:.85; margin-top:2px; }.gm-plank-seal { font-size:10px; margin-top:4px; min-height:12px; }.gm-plank.gm-sealed { background:linear-gradient(160deg,#d8a93c,#a87c14); box-shadow:0 0 0 2px #f3d27a, 0 6px 16px rgba(160,120,20,.35); }.gm-mt-empty { font-size:12px; color:#a08a7a; line-height:1.7; padding:6px 2px; }</style>
     <div class="ck-root" id="ck-root">
         <div class="ck-hero">
             <div class="ck-hero-D">D</div>
@@ -23879,7 +22620,7 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
                     <div class="ck-sub-en" id="ck-sub-en">·</div>
                 </div>
                 <!-- 日记设置按钮（仅日记模块可见） -->
-                <div class="ck-diary-settings-btn" id="ck-diary-settings-btn" style="display:none;margin-left:auto;">
+                <div class="folio-settings-btn" id="ck-diary-settings-btn" style="display:none;margin-left:auto;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                     </svg>
@@ -24015,7 +22756,7 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
                 const mod = MODULES[modKey];
                 const area = win.querySelector('#ck-sub-area');
 
-                if (modKey === 'beside')   { renderDiary(area); return; }
+                if (modKey === 'beside')   { mountFolioDiary(area); return; }
                 if (modKey === 'photo')    { renderPhoneUnlock(area); return; }
                 if (modKey === 'trip')     { renderEncounter(area); return; }
                 if (modKey === 'inner') { renderInnerLife(area); return; }
@@ -24059,22 +22800,18 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
                 area.querySelector('#ck-save-letter')?.addEventListener('click', () => saveToLetterbox(cikeCache[cacheKey]));
             };
 
-            // ══════ 日记本：精装书 UI + 多主题 + 设置面板 ══════
-            const DIARY_THEMES = [
-                { id:'paper',  label:'纸白',  cover:'#fbf9f4',   page:'#fffdf8', text:'#1e2748', line:'#bfc8e0' },
-                { id:'noir',   label:'黑金',  cover:'#0f0f0f',   page:'#fffef8', text:'#2d2010', line:'#8b7355' },
-                { id:'violet', label:'深紫',  cover:'#1e1340',   page:'#f8f5ff', text:'#1e0a4a', line:'#a78bfa' },
-                { id:'sepia',  label:'暖棕',  cover:'#3b2314',   page:'#fdf6e3', text:'#2c1a08', line:'#c49a6c' },
-                { id:'slate',  label:'蓝灰',  cover:'#0f172a',   page:'#f8fafc', text:'#1e293b', line:'#64748b' },
-            ];
+            // ══════ 日记本：册子式日记本（folio 适配器） ══════
+            // GROUP-FOLIO-DIARY · 册子式日记本适配器（薄层：只传数据与回调，表现全在 js/90）
+            // 旧五档主题已随单本书删除：封面固定 frost，diaryTheme 的旧值
+            // 仍原样存在 ck_diary_settings 里（不删键、不改值），只不再提供切换 UI。
             let diaryTheme = 'paper';
             let diaryCoverImg = '';   // 封面图片 URL
             let diaryCoverColor = ''; // 封面自定义颜色
             let diaryCustomCSS = '';  // 自定义 CSS
-            let diarySettingsOpen = false; // 设置面板开合（修复前 openSub 里写未声明的变量，静默生成全局变量）
+            let diarySettingsOpen = false; // 设置面板开合
             try {
                 const ds = JSON.parse(localStorage.getItem('ck_diary_settings')||'{}');
-                diaryTheme = ds.theme || 'paper'; // 出厂默认纸白；用户已选的主题（ck_diary_settings）原样保留
+                diaryTheme = ds.theme || 'paper'; // 出厂默认纸白；用户已选的主题原样保留
                 diaryCoverImg = ds.coverImg || '';
                 diaryCoverColor = ds.coverColor || '';
                 diaryCustomCSS = ds.customCSS || '';
@@ -24082,297 +22819,104 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
             const saveDiarySettings = () => {
                 try { localStorage.setItem('ck_diary_settings', JSON.stringify({ theme:diaryTheme, coverImg:diaryCoverImg, coverColor:diaryCoverColor, customCSS:diaryCustomCSS })); } catch(e){}
             };
-            // 自定义 CSS 注入到 head（单例 style 元素；修复前 diaryCustomCSS 只存不取，从不生效）
+            // 自定义 CSS 注入到 head（单例 style 元素）
             const applyDiaryCustomCSS = () => {
                 let st = document.getElementById('ck-diary-custom-style');
                 if (!diaryCustomCSS) { if (st) st.remove(); return; }
                 if (!st) { st = document.createElement('style'); st.id = 'ck-diary-custom-style'; document.head.appendChild(st); }
                 st.textContent = diaryCustomCSS;
             };
-            const CHARS_PER_PAGE = 120;
-            // ── 日记设置面板（挂在 #ck-sub 下、#ck-sub-area 之前，翻页 innerHTML 不会清掉它）──
+            const folioDiarySettings = () => ({ coverImg: diaryCoverImg, coverColor: diaryCoverColor, customCSS: diaryCustomCSS });
+            // ── 日记设置面板（挂在 #ck-sub 下、#ck-sub-area 之前；封面图 URL + 封面颜色 + 自定义 CSS；主题已删）──
             const diarySettingsHtml = () => `
-                <div class="ck-diary-settings-panel${diarySettingsOpen ? ' show' : ''}" id="ck-diary-settings-panel">
-                    <div class="ck-diary-settings-section">
-                        <div class="ck-diary-settings-label">主题</div>
-                        <div class="ck-diary-theme-grid">
-                            ${DIARY_THEMES.map(t => `<div class="ck-diary-theme-swatch${t.id===diaryTheme?' active':''}" data-tid="${t.id}" style="background:${t.cover};">${t.label}</div>`).join('')}
+                <div class="folio-settings-panel${diarySettingsOpen ? ' folio-show' : ''}" id="folio-diary-settings-panel">
+                    <div class="folio-settings-section">
+                        <div class="folio-settings-label">封面图片</div>
+                        <div class="folio-url-row">
+                            <input class="folio-url-input" id="folio-diary-cover-url" placeholder="封面图片 URL…" value="${(diaryCoverImg||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">
+                            <span class="folio-url-btn" id="folio-diary-cover-url-apply">应用</span>
                         </div>
                     </div>
-                    <div class="ck-diary-settings-section">
-                        <div class="ck-diary-settings-label">封面颜色</div>
-                        <div class="ck-diary-color-row">
-                            <input type="color" class="ck-diary-color-input" id="ck-diary-cover-color" value="${diaryCoverColor || '#0f0f0f'}">
-                            <span class="ck-diary-color-label">自定义封面底色（无封面图时生效）</span>
-                            <span class="ck-diary-url-btn" id="ck-diary-cover-color-clear">清除</span>
+                    <div class="folio-settings-section">
+                        <div class="folio-settings-label">封面颜色</div>
+                        <div class="folio-color-row">
+                            <input type="color" class="folio-color-input" id="folio-diary-cover-color" value="${diaryCoverColor || '#0f0f0f'}">
+                            <span class="folio-color-label">自定义封面底色（无封面图时生效）</span>
+                            <span class="folio-url-btn" id="folio-diary-cover-color-clear">清除</span>
                         </div>
                     </div>
-                    <div class="ck-diary-settings-section">
-                        <div class="ck-diary-settings-label">自定义 CSS</div>
-                        <textarea class="ck-diary-css-input" id="ck-diary-custom-css" placeholder="例如：.ck-diary-open-text { font-size: 15px; }">${(diaryCustomCSS||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>
-                        <div class="ck-diary-css-apply" id="ck-diary-css-apply">应用 CSS</div>
+                    <div class="folio-settings-section">
+                        <div class="folio-settings-label">自定义 CSS</div>
+                        <textarea class="folio-css-input" id="folio-diary-custom-css" placeholder="例如：.folio-dsheet { font-size: 15px; }">${(diaryCustomCSS||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>
+                        <div class="folio-css-apply" id="folio-diary-css-apply">应用 CSS</div>
                     </div>
                 </div>`;
             const ensureDiarySettingsPanel = () => {
                 const sub = win.querySelector('#ck-sub');
                 const areaNode = win.querySelector('#ck-sub-area');
                 if (!sub || !areaNode) return null;
-                let panel = win.querySelector('#ck-diary-settings-panel');
+                let panel = win.querySelector('#folio-diary-settings-panel');
                 if (!panel) {
                     const tmp = document.createElement('div');
                     tmp.innerHTML = diarySettingsHtml();
                     panel = tmp.firstElementChild;
                     sub.insertBefore(panel, areaNode);
-                    panel.querySelectorAll('.ck-diary-theme-swatch').forEach(sw => {
-                        sw.addEventListener('click', () => {
-                            diaryTheme = sw.dataset.tid; saveDiarySettings();
-                            panel.querySelectorAll('.ck-diary-theme-swatch').forEach(s => s.classList.toggle('active', s.dataset.tid === diaryTheme));
-                            renderDiary(win.querySelector('#ck-sub-area'));
-                        });
+                    panel.querySelector('#folio-diary-cover-url-apply')?.addEventListener('click', () => {
+                        diaryCoverImg = panel.querySelector('#folio-diary-cover-url')?.value.trim() || ''; saveDiarySettings();
+                        refreshFolioDiary();
                     });
-                    panel.querySelector('#ck-diary-cover-color')?.addEventListener('change', (e) => {
+                    panel.querySelector('#folio-diary-cover-color')?.addEventListener('change', (e) => {
                         diaryCoverColor = e.target.value; saveDiarySettings();
-                        renderDiary(win.querySelector('#ck-sub-area'));
+                        refreshFolioDiary();
                     });
-                    panel.querySelector('#ck-diary-cover-color-clear')?.addEventListener('click', () => {
+                    panel.querySelector('#folio-diary-cover-color-clear')?.addEventListener('click', () => {
                         diaryCoverColor = ''; saveDiarySettings();
-                        renderDiary(win.querySelector('#ck-sub-area'));
+                        refreshFolioDiary();
                     });
-                    panel.querySelector('#ck-diary-css-apply')?.addEventListener('click', () => {
-                        diaryCustomCSS = panel.querySelector('#ck-diary-custom-css')?.value || '';
+                    panel.querySelector('#folio-diary-css-apply')?.addEventListener('click', () => {
+                        diaryCustomCSS = panel.querySelector('#folio-diary-custom-css')?.value || '';
                         saveDiarySettings(); applyDiaryCustomCSS();
                     });
                 }
                 return panel;
             };
-            const renderDiary = (area) => {
-                const cacheKey = curRole + '::beside';
-                const cached = cikeCache[cacheKey];
-                const now = new Date();
-                // 缓存日记显示生成当天的日期/天气（修复前每次打开都显示当天日期和随机天气）
-                let diaryMeta = null;
-                try { diaryMeta = JSON.parse(localStorage.getItem('ck_diary_meta_v1') || '{}')[cacheKey] || null; } catch(e){}
-                const dateStr = (diaryMeta && diaryMeta.date) ? diaryMeta.date : `${now.getMonth()+1}月${now.getDate()}日`;
-                const weathers = ['晴','多云','小雨','阴'];
-                const weather = (diaryMeta && diaryMeta.weather) ? diaryMeta.weather : weathers[Math.floor(Math.random()*4)];
-                const theme = DIARY_THEMES.find(t=>t.id===diaryTheme) || DIARY_THEMES[0];
-                applyDiaryCustomCSS();
-                const seasons = ['冬','春','夏','秋'];
-                const season = seasons[Math.floor(new Date().getMonth() / 3)];
-
-                // 分页
-                let pages = [''];
-                if (cached) {
-                    const chars = cached.split('');
-                    let pg = 0, cnt = 0;
-                    chars.forEach(c => {
-                        // 120 字后遇句号分页；无句号的长句在 180 字处硬切（修复前无句号会整页溢出被截断）
-                        if (cnt >= CHARS_PER_PAGE && (c === '。' || cnt >= CHARS_PER_PAGE + 60)) { pg++; pages[pg] = ''; cnt = 0; }
-                        pages[pg] = (pages[pg]||'') + c; cnt++;
-                    });
-                }
-                let currentPage = 0;
-                let turning = false; // 翻页动画锁：防止 420ms 内重复点击把页码翻过头
-
-                const coverBg = diaryCoverImg
-                    ? `background-image:url(${JSON.stringify(diaryCoverImg)});background-size:cover;background-position:center;`
-                    : (diaryCoverColor ? `background:${diaryCoverColor};` : '');
-
-                // ── 封面HTML（闭合态）──
-                const coverHtml = () => `
-                    <div class="ck-diary-scene">
-                      <div class="ck-diary-book ck-diary-theme-${theme.id}" id="ck-diary-closed" style="cursor:pointer;">
-                        <div class="ck-diary-spine"></div>
-                        <div class="ck-diary-cover-board" id="ck-diary-cover-btn" style="${coverBg}">
-                          <div class="ck-diary-cover-inner" style="${diaryCoverImg?'background:rgba(0,0,0,0.28);':''}">
-                            <div class="ck-diary-cover-en">DEAR DIARY</div>
-                            <div class="ck-diary-cover-frame">
-                              <div class="ck-diary-cover-exlibris">EX LIBRIS</div>
-                              <div class="ck-diary-cover-name">${curRole} · ${season}</div>
-                            </div>
-                            <div class="ck-diary-cover-hint">
-                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-                              tap to open
-                            </div>
-                          </div>
-                        </div>
-                        <div class="ck-diary-pages-edge"></div>
-                      </div>
-                    </div>`;
-
-                // ── 内页HTML（展开态，含翻书叶片）──
-                const pageHtml = () => `
-                    <div class="ck-diary-open-wrap" id="ck-diary-open-wrap">
-                      <div class="ck-diary-scene" style="perspective:1100px;position:relative;">
-                        <div class="ck-diary-page-flipper ck-diary-theme-${theme.id}" id="ck-flip-leaf">
-                          <div class="ck-diary-page-flipper-front" style="${coverBg}${diaryCoverImg?';background-color:rgba(0,0,0,0.18)':''}"></div>
-                          <div class="ck-diary-page-flipper-back"></div>
-                        </div>
-                        <div class="ck-diary-book-open ck-diary-theme-${theme.id}">
-                          <div class="ck-diary-open-left" id="ck-diary-cover-btn2" style="${coverBg}">
-                            <div class="ck-diary-open-left-inner" style="${diaryCoverImg?'background:rgba(0,0,0,0.22);':''}">
-                              <div class="ck-diary-open-left-title">DEAR DIARY</div>
-                              <div class="ck-diary-open-left-frame">
-                                <div class="ck-diary-open-left-exlib">EX LIBRIS</div>
-                                <div class="ck-diary-open-left-name">${curRole}</div>
-                              </div>
-                              <div class="ck-diary-open-left-close">‹ tap to close</div>
-                            </div>
-                          </div>
-                          <div class="ck-diary-open-right">
-                            <div class="ck-diary-open-ruled"></div>
-                            <div class="ck-diary-open-date">${dateStr}</div>
-                            <div class="ck-diary-open-mood">天气 · ${weather}</div>
-                            ${window.PhoneModel ? window.PhoneModel.statusLineHTML('diary') : ''}
-                            <div class="ck-diary-open-divider"></div>
-                            <div class="ck-diary-open-text" id="ck-diary-text">${pages[currentPage]||''}</div>
-                            <div class="ck-diary-open-pagenum" id="ck-diary-pagenum">${currentPage+1}</div>
-                            ${pages.length > 1 ? `
-                            <div class="ck-diary-open-pager">
-                              <div class="ck-diary-open-pager-btn${currentPage===0?' disabled':''}" id="ck-diary-prev">‹</div>
-                              <span class="ck-diary-open-pager-info">${currentPage+1} / ${pages.length}</span>
-                              <div class="ck-diary-open-pager-btn${currentPage===pages.length-1?' disabled':''}" id="ck-diary-next">›</div>
-                            </div>` : ''}
-                          </div>
-                        </div>
-                      </div>
-                      <div class="ck-btn-row" style="margin-top:12px;">
-                        <div class="ck-btn ck-btn-ghost" id="ck-diary-regen" style="font-size:13px;">重新生成</div>
-                        <div class="ck-btn ck-btn-ghost" id="ck-diary-save-letter" style="font-size:13px;">存入信件箱</div>
-                      </div>
-                      <div class="ck-diary-settings-bar">
-                        <div class="ck-diary-theme-chips">
-                          ${DIARY_THEMES.map(t=>`<div class="ck-diary-theme-chip${t.id===diaryTheme?' active':''}" data-tid="${t.id}" style="background:${t.cover};"></div>`).join('')}
-                        </div>
-                        <div class="ck-diary-url-row" style="margin-top:8px;">
-                          <input class="ck-diary-url-input" id="ck-diary-url-inp" placeholder="封面图片 URL…" value="${diaryCoverImg||''}">
-                          <div class="ck-diary-url-btn" id="ck-diary-url-btn">应用</div>
-                        </div>
-                      </div>
-                    </div>`;
-
-                // ── 翻页动效 ──
-                const doPageTurn = (callback) => {
-                    const scene = area.querySelector('.ck-diary-scene');
-                    if (!scene) { callback(); return; }
-                    const leaf = document.createElement('div');
-                    leaf.className = `ck-diary-turning-page ck-diary-theme-${theme.id}`;
-                    scene.appendChild(leaf);
-                    setTimeout(() => { leaf.remove(); callback(); }, 420);
-                };
-
-                // 初始渲染封面
-                area.innerHTML = (window.PhoneModel ? window.PhoneModel.statusLineHTML('diary') : '') + coverHtml() + `
-                    ${!cached ? `<div class="ck-btn-row" style="margin-top:16px;">
-                        <div class="ck-btn ck-btn-main" id="ck-diary-gen"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg> 生成今日日记</div>
-                    </div>` : ''}`;
-
-                // 点封面 → 翻开
-                const bindCoverClick = () => {
-                    area.querySelector('#ck-diary-cover-btn')?.addEventListener('click', () => {
-                        if (!cached) return;
-                        area.innerHTML = pageHtml();
-                        setTimeout(() => { area.querySelector('#ck-flip-leaf')?.remove(); }, 600);
-                        bindPageEvents();
-                    });
-                };
-                bindCoverClick();
-
-                const bindPageEvents = () => {
-                    // 点左页 → 关闭（反向翻书）
-                    area.querySelector('#ck-diary-cover-btn2')?.addEventListener('click', () => {
-                        const scene = area.querySelector('.ck-diary-scene');
-                        if (scene) {
-                            const cl = document.createElement('div');
-                            cl.className = `ck-diary-page-flipper ck-diary-theme-${theme.id} closing`;
-                            cl.innerHTML = `<div class="ck-diary-page-flipper-front" style="${coverBg}${diaryCoverImg?';background-color:rgba(0,0,0,0.18)':''}"></div><div class="ck-diary-page-flipper-back"></div>`;
-                            scene.appendChild(cl);
-                        }
-                        setTimeout(() => {
-                            area.innerHTML = coverHtml() + `<div class="ck-btn-row" style="margin-top:12px;"><div class="ck-btn ck-btn-ghost" id="ck-diary-regen2" style="font-size:13px;">重新生成</div></div>`;
-                            bindCoverClick();
-                            area.querySelector('#ck-diary-regen2')?.addEventListener('click', doGenDiary);
-                        }, 420);
-                    });
-
-                    // 翻页（带飞过动画）
-                    const updatePage = () => {
-                        const txt = area.querySelector('#ck-diary-text');
-                        const num = area.querySelector('#ck-diary-pagenum');
-                        const info = area.querySelector('.ck-diary-open-pager-info');
-                        const prev = area.querySelector('#ck-diary-prev');
-                        const next = area.querySelector('#ck-diary-next');
-                        if (txt)  txt.textContent  = pages[currentPage] || '';
-                        if (num)  num.textContent  = currentPage + 1;
-                        if (info) info.textContent = `${currentPage+1} / ${pages.length}`;
-                        if (prev) prev.classList.toggle('disabled', currentPage === 0);
-                        if (next) next.classList.toggle('disabled', currentPage === pages.length - 1);
-                    };
-                    area.querySelector('#ck-diary-prev')?.addEventListener('click', () => {
-                        if (currentPage > 0 && !turning) { turning = true; currentPage--; doPageTurn(() => { updatePage(); turning = false; }); }
-                    });
-                    area.querySelector('#ck-diary-next')?.addEventListener('click', () => {
-                        if (currentPage < pages.length - 1 && !turning) { turning = true; currentPage++; doPageTurn(() => { updatePage(); turning = false; }); }
-                    });
-
-                    // 重新生成
-                    area.querySelector('#ck-diary-regen')?.addEventListener('click', doGenDiary);
-                    area.querySelector('#ck-diary-save-letter')?.addEventListener('click', () => saveToLetterbox(cached));
-
-                    // 主题切换
-                    area.querySelectorAll('.ck-diary-theme-chip').forEach(chip => {
-                        chip.addEventListener('click', () => {
-                            diaryTheme = chip.dataset.tid; saveDiarySettings();
-                            area.querySelectorAll('.ck-diary-theme-chip').forEach(c => c.classList.toggle('active', c.dataset.tid===diaryTheme));
-                            area.querySelectorAll('[class*="ck-diary-theme-"]').forEach(el => {
-                                el.className = el.className.replace(/ck-diary-theme-\S+/g, `ck-diary-theme-${diaryTheme}`);
-                            });
-                        });
-                    });
-
-                    // 封面图
-                    area.querySelector('#ck-diary-url-btn')?.addEventListener('click', () => {
-                        diaryCoverImg = area.querySelector('#ck-diary-url-inp')?.value.trim()||''; saveDiarySettings(); renderDiary(area);
-                    });
-                };
-
-                const doGenDiary = async () => {
-                    area.innerHTML = `
-                        <div class="ck-diary-scene">
-                          <div class="ck-diary-book ck-diary-theme-${theme.id}" style="opacity:0.5;min-height:220px;">
-                            <div class="ck-diary-spine"></div>
-                            <div class="ck-diary-cover-board">
-                              <div class="ck-diary-cover-inner">
-                                <div class="ck-loading"><div class="ck-spin"></div>正在书写今日日记…</div>
-                              </div>
-                            </div>
-                            <div class="ck-diary-pages-edge"></div>
-                          </div>
-                        </div>`;
-                    try {
-                        const worldCtx = getWorldCtx(curRole);
-                        const text = await cikeGenerateRaw(MODULES.beside.prompt(curRole, worldCtx), 'diary');
-                        cikeCache[curRole+'::beside'] = text; saveCikeCache();
-                        try { const _dm = JSON.parse(localStorage.getItem('ck_diary_meta_v1') || '{}'); const _n = new Date(); _dm[curRole+'::beside'] = { date: `${_n.getMonth()+1}月${_n.getDate()}日`, weather: ['晴','多云','小雨','阴'][Math.floor(Math.random()*4)] }; localStorage.setItem('ck_diary_meta_v1', JSON.stringify(_dm)); } catch(e){}
-                        renderDiary(area);
-                    } catch(err) {
-                        area.innerHTML = `<div class="ck-sub-card"><div class="ck-gen-empty" style="color:#ef4444;">生成失败：${err?.message||'未知错误'}</div></div><div class="ck-btn-row"><div class="ck-btn ck-btn-main" id="ck-diary-gen">重试</div></div>`;
-                        area.querySelector('#ck-diary-gen')?.addEventListener('click', doGenDiary);
-                    }
-                };
-                area.querySelector('#ck-diary-gen')?.addEventListener('click', doGenDiary);
-                // GROUP-MERGEDIARY B1：书架（此刻内追加；单本精装书的 coverHtml / bindCoverClick / doGenDiary 全部不动）
-                var shelfHost = document.createElement('div');
-                shelfHost.id = 'ck-diary-shelf-host';
-                area.appendChild(shelfHost);
+            // 数据层只读生成（不渲染；渲染归 folio）：写 cikeCache + 当天日期/天气快照
+            const folioGenDiary = async () => {
+                const worldCtx = getWorldCtx(curRole);
+                const text = await cikeGenerateRaw(MODULES.beside.prompt(curRole, worldCtx), 'diary');
+                cikeCache[curRole+'::beside'] = text; saveCikeCache();
+                try { const _dm = JSON.parse(localStorage.getItem('ck_diary_meta_v1') || '{}'); const _n = new Date(); _dm[curRole+'::beside'] = { date: `${_n.getMonth()+1}月${_n.getDate()}日`, weather: ['晴','多云','小雨','阴'][Math.floor(Math.random()*4)] }; localStorage.setItem('ck_diary_meta_v1', JSON.stringify(_dm)); } catch(e){}
+            };
+            const folioDiaryCollect = () => {
                 var shelfMeta = {};
                 try { shelfMeta = JSON.parse(localStorage.getItem('ck_diary_meta_v1') || '{}'); } catch (e) {}
                 var shelfHand = [];
                 try { shelfHand = DiaryShelfSync.pull(); } catch (e) { shelfHand = []; }
-                DiaryShelfUI.mount(shelfHost, OtomeF.diaryShelfCollect(shelfMeta, cikeCache, null, shelfHand), {
-                  readOnly: false,
-                  role: curRole,
-                  onAfterWrite: function () { renderDiary(area); }
+                return OtomeF.diaryShelfCollect(shelfMeta, cikeCache, null, shelfHand);
+            };
+            // 设置改动后只刷新封面背景（不重挂整本册子，不打断正在读的页）
+            const refreshFolioDiary = () => {
+                const area = win.querySelector('#ck-sub-area');
+                if (!area || !window.__wxFolioDiary) return;
+                window.__wxFolioDiary.applySettings(area);
+            };
+            const mountFolioDiary = (area) => {
+                if (!area) return;
+                applyDiaryCustomCSS();
+                const cached = cikeCache[curRole + '::beside'];
+                if (!window.__wxFolioDiary) return;
+                window.__wxFolioDiary.mount(area, {
+                  collectEntries: folioDiaryCollect,
+                  readOnly: false, role: curRole,
+                  canGenerate: true, generateLabel: cached ? '重新生成' : '生成今日日记',
+                  genDiary: folioGenDiary,
+                  saveToLetterbox: saveToLetterbox,
+                  getSettings: folioDiarySettings,
+                  pushHand: function (entry) { return DiaryShelfSync.push(entry); },
+                  onAfterWrite: function () {},
+                  statusLineHTML: window.PhoneModel ? window.PhoneModel.statusLineHTML('diary') : '',
+                  showCollage: true,
+                  onOpenCollage: function () { try { if (window.GroupAY && typeof window.GroupAY.openCollage === 'function') window.GroupAY.openCollage(); } catch (e) {} }
                 });
             };
 
@@ -25058,15 +23602,15 @@ try { localStorage.setItem(CK_LOOK_KEY, JSON.stringify({ hair: look.hair, eye: l
                 diarySettingsOpen = false; // 每次进入重置面板
                 // 离开日记模块时移除设置面板
                 if (modKey === 'photo') { const _beArea = win.querySelector('#ck-sub-area'); if (_beArea) _beArea._beFlipPassed = false; }
-                if (modKey !== 'beside') { const _p = win.querySelector('#ck-diary-settings-panel'); if (_p) _p.remove(); }
+                if (modKey !== 'beside') { const _p = win.querySelector('#folio-diary-settings-panel'); if (_p) _p.remove(); }
                 renderSub(modKey);
                 // 日记模块：挂载设置面板并绑定齿轮按钮（修复前齿轮没有任何绑定）
                 if (modKey === 'beside') {
                     ensureDiarySettingsPanel();
                     if (settingsBtn) settingsBtn.onclick = () => {
                         diarySettingsOpen = !diarySettingsOpen;
-                        const p = win.querySelector('#ck-diary-settings-panel');
-                        if (p) p.classList.toggle('show', diarySettingsOpen);
+                        const p = win.querySelector('#folio-diary-settings-panel');
+                        if (p) p.classList.toggle('folio-show', diarySettingsOpen);
                     };
                 }
                 closeAllCkSubs();

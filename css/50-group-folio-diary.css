@@ -1,0 +1,405 @@
+/* GROUP-FOLIO-DIARY · 册子式日记本样式（移植自册子式日记本演示）
+   选择器全部带 folio- 前缀；变量只挂在 .folio-root 上，不污染整站。
+   演示的 :root 变量 / body 背景 / rail / binder / postcard / color 样式不搬——
+   v1 只要封面、口袋、日记书、白雾、详情、目录、纯文字版、编辑器。 */
+.folio-root{
+  --folio-paper:#f3eee0;
+  --folio-paper-2:#faf6ea;
+  --folio-paper-3:#efe7d2;
+  --folio-ink:#35312a;
+  --folio-ink-soft:#57503f;
+  --folio-mut:#8a7f68;
+  --folio-line:#ddd2b8;
+  --folio-line-soft:#e7ddc6;
+  --folio-accent:#a0522a;
+  --folio-accent-deep:#7e3d1e;
+  --folio-teal:#2f7f74;
+  --folio-seal:#b03a26;
+  --folio-shadow:0 18px 40px rgba(74,60,35,.16), 0 3px 10px rgba(74,60,35,.10);
+  --folio-shadow-sm:0 6px 16px rgba(74,60,35,.13), 0 1px 4px rgba(74,60,35,.08);
+  --folio-serif:"Songti SC","STSong","Noto Serif SC","SimSun",Georgia,serif;
+  --folio-hand:"Kaiti SC","STKaiti","KaiTi","Songti SC",cursive;
+  position:relative;
+  width:100%;
+  font-family:var(--folio-serif);
+  color:var(--folio-ink);
+  background:
+    radial-gradient(1200px 700px at 70% -10%, #f8f3e4 0%, rgba(248,243,228,0) 60%),
+    radial-gradient(900px 600px at -10% 110%, #ece2c9 0%, rgba(236,226,201,0) 55%),
+    var(--folio-paper);
+  border-radius:6px;
+  overflow:hidden;
+  box-sizing:border-box;
+}
+.folio-root *{ box-sizing:border-box; }
+.folio-root button{ font-family:var(--folio-serif); cursor:pointer; color:inherit; }
+.folio-root :focus-visible{ outline:2px solid var(--folio-teal); outline-offset:2px; }
+
+/* ---------- 通用按钮 ---------- */
+.folio-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  border:1px solid var(--folio-line); background:var(--folio-paper-2); color:var(--folio-ink);
+  padding:8px 18px; font-size:13px; letter-spacing:.14em; border-radius:2px;
+  min-height:40px; transition:border-color .25s, color .25s, background .25s, transform .15s;
+}
+.folio-btn:hover{ border-color:var(--folio-accent); color:var(--folio-accent-deep); }
+.folio-btn:active{ transform:scale(.97); }
+.folio-btn:disabled{ opacity:.35; cursor:default; }
+
+/* ---------- 视图 ---------- */
+.folio-view{ display:none; padding:16px 14px 20px; }
+.folio-view.folio-active{ display:block; }
+.folio-view-cover.folio-active{ display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 16px 34px; }
+.folio-status{ padding:8px 12px 0; }
+
+/* ---------- 封面 ---------- */
+.folio-cover-stack{ position:relative; width:min(330px,76vw); aspect-ratio:3/4.15; perspective:1500px; }
+.folio-book-cover{ transform-origin:10px 50%; transition:transform .68s cubic-bezier(.45,.05,.3,1), box-shadow .68s, background .6s; }
+.folio-book-cover.folio-opening{ transform:rotateY(-103deg); box-shadow:-6px 24px 34px rgba(74,60,35,.10), -2px 4px 10px rgba(74,60,35,.08); }
+.folio-book-cover.folio-pre-close{ transform:rotateY(-103deg); transition:none !important; box-shadow:-6px 24px 34px rgba(74,60,35,.10); }
+.folio-cover-stack .folio-cover-under{ position:absolute; inset:0; transform:translate(9px,7px) rotate(.5deg); }
+.folio-book-cover{
+  width:100%; height:100%; position:relative; cursor:pointer;
+  border-radius:4px 10px 10px 4px;
+  padding:34px 30px; display:flex; flex-direction:column;
+  background:linear-gradient(155deg, rgba(221,230,235,.58) 0%, rgba(201,214,222,.50) 48%, rgba(182,198,209,.54) 100%);
+  -webkit-backdrop-filter:blur(13px) saturate(1.06) brightness(1.03);
+  backdrop-filter:blur(13px) saturate(1.06) brightness(1.03);
+  box-shadow:0 22px 44px rgba(84,104,118,.20), 0 4px 14px rgba(84,104,118,.12),
+    inset 0 0 0 1px rgba(255,255,255,.38), inset 0 1px 0 rgba(255,255,255,.55),
+    inset 0 -14px 26px rgba(96,118,133,.12);
+  color:#3a4a54;
+}
+.folio-book-cover::before{
+  content:""; position:absolute; left:9px; top:0; bottom:0; width:1px;
+  background:rgba(0,0,0,.14); box-shadow:1px 0 0 rgba(255,255,255,.25);
+}
+.folio-book-cover::after{
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:
+    radial-gradient(190px 95px at 84% 10%, rgba(88,108,98,.16), rgba(88,108,98,0) 70%),
+    radial-gradient(160px 85px at 6% 66%, rgba(88,108,98,.11), rgba(88,108,98,0) 70%),
+    radial-gradient(120px 60px at 62% 88%, rgba(88,108,98,.08), rgba(88,108,98,0) 70%);
+  filter:blur(5px);
+  animation:folio-cover-leaf 26s ease-in-out infinite alternate;
+}
+@keyframes folio-cover-leaf{ from{ background-position:0 0, 0 0, 0 0; } to{ background-position:34px 14px, -24px 10px, 16px -12px; } }
+.folio-book-cover .folio-cover-bottom{ margin-top:auto; position:relative; z-index:2; }
+.folio-cover-frost-title{ display:block; font-size:15px; font-weight:600; letter-spacing:.14em; line-height:1.4; }
+.folio-cover-frost-title .folio-cft-rule{ display:block; width:26px; height:1px; background:currentColor; opacity:.55; margin-bottom:9px; }
+.folio-cover-top{ font-size:11px; letter-spacing:.42em; opacity:.75; position:relative; z-index:2; }
+.folio-book-cover.folio-has-img .folio-cover-top,
+.folio-book-cover.folio-has-img .folio-cover-bottom{ background:rgba(0,0,0,0.28); border-radius:4px; padding:8px 10px; color:#fdfaf0; }
+
+/* ---------- 卷首页 / 名牌 / 印章 ---------- */
+.folio-page{
+  background:var(--folio-paper-2); border-radius:3px; box-shadow:var(--folio-shadow);
+  padding:30px 28px; position:relative;
+}
+.folio-frontispiece{ display:none; flex:0 0 300px; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.folio-cover-under.folio-frontispiece{ display:flex; padding:16px 10px; }
+.folio-nameplate{ border:1px solid var(--folio-line); padding:26px 22px; width:100%; }
+.folio-nameplate .folio-np-title{ font-size:19px; font-weight:900; letter-spacing:.2em; }
+.folio-nameplate .folio-np-sub{ margin-top:10px; font-size:11px; letter-spacing:.34em; color:var(--folio-mut); }
+.folio-seal{
+  margin-top:26px; width:52px; height:52px; background:var(--folio-seal); color:#fdf6ec;
+  display:flex; align-items:center; justify-content:center; border-radius:5px;
+  font-size:15px; letter-spacing:.18em; line-height:1.5; transform:rotate(-5deg);
+  box-shadow:0 3px 8px rgba(176,58,38,.35); padding:4px; text-align:center;
+}
+.folio-fp-vname{ position:absolute; left:12px; top:50%; transform:translateY(-50%); writing-mode:vertical-rl; font-size:12px; letter-spacing:.44em; color:var(--folio-mut); }
+
+/* ---------- 开册：托盘 + 口袋 ---------- */
+.folio-case{ max-width:1060px; margin:0 auto; padding:10px; border-radius:8px; transition:background .5s;
+  background:linear-gradient(158deg,#dde6ec,#c9d6df 58%,#b9cbd8); box-shadow:inset 0 1px 0 rgba(255,255,255,.65), inset 0 -12px 24px rgba(96,118,133,.14), var(--folio-shadow-sm); }
+.folio-spread{ display:flex; gap:0; max-width:1020px; margin:0 auto; align-items:stretch; flex-direction:column; }
+.folio-page.folio-pocket-page{ flex:1; min-width:0; width:100%; padding:16px 14px; }
+.folio-case .folio-page.folio-frontispiece{ background:linear-gradient(168deg,#eaf0f5,#d3dfe9); color:#3c4c58; }
+.folio-case .folio-nameplate{ background:rgba(255,255,255,.74); border-color:rgba(96,118,138,.38); }
+.folio-case .folio-nameplate .folio-np-sub{ color:#71879a; }
+.folio-case .folio-seal{ background:#3f6ea6; box-shadow:0 3px 8px rgba(63,110,166,.38); }
+.folio-case .folio-page.folio-pocket-page{ background:linear-gradient(180deg,#fdfcf8,#f4f1ea); }
+.folio-pocket-head{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:10px; }
+.folio-pocket-head h2{ margin:0; font-size:13px; font-weight:600; letter-spacing:.16em; }
+.folio-pocket-head span{ font-size:10px; color:var(--folio-mut); letter-spacing:.14em; }
+.folio-pocket{
+  position:relative; height:452px; border-radius:4px 4px 14px 14px;
+  background:linear-gradient(168deg, rgba(255,255,255,.5), rgba(255,255,255,.14) 55%, rgba(214,205,178,.28));
+  border:1px solid rgba(122,111,84,.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65), inset 0 -14px 24px rgba(122,111,84,.12);
+  overflow:hidden;
+}
+.folio-pocket::after{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:64px;
+  background:linear-gradient(180deg, rgba(255,255,255,0), rgba(226,216,188,.5));
+  border-top:1px solid rgba(122,111,84,.3); pointer-events:none; z-index:20;
+}
+.folio-pocket-empty{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:0 26px; font-size:13px; line-height:2; color:var(--folio-mut); }
+.folio-pocket-hint{ margin-top:10px; font-size:10.5px; color:var(--folio-mut); letter-spacing:.16em; text-align:center; }
+.folio-write-row{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:12px; }
+.folio-write-row .folio-btn{ padding:7px 14px; min-height:38px; font-size:12.5px; }
+.folio-bar{ max-width:1060px; margin:16px auto 0; display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; row-gap:4px; }
+.folio-bar-right{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; margin-left:auto; }
+.folio-bar-btn{ border:none; background:none; font-size:11.5px; letter-spacing:.08em; color:var(--folio-ink-soft); padding:8px 4px; min-height:38px; transition:color .25s; }
+.folio-bar-btn:hover{ color:var(--folio-accent-deep); }
+
+/* ---------- 纸片 ---------- */
+.folio-slip{
+  position:absolute; text-align:left; overflow:hidden;
+  display:flex; flex-direction:column; align-items:flex-start;
+  background:linear-gradient(175deg,#fffdf6,#f8f2df); border:1px solid #e3d8bc; border-radius:3px;
+  box-shadow:0 12px 24px rgba(74,60,35,.18), 0 2px 6px rgba(74,60,35,.10);
+  padding:10px 11px;
+  transform:translate(var(--folio-jx,0px), calc(var(--folio-jy,0px) + var(--folio-lift,0px))) rotate(var(--folio-rot,0deg)) perspective(720px) rotateX(var(--folio-trx,0deg)) rotateY(var(--folio-try,0deg));
+  transition:transform .45s cubic-bezier(.2,.8,.25,1), box-shadow .45s;
+}
+.folio-slip:hover, .folio-slip:focus-visible{ --folio-lift:-10px; box-shadow:0 24px 38px rgba(74,60,35,.25); z-index:16 !important; }
+.folio-slip.folio-dragging{
+  transition:none; z-index:40 !important; cursor:grabbing; --folio-lift:-16px;
+  box-shadow:0 34px 48px rgba(74,60,35,.32), 0 6px 14px rgba(74,60,35,.16);
+}
+.folio-slip.folio-lpress{ --folio-lift:-6px; box-shadow:0 20px 32px rgba(74,60,35,.26); }
+.folio-slip-pos-0{ left:5%; top:3.5%; width:63%; height:79%; z-index:1; padding:13px 12px; }
+.folio-slip-pos-1{ left:53%; top:2%; width:44%; height:47%; z-index:3; }
+.folio-slip-pos-2{ left:3.5%; top:57%; width:47%; height:25%; z-index:4; justify-content:center; }
+.folio-slip-pos-3{ left:9%; top:79.5%; width:66%; height:18.5%; z-index:2; }
+.folio-slip-pos-4{ left:57%; top:52%; width:37%; height:44%; z-index:5; }
+.folio-slip .folio-slip-date{ font-size:10px; letter-spacing:.2em; color:var(--folio-mut); }
+.folio-slip .folio-slip-title{ font-size:13.5px; font-weight:600; letter-spacing:.08em; margin-top:4px; }
+.folio-slip .folio-slip-line{ margin-top:6px; font-size:10.5px; line-height:1.75; color:var(--folio-ink-soft);
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.folio-slip .folio-slip-tag{ position:absolute; top:10px; right:11px; font-size:10.5px; letter-spacing:.24em; color:var(--folio-accent); border:1px solid currentColor; padding:3px 8px; border-radius:2px; }
+.folio-slip::after{
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:5;
+  background-image:var(--folio-grain,none); background-size:190px 190px;
+  mix-blend-mode:multiply; opacity:.5; border-radius:inherit;
+}
+
+/* ---------- 日记书：真叶（paper-flipbook 引擎） ---------- */
+.folio-diary-wrap{ display:flex; flex-direction:column; align-items:center; gap:24px; max-width:640px; margin:0 auto; }
+.folio-paper-stage{ flex:1; min-width:0; width:100%; display:flex; justify-content:center; padding:8px 0 4px; perspective:1600px; }
+.folio-dbook{
+  position:relative; width:var(--folio-dpw,408px); height:var(--folio-dph,581px); flex:0 0 auto;
+  perspective:calc(var(--folio-dpw,408px) * 6.5); perspective-origin:50% 50%;
+  touch-action:none; user-select:none; -webkit-user-select:none; cursor:pointer;
+}
+.folio-dblock{
+  position:absolute; top:0; left:0; height:100%; background:var(--folio-paper-2); pointer-events:none;
+  border-radius:0 2px 2px 0; box-shadow:0 26px 46px -24px rgba(50,42,34,.36), 0 2px 5px rgba(50,42,34,.12);
+}
+.folio-dstk{
+  position:absolute; top:1px; bottom:1px; pointer-events:none; z-index:0;
+  background:repeating-linear-gradient(90deg, #fffdf6 0 1px, #d8ceaf 1px 2px);
+}
+.folio-dstk-r{ right:0; transform:translateX(100%); border-radius:0 2px 2px 0; }
+.folio-dstk-l{ left:0; transform:translateX(-100%) scaleX(-1); border-radius:0 2px 2px 0; }
+.folio-dbook.folio-gl3d .folio-dblock, .folio-dbook.folio-gl3d .folio-dstk{ visibility:hidden; }
+.folio-dleaf{
+  position:absolute; top:0; left:0; width:var(--folio-dpw,408px); height:var(--folio-dph,581px);
+  transform-origin:0 50%; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; will-change:transform;
+}
+.folio-dface{
+  position:absolute; inset:0; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  background:linear-gradient(172deg,#fffdf6,#f8f1de); border:1px solid #e2d7ba; border-radius:3px;
+  box-shadow:var(--folio-shadow-sm);
+}
+.folio-dface.back{ transform:rotateY(180deg); }
+.folio-dface::before{
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:4;
+  background-image:var(--folio-grain,none); background-size:calc(var(--folio-dpw,408px) / 1.46) calc(var(--folio-dpw,408px) / 1.46);
+  mix-blend-mode:multiply;
+}
+.folio-dface::after{ content:""; position:absolute; top:0; bottom:0; width:5%; pointer-events:none; z-index:4; }
+.folio-dface.front::after{ left:0; background:linear-gradient(90deg, rgba(25,32,45,.10), rgba(25,32,45,0)); }
+.folio-dface.back::after{ right:0; background:linear-gradient(270deg, rgba(25,32,45,.10), rgba(25,32,45,0)); }
+.folio-dsheet{
+  position:absolute; left:0; top:0; width:594px; height:846px;
+  transform:scale(var(--folio-dk,.687)); transform-origin:0 0;
+  padding:44px 46px; font-family:var(--folio-serif); color:var(--folio-ink); overflow:hidden;
+  background:linear-gradient(172deg,#fffdf6,#f8f1de);
+}
+.folio-dsheet .folio-f-date{ font-size:16px; letter-spacing:.26em; color:var(--folio-mut); display:flex; justify-content:space-between; gap:10px; }
+.folio-dsheet .folio-f-rule{ height:1px; background:var(--folio-line); margin:22px 0 24px; }
+.folio-dsheet .folio-f-body p{ margin:0 0 16px; font-size:19px; line-height:1.95; text-indent:2em; color:#413b30; }
+.folio-dsheet .folio-f-foot{ position:absolute; left:46px; right:46px; bottom:24px; display:flex; justify-content:space-between; align-items:center; font-size:15px; letter-spacing:.24em; color:var(--folio-mut); }
+.folio-dsheet .folio-f-seal{ width:48px; height:48px; background:var(--folio-seal); color:#fdf6ec; border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:16px; letter-spacing:.1em; transform:rotate(-5deg); opacity:.9; }
+.folio-dsheet .folio-back-note{ height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 10px; }
+.folio-dsheet .folio-back-note .folio-hand{ font-family:var(--folio-hand); font-size:30px; line-height:1.85; color:#4a4234; max-width:430px; }
+.folio-dsheet .folio-back-note .folio-hand-date{ margin-top:26px; font-family:var(--folio-hand); font-size:20px; color:var(--folio-mut); }
+.folio-dsheet .folio-back-note .folio-back-label{ position:absolute; top:26px; left:0; right:0; text-align:center; font-size:15px; letter-spacing:.4em; color:var(--folio-mut); font-family:var(--folio-serif); }
+/* 说明叶 */
+.folio-dsheet-intro{ display:flex; flex-direction:column; height:100%; }
+.folio-intro-label{ font-size:15px; letter-spacing:.4em; color:var(--folio-mut); }
+.folio-intro-title{ font-size:30px; font-weight:900; letter-spacing:.1em; margin:20px 0 0; }
+.folio-intro-rule{ height:1px; background:var(--folio-line); margin:22px 0 24px; }
+.folio-dsheet-intro p{ margin:0 0 16px; font-size:19px; line-height:1.95; color:#413b30; }
+.folio-dsheet-intro .folio-intro-note{ margin-top:auto; font-size:16px; color:var(--folio-mut); }
+.folio-dsheet-intro .folio-intro-btn{ align-self:flex-start; margin-top:8px; }
+.folio-dcast{ position:absolute; top:0; height:100%; pointer-events:none; z-index:900; display:none; }
+/* CSS strip turner：无 WebGL2（或 GLT 未就绪）时的兜底 */
+.folio-turner, .folio-strip{ position:absolute; top:0; height:var(--folio-dph,581px); transform-origin:0 50%; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; }
+.folio-sface{ position:absolute; top:0; left:0; height:100%; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden; background:linear-gradient(172deg,#fffdf6,#f8f1de); }
+.folio-sface.back{ transform:rotateY(180deg); }
+.folio-sclip{ position:absolute; top:0; width:var(--folio-dpw,408px); height:var(--folio-dph,581px); }
+.folio-sshade{ position:absolute; inset:0; pointer-events:none; }
+/* 日记控制区 */
+.folio-diary-controls{ display:flex; flex-direction:column; align-items:center; }
+.folio-diary-controls .folio-controls{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+.folio-diary-controls .folio-pager{ margin-top:14px; }
+.folio-pager .folio-count{ font-size:14px; letter-spacing:.24em; color:var(--folio-ink-soft); min-width:52px; text-align:center; }
+.folio-turn-hint{ margin:10px 0 0; font-size:11.5px; letter-spacing:.16em; color:var(--folio-mut); text-align:center; }
+.folio-dismiss{ margin-top:12px; }
+.folio-diary-empty{ text-align:center; padding:40px 16px; font-size:13px; line-height:2; color:var(--folio-mut); }
+.folio-diary-empty .folio-btn{ margin-top:14px; }
+
+/* ---------- 翻面卡片（小物详情） ---------- */
+.folio-flip{ position:relative; width:min(430px,88vw); }
+.folio-flip-inner{ position:relative; width:100%; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transition:transform .55s cubic-bezier(.3,.7,.3,1); }
+.folio-flip.folio-flipped .folio-flip-inner{ transform:rotateY(180deg); }
+.folio-face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  background:linear-gradient(172deg,#fffdf6,#f8f1de); border:1px solid #e2d7ba; border-radius:3px;
+  box-shadow:var(--folio-shadow); padding:28px 30px; overflow:hidden;
+  min-height:280px;
+}
+.folio-face.back{ transform:rotateY(180deg); }
+.folio-face .folio-f-date{ font-size:11px; letter-spacing:.26em; color:var(--folio-mut); display:flex; justify-content:space-between; gap:10px; }
+.folio-face .folio-f-rule{ height:1px; background:var(--folio-line); margin:16px 0 18px; }
+.folio-face .folio-f-body p{ margin:0 0 11px; font-size:13px; line-height:1.95; text-indent:2em; color:#413b30; }
+.folio-face .folio-f-foot{ position:absolute; left:30px; right:30px; bottom:20px; display:flex; justify-content:space-between; align-items:center; font-size:11px; letter-spacing:.24em; color:var(--folio-mut); }
+.folio-face .folio-f-seal{ width:34px; height:34px; background:var(--folio-seal); color:#fdf6ec; border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:11px; letter-spacing:.1em; transform:rotate(-5deg); opacity:.9; }
+.folio-face .folio-back-note{ height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 8px; }
+.folio-face .folio-back-note .folio-hand{ font-family:var(--folio-hand); font-size:20px; line-height:1.85; color:#4a4234; max-width:300px; }
+.folio-face .folio-back-note .folio-hand-date{ margin-top:18px; font-family:var(--folio-hand); font-size:14px; color:var(--folio-mut); }
+.folio-face .folio-back-note .folio-back-label{ position:absolute; top:18px; left:0; right:0; text-align:center; font-size:10.5px; letter-spacing:.4em; color:var(--folio-mut); font-family:var(--folio-serif); }
+.folio-face::after{
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:5;
+  background-image:var(--folio-grain,none); background-size:190px 190px;
+  mix-blend-mode:multiply; opacity:.5; border-radius:inherit;
+}
+
+/* ---------- 小物详情 ---------- */
+.folio-item-wrap{ display:flex; flex-direction:column; gap:16px; max-width:1060px; margin:0 auto; }
+.folio-item-stage{ order:1; width:100%; display:flex; align-items:center; justify-content:center; perspective:1500px; padding:30px 0 4px; min-height:300px; }
+.folio-item-controls{ order:2; display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:flex-start; margin-top:2px; }
+.folio-item-info{ order:3; width:100%; padding-top:2px; }
+.folio-item-info h2{ margin:16px 0 0; font-size:25px; font-weight:900; letter-spacing:.03em; line-height:1.3; }
+.folio-item-idx{ font-size:12.5px; letter-spacing:.3em; color:var(--folio-mut); }
+.folio-item-cn{ margin-top:9px; font-size:14px; letter-spacing:.5em; color:var(--folio-ink-soft); }
+.folio-item-lede{ margin:18px 0 0; font-size:13.5px; line-height:2; color:var(--folio-ink-soft); }
+.folio-meta{ margin-top:22px; border-top:1px solid var(--folio-line); }
+.folio-meta-row{ display:flex; justify-content:space-between; gap:14px; padding:9px 1px; border-bottom:1px solid var(--folio-line-soft); font-size:12px; }
+.folio-meta-row dt{ color:var(--folio-mut); letter-spacing:.18em; margin:0; }
+.folio-meta-row dd{ margin:0; color:var(--folio-ink); text-align:right; }
+.folio-item-pager{ display:flex; align-items:center; gap:10px; }
+.folio-item-pager .folio-count{ font-size:13.5px; letter-spacing:.22em; color:var(--folio-ink-soft); min-width:46px; text-align:center; }
+.folio-item-pager .folio-turn-hint{ margin:0; }
+
+/* ---------- 白雾 + 口袋提示 ---------- */
+.folio-fog{
+  position:absolute; inset:0; z-index:500; pointer-events:none; opacity:0;
+  background:linear-gradient(180deg, rgba(253,251,246,.97), rgba(247,244,237,.95));
+  -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+}
+.folio-pocket-tip{
+  position:absolute; z-index:320; pointer-events:none; opacity:0; transition:opacity .18s;
+  background:rgba(53,49,42,.92); color:var(--folio-paper-2); font-size:11.5px; letter-spacing:.16em;
+  padding:5px 11px; border-radius:2px; white-space:nowrap;
+}
+.folio-pocket-tip.folio-on{ opacity:1; }
+
+/* ---------- 目录 / 纯文字版 / 编辑器 / 生成 ---------- */
+.folio-contents{
+  position:absolute; left:10px; right:10px; top:10px; z-index:300; max-height:72%; overflow:auto;
+  background:var(--folio-paper-2); border:1px solid var(--folio-line); border-radius:4px;
+  box-shadow:var(--folio-shadow); padding:16px;
+}
+.folio-contents-head{ display:flex; align-items:center; justify-content:space-between; font-size:11px; letter-spacing:.3em; color:var(--folio-mut); margin-bottom:6px; }
+.folio-toc-item{
+  display:flex; gap:8px; align-items:baseline; width:100%;
+  background:none; border:none; padding:5px 2px; font-size:12.5px;
+  text-align:left; color:var(--folio-ink-soft); min-height:32px; transition:color .2s;
+}
+.folio-toc-item:hover{ color:var(--folio-accent-deep); }
+.folio-toc-item .folio-toc-date{ font-size:10.5px; color:var(--folio-mut); letter-spacing:.04em; flex:0 0 auto; }
+.folio-toc-empty{ font-size:12.5px; line-height:2; color:var(--folio-mut); }
+.folio-textview{ max-width:620px; margin:0 auto; font-size:14px; line-height:2.05; color:var(--folio-ink); }
+.folio-textview h2{ font-size:19px; margin:0 0 6px; letter-spacing:.06em; }
+.folio-textview h3{ font-size:14px; margin:26px 0 4px; letter-spacing:.14em; }
+.folio-textview ul{ margin:0; padding-left:20px; }
+.folio-textview p{ margin:0 0 8px; color:var(--folio-ink-soft); }
+.folio-editor{
+  position:absolute; left:10px; right:10px; top:56px; z-index:300;
+  background:#fffdf6; border:1px solid var(--folio-line); border-radius:6px;
+  box-shadow:var(--folio-shadow); padding:16px; display:flex; flex-direction:column; gap:10px;
+}
+.folio-editor-title{ font-size:15px; font-weight:700; }
+.folio-editor-row{ font-size:13px; color:#555; display:flex; gap:8px; align-items:center; }
+.folio-editor input{ flex:1; border:1px solid #ddd; border-radius:6px; padding:6px 8px; font-size:13px; }
+.folio-editor textarea{ min-height:160px; border:1px solid #ddd; border-radius:6px; padding:10px; font-size:14px; line-height:1.9; resize:vertical; }
+.folio-editor-err{ color:#ef4444; font-size:12px; }
+.folio-editor-btns{ display:flex; gap:10px; }
+.folio-editor-btns .folio-btn{ flex:1; }
+.folio-gen{ position:absolute; inset:0; z-index:400; display:flex; align-items:center; justify-content:center; background:rgba(253,251,246,.92); }
+.folio-gen-card{ background:var(--folio-paper-2); border:1px solid var(--folio-line); border-radius:6px; box-shadow:var(--folio-shadow-sm); padding:22px 20px; text-align:center; max-width:280px; }
+.folio-gen-loading{ font-size:14px; letter-spacing:.1em; color:var(--folio-ink-soft); display:flex; align-items:center; justify-content:center; gap:10px; }
+.folio-spin{ width:18px; height:18px; border-radius:50%; border:2px solid var(--folio-line); border-top-color:var(--folio-accent); animation:folio-spin 0.8s linear infinite; display:inline-block; }
+@keyframes folio-spin{ to{ transform:rotate(360deg); } }
+.folio-gen-error{ font-size:13px; line-height:1.9; color:#ef4444; margin-top:8px; }
+.folio-gen-btns{ display:flex; gap:10px; justify-content:center; margin-top:14px; }
+
+/* ---------- 设置面板（齿轮，挂在 #ck-sub 下，样式由本文件提供） ---------- */
+.folio-settings-btn{ display:flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; cursor:pointer; transition:transform .2s; }
+.folio-settings-btn:active{ transform:rotate(45deg) scale(0.95); }
+.folio-settings-panel{
+  display:none; background:#fff; border:1px solid #ececef; border-radius:10px;
+  padding:14px; margin:0 0 12px; box-shadow:0 4px 16px rgba(0,0,0,.08);
+}
+.folio-settings-panel.folio-show{ display:block; }
+.folio-settings-section{ margin-bottom:14px; }
+.folio-settings-section:last-child{ margin-bottom:0; }
+.folio-settings-label{ font-size:12px; color:#64748b; margin-bottom:6px; letter-spacing:.06em; }
+.folio-color-row{ display:flex; align-items:center; gap:8px; }
+.folio-color-input{ width:36px; height:28px; padding:0; border:1px solid #ddd; border-radius:4px; background:#fff; cursor:pointer; }
+.folio-color-label{ font-size:12px; color:#64748b; flex:1; }
+.folio-url-row{ display:flex; gap:8px; }
+.folio-url-input{ flex:1; border:1px solid #ddd; border-radius:6px; padding:7px 9px; font-size:12.5px; min-width:0; }
+.folio-url-btn{ padding:7px 12px; background:#1a1a2e; color:#fff; border-radius:6px; font-size:12px; cursor:pointer; white-space:nowrap; }
+.folio-css-input{ width:100%; min-height:72px; border:1px solid #ddd; border-radius:6px; padding:8px; font-size:12px; font-family:monospace; resize:vertical; box-sizing:border-box; }
+.folio-css-apply{ margin-top:6px; display:inline-block; padding:6px 14px; background:#1a1a2e; color:#fff; border-radius:6px; font-size:12px; cursor:pointer; }
+
+/* ---------- 光标柔光 ---------- */
+.folio-glare{
+  position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:6;
+  opacity:0; mix-blend-mode:overlay;
+  background:
+    radial-gradient(430px circle at var(--folio-gx,50%) var(--folio-gy,50%), rgba(255,255,255,.95), rgba(255,255,255,0) 55%),
+    linear-gradient(115deg, rgba(255,255,255,.12), rgba(238,242,244,.06) 42%, rgba(255,255,255,0) 72%);
+}
+@property --folio-trx{ syntax:"<angle>"; inherits:false; initial-value:0deg; }
+@property --folio-try{ syntax:"<angle>"; inherits:false; initial-value:0deg; }
+@property --folio-lift{ syntax:"<length>"; inherits:false; initial-value:0px; }
+@property --folio-jx{ syntax:"<length>"; inherits:false; initial-value:0px; }
+@property --folio-jy{ syntax:"<length>"; inherits:false; initial-value:0px; }
+
+/* ---------- 宽屏：卷首页与口袋并排 ---------- */
+@media (min-width:700px){
+  .folio-spread{ flex-direction:row; gap:26px; }
+  .folio-frontispiece{ display:flex; }
+  .folio-case{ padding:20px; }
+  .folio-pocket{ height:472px; }
+  .folio-item-wrap{ flex-direction:row; gap:34px; align-items:flex-start; }
+  .folio-item-stage{ order:2; flex:1; min-width:0; padding:8px 0 4px; }
+  .folio-item-controls{ order:3; position:static; }
+  .folio-item-info{ order:1; flex:0 0 272px; width:272px; }
+  .folio-item-info h2{ font-size:21px; }
+}
+
+/* ---------- reduced-motion：全部退化为瞬时切换 ---------- */
+@media (prefers-reduced-motion: reduce){
+  .folio-book-cover{ transition:none; }
+  .folio-book-cover::after{ animation:none; }
+  .folio-flip-inner{ transition:transform .01s; }
+  .folio-slip{ transition:none; }
+  .folio-spin{ animation:none; }
+}

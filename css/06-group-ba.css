@@ -81,44 +81,6 @@
 .sys-app-window[data-app-sandbox="wechat"] .ot-prof-row:last-child{border-bottom:0;}
 .sys-app-window[data-app-sandbox="wechat"] .ot-mom{padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:14px;line-height:1.6;}
 .sys-app-window[data-app-sandbox="wechat"] .ot-mom:last-child{border-bottom:0;}
-/* —— 日记阅读器 —— */
-
-/* GROUP-MERGEDIARY · D · 日记书架样式（CSS 3D 翻开近似，自写；只挂三个容器前缀，无裸 .ds-，无 !important） */
-#wx-otome-diary .ds-shelf, #ck-sub-area .ds-shelf, #wechat-modal-diary .ds-shelf { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; padding:16px 12px 6px; }
-#wx-otome-diary .ds-shelf-board, #ck-sub-area .ds-shelf-board, #wechat-modal-diary .ds-shelf-board { height:8px; margin:0 8px 12px; border-radius:4px; background:linear-gradient(180deg,#b98d5e,#8a6a44); box-shadow:0 3px 6px rgba(0,0,0,.18); }
-#wx-otome-diary .ds-book, #ck-sub-area .ds-book, #wechat-modal-diary .ds-book { width:64px; height:92px; border:0; border-radius:3px 6px 6px 3px; background:var(--ds-cloth,#7a4a2b); color:#fdf8ec; cursor:pointer; display:flex; flex-direction:column; justify-content:center; gap:6px; padding:8px 6px; text-align:center; box-shadow:2px 3px 6px rgba(0,0,0,.25); transform:rotate(-1deg); transition:transform .18s ease; }
-#wx-otome-diary .ds-book:active, #ck-sub-area .ds-book:active, #wechat-modal-diary .ds-book:active { transform:translateY(-4px) rotate(0deg); }
-#wx-otome-diary .ds-book-spine, #ck-sub-area .ds-book-spine, #wechat-modal-diary .ds-book-spine { display:block; width:4px; align-self:stretch; background:rgba(0,0,0,.25); border-radius:2px; }
-#wx-otome-diary .ds-book-label, #ck-sub-area .ds-book-label, #wechat-modal-diary .ds-book-label { font-size:13px; font-weight:700; }
-#wx-otome-diary .ds-book-sub, #ck-sub-area .ds-book-sub, #wechat-modal-diary .ds-book-sub { font-size:10px; opacity:.85; line-height:1.4; }
-#wx-otome-diary .ds-book-blank, #ck-sub-area .ds-book-blank, #wechat-modal-diary .ds-book-blank { background:#f3ede0; color:#8a6d3b; border:1px dashed #c9b48a; box-shadow:none; }
-#wx-otome-diary .ds-empty, #ck-sub-area .ds-empty, #wechat-modal-diary .ds-empty { width:100%; text-align:center; color:#8a8a8a; font-size:13px; line-height:1.8; padding:28px 0; }
-#wx-otome-diary .ds-digest, #ck-sub-area .ds-digest, #wechat-modal-diary .ds-digest { background:#fff; border-radius:12px; padding:14px; margin:0 12px 12px; }
-#wx-otome-diary .ds-digest-title, #ck-sub-area .ds-digest-title, #wechat-modal-diary .ds-digest-title { font-size:13px; font-weight:700; margin-bottom:6px; }
-#wx-otome-diary .ds-digest-line, #ck-sub-area .ds-digest-line, #wechat-modal-diary .ds-digest-line { font-size:13px; line-height:1.7; color:#444; }
-#wx-otome-diary .ds-digest-note, #ck-sub-area .ds-digest-note, #wechat-modal-diary .ds-digest-note { font-size:11px; color:#999; margin-top:6px; }
-#wx-otome-diary .ds-open, #ck-sub-area .ds-open, #wechat-modal-diary .ds-open { padding:12px; perspective:900px; }
-#wx-otome-diary .ds-open-cover, #ck-sub-area .ds-open-cover, #wechat-modal-diary .ds-open-cover { background:var(--ds-cloth,#7a4a2b); color:#fdf8ec; border-radius:6px; padding:16px; text-align:center; transform-origin:left center; animation:ds-open-turn .45s ease; }
-@keyframes ds-open-turn { from { transform:rotateY(-70deg); opacity:.4; } to { transform:rotateY(0deg); opacity:1; } }
-#wx-otome-diary .ds-open-title, #ck-sub-area .ds-open-title, #wechat-modal-diary .ds-open-title { font-size:15px; font-weight:700; }
-#wx-otome-diary .ds-open-mood, #ck-sub-area .ds-open-mood, #wechat-modal-diary .ds-open-mood { font-size:12px; opacity:.85; margin-top:4px; }
-#wx-otome-diary .ds-open-hint, #ck-sub-area .ds-open-hint, #wechat-modal-diary .ds-open-hint { font-size:11px; opacity:.6; margin-top:8px; }
-#wx-otome-diary .ds-open-page, #ck-sub-area .ds-open-page, #wechat-modal-diary .ds-open-page { background:#fffef8; border-radius:4px; padding:18px 16px; line-height:2; font-size:15px; color:#2d2010; min-height:220px; margin-top:10px; white-space:pre-wrap; box-shadow:0 2px 8px rgba(0,0,0,.08); }
-#wx-otome-diary .ds-open-pager, #ck-sub-area .ds-open-pager, #wechat-modal-diary .ds-open-pager { display:flex; justify-content:space-between; align-items:center; padding:10px 4px; font-size:13px; }
-#wx-otome-diary .ds-close, #ck-sub-area .ds-close, #wechat-modal-diary .ds-close { display:block; width:100%; padding:10px; border:1px solid #ececef; border-radius:8px; background:#fff; font-size:14px; cursor:pointer; }
-#wx-otome-diary .ds-editor, #ck-sub-area .ds-editor, #wechat-modal-diary .ds-editor { padding:14px; display:flex; flex-direction:column; gap:10px; }
-#wx-otome-diary .ds-editor-title, #ck-sub-area .ds-editor-title, #wechat-modal-diary .ds-editor-title { font-size:15px; font-weight:700; }
-#wx-otome-diary .ds-editor-row, #ck-sub-area .ds-editor-row, #wechat-modal-diary .ds-editor-row { font-size:13px; color:#555; display:flex; gap:8px; align-items:center; }
-#wx-otome-diary .ds-editor input, #ck-sub-area .ds-editor input, #wechat-modal-diary .ds-editor input { flex:1; border:1px solid #ddd; border-radius:6px; padding:6px 8px; font-size:13px; }
-#wx-otome-diary .ds-editor textarea, #ck-sub-area .ds-editor textarea, #wechat-modal-diary .ds-editor textarea { min-height:160px; border:1px solid #ddd; border-radius:6px; padding:10px; font-size:14px; line-height:1.9; resize:vertical; }
-#wx-otome-diary .ds-editor-err, #ck-sub-area .ds-editor-err, #wechat-modal-diary .ds-editor-err { color:#ef4444; font-size:12px; }
-#wx-otome-diary .ds-editor-btns, #ck-sub-area .ds-editor-btns, #wechat-modal-diary .ds-editor-btns { display:flex; gap:10px; }
-#wx-otome-diary .ds-editor-btns button, #ck-sub-area .ds-editor-btns button, #wechat-modal-diary .ds-editor-btns button { flex:1; padding:10px; border-radius:8px; border:1px solid #ececef; background:#fff; font-size:14px; cursor:pointer; }
-
-.sys-app-window[data-app-sandbox="wechat"] .ot-diary-page{background:#fffef8;border-radius:4px;padding:18px 16px;line-height:2;font-size:15px;color:#2d2010;min-height:220px;box-shadow:0 2px 8px rgba(0,0,0,.08);}
-.sys-app-window[data-app-sandbox="wechat"] .ot-pager{display:flex;align-items:center;justify-content:space-between;margin-top:12px;}
-.sys-app-window[data-app-sandbox="wechat"] .ot-pager button{border:1px solid #ddd;background:#fff;border-radius:8px;padding:8px 16px;font-size:14px;cursor:pointer;}
-.sys-app-window[data-app-sandbox="wechat"] .ot-pager button:disabled{opacity:.4;}
 /* —— 乙游·3D家主场景 —— */
 .sys-app-window[data-app-sandbox="wechat"] #wx-otome-home{background:linear-gradient(180deg,#fdf6ec 0%,#fbeee2 55%,#f7e4d4 100%);display:none;flex-direction:column;overflow:hidden;}
 .sys-app-window[data-app-sandbox="wechat"] #wx-otome-home.wx-active{display:flex;}
