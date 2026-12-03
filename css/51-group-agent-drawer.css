@@ -1,0 +1,79 @@
+/* ══════════ 智能体抽屉 · css/51-group-agent-drawer.css ══════════
+ * 智能体抽屉（微信聊天里的智能体面板）：仿 Muse 个人页。
+ * 全部选择器带 wxdr- 前缀；无讲解性文字；移动端优先。
+ * 抽屉挂在 #wx-view-chat-detail 里，底部留出输入框高度（JS 实测后写内联 bottom）。
+ */
+.wxdr-drawer{position:absolute;top:0;left:0;right:0;bottom:60px;z-index:60;display:flex;flex-direction:column;background:#ffffff;color:#171717;overflow:hidden;}
+.wxdr-drawer[hidden]{display:none;}
+.wxdr-head{position:relative;padding:14px 20px 8px;text-align:center;flex-shrink:0;}
+.wxdr-close{position:absolute;left:14px;top:14px;width:40px;height:40px;border:0;border-radius:50%;background:#f2f2f7;color:#171717;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.wxdr-close:active{transform:scale(.94);}
+.wxdr-ava{position:relative;width:104px;height:104px;margin:4px auto 0;cursor:pointer;}
+.wxdr-ava img{width:104px;height:104px;border-radius:50%;object-fit:cover;display:block;background:#f2f2f7;}
+.wxdr-ava-fallback{width:104px;height:104px;border-radius:50%;background:#e8e8ed;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:#8a8b91;}
+.wxdr-ava-badge{position:absolute;right:0;bottom:0;width:28px;height:28px;border-radius:50%;background:#ffffff;border:1px solid #e8e8ed;display:flex;align-items:center;justify-content:center;color:#171717;}
+.wxdr-name{font-size:28px;font-weight:800;margin-top:12px;line-height:1.2;}
+.wxdr-online{margin-top:4px;font-size:16px;color:#8a8b91;display:flex;align-items:center;justify-content:center;gap:6px;}
+.wxdr-tabs{display:flex;gap:2px;margin:14px 16px 0;padding:4px;background:#f5f5f8;border-radius:999px;flex-shrink:0;}
+.wxdr-tab{flex:1;border:0;background:transparent;border-radius:999px;height:46px;display:flex;align-items:center;justify-content:center;color:#171717;cursor:pointer;padding:0;}
+.wxdr-tab.wxdr-on{background:#e8e8ee;}
+.wxdr-tab.wxdr-dim{opacity:.38;}
+.wxdr-tab:active{transform:scale(.96);}
+.wxdr-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 20px 24px;}
+.wxdr-view{display:none;}
+.wxdr-view.wxdr-on{display:block;}
+.wxdr-back{border:0;background:none;padding:12px 0 2px;font-size:15px;color:#171717;cursor:pointer;display:flex;align-items:center;gap:2px;}
+.wxdr-sec{font-size:20px;font-weight:800;margin:18px 0 8px;}
+.wxdr-status{background:#f7f7f8;border-radius:16px;padding:14px 16px;margin-top:10px;}
+.wxdr-status-row{display:flex;gap:8px;font-size:14px;line-height:1.6;}
+.wxdr-status-row + .wxdr-status-row{margin-top:4px;}
+.wxdr-status-k{color:#8a8b91;flex-shrink:0;}
+.wxdr-status-v{color:#171717;min-width:0;}
+.wxdr-act{display:flex;gap:14px;padding:12px 0;cursor:pointer;background:none;border:0;width:100%;text-align:left;font:inherit;color:inherit;}
+.wxdr-act-ico{width:48px;height:48px;border-radius:50%;background:#8a8da6;color:#ffffff;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.wxdr-act-main{flex:1;min-width:0;}
+.wxdr-act-t{display:block;font-size:16px;font-weight:700;line-height:1.35;}
+.wxdr-act-d{font-size:14px;color:#8a8b91;line-height:1.45;margin-top:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.wxdr-act-time{display:block;font-size:13px;color:#aeaeb2;margin-top:3px;}
+.wxdr-empty{padding:28px 0;text-align:center;color:#aeaeb2;font-size:13px;}
+.wxdr-edit{width:100%;border:0;background:#f2f2f7;border-radius:14px;height:52px;font-size:17px;color:#171717;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;}
+.wxdr-cards{display:flex;gap:14px;margin-top:14px;}
+.wxdr-card{flex:1;border:0;border-radius:24px;aspect-ratio:5/6;padding:18px 16px;color:#ffffff;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 6px 18px rgba(90,30,140,.25);}
+.wxdr-card-persona{background:linear-gradient(115deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 38%),linear-gradient(150deg,#b678c4 0%,#9658a8 55%,#7e4a94 100%);}
+.wxdr-card-memory{background:linear-gradient(115deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 38%),linear-gradient(150deg,#8b3fd1 0%,#6d28b8 55%,#5718a0 100%);}
+.wxdr-card-t{display:block;font-size:24px;font-weight:800;}
+.wxdr-card-s{display:block;font-size:15px;opacity:.85;margin-top:6px;}
+.wxdr-card-b{display:flex;justify-content:space-between;align-items:flex-end;font-size:15px;opacity:.95;}
+.wxdr-mem-row{width:100%;text-align:left;background:none;border:0;padding:12px 0;cursor:pointer;font:inherit;color:inherit;display:flex;align-items:center;gap:10px;}
+.wxdr-mem-main{flex:1;min-width:0;}
+.wxdr-mem-t{display:block;font-size:15px;font-weight:700;line-height:1.4;}
+.wxdr-mem-m{display:block;font-size:12px;color:#8a8b91;margin-top:3px;}
+.wxdr-mem-chev{color:#c7c7cc;font-size:18px;flex-shrink:0;}
+.wxdr-in-row{width:100%;text-align:left;background:none;border:0;padding:12px 0;cursor:pointer;font:inherit;color:inherit;}
+.wxdr-in-top{display:flex;gap:8px;align-items:baseline;}
+.wxdr-in-time{font-size:12px;color:#aeaeb2;flex-shrink:0;}
+.wxdr-in-state{font-size:12px;color:#8a8b91;flex-shrink:0;}
+.wxdr-in-text{display:block;font-size:14px;line-height:1.55;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.wxdr-in-row.wxdr-open .wxdr-in-text{white-space:normal;}
+.wxdr-in-detail{display:none;margin-top:8px;font-size:13px;line-height:1.7;color:#3a3a3e;}
+.wxdr-in-row.wxdr-open .wxdr-in-detail{display:block;}
+.wxdr-in-detail b{color:#171717;}
+.wxdr-in-back{margin-top:10px;border:1px solid #e8e8ed;background:#ffffff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;}
+.wxdr-tb-group{margin-top:16px;}
+.wxdr-tb-title{font-size:15px;font-weight:800;margin-bottom:4px;}
+.wxdr-tb-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;}
+.wxdr-tb-k{color:#8a8b91;flex-shrink:0;}
+.wxdr-tb-v{text-align:right;min-width:0;word-break:break-all;}
+.wxdr-diary-host{min-height:420px;}
+.wxdr-gift{position:absolute;left:0;right:0;bottom:60px;z-index:70;background:#ffffff;border-top:1px solid #ececef;box-shadow:0 -8px 24px rgba(0,0,0,.08);padding:14px 16px 20px;}
+.wxdr-gift[hidden]{display:none;}
+.wxdr-gift-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.wxdr-gift-title{font-size:16px;font-weight:800;}
+.wxdr-gift-x{border:0;background:#f2f2f7;width:30px;height:30px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#171717;}
+.wxdr-gift-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.wxdr-gift-item{border:1px solid #ececef;background:#ffffff;border-radius:14px;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#171717;}
+.wxdr-gift-item:active{transform:scale(.96);background:#f7f7f8;}
+.wxdr-gift-ico{color:#1e2748;display:flex;align-items:center;justify-content:center;height:26px;}
+.wxdr-hbtn{border:0;background:none;padding:6px;cursor:pointer;color:inherit;display:flex;align-items:center;justify-content:center;border-radius:50%;}
+.wxdr-hbtn:active{background:rgba(0,0,0,.06);}
+@media (prefers-reduced-motion: reduce){.wxdr-tab:active,.wxdr-close:active,.wxdr-gift-item:active{transform:none;}}
