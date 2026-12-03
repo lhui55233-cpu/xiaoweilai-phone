@@ -327,16 +327,17 @@ const ACWidgets = (() => {
       + '<div class="ac-store-head"><div class="ac-store-title">组件商店</div><button type="button" class="ac-store-x" data-ac-close-store="1" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
       + '<div class="ac-store-sub">每个组件一张卡片，点尺寸放到桌面；桌面上长按组件可移动、改大小；点右上角 <svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> 就地编辑。</div>' + (window.GroupAM ? window.GroupAM.configTableHtml() : '')
       + '<div class="ac-store-grid">' + cards + '</div>'
+      + '<div class="ac-store-sec">桌面小组件</div><div id="ac-gw-section">' + (window.GroupW && window.GroupW.storeSectionHTML ? window.GroupW.storeSectionHTML() : '') + '</div>'
+      + '<div class="ac-store-sec">桌面组件</div>' + (window.BeautifyEngine && window.BeautifyEngine.widgetStyleSectionHTML ? window.BeautifyEngine.widgetStyleSectionHTML() : '')
       + '<div class="ac-store-sec">主题色 · HSL 色轮</div>'
       + '<div class="ac-wheel" id="ac-wheel" title="点色轮选色相"><div class="ac-wheel-dot" id="ac-wheel-dot"></div></div>'
       + '<div class="ac-hsl-row"><span>色相 H</span><input type="range" min="0" max="360" step="1" value="' + t.h + '" data-ac-hsl="h"><span id="ac-hsl-h">' + t.h + '°</span></div>'
       + '<div class="ac-hsl-row"><span>饱和 S</span><input type="range" min="0" max="100" step="1" value="' + t.s + '" data-ac-hsl="s"><span>' + t.s + '%</span></div>'
       + '<div class="ac-hsl-row"><span>明度 L</span><input type="range" min="0" max="100" step="1" value="' + t.l + '" data-ac-hsl="l"><span>' + t.l + '%</span></div>'
       + '<div class="ac-preview" id="ac-theme-preview"></div>'
-      + '<div class="ac-store-sec">壁纸与底部栏</div>'
+      + '<div class="ac-store-sec">壁纸</div>'
       + '<div class="ac-store-checks">'
       + '<label>CSS 动画壁纸（纯色缓缓轮替，不用外链图片）<input type="checkbox" data-ac-wall="' + (state.wallpaperAnim ? '1' : '0') + '"' + (state.wallpaperAnim ? ' checked' : '') + '></label>'
-      + ['weather', 'time', 'quote', 'music'].map((k) => '<label>底部栏 · ' + ({ weather: '天气', time: '时间', quote: '一句话', music: '音乐' })[k] + '<input type="checkbox" data-ac-dock-toggle="' + k + '"' + (state.dock[k] ? ' checked' : '') + '></label>').join('')
       + '</div>'
       + '<div class="ac-store-sub">主题色同时写进 phone_ui_prefs_v1.themeCustom（T 组约定形状，T 组未合入，先按此键名与形状写，待 T 组确认后以 T 组为准）。</div>'
       + '<button type="button" class="ac-store-close" data-ac-close-store="1">完成</button></div>';
@@ -347,12 +348,11 @@ const ACWidgets = (() => {
     ov.addEventListener('click', (e) => {
       const add = e.target.closest('[data-ac-add]');
       if (add) { const parts = add.getAttribute('data-ac-add').split(':'); addWidget(parts[0], parts[1]); openStore(); return; }
+      if (window.GroupW && window.GroupW.storeAction && window.GroupW.storeAction(e.target)) { const sec = ov.querySelector('#ac-gw-section'); if (sec) sec.innerHTML = window.GroupW.storeSectionHTML(); return; }
       if (e.target.closest('[data-ac-close-store]')) { closeStore(); return; }
       if (e.target.id === 'ac-store-modal') { closeStore(); return; }
       const wall = e.target.closest('[data-ac-wall]');
       if (wall) { setWallpaperAnim(wall.checked); return; }
-      const dt = e.target.closest('[data-ac-dock-toggle]');
-      if (dt) { setDock(dt.getAttribute('data-ac-dock-toggle'), dt.checked); return; }
     });
     ov.addEventListener('input', (e) => {
       const hsl = e.target.closest('[data-ac-hsl]');

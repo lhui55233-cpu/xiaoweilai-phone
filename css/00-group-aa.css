@@ -537,40 +537,6 @@
         padding: 0;
         border-radius: 0;
     }
-    /* 以下为文件2 .datetime-container / .date / .time / .widgets 原样照抄 */
-    .sys-w-clock-container {
-        padding-top: 20px;
-        text-align: center;
-        color: #333333;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-    }
-    .sys-w-clock-date {
-        font-size: 15px;
-        font-weight: 500;
-        letter-spacing: 0.5px;
-        margin-bottom: 2px;
-        opacity: 0.8;
-    }
-    .sys-w-clock-time {
-        font-size: 82px;
-        font-weight: 700;
-        letter-spacing: -2px;
-        line-height: 1;
-        font-variant-numeric: tabular-nums;
-        color: #222222;
-    }
-    .sys-w-clock-emoji {
-        margin-top: 10px;
-        font-size: 20px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 15px;
-        opacity: 0.8;
-    }
-
     /* ── Token 头像 widget ── */
     .sys-w-token { padding: 18px 14px 14px; }
     .sys-w-token-hero { position: relative; display: flex; justify-content: center; padding-bottom: 8px; }
