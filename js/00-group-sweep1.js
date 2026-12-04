@@ -24179,31 +24179,16 @@ AppManager.register('TarotDivine', (() => {
        backface-visibility: hidden;
      }
      /* 卡牌背部内嵌矢量纹理 */
+     /* [TAROT-CAT] 洗牌扇牌背改用墨镜猫卡背真图 */
      .tarot-card-back-pattern {
        width: 90%; height: 92%;
-       border: 1px dashed var(--mdm-silver, #bfc8e0);
+       border: none;
        border-radius: 4px;
-       display: flex;
-       flex-direction: column;
-       justify-content: space-between;
-       align-items: center;
-       padding: 10px;
-       background: linear-gradient(135deg, #fffdf8 0%, #dce2f1 100%);
+       padding: 0;
+       background: url('assets/tarot/tarot-cat-back.jpg') center/cover no-repeat;
      }
-     .tarot-card-back-pattern::before {
-       content: '';
-       width: 24px; height: 24px;
-       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1l1.9 6.1L18 9l-6.1 1.9L10 17l-1.9-6.1L2 9l6.1-1.9z' fill='%235c6884'/%3E%3C/svg%3E");
-       background-repeat: no-repeat;
-       background-position: center;
-       background-size: 24px 24px;
-     }
-     .tarot-card-back-pattern::after {
-       content: 'TAROT';
-       font-size: 10px;
-       letter-spacing: 2px;
-       color: var(--app-muted);
-     }
+     .tarot-card-back-pattern::before { display: none; }
+     .tarot-card-back-pattern::after { display: none; }
 
      /* 环形发牌池 */
      .tarot-wheel-container {
@@ -24420,6 +24405,56 @@ AppManager.register('TarotDivine', (() => {
      /* 翻开扫光 (A21): 一次性约 1.4s, 只此一处点缀 */
      .tarot-ax-sheen { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%); transform: translateX(-130%) translateZ(2px); }
      .tarot-ax-sheen.tarot-ax-sheen-on { animation: tarot-ax-sheen 1.4s ease .15s 1; }
+     /* [TAROT-CAT] 墨镜猫塔罗新首页：深蓝绿场景 + 漩涡星盘 + 散开的功能入口 */
+     .tarot2-home { padding: 0 !important; justify-content: flex-start; background: radial-gradient(120% 90% at 50% 30%, #123a44 0%, #0a2a33 45%, #05161d 100%); overflow: hidden; }
+     .tarot2-rain { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+     .tarot2-scene { position: absolute; inset: 0; z-index: 1; }
+     .tarot2-top { position: absolute; top: calc(var(--sys-island-safe-top, 62px) + 10px); left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 3; }
+     .tarot2-chip { background: rgba(6, 26, 34, 0.55); border: 1px solid rgba(212, 175, 55, 0.55); color: #e8d9a8; font-size: 12px; letter-spacing: 2px; padding: 7px 12px; border-radius: 16px; cursor: pointer; font-family: inherit; backdrop-filter: blur(4px); }
+     .tarot2-chip:active { background: rgba(212, 175, 55, 0.25); }
+     .tarot2-vortex { position: absolute; top: 40%; left: 50%; width: 250px; height: 250px; transform: translate(-50%, -50%); cursor: pointer; z-index: 2; }
+     .tarot2-vortex::before { content: ''; position: absolute; inset: -28px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg, rgba(212, 175, 55, 0.28) 60deg, transparent 120deg, rgba(120, 200, 220, 0.20) 200deg, transparent 260deg, rgba(212, 175, 55, 0.28) 330deg, transparent 360deg); filter: blur(6px); animation: tarot2-spin 26s linear infinite; }
+     .tarot2-vortex::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; border: 1px solid rgba(212, 175, 55, 0.35); box-shadow: 0 0 42px rgba(212, 175, 55, 0.22), inset 0 0 42px rgba(20, 90, 110, 0.5); }
+     .tarot2-home .tarot-astrolabe-container { margin-top: 0; width: 230px; height: 230px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+     .tarot2-home .tarot-astrolabe-bg { background: radial-gradient(circle, rgba(10, 42, 51, 0.9) 40%, rgba(6, 26, 34, 0.6) 80%, transparent 100%); border-color: rgba(212, 175, 55, 0.4); }
+     .tarot2-home .tarot-astrolabe-center { background: rgba(10, 42, 51, 0.95); border-color: rgba(212, 175, 55, 0.7); }
+     .tarot2-title { position: absolute; left: 0; right: 0; top: calc(40% + 140px); text-align: center; z-index: 2; pointer-events: none; }
+     .tarot2-title h1 { font-size: 26px; letter-spacing: 8px; color: #e8c96a; font-weight: normal; text-shadow: 0 0 18px rgba(212, 175, 55, 0.55); font-family: 'Times New Roman', Georgia, serif; }
+     .tarot2-title p { font-size: 10px; letter-spacing: 4px; color: rgba(190, 220, 235, 0.75); margin-top: 4px; }
+     .tarot2-draw-hint { position: absolute; left: 50%; top: calc(40% + 182px); transform: translateX(-50%); color: #e8c96a; font-size: 15px; letter-spacing: 10px; text-indent: 10px; cursor: pointer; z-index: 2; text-shadow: 0 0 12px rgba(212, 175, 55, 0.6); font-family: 'Times New Roman', Georgia, serif; }
+     .tarot2-entry { position: absolute; z-index: 2; background: rgba(6, 26, 34, 0.6); border: 1px solid rgba(212, 175, 55, 0.5); color: #e8d9a8; border-radius: 14px; padding: 10px 14px; font-size: 14px; letter-spacing: 3px; cursor: pointer; font-family: 'Times New Roman', Georgia, serif; backdrop-filter: blur(4px); }
+     .tarot2-entry:active { background: rgba(212, 175, 55, 0.28); }
+     .tarot2-entry-lib { left: 16px; top: 64%; }
+     .tarot2-entry-daily { right: 16px; top: 64%; }
+     .tarot2-entry-my { left: 50%; bottom: 26px; transform: translateX(-50%); padding: 9px 18px; }
+     @keyframes tarot2-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+     .tarot2-home.tarot2-reduced .tarot2-vortex::before { animation: none; }
+     .tarot2-home.tarot2-reduced .tarot-astrolabe-bg { animation: none; }
+     /* 3D 牌背真图 */
+     .tarot-ax-back-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 8px; }
+     .tarot2-cat-face { padding: 0; }
+     /* 抽牌页：22 张背面朝上摊开 */
+     .tarot2-pick { background: radial-gradient(120% 90% at 50% 20%, #123a44 0%, #0a2a33 50%, #05161d 100%); justify-content: flex-start; overflow-y: auto; }
+     .tarot2-pick-row { display: flex; gap: 10px; overflow-x: auto; width: 100%; padding: 26px 16px 20px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+     .tarot2-pick-row::-webkit-scrollbar { display: none; }
+     .tarot2-pick-card { flex: 0 0 auto; width: 66px; height: 100px; cursor: pointer; transition: transform 0.3s ease, filter 0.3s ease; }
+     .tarot2-pick-card .tarot-ax-scene { width: 100%; height: 100%; }
+     .tarot2-picked .tarot2-pick-card { filter: brightness(0.45); }
+     .tarot2-picked .tarot2-pick-card.tarot2-chosen { filter: brightness(1.15); transform: translateY(-12px) scale(1.12); z-index: 5; position: relative; }
+     .tarot2-ripple { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border: 2px solid rgba(212, 175, 55, 0.8); border-radius: 50%; pointer-events: none; animation: tarot2-ripple-ring 0.9s ease-out forwards; z-index: 6; }
+     @keyframes tarot2-ripple-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(16); opacity: 0; } }
+     .tarot2-reveal { width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 6px auto 0; animation: tarot-fade-in 0.5s ease-out; }
+     .tarot2-reveal-face { width: 190px; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(212, 175, 55, 0.5); }
+     .tarot2-reveal-face img { width: 100%; display: block; }
+     .tarot2-reveal-name { color: #e8c96a; font-size: 18px; letter-spacing: 4px; font-family: 'Times New Roman', Georgia, serif; }
+     .tarot2-reveal-meaning { color: rgba(230, 240, 245, 0.92); font-size: 14px; line-height: 1.7; text-align: center; }
+     .tarot2-reveal .tarot-primary-btn { width: 100%; max-width: 320px; }
+     /* 牌库页：22 张小图 */
+     .tarot2-lib { background: radial-gradient(120% 90% at 50% 20%, #123a44 0%, #0a2a33 50%, #05161d 100%); justify-content: flex-start; }
+     .tarot2-lib-grid { width: 100%; max-width: 380px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; overflow-y: auto; flex: 1; padding: 4px 2px 12px; }
+     .tarot2-lib-item { background: transparent; border: none; padding: 0; cursor: pointer; font-family: inherit; }
+     .tarot2-lib-item img { width: 100%; display: block; border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(212, 175, 55, 0.35); }
+     .tarot2-lib-item span { display: block; margin-top: 5px; font-size: 12px; letter-spacing: 2px; color: #e8d9a8; text-align: center; }
      @keyframes tarot-ax-sheen { to { transform: translateX(130%) translateZ(2px); } }
      /* 扇形选牌 (A17/A20): 底部弧形扇 + 指针微倾 + 选中抬起发光 */
      .tarot-ax-fanbox { position: absolute; inset: 0; }
@@ -24509,6 +24544,69 @@ AppManager.register('TarotDivine', (() => {
    { id: 21, name: '审判', type: '大阿卡纳', art: 'linear-gradient(135deg, #C0C0C0, #808080)', symbol: '🃴', desc: '灵魂唤醒、自我救赎、过去的清算与最终决定时刻。' },
    { id: 22, name: '世界', type: '大阿卡纳', art: 'linear-gradient(135deg, #9370DB, #3CB371)', symbol: '🃵', desc: '周期的圆满达成、完整、终极和谐与成功旅程的闭环。' },
  ];
+
+ // [TAROT-CAT] 墨镜猫塔罗牌图：22 张大阿卡纳牌面（按 cardLibrary id 编号）+ 卡背
+ const TAROT_CAT_BACK = 'assets/tarot/tarot-cat-back.jpg';
+ const TAROT_CAT_FACE = { 1: 'assets/tarot/tarot-cat-01.jpg', 2: 'assets/tarot/tarot-cat-02.jpg', 3: 'assets/tarot/tarot-cat-03.jpg', 4: 'assets/tarot/tarot-cat-04.jpg', 5: 'assets/tarot/tarot-cat-05.jpg', 6: 'assets/tarot/tarot-cat-06.jpg', 7: 'assets/tarot/tarot-cat-07.jpg', 8: 'assets/tarot/tarot-cat-08.jpg', 9: 'assets/tarot/tarot-cat-09.jpg', 10: 'assets/tarot/tarot-cat-10.jpg', 11: 'assets/tarot/tarot-cat-11.jpg', 12: 'assets/tarot/tarot-cat-12.jpg', 13: 'assets/tarot/tarot-cat-13.jpg', 14: 'assets/tarot/tarot-cat-14.jpg', 15: 'assets/tarot/tarot-cat-15.jpg', 16: 'assets/tarot/tarot-cat-16.jpg', 17: 'assets/tarot/tarot-cat-17.jpg', 18: 'assets/tarot/tarot-cat-18.jpg', 19: 'assets/tarot/tarot-cat-19.jpg', 20: 'assets/tarot/tarot-cat-20.jpg', 21: 'assets/tarot/tarot-cat-21.jpg', 22: 'assets/tarot/tarot-cat-22.jpg' };
+ // 牌库里 id 4 叫“皇后”，TAROT_MEANINGS 里同一张叫“女皇”；查牌意时按这个换名
+ const TAROT_CAT_MEAN_NAME = { 4: '女皇' };
+ function tarotCatFaceImg(card) { try { return (card && card.type === '大阿卡纳' && TAROT_CAT_FACE[card.id]) || ''; } catch (e) { return ''; } }
+ function tarotCatMeaning(card) {
+   try {
+     if (!card) return '';
+     const M = (window.GroupN && window.GroupN.TAROT_MEANINGS) || null;
+     const m = (M && (M[card.name] || (TAROT_CAT_MEAN_NAME[card.id] ? M[TAROT_CAT_MEAN_NAME[card.id]] : ''))) || '';
+     if (m) return m;
+     const d = tarotAxCardData(card);
+     return (d && d.upright) || '';
+   } catch (e) { return ''; }
+ }
+ // [TAROT-CAT] 雨落成曲氛围层：慢速斜雨丝 + 落点涟漪（canvas，只在塔罗首页跑）
+ const TAROT2_MOTION_KEY = 'tarot2_motion_v1';
+ function tarot2MotionReduced() { try { const v = localStorage.getItem(TAROT2_MOTION_KEY); if (v === 'reduced') return true; if (v === 'full') return false; return tarotAxReducedMotion(); } catch (e) { return tarotAxReducedMotion(); } }
+ function tarot2SetMotion(reduced) { try { localStorage.setItem(TAROT2_MOTION_KEY, reduced ? 'reduced' : 'full'); } catch (e) {} }
+ let tarot2RainRaf = 0;
+ let tarot2RainRipples = [];
+ function tarot2Ripple(x, y, maxR) { tarot2RainRipples.push({ x: x, y: y, r: 2, max: maxR || 90, a: 0.55 }); if (tarot2RainRipples.length > 24) tarot2RainRipples.shift(); }
+ function tarot2StopRain() { try { if (tarot2RainRaf) cancelAnimationFrame(tarot2RainRaf); } catch (e) {} tarot2RainRaf = 0; tarot2RainRipples = []; }
+ function tarot2StartRain(canvas, screenEl) {
+   tarot2StopRain();
+   if (!canvas || typeof canvas.getContext !== 'function') return;
+   const ctx = canvas.getContext('2d');
+   if (!ctx) return;
+   if (tarot2MotionReduced()) return;
+   const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+   let W = 390, H = 700;
+   const resize = () => { try { const r = screenEl.getBoundingClientRect(); if (r && r.width > 0) W = r.width; if (r && r.height > 0) H = r.height; } catch (e) {} canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+   resize();
+   const drops = [];
+   for (let i = 0; i < 34; i++) drops.push({ x: Math.random() * W, y: Math.random() * H, len: 9 + Math.random() * 12, v: 0.45 + Math.random() * 0.75 });
+   const waterY = () => H * 0.72;
+   const tick = () => {
+     if (!canvas.isConnected) { tarot2RainRaf = 0; return; }
+     ctx.clearRect(0, 0, W, H);
+     ctx.lineWidth = 1;
+     for (let i = 0; i < drops.length; i++) {
+       const d = drops[i];
+       ctx.strokeStyle = 'rgba(190, 220, 235, 0.28)';
+       ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 2.5, d.y + d.len); ctx.stroke();
+       d.y += d.v; d.x -= 0.12;
+       if (d.y >= waterY()) { tarot2Ripple(d.x, waterY(), 26 + Math.random() * 22); d.y = -14; d.x = Math.random() * (W + 40); }
+       if (d.x < -20) d.x = W + 10;
+     }
+     for (let i = tarot2RainRipples.length - 1; i >= 0; i--) {
+       const rp = tarot2RainRipples[i];
+       rp.r += 0.9; rp.a -= 0.008;
+       if (rp.r >= rp.max || rp.a <= 0) { tarot2RainRipples.splice(i, 1); continue; }
+       ctx.strokeStyle = 'rgba(212, 175, 55, ' + Math.max(0, rp.a).toFixed(3) + ')';
+       ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+       ctx.strokeStyle = 'rgba(160, 200, 220, ' + Math.max(0, rp.a * 0.6).toFixed(3) + ')';
+       ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r * 0.62, 0, Math.PI * 2); ctx.stroke();
+     }
+     tarot2RainRaf = requestAnimationFrame(tick);
+   };
+   tarot2RainRaf = requestAnimationFrame(tick);
+ }
 
 
  // [GROUP-AX-TAROT-SHUFFLE-3D] 洗牌仪式 + 3D 牌体 + A 清单 helpers（只借做法，代码原创）
@@ -24614,7 +24712,7 @@ AppManager.register('TarotDivine', (() => {
    });
  }
  // A25 牌背程序化绘制：图案 + 金色渐变 + 中央低透明度符号
- function tarotAxBackHTML() { return '<div class="tarot-ax-back"><span class="tarot-ax-back-star"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.5 9.5 21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z" fill="currentColor" stroke="none"/></svg></span><span class="tarot-ax-back-word">TAROT</span></div>'; }
+ function tarotAxBackHTML() { return '<img class="tarot-ax-back-img" src="' + TAROT_CAT_BACK + '" alt="牌背" draggable="false">'; }
  const TAROT_AX_ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
  function tarotAxRoman(card) { if (!card || card.type !== '大阿卡纳') return ''; return TAROT_AX_ROMAN[(card.id || 1) - 1] || ''; }
 
@@ -24770,8 +24868,14 @@ AppManager.register('TarotDivine', (() => {
      const roman = tarotAxRoman(card);
      const num = roman || (card.type === '小阿卡纳' ? String(card.name || '').replace(/^(权杖|圣杯|宝剑|星币)/, '') : '');
      const label = (card && card.name ? card.name : '塔罗牌') + (isReversed ? ' · 逆位' : '');
-     const img = tarotFix1CardImg(card);
+     const img = tarotCatFaceImg(card) || tarotFix1CardImg(card);
      if (img) {
+       // [TAROT-CAT] 墨镜猫牌面自带编号与牌名，不再叠加文字
+       if (tarotCatFaceImg(card)) {
+         return '<div class="tarot-ax-face-art tarot2-cat-face">'
+           + '<img class="tarot-ax-face-img" src="' + img + '" alt="' + label + '" draggable="false">'
+           + '</div>';
+       }
        return '<div class="tarot-ax-face-art tarot-fix1-photo" style="background-color:var(--app-card)">'
          + '<img class="tarot-ax-face-img" src="' + img + '" alt="' + label + '" draggable="false">'
          + '<div class="tarot-ax-face-num">' + num + '</div>'
@@ -25163,11 +25267,13 @@ AppManager.register('TarotDivine', (() => {
 
      // 渲染视图调度器
      const updateView = () => {
+       tarot2StopRain();
        wrapper.innerHTML = '';
        if (state.currentStep === 'main') renderMainScreen();
        else if (state.currentStep === 'shuffle') renderShuffleScreen();
        else if (state.currentStep === 'cut') renderCutScreen();
        else if (state.currentStep === 'draw') renderDrawScreen();
+       else if (state.currentStep === 'pick') renderPickScreen();
        else if (state.currentStep === 'result') renderResultScreen();
        else if (state.currentStep === 'history') renderHistoryScreen();
        else if (state.currentStep === 'browse') renderBrowseScreen();
@@ -25207,93 +25313,89 @@ AppManager.register('TarotDivine', (() => {
       overlay.querySelector('#tarot-consent-no').onclick = () => { if (window.Modal049) window.Modal049.closeOverlay(overlay, '.tarot-modal', function () { wrapper.removeChild(overlay); }); else wrapper.removeChild(overlay); };
     };
 
-    // 主界面渲染 (图1)
-     // ==========================================
+    // 主界面渲染 (图1) [TAROT-CAT] 墨镜猫新首页：深蓝绿场景 + 漩涡星盘，功能散开摆在场景里
      const renderMainScreen = () => {
        const screen = document.createElement('div');
-       screen.className = 'tarot-screen';
-       
-       const topSpace = document.createElement('div');
-       screen.appendChild(topSpace);
-
+       screen.className = 'tarot-screen tarot2-home' + (tarot2MotionReduced() ? ' tarot2-reduced' : '');
+       const rain = document.createElement('canvas');
+       rain.className = 'tarot2-rain';
+       screen.appendChild(rain);
+       const scene = document.createElement('div');
+       scene.className = 'tarot2-scene';
+       // 顶部小入口：塔罗之夜 / 对象 / 动效开关
+       const topRow = document.createElement('div');
+       topRow.className = 'tarot2-top';
+       const nightBtn = document.createElement('button');
+       nightBtn.className = 'tarot2-chip';
+       nightBtn.textContent = '塔罗之夜';
+       nightBtn.onclick = () => {
+         ensureTarotConsent(() => {
+           try { if (window.GroupN && window.GroupN.tarotNightMark) window.GroupN.tarotNightMark(Date.now()); } catch (e) {}
+           state.target = '伴侣';
+           state.question = '今晚的塔罗之夜';
+           startNewReading(true);
+         });
+       };
+       const askBtn = document.createElement('button');
+       askBtn.className = 'tarot2-chip';
+       askBtn.textContent = '对象：' + state.target;
+       askBtn.onclick = () => openAskModal();
+       const motionBtn = document.createElement('button');
+       motionBtn.className = 'tarot2-chip';
+       motionBtn.textContent = tarot2MotionReduced() ? '动效：弱' : '动效：开';
+       motionBtn.onclick = () => { tarot2SetMotion(!tarot2MotionReduced()); updateView(); };
+       topRow.append(nightBtn, askBtn, motionBtn);
+       scene.appendChild(topRow);
+       // 中央漩涡星盘（.tarot-astrolabe-container 保留，js/69 星盘仍会挂上去）；点漩涡即抽牌
+       const vortex = document.createElement('div');
+       vortex.className = 'tarot2-vortex';
+       vortex.setAttribute('role', 'button');
+       vortex.setAttribute('aria-label', '抽牌');
        const astrolabe = document.createElement('div');
        astrolabe.className = 'tarot-astrolabe-container';
-       astrolabe.innerHTML = `
-         <div class="tarot-astrolabe-bg"></div>
-         <div class="tarot-astrolabe-ring"></div>
-         <div class="tarot-astrolabe-center"></div>
-         <div class="tarot-main-title">
-           <h1>SAULT IN SOUL</h1>
-           <p>COSMOS DIARY · 2026</p>
-         </div>
-       `;
-       screen.appendChild(astrolabe);
-       // [GROUP-AX] 牌阵选择 + 今日牌(A12) + 牌库入口(A34)
-       const axMeta = document.createElement('div');
-       axMeta.className = 'tarot-ax-main-meta';
-       const _axToday = new Date();
-       const _axTodayStr = _axToday.getFullYear() + '-' + String(_axToday.getMonth() + 1).padStart(2, '0') + '-' + String(_axToday.getDate()).padStart(2, '0');
-       const _axDaily = tarotAxDailyCard(_axTodayStr);
-       const _axDailyData = tarotAxCardData(_axDaily);
-       const _axDailyBtn = document.createElement('button');
-       _axDailyBtn.className = 'tarot-ax-chip tarot-ax-daily';
-       _axDailyBtn.innerText = '今日牌 · ' + _axDaily.name + '：' + (_axDailyData.upright || '').slice(0, 18);
-       _axDailyBtn.onclick = () => tarotAxShowCardDetail(_axDaily, { title: '今日牌 · ' + _axTodayStr });
-       axMeta.appendChild(_axDailyBtn);
-       const _axSpreadRow = document.createElement('div');
-       _axSpreadRow.className = 'tarot-ax-chip-row';
-       Object.keys(TAROT_AX_SPREADS).forEach((sid) => {
-         const sp = TAROT_AX_SPREADS[sid];
-         const b = document.createElement('button');
-         b.className = 'tarot-ax-chip' + (state.spread && state.spread.id === sid ? ' tarot-ax-active' : '');
-         b.innerText = sp.name + ' · ' + sp.countLabel;
-         b.onclick = () => { state.spread = sp; updateView(); };
-         _axSpreadRow.appendChild(b);
-       });
-       axMeta.appendChild(_axSpreadRow);
-       const _axBrowseBtn = document.createElement('button');
-       _axBrowseBtn.className = 'tarot-ax-chip';
-       _axBrowseBtn.innerText = '牌库浏览 · 78 张';
-       _axBrowseBtn.onclick = () => { state.currentStep = 'browse'; updateView(); };
-       axMeta.appendChild(_axBrowseBtn);
-       screen.appendChild(axMeta);
-
-       const bottomBar = document.createElement('div');
-       bottomBar.className = 'tarot-bottom-bar';
-       
-       const askBtn = document.createElement('button');
-       askBtn.className = 'tarot-btn';
-       askBtn.innerText = `对象: ${state.target}`;
-       askBtn.onclick = () => openAskModal();
-
-       const drawBtn = document.createElement('button');
-       drawBtn.className = 'tarot-btn tarot-active';
-       drawBtn.innerText = '开启抽牌';
-       drawBtn.onclick = () => { ensureTarotConsent(() => startNewReading(false)); };
-
-       const histBtn = document.createElement('button');
-       histBtn.className = 'tarot-btn';
-       histBtn.innerText = '历史档案';
-       histBtn.onclick = () => {
-         state.currentStep = 'history';
-         updateView();
+       astrolabe.innerHTML = '<div class="tarot-astrolabe-bg"></div><div class="tarot-astrolabe-ring"></div><div class="tarot-astrolabe-center"></div>';
+       vortex.appendChild(astrolabe);
+       const goPick = () => { ensureTarotConsent(() => { state.currentStep = 'pick'; updateView(); }); };
+       vortex.onclick = goPick;
+       scene.appendChild(vortex);
+       const title = document.createElement('div');
+       title.className = 'tarot2-title';
+       title.innerHTML = '<h1>墨镜猫塔罗</h1><p>SUNGLASSES CAT TAROT</p>';
+       scene.appendChild(title);
+       const drawHint = document.createElement('div');
+       drawHint.className = 'tarot2-draw-hint';
+       drawHint.textContent = '抽 牌';
+       drawHint.onclick = goPick;
+       scene.appendChild(drawHint);
+       // 散开的功能入口：牌库（左）/ 今日一抽（右）/ 我的（下）
+       const libBtn = document.createElement('button');
+       libBtn.className = 'tarot2-entry tarot2-entry-lib';
+       libBtn.textContent = '牌库';
+       libBtn.onclick = () => { state.currentStep = 'browse'; updateView(); };
+       const dailyBtn = document.createElement('button');
+       dailyBtn.className = 'tarot2-entry tarot2-entry-daily';
+       dailyBtn.textContent = '今日一抽';
+       dailyBtn.onclick = () => {
+         const t = new Date();
+         const ds = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+         tarotAxShowCardDetail(tarotAxDailyCard(ds), { title: '今日牌 · ' + ds });
        };
-
-       const nightBtn = document.createElement('button');
-       nightBtn.className = 'tarot-btn';
-       nightBtn.innerText = '塔罗之夜';
-       nightBtn.onclick = () => {
-        ensureTarotConsent(() => {
-          try { if (window.GroupN && window.GroupN.tarotNightMark) window.GroupN.tarotNightMark(Date.now()); } catch(e){}
-          state.target = '伴侣';
-          state.question = '今晚的塔罗之夜';
-          startNewReading(true);
-        });
-      };
-
-       bottomBar.append(askBtn, drawBtn, histBtn, nightBtn);
-       screen.appendChild(bottomBar);
+       const myBtn = document.createElement('button');
+       myBtn.className = 'tarot2-entry tarot2-entry-my';
+       myBtn.textContent = '我的';
+       myBtn.onclick = () => { state.currentStep = 'history'; updateView(); };
+       scene.append(libBtn, dailyBtn, myBtn);
+       screen.appendChild(scene);
+       // 点一下泛涟漪（只在动效开着时）
+       screen.addEventListener('pointerdown', (e) => {
+         if (tarot2MotionReduced()) return;
+         try {
+           const r = rain.getBoundingClientRect();
+           tarot2Ripple(e.clientX - r.left, e.clientY - r.top, 90);
+         } catch (err) {}
+       });
        wrapper.appendChild(screen);
+       tarot2StartRain(rain, screen);
      };
 
      // 提问弹窗
@@ -25731,6 +25833,64 @@ wrapper.appendChild(screen);
 };
 
 // ==========================================
+     // [TAROT-CAT] 单张抽牌页：22 张大阿卡纳背面朝上摊开，点一张原地翻开
+     const renderPickScreen = () => {
+       const screen = document.createElement('div');
+       screen.className = 'tarot-screen tarot2-pick';
+       screen.appendChild(createSubHeader(2));
+       const inst = document.createElement('div');
+       inst.className = 'tarot-instruction';
+       inst.innerHTML = '<h2>选一张牌</h2>';
+       screen.appendChild(inst);
+       const order = tarotAxFisherYates(cardLibrary.slice(), null);
+       const row = document.createElement('div');
+       row.className = 'tarot2-pick-row';
+       let picked = false;
+       const showReveal = (card) => {
+         const rev = document.createElement('div');
+         rev.className = 'tarot2-reveal';
+         rev.innerHTML = '<div class="tarot2-reveal-face"><img src="' + tarotCatFaceImg(card) + '" alt="' + card.name + '" draggable="false"></div>'
+           + '<div class="tarot2-reveal-name">' + tarotAxRoman(card) + ' · ' + card.name + '</div>'
+           + '<div class="tarot2-reveal-meaning">' + tarotCatMeaning(card) + '</div>';
+         const againBtn = document.createElement('button');
+         againBtn.className = 'tarot-primary-btn';
+         againBtn.textContent = '再抽一张';
+         againBtn.onclick = () => { updateView(); };
+         rev.appendChild(againBtn);
+         screen.appendChild(rev);
+         try { rev.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+       };
+       order.forEach((card) => {
+         const wrap = document.createElement('div');
+         wrap.className = 'tarot2-pick-card';
+         wrap.setAttribute('role', 'button');
+         wrap.setAttribute('tabindex', '0');
+         wrap.setAttribute('aria-label', '一张牌');
+         wrap.appendChild(tarotAxBuildCard3D(card, false));
+         const pick = () => {
+           if (picked) return;
+           picked = true;
+           row.classList.add('tarot2-picked');
+           wrap.classList.add('tarot2-chosen');
+           const rp = document.createElement('span');
+           rp.className = 'tarot2-ripple';
+           wrap.appendChild(rp);
+           setTimeout(() => { try { rp.remove(); } catch (e) {} }, 1000);
+           const sceneEl = wrap.querySelector('.tarot-ax-scene');
+           if (sceneEl) sceneEl.classList.add('tarot-ax-flipped');
+           const entry = { time: new Date().toLocaleTimeString(), target: state.target, question: '单张抽牌', cards: card.name, spread: '单张', cardRefs: [{ id: card.id, reversed: false }] };
+           state.history.unshift(entry);
+           tarotAxSaveHistory(state);
+           setTimeout(() => { showReveal(card); }, tarotAxReducedMotion() ? 60 : 750);
+         };
+         wrap.onclick = pick;
+         wrap.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+         row.appendChild(wrap);
+       });
+       screen.appendChild(row);
+       wrapper.appendChild(screen);
+     };
+
  // 解读最终页面渲染 (图5) [GROUP-AX: 逐张揭示门控(A22)+牌位飞入(A19)+统计行(A39)+补牌(A11)]
 // ==========================================
 const renderResultScreen = () => {
@@ -26174,68 +26334,26 @@ wrapper.appendChild(screen);
        return overlay;
      };
 
+     // [TAROT-CAT] 牌库页：22 张大阿卡纳小图，点一张看大图
      const renderBrowseScreen = () => {
        const screen = document.createElement('div');
-       screen.className = 'tarot-screen';
+       screen.className = 'tarot-screen tarot2-lib';
        screen.appendChild(createSubHeader(4));
        const inst = document.createElement('div');
        inst.className = 'tarot-instruction';
-       inst.innerHTML = '<h2>牌库浏览</h2><p>全部 78 张牌 · 点一张看牌义</p>';
+       inst.innerHTML = '<h2>牌库</h2>';
        screen.appendChild(inst);
-       const filters = ['全部', '大阿卡纳', '权杖', '圣杯', '宝剑', '星币'];
-       const chipRow = document.createElement('div');
-       chipRow.className = 'tarot-ax-chip-row';
-       filters.forEach((f) => {
-         const b = document.createElement('button');
-         b.className = 'tarot-ax-chip' + (f === state.axBrowseFilter ? ' tarot-ax-active' : '');
-         b.innerText = f;
-         b.onclick = () => { state.axBrowseFilter = f; updateView(); };
-         chipRow.appendChild(b);
-       });
-       screen.appendChild(chipRow);
-       const strip = document.createElement('div');
-       strip.className = 'tarot-ax-browse-strip';
        const grid = document.createElement('div');
-       grid.className = 'tarot-ax-browse-grid';
-       const renderList = () => {
-         const filter = state.axBrowseFilter || '全部';
-         const list = fullDeck.filter((c) => filter === '全部' || (filter === '大阿卡纳' ? c.type === '大阿卡纳' : c.name.indexOf(filter) === 0));
-         strip.innerHTML = '';
-         list.slice(0, 14).forEach((c) => {
-           const el = document.createElement('div');
-           el.className = 'tarot-ax-browse-card';
-           el.innerHTML = tarotAxFaceHTML(c, false);
-           el.onclick = () => tarotAxShowCardDetail(c, {});
-           strip.appendChild(el);
-         });
-         // A18 瀑布流：横向 7 张窗口，中央放大 1.32、两侧最小 0.58、倾斜 ≤30°
-         const applyWaterfall = () => {
-           const cards = strip.children;
-           const mid = strip.scrollLeft + strip.clientWidth / 2;
-           for (let k = 0; k < cards.length; k++) {
-             const el = cards[k];
-             const cx = el.offsetLeft + el.offsetWidth / 2;
-             const d = Math.max(-1, Math.min(1, (cx - mid) / 140));
-             const scale = Math.max(0.58, 1.32 - Math.min(0.74, Math.abs(d) * 0.74));
-             const tilt = Math.max(-30, Math.min(30, d * 30));
-             el.style.transform = 'scale(' + scale.toFixed(2) + ') rotateY(' + tilt.toFixed(1) + 'deg)';
-           }
-         };
-         strip.onscroll = () => { if (strip._axRaf) return; strip._axRaf = true; requestAnimationFrame(() => { strip._axRaf = false; applyWaterfall(); }); };
-         applyWaterfall();
-         grid.innerHTML = '';
-         list.forEach((c) => {
-           const b = document.createElement('button');
-           b.className = 'tarot-ax-browse-item';
-           b.innerHTML = '<span class="tarot-ax-browse-sym">' + (c.type === '大阿卡纳' ? tarotAxRoman(c) : c.symbol) + '</span><span>' + c.name + '</span><span class="tarot-ax-browse-type">' + c.type + '</span>';
-           b.onclick = () => tarotAxShowCardDetail(c, {});
-           grid.appendChild(b);
-         });
-         screen.setAttribute('data-ax-browse-count', String(list.length));
-       };
-       screen.appendChild(strip);
+       grid.className = 'tarot2-lib-grid';
+       cardLibrary.forEach((c) => {
+         const b = document.createElement('button');
+         b.className = 'tarot2-lib-item';
+         b.innerHTML = '<img src="' + tarotCatFaceImg(c) + '" alt="' + c.name + '" draggable="false"><span>' + tarotAxRoman(c) + ' · ' + c.name + '</span>';
+         b.onclick = () => tarotAxShowCardDetail(c, {});
+         grid.appendChild(b);
+       });
        screen.appendChild(grid);
-       renderList();
+       screen.setAttribute('data-ax-browse-count', '22');
        wrapper.appendChild(screen);
      };
 
