@@ -244,6 +244,12 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
+/* + 面板打开时输入框贴住面板：面板已经占了底部，输入框不用再抬出 Home Indicator
+   热区，底部留白和最小高度都收掉，面板就顶着输入框弹出来，中间不留大段空白 */
+:is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-app-root #wx-view-chat-detail:has(.wx-ext-panel.wx-active) .wx-input-bar {
+  min-height: 0 !important;
+  padding-bottom: calc(6px + env(safe-area-inset-bottom)) !important;
+}
 :is(.sys-app-window[data-app-sandbox="wechat"], body) #wx-view-chat-detail .wx-input-bar > .wx-icon-btn {
   width: 34px !important;
   height: 34px !important;

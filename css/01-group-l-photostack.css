@@ -3,8 +3,11 @@
    参考：未来发的视频帧 card-anim-frames/v2/ —— 3 张卡片扇形排开：中间一张
    正对，左右两张向两侧倾斜（rotateY ±28° + rotateZ ±4°）、带 3D 透视、互相
    叠压，像手里捏着的一把牌；轮转时各卡在左/中/右槽位之间平滑换位。
-   视觉走微信自己：白底、圆角、轻阴影，不套归巢软化覆盖层。 */
+   容器去白底：扇形卡片直接浮在聊天背景上（只手动轮换，不自动换）。 */
 .wx-ps-wrap { width: 246px; max-width: 100%; }
+/* 扇形卡片容器去白底：卡片直接浮在聊天背景上；.wx-rich-bubble-wrap 的默认
+   白底只留给其他富文本卡片，扇形和它展开后的网格都不带白底 */
+#wx-view-chat-detail .wx-rich-bubble-wrap:has(.wx-fan, .wx-ps-expanded) { background: transparent; border: none; box-shadow: none; overflow: visible; }
 .wx-fan { position: relative; width: 246px; max-width: 100%; height: 196px;
   perspective: 900px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .wx-fan-stage { position: absolute; inset: 0; transform-style: preserve-3d;

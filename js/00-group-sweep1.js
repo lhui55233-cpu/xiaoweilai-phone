@@ -7583,11 +7583,11 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           
           .wx-ext-panel { height: 288px; background: #ffffff; border-top: 0.5px solid #ececef; display: none; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; z-index: 140; box-sizing: border-box; flex-shrink: 0; }
           /* IG fix 2026-11-29：+ 面板高度贴合内容。定高 288px 与动画定高 210px 打架，内容 476px（14 工具/4 行）装不下，面板成了只露两行的滚动窗，图标沉底、上面留白。工具面板改 height:auto 贴合内容；动画改 transform 上滑，不再定高。贴纸/药丸面板内容长，保留 288px + 滚动。 */
-          #wx-view-chat-detail #wx-panel-tool { height: auto; max-height: 70vh; }
+          #wx-view-chat-detail #wx-panel-tool { height: auto; max-height: 70vh; padding-top: 8px; }
           /* + 面板分页（2026-11-30）：一页两行 8 个工具，第 2 页 4 个；圆点 + 左右滑翻页。页是 flex 轨道里的 100% 子项，translateX(-100%) 正好一页。 */
           #wx-view-chat-detail #wx-panel-tool .wx-tool-viewport { overflow: hidden; touch-action: pan-y; }
           #wx-view-chat-detail #wx-panel-tool .wx-tool-pages { display: flex; transition: transform .25s ease-out; }
-          #wx-view-chat-detail #wx-panel-tool .wx-tool-page { flex: 0 0 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 1fr); grid-row-gap: 16px; column-gap: 12px; justify-items: center; padding: 16px 22px 10px; }
+          #wx-view-chat-detail #wx-panel-tool .wx-tool-page { flex: 0 0 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 1fr); grid-row-gap: 16px; column-gap: 12px; justify-items: center; padding: 8px 22px 10px; }
           #wx-view-chat-detail #wx-panel-tool .wx-tool-dots { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px 0 4px; }
           #wx-view-chat-detail #wx-panel-tool .wx-tool-dots span { width: 8px; height: 8px; border-radius: 50%; background: #d1d1d6; cursor: pointer; }
           #wx-view-chat-detail #wx-panel-tool .wx-tool-dots span.on { background: #0095f6; }
@@ -10148,7 +10148,7 @@ const sBox = document.getElementById('wx-sessions-container');
       const target = document.getElementById('wx-panel-' + type);
       const isOpen = target?.classList.contains('wx-active');
       document.querySelectorAll('.wx-ext-panel').forEach(p => p.classList.remove('wx-active'));
-      if (!isOpen && target) { target.classList.add('wx-active'); if (type === 'tool') WeChatAppEngine.setToolPage(0); }
+      if (!isOpen && target) { target.classList.add('wx-active'); if (type === 'tool') WeChatAppEngine.setToolPage(0); setTimeout(() => { const b = document.getElementById('wx-msg-stream-container'); if (b) b.scrollTop = b.scrollHeight; }, 60); }
   },
   /* + 面板分页（2026-11-30）：一页两行 8 个工具，剩下放第 2 页；圆点点按 / 左右滑翻页（横向 >30px 且横向主导才翻，点按工具不受影响）。 */
   setToolPage: (n) => {
