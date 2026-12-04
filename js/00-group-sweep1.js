@@ -7902,7 +7902,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           #wx-view-chat-detail .wx-msg-stream { padding-top: 165px; }
           #wx-view-chat-detail .wx-header-left { position: relative; width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #f0f0f0; border-radius: 50%; }
           #wx-view-chat-detail .wx-header-left::after { content: ""; display: block; width: 20px; height: 20px; border-left: 2px solid #111111; border-bottom: 2px solid #111111; transform: rotate(45deg); }
-          #wx-view-chat-detail .wx-header-right { display: flex; align-items: center; gap: 2px; background: rgba(255,255,255,0.85); border-radius: 999px; padding: 4px 6px; }
+          #wx-view-chat-detail .wx-header-right { display: flex; align-items: center; gap: 2px; background: transparent; border-radius: 0; padding: 4px 2px; }
           #wx-view-chat-detail .wx-header-left .wx-back-glyph { display: none; }
           #wx-view-chat-detail .wx-header-title { position: static; left: auto; top: auto; transform: none; flex: 1 1 auto; width: auto; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 16.5px; font-weight: 500; color: #25262a !important; line-height: 1.2; cursor: pointer; }
           #wx-view-chat-detail .wx-header-title::after { display: none; }
@@ -7913,7 +7913,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
              （读 --wx-auth-green）锁住——所以下面先在 #wx-view-chat-detail 上设 IG 变量值，变量才是实际生效的；
              直接写颜色的规则留作后备（css/20、css/37 不在时才生效）。输入框没有变量可走，
              只能用高特异性 !important 顶掉 css/37 的锁定（见 .wx-textarea 规则）。 */
-          #wx-view-chat-detail { --wx-bubble-self-bg: #0095f6; --wx-bubble-self-color: #ffffff; --wx-bubble-friend-bg: #f0f0f0; --wx-bubble-friend-color: #262626; --wx-bubble-radius: 22px; }
+          #wx-view-chat-detail { --wx-chat-bg: #d0defb; --wx-bubble-self-bg: #0095f6; --wx-bubble-self-color: #ffffff; --wx-bubble-friend-bg: #f0f0f0; --wx-bubble-friend-color: #262626; --wx-bubble-radius: 22px; }
           #wx-view-chat-detail .wx-chat-avatar { width: 70px; height: 70px; font-size: 32px; }
           #wx-view-chat-detail .wx-ig-namepill { display: flex; align-items: center; gap: 5px; background: #f0f0f0; border-radius: 999px; padding: 4px 12px; font-size: 15px; font-weight: 600; color: #262626; line-height: 1.25; max-width: 100%; }
           #wx-view-chat-detail .wx-ig-namepill #wx-chat-title-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
