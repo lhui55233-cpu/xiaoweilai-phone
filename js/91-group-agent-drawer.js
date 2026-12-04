@@ -138,6 +138,10 @@
     try { if (window.CharInnerLife && CharInnerLife.currentState) return innerStateLabel(CharInnerLife.currentState(new Date())); } catch (e) {}
     return '';
   }
+  function currentStateRaw() {
+    try { if (window.CharInnerLife && CharInnerLife.currentState) return CharInnerLife.currentState(new Date()); } catch (e) {}
+    return '';
+  }
   function memories() {
     var list = readJSON('guichao.memories.v1', []);
     if (!Array.isArray(list)) return [];
@@ -176,7 +180,27 @@
     return [];
   }
 
-  /* ── 活动历程：只取带数字时间戳的记录 ── */
+  /* ── 活动历程：只取带数字时间戳的记录；聊天/礼物的时间串解析成时间戳 ── */
+  function parseChatTime(s, fb) {
+    var t = String(s || '').trim();
+    if (!t) return fb || 0;
+    if (t === '刚刚') return Date.now();
+    var now = new Date(), m, d;
+    m = t.match(/^昨天\s*(\d{1,2}):(\d{2})/);
+    if (m) { d = new Date(now); d.setDate(d.getDate() - 1); d.setHours(+m[1], +m[2], 0, 0); return d.getTime(); }
+    m = t.match(/^(\d{1,2}):(\d{2})/);
+    if (m) { d = new Date(now); d.setHours(+m[1], +m[2], 0, 0); return d.getTime(); }
+    m = t.match(/^(\d{1,2})月(\d{1,2})日(?:\s*(\d{1,2}):(\d{2}))?/);
+    if (m) { d = new Date(now); d.setMonth(+m[1] - 1, +m[2]); d.setHours(+(m[3] || 12), +(m[4] || 0), 0, 0); return d.getTime(); }
+    return fb || 0;
+  }
+  function msgText(m) {
+    if (!m) return '';
+    return String(m.content || m.text || m.title || '').replace(/\n/g, ' ').trim();
+  }
+  function callLog() {
+    try { var v = JSON.parse(localStorage.getItem('phone_call_log_v1') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
   function buildTimeline() {
     var items = [];
     var log = innerLog();
@@ -192,12 +216,37 @@
       if (!ts) continue;
       items.push({ ts: ts, kind: 'diary', title: '日记', desc: String((d && d.text) || '').slice(0, 60), ref: 'diary' });
     }
-    var sess = currentSession();
-    if (sess && Array.isArray(sess.messages)) {
+    var st = store();
+    var list = (st && st.sessions) || [];
+    for (var s = 0; s < list.length; s++) {
+      var sess = list[s];
+      if (!sess || !Array.isArray(sess.messages)) continue;
+      var sid = sess.id;
+      var sname = sess.remark || sess.name || '';
       for (var k = 0; k < sess.messages.length; k++) {
         var m = sess.messages[k];
-        if (m && m.type === 'gift' && m.ts) items.push({ ts: m.ts, kind: 'gift', title: '礼物', desc: String(m.text || '礼物'), ref: 'chat' });
+        if (!m || m.type !== 'gift') continue;
+        var gts = m.ts || parseChatTime(m.time, 0);
+        if (!gts) continue;
+        items.push({ ts: gts, kind: 'gift', title: '礼物', desc: String(m.text || '礼物'), ref: 'chat', sid: sid });
       }
+      /* 每段会话只取最新一条非礼物消息进时间线，避免刷屏 */
+      var last = null;
+      for (var q = sess.messages.length - 1; q >= 0; q--) {
+        var mm = sess.messages[q];
+        if (mm && mm.type !== 'time_gap' && mm.type !== 'gift' && msgText(mm)) { last = mm; break; }
+      }
+      if (last) {
+        var cts = last.ts || parseChatTime(last.time, 0);
+        if (cts) items.push({ ts: cts, kind: 'chat', title: sname ? ('和' + sname + '聊天') : '聊天', desc: msgText(last).slice(0, 60), ref: 'chat', sid: sid });
+      }
+    }
+    var calls = callLog();
+    for (var c = 0; c < calls.length; c++) {
+      var cl = calls[c];
+      if (!cl || !cl.time) continue;
+      var typeLabel = cl.type === 'missed' ? '未接来电' : (cl.type === 'incoming' ? '来电' : '去电');
+      items.push({ ts: cl.time, kind: 'call', title: typeLabel + ' · ' + (cl.name || ''), desc: String(cl.summary || cl.duration || ''), ref: 'call', name: cl.name || '' });
     }
     items.sort(function (a, b) { return b.ts - a.ts; });
     return items.slice(0, MAX_TIMELINE);
@@ -328,8 +377,9 @@
     if (els.body) els.body.scrollTop = 0;
   }
   function actRow(item) {
-    var icon = item.kind === 'diary' ? ICO.book : (item.kind === 'gift' ? ICO.gift : ICO.thought);
-    return '<button type="button" class="wxdr-act" data-wxdr-act="' + item.ref + '">'
+    var icon = item.kind === 'diary' ? ICO.book : (item.kind === 'gift' ? ICO.gift : (item.kind === 'call' ? ICO.phone : (item.kind === 'chat' ? ICO.thought : ICO.thought)));
+    var extra = (item.sid ? ' data-wxdr-sid="' + esc(item.sid) + '"' : '') + (item.name ? ' data-wxdr-name="' + esc(item.name) + '"' : '');
+    return '<button type="button" class="wxdr-act" data-wxdr-act="' + item.ref + '"' + extra + '>'
       + '<span class="wxdr-act-ico">' + ico(icon, 22) + '</span>'
       + '<span class="wxdr-act-main"><span class="wxdr-act-t">' + esc(item.title) + '</span>'
       + (item.desc ? '<span class="wxdr-act-d">' + esc(item.desc) + '</span>' : '')
@@ -343,13 +393,20 @@
     var v = els.views.home; if (!v) return;
     var st = currentStateLabel();
     var log = innerLog();
+    var doing = '';
     var mood = '';
-    for (var i = log.length - 1; i >= 0; i--) { if (log[i] && log[i].appraise) { mood = log[i].appraise; break; } }
+    for (var i = log.length - 1; i >= 0; i--) {
+      if (!log[i]) continue;
+      if (!doing && log[i].act) doing = log[i].act;
+      if (!mood && log[i].appraise) mood = log[i].appraise;
+      if (doing && mood) break;
+    }
+    var thinking = currentStateRaw() === 'ENGAGED';
     var items = buildTimeline();
     var today = items.filter(function (it) { return isToday(it.ts); });
     var yesterday = items.filter(function (it) { return isYesterday(it.ts); });
     var html = '<div class="wxdr-status">'
-      + '<div class="wxdr-status-row"><span class="wxdr-status-k">正在</span><span class="wxdr-status-v">' + esc(st || '在线') + '</span></div>'
+      + '<div class="wxdr-status-row"><span class="wxdr-status-k">正在</span>' + (thinking ? '<span class="wxdr-think" aria-hidden="true"></span>' : '') + '<span class="wxdr-status-v">' + esc(doing || st || '在线') + '</span></div>'
       + '<div class="wxdr-status-row"><span class="wxdr-status-k">心情</span><span class="wxdr-status-v">' + esc(mood || st || '') + '</span></div>'
       + '</div>'
       + entryRow('diary') + entryRow('inner')
@@ -554,6 +611,20 @@
     if (t.hasAttribute('data-wxdr-act')) {
       var ref = t.getAttribute('data-wxdr-act');
       if (ref === 'diary') { showView('diary'); return; }
+      var sid = t.getAttribute('data-wxdr-sid');
+      var nm = t.getAttribute('data-wxdr-name');
+      close();
+      try {
+        if (window.WeChatAppEngine && WeChatAppEngine.openChatDetail) {
+          if (sid) { WeChatAppEngine.openChatDetail(sid); return; }
+          if (nm) {
+            var st2 = store(); var ls = (st2 && st2.sessions) || [];
+            for (var i2 = 0; i2 < ls.length; i2++) {
+              if (ls[i2] && (ls[i2].name === nm || ls[i2].remark === nm)) { WeChatAppEngine.openChatDetail(ls[i2].id); return; }
+            }
+          }
+        }
+      } catch (e) {}
       backToChat();
       return;
     }

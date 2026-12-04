@@ -7344,7 +7344,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           .wx-drawer-item:last-child { border-bottom: none; }
           @media (hover: hover) { .wx-drawer-item:hover { background: #555555; } }
           
-          .wx-tab-bar { position: absolute; bottom: 0; left: 0; width: 100%; height: calc(52px + 30px); padding-bottom: 30px; background: #ffffff; display: flex; align-items: center; justify-content: space-around; /* [AT] */ z-index: 100; box-sizing: border-box; pointer-events: auto; }
+          .wx-tab-bar { position: absolute; bottom: 0; left: 0; width: 100%; height: calc(52px + 30px); padding: 0 10.25% 30px; background: #ffffff; display: flex; align-items: center; justify-content: space-around; /* [AT] */ z-index: 100; box-sizing: border-box; pointer-events: auto; }
           .wx-tab-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #777777; cursor: pointer; flex: 1; height: 100%; justify-content: center; transition: color 0.1s; }
           .wx-tab-item.wx-active { color: var(--wx-theme-color, #34363b); }
           .wx-tab-icon { font-size: 22px; line-height: 1; }
