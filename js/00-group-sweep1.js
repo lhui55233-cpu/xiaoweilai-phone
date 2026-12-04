@@ -13533,8 +13533,8 @@ handleImgUpload: (input) => {
   // 旧版纵向堆叠（擦洗拖动 + 顶卡飞出）已随扇形改版整段删掉，不留孤儿。
   // ══════════════════════════════════════════════════════════════════
   PhotoStack: {
-    FAN_ROT_MS: 3600, FAN_SWIPE_PX: 45, FAN_FLING_V: 0.4, FAN_MIN_DRAG: 10,
-    _registry: {}, _expanded: {}, _idx: {}, _fanTimer: null, _fanDrag: null,
+    FAN_SWIPE_PX: 45, FAN_FLING_V: 0.4, FAN_MIN_DRAG: 10,
+    _registry: {}, _expanded: {}, _idx: {}, _fanDrag: null,
     _key: function (mid, ctx) { return ctx + ':' + mid; },
     photosOfMsg: function (m) {
       if (!m) return [];
@@ -13577,7 +13577,6 @@ handleImgUpload: (input) => {
       var n = photos.length, idx = this.curIdx(mid, ctx) % n;
       this._idx[this._key(mid, ctx)] = idx;
       this._registry[this._key(mid, ctx)] = photos.slice();
-      this._ensureFanTimer();
       var cards = '';
       for (var i = 0; i < n; i++) {
         var slot = this.fanSlotOf(i, idx, n);
@@ -13619,25 +13618,6 @@ handleImgUpload: (input) => {
       if (n < 2) return;
       this.fanApply(fanEl, idx + dir);
     },
-    // 自动轮转：一个全局定时器，每步推进所有在视口内的扇形；看图/拖动/切后台时停
-    _ensureFanTimer: function () {
-      if (this._fanTimer) return;
-      var self = this;
-      this._fanTimer = setInterval(function () {
-        if (document.hidden) return;
-        if (document.getElementById('wx-img-zoom-overlay')) return;
-        var now = Date.now();
-        var fans = document.querySelectorAll('.wx-fan');
-        for (var i = 0; i < fans.length; i++) {
-          var f = fans[i];
-          if (self._fanDrag && self._fanDrag.el === f) continue;
-          if (f._fanPausedUntil && now < f._fanPausedUntil) continue;
-          var r = f.getBoundingClientRect();
-          if (r.bottom < 0 || r.top > window.innerHeight) continue;
-          self.fanRotate(f, 1);
-        }
-      }, this.FAN_ROT_MS);
-    },
     // ── 扇形手势：左右滑换位、点卡片进全屏查看器 ──
     fanDown: function (ev, fanEl) {
       if (!fanEl || this._fanDrag) return;
@@ -13671,7 +13651,6 @@ handleImgUpload: (input) => {
       var fanEl = d.el;
       var stage = fanEl.querySelector('.wx-fan-stage');
       if (stage) { stage.classList.remove('wx-fan-dragging'); stage.style.transform = ''; }
-      fanEl._fanPausedUntil = Date.now() + 8000;
       var dt = Math.max(1, Date.now() - d.t0);
       var v = Math.abs(d.dx) / dt;
       var n = parseInt(fanEl.getAttribute('data-ps-count') || '1', 10);
