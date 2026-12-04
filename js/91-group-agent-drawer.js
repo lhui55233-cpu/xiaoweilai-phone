@@ -101,7 +101,12 @@
     try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return (v === null || v === undefined) ? fb : v; } catch (e) { return fb; }
   }
   function store() {
-    try { return (window.AppRegistry && AppRegistry.wechat && AppRegistry.wechat.wxStore) || null; } catch (e) { return null; }
+    try {
+      var reg = null;
+      if (typeof AppRegistry !== 'undefined' && AppRegistry) reg = AppRegistry;
+      else if (typeof window !== 'undefined' && window.AppRegistry) reg = window.AppRegistry;
+      return (reg && reg.wechat && reg.wechat.wxStore) || null;
+    } catch (e) { return null; }
   }
   function currentSession() {
     var st = store(); if (!st) return null;
