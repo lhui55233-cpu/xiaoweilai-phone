@@ -7928,6 +7928,8 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           #wx-view-chat-detail .wx-bubble::before { display: none; }
           #wx-view-chat-detail .wx-ig-quote { font-size: 12.5px; line-height: 1.35; color: #8e8e93; padding: 0 4px; margin-bottom: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           #wx-view-chat-detail .wx-ig-quote-text { font-size: 12.5px; line-height: 1.4; color: #262626; background: #f0f0f0; border-radius: 14px; padding: 7px 12px; margin-bottom: 0; width: max-content; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          /* 回复叠法：参考里回复气泡是叠在被引气泡下面的（上沿盖住被引气泡下沿），只把 margin 清 0 永远叠不起来——flex gap 3px 还在。引用后紧跟的气泡用负 margin-top 向上叠 8px（抵掉 3px gap 后净重叠 8px，正好盖住被引气泡下沿 padding，文字不被遮），成一个回复单元；只在引用后直接跟气泡时生效，其他消息不动。 */
+          #wx-view-chat-detail .wx-ig-quote-text + .wx-bubble, #wx-view-chat-detail .wx-ig-quote-text + .wx-rich-bubble-wrap { margin-top: -11px; position: relative; z-index: 1; }
           #wx-view-chat-detail .wx-reply-bar { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 8px 12px; background: #f0f0f0; border: 0; border-radius: 16px; font-size: 13px; color: #636366; flex-shrink: 0; }
           #wx-view-chat-detail .wx-reply-bar[hidden] { display: none; }
           #wx-view-chat-detail .wx-reply-textcol { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }

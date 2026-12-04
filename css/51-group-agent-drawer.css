@@ -65,7 +65,7 @@
 .wxdr-set-group{margin-top:16px;}
 .wxdr-set-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;}
 .wxdr-set-t{font-size:15px;font-weight:800;}
-.wxdr-set-v{font-size:13px;color:#8a8b91;flex-shrink:0;}
+.wxdr-set-v{font-size:13px;color:#8a8b91;flex-shrink:0;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .wxdr-set-row{width:100%;border:0;background:none;padding:12px 0;cursor:pointer;font:inherit;color:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;}
 .wxdr-mcp-row{display:flex;align-items:center;gap:10px;padding:10px 0;}
 .wxdr-mcp-main{flex:1;min-width:0;}
@@ -87,6 +87,9 @@
 .wxdr-model-custom{display:flex;gap:8px;margin-top:4px;}
 .wxdr-model-custom .wxdr-input{flex:1;min-width:0;}
 .wxdr-model-custom .wxdr-mini-btn{flex:0 0 72px;}
+.wxdr-addr-form{display:flex;gap:8px;margin-top:8px;}
+.wxdr-addr-form .wxdr-input{flex:1;min-width:0;}
+.wxdr-addr-form .wxdr-mini-btn{flex:0 0 64px;}
 .wxdr-switch{position:relative;width:48px;height:28px;border-radius:999px;background:#e8e8ed;flex-shrink:0;transition:background .2s;}
 .wxdr-switch i{position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:50%;background:#ffffff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:left .2s;}
 .wxdr-switch.wxdr-on{background:#34c759;}

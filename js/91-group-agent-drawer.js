@@ -36,6 +36,9 @@
   var LS_MODEL = 'wxdr_phone_model_v1';
   var LS_IMG = 'wxdr_phone_proactive_img_v1';
   var LS_VOICE = 'wxdr_phone_proactive_voice_v1';
+  var LS_IMG_ADDR = 'wxdr_phone_proactive_img_addr_v1';
+  var LS_VOICE_ADDR = 'wxdr_phone_proactive_voice_addr_v1';
+  var LS_SCRAPE_ADDR = 'wxdr_phone_scrape_addr_v1';
   var MODEL_OPTIONS = ['Gemini 2.5 Flash', 'Gemini 2.5 Pro', 'GPT-4o mini', 'GPT-4o'];
   var tbMcpForm = false;
   var tbModelOpen = false;
@@ -421,6 +424,12 @@
   function setPhoneModel(name) {
     try { localStorage.setItem(LS_MODEL, name || ''); } catch (e) {}
   }
+  function phoneAddr(key) {
+    try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
+  }
+  function setPhoneAddr(key, val) {
+    try { localStorage.setItem(key, val || ''); } catch (e) {}
+  }
   function switchHTML(on) {
     return '<span class="wxdr-switch' + (on ? ' wxdr-on' : '') + '" aria-hidden="true"><i></i></span>';
   }
@@ -459,12 +468,28 @@
         + '<button type="button" class="wxdr-mini-btn wxdr-mini-primary" data-wxdr-model-custom-ok>确定</button></div></div>';
     }
     html += '</div>';
-    /* 3. 主动生图 */
-    html += '<div class="wxdr-set-group"><button type="button" class="wxdr-set-row" data-wxdr-toggle="img">'
-      + '<span class="wxdr-set-t">主动生图</span>' + switchHTML(readFlag(LS_IMG)) + '</button></div>';
-    /* 4. 主动发语音 */
-    html += '<div class="wxdr-set-group"><button type="button" class="wxdr-set-row" data-wxdr-toggle="voice">'
-      + '<span class="wxdr-set-t">主动发语音</span>' + switchHTML(readFlag(LS_VOICE)) + '</button></div>';
+    /* 3. 主动生图：开关 + 接口地址栏（留空显示未接入） */
+    var imgAddr = phoneAddr(LS_IMG_ADDR);
+    html += '<div class="wxdr-set-group"><div class="wxdr-set-head"><span class="wxdr-set-t">主动生图</span>'
+      + '<span class="wxdr-set-v">' + esc(imgAddr || '未接入') + '</span></div>'
+      + '<button type="button" class="wxdr-set-row" data-wxdr-toggle="img">'
+      + '<span class="wxdr-set-t">开启</span>' + switchHTML(readFlag(LS_IMG)) + '</button>'
+      + '<div class="wxdr-addr-form"><input type="text" class="wxdr-input" data-wxdr-addr="img" placeholder="接口地址 / IP" maxlength="200" value="' + esc(imgAddr) + '">'
+      + '<button type="button" class="wxdr-mini-btn wxdr-mini-primary" data-wxdr-addr-save="img">保存</button></div></div>';
+    /* 4. 主动发语音：开关 + 接口地址栏（留空显示未接入；是发语音，不是发图片） */
+    var voiceAddr = phoneAddr(LS_VOICE_ADDR);
+    html += '<div class="wxdr-set-group"><div class="wxdr-set-head"><span class="wxdr-set-t">主动发语音</span>'
+      + '<span class="wxdr-set-v">' + esc(voiceAddr || '未接入') + '</span></div>'
+      + '<button type="button" class="wxdr-set-row" data-wxdr-toggle="voice">'
+      + '<span class="wxdr-set-t">开启</span>' + switchHTML(readFlag(LS_VOICE)) + '</button>'
+      + '<div class="wxdr-addr-form"><input type="text" class="wxdr-input" data-wxdr-addr="voice" placeholder="接口地址 / IP" maxlength="200" value="' + esc(voiceAddr) + '">'
+      + '<button type="button" class="wxdr-mini-btn wxdr-mini-primary" data-wxdr-addr-save="voice">保存</button></div></div>';
+    /* 5. 网页抓取：接口地址栏（留空显示未接入） */
+    var scrapeAddr = phoneAddr(LS_SCRAPE_ADDR);
+    html += '<div class="wxdr-set-group"><div class="wxdr-set-head"><span class="wxdr-set-t">网页抓取</span>'
+      + '<span class="wxdr-set-v">' + esc(scrapeAddr || '未接入') + '</span></div>'
+      + '<div class="wxdr-addr-form"><input type="text" class="wxdr-input" data-wxdr-addr="scrape" placeholder="接口地址 / IP" maxlength="200" value="' + esc(scrapeAddr) + '">'
+      + '<button type="button" class="wxdr-mini-btn wxdr-mini-primary" data-wxdr-addr-save="scrape">保存</button></div></div>';
     v.innerHTML = html;
   }
 
@@ -598,7 +623,7 @@
 
   /* ── 事件分发（事件委托，不改 js/00 的已有绑定） ── */
   function onDrawerClick(ev) {
-    var t = ev.target && ev.target.closest ? ev.target.closest('[data-wxdr-tab],[data-wxdr-goto],[data-wxdr-act],[data-wxdr-card],[data-wxdr-edit],[data-wxdr-mem],[data-wxdr-inner],[data-wxdr-inner-back],[data-wxdr-close],[data-wxdr-avatar],[data-wxdr-share],[data-wxdr-mcp-add],[data-wxdr-mcp-ok],[data-wxdr-mcp-cancel],[data-wxdr-mcp-toggle],[data-wxdr-mcp-del],[data-wxdr-model-toggle],[data-wxdr-model-pick],[data-wxdr-model-custom-ok],[data-wxdr-toggle]') : null;
+    var t = ev.target && ev.target.closest ? ev.target.closest('[data-wxdr-tab],[data-wxdr-goto],[data-wxdr-act],[data-wxdr-card],[data-wxdr-edit],[data-wxdr-mem],[data-wxdr-inner],[data-wxdr-inner-back],[data-wxdr-close],[data-wxdr-avatar],[data-wxdr-share],[data-wxdr-mcp-add],[data-wxdr-mcp-ok],[data-wxdr-mcp-cancel],[data-wxdr-mcp-toggle],[data-wxdr-mcp-del],[data-wxdr-model-toggle],[data-wxdr-model-pick],[data-wxdr-model-custom-ok],[data-wxdr-addr-save],[data-wxdr-toggle]') : null;
     if (!t) return;
     if (t.hasAttribute('data-wxdr-close')) { close(); return; }
     if (t.hasAttribute('data-wxdr-share')) { shareProfile(); return; }
@@ -659,6 +684,15 @@
       if (!cm) { toast('先输入模型名'); return; }
       setPhoneModel(cm);
       tbModelOpen = false;
+      renderToolbox();
+      return;
+    }
+    if (t.hasAttribute('data-wxdr-addr-save')) {
+      var kind = t.getAttribute('data-wxdr-addr-save');
+      var aEl = $('[data-wxdr-addr="' + kind + '"]', els.views.toolbox);
+      var av = aEl ? String(aEl.value || '').trim() : '';
+      var aKey = kind === 'img' ? LS_IMG_ADDR : kind === 'voice' ? LS_VOICE_ADDR : LS_SCRAPE_ADDR;
+      setPhoneAddr(aKey, av);
       renderToolbox();
       return;
     }
