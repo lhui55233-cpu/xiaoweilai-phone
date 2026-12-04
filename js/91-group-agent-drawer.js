@@ -31,27 +31,14 @@
   var AVATAR_MAX_BYTES = 1500000;
   var VERSION = '20261204-agent-drawer';
 
-  /* 工具箱 v1 只读快照（2026-12-04 实测/健康面板 2026-12-03），以后接动态数据。 */
-  var TOOLBOX = {
-    mcp: [
-      ['总数', '157 个'],
-      ['内置', '57 个'],
-      ['自定义', '100 个'],
-      ['统计时间', '2026-12-03']
-    ],
-    model: [
-      ['模型', 'Muse Spark'],
-      ['订阅', '无（免费）'],
-      ['免费周额度', '33% 已用'],
-      ['重置', '12月10日 13:16'],
-      ['30B 额度', '剩 30B（已用 2%）']
-    ],
-    devices: [
-      ['魅族 20 手机', 'Muse App 内浏览器'],
-      ['Mac', 'Chrome 扩展'],
-      ['Tailscale 节点 muse', '100.81.198.10']
-    ]
-  };
+  /* 工具箱是小手机的设置（不展示 Muse 自己的信息）。存在本地，随小手机走。 */
+  var LS_MCP = 'wxdr_phone_mcp_v1';
+  var LS_MODEL = 'wxdr_phone_model_v1';
+  var LS_IMG = 'wxdr_phone_proactive_img_v1';
+  var LS_VOICE = 'wxdr_phone_proactive_voice_v1';
+  var MODEL_OPTIONS = ['Gemini 2.5 Flash', 'Gemini 2.5 Pro', 'GPT-4o mini', 'GPT-4o'];
+  var tbMcpForm = false;
+  var tbModelOpen = false;
 
   var els = null;
   var curView = 'home';
@@ -82,11 +69,11 @@
     monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
     fingerprint: '<path d="M12 11a3 3 0 0 1 3 3c0 2 .5 4-.5 6"/><path d="M6.5 14a7 7 0 0 1 1-4.5"/><path d="M12 5a8 8 0 0 1 8 8c0 1.5-.1 3-.5 4.5"/><path d="M12 8a5 5 0 0 1 5 5c0 1.5-.2 3-.7 4.3"/><path d="M9 9.5A5 5 0 0 0 7 13c0 2.5.8 5 2 7"/>',
     clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 13.5"/>',
-    toolbox: '<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11.5 11 13.5 15 9.5"/>',
+    share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>',
     phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
     gift: '<polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>',
     close: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
-    back: '<polyline points="15 18 9 12 15 6"/>',
     pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
     heart: '<path d="M20.5 8.8c0 5-8.5 10.2-8.5 10.2S3.5 13.8 3.5 8.8c0-3.6 4.5-4.9 8.5-.8 4-4.1 8.5-2.8 8.5.8Z"/>',
     thought: '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/>'
@@ -99,6 +86,15 @@
   }
   function readJSON(key, fb) {
     try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return (v === null || v === undefined) ? fb : v; } catch (e) { return fb; }
+  }
+  function writeJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+  function readFlag(key) {
+    try { return localStorage.getItem(key) === '1'; } catch (e) { return false; }
+  }
+  function writeFlag(key, on) {
+    try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) {}
   }
   function store() {
     try {
@@ -217,7 +213,7 @@
   }
   function applyBottom() {
     if (!els) return;
-    var h = inputBarHeight() + 'px';
+    var h = (els.root && !els.root.hidden) ? '0px' : (inputBarHeight() + 'px');
     els.root.style.bottom = h;
     if (els.gift) els.gift.style.bottom = h;
   }
@@ -231,9 +227,6 @@
   }
   function tabBtn(view, icon, label, dim) {
     return '<button type="button" class="wxdr-tab' + (dim ? ' wxdr-dim' : '') + '" data-wxdr-tab="' + view + '" aria-label="' + label + '">' + ico(ICO[icon], 24) + '</button>';
-  }
-  function backBtn() {
-    return '<button type="button" class="wxdr-back" data-wxdr-back>' + ico(ICO.back, 18) + '<span>返回</span></button>';
   }
   function entryRow(view) {
     var label = view === 'diary' ? '日记' : '心声';
@@ -254,17 +247,17 @@
     root.innerHTML =
       '<div class="wxdr-head">'
       + '<button type="button" class="wxdr-close" data-wxdr-close aria-label="关闭">' + ico(ICO.close, 18) + '</button>'
+      + '<button type="button" class="wxdr-share" data-wxdr-share aria-label="分享">' + ico(ICO.share, 18) + '</button>'
       + '<div class="wxdr-ava" data-wxdr-avatar role="button" aria-label="换头像">' + avatarHTML() + '<span class="wxdr-ava-badge">' + ico(ICO.pencil, 14) + '</span></div>'
       + '<div class="wxdr-name">' + DRAWER_NAME + '</div>'
-      + '<div class="wxdr-online"><span>在线</span></div>'
+      + '<div class="wxdr-online"><span>努力工作中</span></div>'
       + '</div>'
       + '<div class="wxdr-tabs">'
       + tabBtn('home', 'list', '活动历程')
-      + tabBtn('worldbook', 'book', '世界书')
+      + tabBtn('toolbox', 'shield', '工具箱')
       + tabBtn('phone', 'monitor', '查手机')
+      + tabBtn('clock', 'clock', '时钟')
       + tabBtn('fingerprint', 'fingerprint', '人设与记忆')
-      + tabBtn('clock', 'clock', '时钟', true)
-      + tabBtn('toolbox', 'toolbox', '工具箱')
       + '</div>'
       + '<div class="wxdr-body">'
       + '<section class="wxdr-view" data-wxdr-view="home"></section>'
@@ -322,6 +315,7 @@
   function showView(name) {
     if (!ensureBuilt()) return;
     curView = name;
+    if (name === 'toolbox') { tbMcpForm = false; tbModelOpen = false; }
     Object.keys(els.views).forEach(function (k) { els.views[k].classList.toggle('wxdr-on', k === name); });
     setActiveTab(name);
     if (name === 'home') renderHome();
@@ -364,8 +358,7 @@
   }
   function renderFingerprint() {
     var v = els.views.fingerprint; if (!v) return;
-    v.innerHTML = backBtn()
-      + '<div class="wxdr-sec">阿悟</div>'
+    v.innerHTML = '<div class="wxdr-sec">阿悟</div>'
       + '<button type="button" class="wxdr-edit" data-wxdr-edit>' + ico(ICO.pencil, 16) + '<span>编辑</span></button>'
       + '<div class="wxdr-cards">'
       + '<button type="button" class="wxdr-card wxdr-card-persona" data-wxdr-card="persona">'
@@ -379,7 +372,7 @@
   function renderMemory() {
     var v = els.views.memory; if (!v) return;
     var list = memories().slice(0, MAX_MEMORY_ROWS);
-    var html = backBtn() + '<div class="wxdr-sec">他记得的事</div>';
+    var html = '<div class="wxdr-sec">他记得的事</div>';
     if (!list.length) { html += '<div class="wxdr-empty">还没有记忆</div>'; }
     html += list.map(function (m) {
       var when = m.created ? fmtDate(m.created) : '';
@@ -402,7 +395,7 @@
   function renderInner() {
     var v = els.views.inner; if (!v) return;
     var log = innerLog().slice().reverse().slice(0, MAX_INNER_ROWS);
-    var html = backBtn() + '<div class="wxdr-sec">心声</div>';
+    var html = '<div class="wxdr-sec">心声</div>';
     if (!log.length) { html += '<div class="wxdr-empty">还没有内心记录</div>'; }
     html += log.map(function (e) {
       var seg = function (k, label) { return e[k] ? '<div><b>' + label + '</b> ' + esc(e[k]) + '</div>' : ''; };
@@ -417,18 +410,62 @@
     }).join('');
     v.innerHTML = html;
   }
-  function tbGroupHTML(title, rows) {
-    return '<div class="wxdr-tb-group"><div class="wxdr-tb-title">' + title + '</div>'
-      + rows.map(function (r) {
-        return '<div class="wxdr-tb-row"><span class="wxdr-tb-k">' + esc(r[0]) + '</span><span class="wxdr-tb-v">' + esc(r[1]) + '</span></div>';
-      }).join('') + '</div>';
+  /* ── 工具箱：小手机的设置（MCP 接入 / 模型 / 主动生图 / 主动发语音） ── */
+  function phoneMcp() {
+    var list = readJSON(LS_MCP, []);
+    return Array.isArray(list) ? list : [];
+  }
+  function phoneModel() {
+    try { return localStorage.getItem(LS_MODEL) || ''; } catch (e) { return ''; }
+  }
+  function setPhoneModel(name) {
+    try { localStorage.setItem(LS_MODEL, name || ''); } catch (e) {}
+  }
+  function switchHTML(on) {
+    return '<span class="wxdr-switch' + (on ? ' wxdr-on' : '') + '" aria-hidden="true"><i></i></span>';
   }
   function renderToolbox() {
     var v = els.views.toolbox; if (!v) return;
-    v.innerHTML = backBtn()
-      + tbGroupHTML('MCP 工具', TOOLBOX.mcp)
-      + tbGroupHTML('模型配置', TOOLBOX.model)
-      + tbGroupHTML('已连接设备', TOOLBOX.devices);
+    var mcp = phoneMcp();
+    var model = phoneModel();
+    var html = '<div class="wxdr-sec">工具箱</div>';
+    /* 1. 接入 MCP 工具 */
+    html += '<div class="wxdr-set-group"><div class="wxdr-set-head"><span class="wxdr-set-t">接入 MCP 工具</span>'
+      + '<span class="wxdr-set-v">' + (mcp.length ? '已接 ' + mcp.length + ' 个' : '未接入') + '</span></div>';
+    html += mcp.map(function (t) {
+      return '<div class="wxdr-mcp-row"><span class="wxdr-mcp-main"><span class="wxdr-mcp-name">' + esc(t.name || '未命名') + '</span>'
+        + '<span class="wxdr-mcp-url">' + esc(t.url || '') + '</span></span>'
+        + '<button type="button" class="wxdr-mcp-toggle" data-wxdr-mcp-toggle="' + esc(t.id || '') + '" aria-label="启用或停用">' + switchHTML(!!t.enabled) + '</button>'
+        + '<button type="button" class="wxdr-mcp-del" data-wxdr-mcp-del="' + esc(t.id || '') + '" aria-label="删除">×</button></div>';
+    }).join('');
+    if (tbMcpForm) {
+      html += '<div class="wxdr-mcp-form"><input type="text" class="wxdr-input" data-wxdr-mcp-name placeholder="名称" maxlength="40">'
+        + '<input type="text" class="wxdr-input" data-wxdr-mcp-url placeholder="服务器地址" maxlength="200">'
+        + '<div class="wxdr-form-btns"><button type="button" class="wxdr-mini-btn wxdr-mini-primary" data-wxdr-mcp-ok>添加</button>'
+        + '<button type="button" class="wxdr-mini-btn" data-wxdr-mcp-cancel>取消</button></div></div>';
+    } else {
+      html += '<button type="button" class="wxdr-add" data-wxdr-mcp-add>添加 MCP 工具</button>';
+    }
+    html += '</div>';
+    /* 2. 更改模型 */
+    html += '<div class="wxdr-set-group"><button type="button" class="wxdr-set-row" data-wxdr-model-toggle>'
+      + '<span class="wxdr-set-t">更改模型</span><span class="wxdr-set-v">' + esc(model || '未设置') + ' ›</span></button>';
+    if (tbModelOpen) {
+      html += '<div class="wxdr-model-list">' + MODEL_OPTIONS.map(function (m) {
+        return '<button type="button" class="wxdr-model-opt" data-wxdr-model-pick="' + esc(m) + '">'
+          + '<span>' + esc(m) + '</span><span class="wxdr-model-check">' + (m === model ? '✓' : '') + '</span></button>';
+      }).join('')
+        + '<div class="wxdr-model-custom"><input type="text" class="wxdr-input" data-wxdr-model-custom placeholder="输入模型名" maxlength="80">'
+        + '<button type="button" class="wxdr-mini-btn wxdr-mini-primary" data-wxdr-model-custom-ok>确定</button></div></div>';
+    }
+    html += '</div>';
+    /* 3. 主动生图 */
+    html += '<div class="wxdr-set-group"><button type="button" class="wxdr-set-row" data-wxdr-toggle="img">'
+      + '<span class="wxdr-set-t">主动生图</span>' + switchHTML(readFlag(LS_IMG)) + '</button></div>';
+    /* 4. 主动发语音 */
+    html += '<div class="wxdr-set-group"><button type="button" class="wxdr-set-row" data-wxdr-toggle="voice">'
+      + '<span class="wxdr-set-t">主动发语音</span>' + switchHTML(readFlag(LS_VOICE)) + '</button></div>';
+    v.innerHTML = html;
   }
 
   /* ── 行为 ── */
@@ -442,14 +479,16 @@
     try { if (window.WeChatAppEngine && WeChatAppEngine.hideExtPanels) WeChatAppEngine.hideExtPanels(); } catch (e) {}
     closeGiftPicker();
     refreshAvatar();
+    els.root.hidden = false;
+    try { var host = chatDetailEl(); if (host) host.classList.add('wxdr-open'); } catch (e) {}
     applyBottom();
     if (!resizeBound) { try { window.addEventListener('resize', onResize); resizeBound = true; } catch (e) {} }
-    els.root.hidden = false;
     showView('home');
   }
   function close() {
     if (!els) return;
     els.root.hidden = true;
+    try { var host = chatDetailEl(); if (host) host.classList.remove('wxdr-open'); } catch (e) {}
     closeGiftPicker();
     if (resizeBound) { try { window.removeEventListener('resize', onResize); } catch (e) {} resizeBound = false; }
   }
@@ -497,6 +536,29 @@
     try { reader.readAsDataURL(file); } catch (e) {}
   }
 
+  function shareProfile() {
+    var text = '阿悟 — 努力工作中';
+    try {
+      if (navigator.share) {
+        navigator.share({ title: '阿悟', text: text }).catch(function () {});
+        return;
+      }
+    } catch (e) {}
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast('已复制'); }, function () { toast('复制失败'); });
+        return;
+      }
+    } catch (e) {}
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      toast('已复制');
+    } catch (e) { toast('分享失败'); }
+  }
+
   /* ── 礼物 ── */
   function openGiftPicker() {
     if (!ensureBuilt()) return;
@@ -536,23 +598,75 @@
 
   /* ── 事件分发（事件委托，不改 js/00 的已有绑定） ── */
   function onDrawerClick(ev) {
-    var t = ev.target && ev.target.closest ? ev.target.closest('[data-wxdr-tab],[data-wxdr-back],[data-wxdr-goto],[data-wxdr-act],[data-wxdr-card],[data-wxdr-edit],[data-wxdr-mem],[data-wxdr-inner],[data-wxdr-inner-back],[data-wxdr-close],[data-wxdr-avatar]') : null;
+    var t = ev.target && ev.target.closest ? ev.target.closest('[data-wxdr-tab],[data-wxdr-goto],[data-wxdr-act],[data-wxdr-card],[data-wxdr-edit],[data-wxdr-mem],[data-wxdr-inner],[data-wxdr-inner-back],[data-wxdr-close],[data-wxdr-avatar],[data-wxdr-share],[data-wxdr-mcp-add],[data-wxdr-mcp-ok],[data-wxdr-mcp-cancel],[data-wxdr-mcp-toggle],[data-wxdr-mcp-del],[data-wxdr-model-toggle],[data-wxdr-model-pick],[data-wxdr-model-custom-ok],[data-wxdr-toggle]') : null;
     if (!t) return;
     if (t.hasAttribute('data-wxdr-close')) { close(); return; }
+    if (t.hasAttribute('data-wxdr-share')) { shareProfile(); return; }
     if (t.hasAttribute('data-wxdr-avatar')) {
       var file = $('[data-wxdr-file]', els.root);
       if (file) file.click();
       return;
     }
-    if (t.hasAttribute('data-wxdr-back')) { showView('home'); return; }
     if (t.hasAttribute('data-wxdr-inner-back')) { ev.stopPropagation(); backToChat(); return; }
     if (t.hasAttribute('data-wxdr-inner')) { t.classList.toggle('wxdr-open'); return; }
     if (t.hasAttribute('data-wxdr-tab')) {
       var tab = t.getAttribute('data-wxdr-tab');
-      if (tab === 'worldbook') { toast('世界书第二批再做'); return; }
       if (tab === 'phone') { toast('查手机第二批再做'); return; }
       if (tab === 'clock') { toast('时钟功能未定'); return; }
       showView(tab);
+      return;
+    }
+    if (t.hasAttribute('data-wxdr-mcp-add')) { tbMcpForm = true; renderToolbox(); return; }
+    if (t.hasAttribute('data-wxdr-mcp-cancel')) { tbMcpForm = false; renderToolbox(); return; }
+    if (t.hasAttribute('data-wxdr-mcp-ok')) {
+      var nameEl = $('[data-wxdr-mcp-name]', els.views.toolbox);
+      var urlEl = $('[data-wxdr-mcp-url]', els.views.toolbox);
+      var nm = nameEl ? String(nameEl.value || '').trim() : '';
+      var ur = urlEl ? String(urlEl.value || '').trim() : '';
+      if (!nm || !ur) { toast('名称和服务器地址都要填'); return; }
+      var list = phoneMcp();
+      list.push({ id: 'mcp_' + Date.now(), name: nm, url: ur, enabled: true });
+      writeJSON(LS_MCP, list);
+      tbMcpForm = false;
+      renderToolbox();
+      return;
+    }
+    if (t.hasAttribute('data-wxdr-mcp-toggle')) {
+      var tid = t.getAttribute('data-wxdr-mcp-toggle');
+      var ls = phoneMcp();
+      for (var i = 0; i < ls.length; i++) { if (ls[i] && ls[i].id === tid) { ls[i].enabled = !ls[i].enabled; break; } }
+      writeJSON(LS_MCP, ls);
+      renderToolbox();
+      return;
+    }
+    if (t.hasAttribute('data-wxdr-mcp-del')) {
+      var did = t.getAttribute('data-wxdr-mcp-del');
+      var dl = phoneMcp().filter(function (x) { return !x || x.id !== did; });
+      writeJSON(LS_MCP, dl);
+      renderToolbox();
+      return;
+    }
+    if (t.hasAttribute('data-wxdr-model-toggle')) { tbModelOpen = !tbModelOpen; renderToolbox(); return; }
+    if (t.hasAttribute('data-wxdr-model-pick')) {
+      setPhoneModel(t.getAttribute('data-wxdr-model-pick') || '');
+      tbModelOpen = false;
+      renderToolbox();
+      return;
+    }
+    if (t.hasAttribute('data-wxdr-model-custom-ok')) {
+      var cEl = $('[data-wxdr-model-custom]', els.views.toolbox);
+      var cm = cEl ? String(cEl.value || '').trim() : '';
+      if (!cm) { toast('先输入模型名'); return; }
+      setPhoneModel(cm);
+      tbModelOpen = false;
+      renderToolbox();
+      return;
+    }
+    if (t.hasAttribute('data-wxdr-toggle')) {
+      var kind = t.getAttribute('data-wxdr-toggle');
+      if (kind === 'img') writeFlag(LS_IMG, !readFlag(LS_IMG));
+      else if (kind === 'voice') writeFlag(LS_VOICE, !readFlag(LS_VOICE));
+      renderToolbox();
       return;
     }
     if (t.hasAttribute('data-wxdr-goto')) { showView(t.getAttribute('data-wxdr-goto')); return; }

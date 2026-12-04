@@ -3,11 +3,14 @@
  * 全部选择器带 wxdr- 前缀；无讲解性文字；移动端优先。
  * 抽屉挂在 #wx-view-chat-detail 里，底部留出输入框高度（JS 实测后写内联 bottom）。
  */
-.wxdr-drawer{position:absolute;top:0;left:0;right:0;bottom:60px;z-index:60;display:flex;flex-direction:column;background:#ffffff;color:#171717;overflow:hidden;}
+.wxdr-drawer{position:absolute;top:0;left:0;right:0;bottom:0;z-index:160;display:flex;flex-direction:column;background:#ffffff;color:#171717;overflow:hidden;}
 .wxdr-drawer[hidden]{display:none;}
+#wx-view-chat-detail.wxdr-open .wx-input-bar{display:none!important;}
 .wxdr-head{position:relative;padding:14px 20px 8px;text-align:center;flex-shrink:0;}
-.wxdr-close{position:absolute;left:14px;top:14px;width:40px;height:40px;border:0;border-radius:50%;background:#f2f2f7;color:#171717;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.wxdr-close{position:absolute;left:14px;top:14px;width:40px;height:40px;border:1px solid #e9e9ee;border-radius:50%;background:#ffffff;color:#171717;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
 .wxdr-close:active{transform:scale(.94);}
+.wxdr-share{position:absolute;right:14px;top:14px;width:40px;height:40px;border:1px solid #e9e9ee;border-radius:50%;background:#ffffff;color:#171717;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.wxdr-share:active{transform:scale(.94);}
 .wxdr-ava{position:relative;width:96px;height:96px;margin:4px auto 0;cursor:pointer;}
 .wxdr-ava img{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;background:#f2f2f7;}
 .wxdr-ava-fallback{width:96px;height:96px;border-radius:50%;background:#e8e8ed;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#8a8b91;}
@@ -17,12 +20,10 @@
 .wxdr-tabs{display:flex;gap:2px;margin:14px 16px 0;padding:4px;background:#f5f5f8;border-radius:999px;flex-shrink:0;}
 .wxdr-tab{flex:1;border:0;background:transparent;border-radius:999px;height:46px;display:flex;align-items:center;justify-content:center;color:#171717;cursor:pointer;padding:0;}
 .wxdr-tab.wxdr-on{background:#e8e8ee;}
-.wxdr-tab.wxdr-dim{opacity:.38;}
 .wxdr-tab:active{transform:scale(.96);}
 .wxdr-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 20px 24px;}
 .wxdr-view{display:none;}
 .wxdr-view.wxdr-on{display:block;}
-.wxdr-back{border:0;background:none;padding:12px 0 2px;font-size:15px;color:#171717;cursor:pointer;display:flex;align-items:center;gap:2px;}
 .wxdr-sec{font-size:20px;font-weight:800;margin:18px 0 8px;}
 .wxdr-status{background:#f7f7f8;border-radius:16px;padding:14px 16px;margin-top:10px;}
 .wxdr-status-row{display:flex;gap:8px;font-size:14px;line-height:1.6;}
@@ -59,13 +60,38 @@
 .wxdr-in-row.wxdr-open .wxdr-in-detail{display:block;}
 .wxdr-in-detail b{color:#171717;}
 .wxdr-in-back{margin-top:10px;border:1px solid #e8e8ed;background:#ffffff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;}
-.wxdr-tb-group{margin-top:16px;}
-.wxdr-tb-title{font-size:15px;font-weight:800;margin-bottom:4px;}
-.wxdr-tb-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;}
-.wxdr-tb-k{color:#8a8b91;flex-shrink:0;}
-.wxdr-tb-v{text-align:right;min-width:0;word-break:break-all;}
 .wxdr-diary-host{min-height:420px;}
-.wxdr-gift{position:absolute;left:0;right:0;bottom:60px;z-index:70;background:#ffffff;border-top:1px solid #ececef;box-shadow:0 -8px 24px rgba(0,0,0,.08);padding:14px 16px 20px;}
+/* ── 工具箱：小手机的设置 ── */
+.wxdr-set-group{margin-top:16px;}
+.wxdr-set-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;}
+.wxdr-set-t{font-size:15px;font-weight:800;}
+.wxdr-set-v{font-size:13px;color:#8a8b91;flex-shrink:0;}
+.wxdr-set-row{width:100%;border:0;background:none;padding:12px 0;cursor:pointer;font:inherit;color:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;}
+.wxdr-mcp-row{display:flex;align-items:center;gap:10px;padding:10px 0;}
+.wxdr-mcp-main{flex:1;min-width:0;}
+.wxdr-mcp-name{display:block;font-size:15px;font-weight:700;line-height:1.4;}
+.wxdr-mcp-url{display:block;font-size:12px;color:#8a8b91;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.wxdr-mcp-toggle{border:0;background:none;padding:4px;cursor:pointer;flex-shrink:0;}
+.wxdr-mcp-del{border:0;background:none;color:#8a8b91;font-size:22px;line-height:1;padding:4px 6px;cursor:pointer;flex-shrink:0;}
+.wxdr-add{width:100%;border:1px dashed #c7c7cc;background:none;border-radius:14px;height:44px;font-size:14px;color:#171717;cursor:pointer;margin-top:6px;}
+.wxdr-add:active{background:#f7f7f8;}
+.wxdr-mcp-form{margin-top:8px;display:flex;flex-direction:column;gap:8px;}
+.wxdr-input{width:100%;box-sizing:border-box;border:1px solid #e8e8ed;border-radius:12px;background:#f7f7f8;padding:10px 12px;font-size:14px;color:#171717;outline:none;}
+.wxdr-input:focus{border-color:#0095f6;background:#ffffff;}
+.wxdr-form-btns{display:flex;gap:8px;}
+.wxdr-mini-btn{flex:1;border:1px solid #e8e8ed;background:#ffffff;border-radius:999px;height:40px;font-size:14px;color:#171717;cursor:pointer;}
+.wxdr-mini-primary{background:#171717;border-color:#171717;color:#ffffff;}
+.wxdr-model-list{margin-top:4px;}
+.wxdr-model-opt{width:100%;border:0;background:none;padding:12px 0;cursor:pointer;font:inherit;color:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;font-size:15px;}
+.wxdr-model-check{color:#0095f6;font-size:16px;flex-shrink:0;}
+.wxdr-model-custom{display:flex;gap:8px;margin-top:4px;}
+.wxdr-model-custom .wxdr-input{flex:1;min-width:0;}
+.wxdr-model-custom .wxdr-mini-btn{flex:0 0 72px;}
+.wxdr-switch{position:relative;width:48px;height:28px;border-radius:999px;background:#e8e8ed;flex-shrink:0;transition:background .2s;}
+.wxdr-switch i{position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:50%;background:#ffffff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:left .2s;}
+.wxdr-switch.wxdr-on{background:#34c759;}
+.wxdr-switch.wxdr-on i{left:22px;}
+.wxdr-gift{position:absolute;left:0;right:0;bottom:60px;z-index:170;background:#ffffff;border-top:1px solid #ececef;box-shadow:0 -8px 24px rgba(0,0,0,.08);padding:14px 16px 20px;}
 .wxdr-gift[hidden]{display:none;}
 .wxdr-gift-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
 .wxdr-gift-title{font-size:16px;font-weight:800;}
