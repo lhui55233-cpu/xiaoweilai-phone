@@ -58,7 +58,7 @@
 
 :is(.sys-app-window[data-app-sandbox="wechat"], body) .wx-app-root > .wx-tab-bar {
   height: calc(56px + 30px) !important;
-  padding: 0 10.25% 30px !important; /* [底栏对齐 Muse] 两侧留白按 Muse 实测：首/末图标中心在 18.2%/81.8%，图标间距 15.9%（5 个 flex:1 项，左右各留 10.25%） */
+  padding: 0 4px 30px !important;
   background: #ffffff !important;
   border-top: 0 !important;
   box-shadow: none;
