@@ -1,7 +1,5 @@
 
 /* GROUP-AY-INTERACTIONS · 8 仓库调研 A 清单（只借思路，自写实现；来源见各条注释） */
-.wx-ps-stack{perspective:1000px}
-.wx-ps-layer{transform-style:preserve-3d}
 /* A3 统一 0.8s 翻折：塔罗翻牌 0.7s -> 0.8s（减弱动效时不覆盖 .01ms 规则） */
 @media (prefers-reduced-motion: no-preference){
   .tarot-ax-flipper{transition-duration:.8s !important}

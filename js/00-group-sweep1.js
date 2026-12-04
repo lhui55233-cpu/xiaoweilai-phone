@@ -13405,11 +13405,18 @@ handleImgUpload: (input) => {
       o.id = 'wx-img-zoom-overlay';
       o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:99999;display:flex;align-items:center;justify-content:center;cursor:pointer;';
       o.innerHTML = '<img id="wx-zoom-img" src="' + list[idx] + '" style="max-width:92%;max-height:92%;object-fit:contain;border-radius:6px;transition:transform .25s ease;">'
-        + (list.length > 1 ? '<div id="wx-zoom-count" style="position:absolute;bottom:28px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:11px;pointer-events:none;">' + (idx + 1) + ' / ' + list.length + '</div>' : '')
+        + '<div id="wx-zoom-top" style="position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;pointer-events:none;">'
+        + '<button id="wx-zoom-close" type="button" aria-label="关闭" style="pointer-events:auto;width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.14);color:#fff;font-size:17px;line-height:1;cursor:pointer;">✕</button>'
+        + (list.length > 1 ? '<div id="wx-zoom-count" style="color:#fff;font-size:13px;background:rgba(0,0,0,.45);padding:4px 11px;border-radius:11px;pointer-events:none;">' + (idx + 1) + ' / ' + list.length + '</div>' : '<div></div>')
+        + '<button id="wx-zoom-share" type="button" aria-label="分享" style="pointer-events:auto;width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4.2M8.6 13.4l6.8 4.2"/></svg></button></div>'
         + '<div id="wx-zoom-tip" style="position:absolute;bottom:64px;left:50%;transform:translateX(-50%);color:#fff;font-size:12px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:11px;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;">已经是第一张</div>';
       document.body.appendChild(o);
       var img = o.querySelector('#wx-zoom-img');
       var countEl = o.querySelector('#wx-zoom-count');
+      var closeBtn = o.querySelector('#wx-zoom-close');
+      var shareBtn = o.querySelector('#wx-zoom-share');
+      if (closeBtn) closeBtn.addEventListener('click', function (ev) { ev.stopPropagation(); o.remove(); });
+      if (shareBtn) shareBtn.addEventListener('click', function (ev) { ev.stopPropagation(); WeChatAppEngine._zoomLongPressMenu(list[idx], mid); });
       var tipEl = o.querySelector('#wx-zoom-tip');
       var zoomed = false, tipTimer = null;
       var showTip = function (txt) { if (!tipEl) return; tipEl.textContent = txt; tipEl.style.opacity = '1'; clearTimeout(tipTimer); tipTimer = setTimeout(function(){ tipEl.style.opacity = '0'; }, 900); };
@@ -13512,43 +13519,23 @@ handleImgUpload: (input) => {
   },
 
   // ══════════════════════════════════════════════════════════════════
-  // GROUP-L-PHOTOSTACK · L组：微信多图堆叠卡片（PhotoStack 风格，自写实现）
-  // 出处：PhotoStack / Wren036 https://github.com/Wren036/PhotoStack
-  // 许可 PolyForm Noncommercial 1.0.0（个人非商业用途免费）；未复制其源码，
-  // 只按 README 实测参数自己实现。照片来源：手机里已有真实数据——聊天图片
-  // 消息（wxStore.sessions[].messages，type:'image'，url / photos）、朋友圈
-  // （wxStore.moments 的 img / images[]）、相册汇总（phone_album_local_v1
-  // 及 D 组 collectPhotos）。不新增 localStorage 键。
-  // 实测参数：恒定三层可见；探边 15px、每深一层 +12px；每层递进旋转 2.2°；
-  // 每层缩小 0.08；擦洗模型（行程→进度 0→1，顶卡滑出到峰值再回落）；
-  // 快甩阈值 0.4px/ms、10px 防误触下限；首末张约 24px 弹性区间。
-  // 展开：双时间轴——时间轴1（0→260ms）各卡飞到目标位；时间轴2（260ms后）
-  // 淡入收尾并接管滚动位置（见 expand 里 _psAnchorScroll 的两次校准）。
+  // GROUP-L-PHOTOSTACK · L组：微信多图 3D 扇形卡片（自写实现）
+  // 参考：未来发的视频帧 card-anim-frames/v2/（f_001/f_005/f_009）——
+  // 一条消息多张图时不再纵向堆叠，而是 3 张卡片扇形排开：中间一张正对，
+  // 左右两张向两侧倾斜（rotateY ±28° + rotateZ ±4°）、带 3D 透视、互相叠压，
+  // 像手里捏着的一把牌；轮转时各卡在左/中/右三个槽位之间平滑换位。
+  // 轮转：自动（3.6s 一步，划动/看图时暂停）+ 手指左右滑；点一张卡片进
+  // 全屏查看器（zoomImage，顶部 X 关闭 / 计数 / 分享）。单图（旧格式）原样
+  // 不动；朋友圈仍用 gridHTML 网格。照片来源：手机里已有真实数据——聊天
+  // 图片消息（wxStore.sessions[].messages，type:'image'，url / photos）、
+  // 朋友圈（wxStore.moments 的 img / images[]）、相册汇总
+  // （phone_album_local_v1 及 D 组 collectPhotos）。不新增 localStorage 键。
+  // 旧版纵向堆叠（擦洗拖动 + 顶卡飞出）已随扇形改版整段删掉，不留孤儿。
   // ══════════════════════════════════════════════════════════════════
   PhotoStack: {
-    PEEK0: 15, PEEK_STEP: 12, ROT: 2.2, SCALE: 0.08,
-    FLING_V: 0.4, MIN_DRAG: 10, EDGE: 24, DRAG_RANGE: 120, FLY_OUT: 220,
-    _registry: {}, _expanded: {}, _idx: {}, _drag: null, _docBound: false,
+    FAN_ROT_MS: 3600, FAN_SWIPE_PX: 45, FAN_FLING_V: 0.4, FAN_MIN_DRAG: 10,
+    _registry: {}, _expanded: {}, _idx: {}, _fanTimer: null, _fanDrag: null,
     _key: function (mid, ctx) { return ctx + ':' + mid; },
-    // 层 d 的静止参数（d=0 顶卡）
-    restParams: function (d) {
-      return { peek: d === 0 ? 0 : (15 + (d - 1) * 12), rot: d * 2.2, scale: 1 - d * 0.08 };
-    },
-    // 擦洗插值：进度 p 时层 d 向层 d-1 的位置靠拢；顶卡另加横向滑出
-    layerTransform: function (d, p, dir) {
-      p = Math.max(0, Math.min(1, p || 0)); dir = dir || 1;
-      var cur = this.restParams(d), prev = this.restParams(Math.max(0, d - 1));
-      var peek = cur.peek + (prev.peek - cur.peek) * p;
-      var rot = cur.rot + (prev.rot - cur.rot) * p;
-      var sc = cur.scale + (prev.scale - cur.scale) * p;
-      var tx = 0;
-      if (d === 0) tx = dir * p * 120;
-      // AY·A7：层叠纵深用 Z 轴拉开（每层 -14px，需配合 AY CSS 的 perspective 1000）；
-    // 拖拽倾斜 0.05deg/px 沿用 L 组既有参数：顶卡 dir*p*6、行程 120px，
-    // 满行程恰为 6deg = 0.05deg/px，已验证等值，不重复实现。
-      var s = 'translate(' + tx.toFixed(1) + 'px, ' + peek.toFixed(1) + 'px) translateZ(' + (-d * 14) + 'px) rotate(' + (rot + (d === 0 ? dir * p * 6 : 0)).toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
-      return s;
-    },
     photosOfMsg: function (m) {
       if (!m) return [];
       if (Array.isArray(m.photos) && m.photos.length) return m.photos.filter(function (u) { return !!u; });
@@ -13561,7 +13548,6 @@ handleImgUpload: (input) => {
     },
     isExpanded: function (mid, ctx) { return !!this._expanded[this._key(mid, ctx)]; },
     curIdx: function (mid, ctx) { return this._idx[this._key(mid, ctx)] || 0; },
-    _layers: function (el) { return Array.prototype.slice.call(el.querySelectorAll('.wx-ps-layer')); },
     _findStack: function (mid, ctx) {
       try { return document.querySelector('[data-ps-mid="' + String(mid).replace(/"/g, '') + '"][data-ps-ctx="' + ctx + '"]'); }
       catch (e) { return null; }
@@ -13574,26 +13560,137 @@ handleImgUpload: (input) => {
       try { return document.querySelector('[data-ps-expanded="' + String(mid).replace(/"/g, '') + '"][data-ps-ctx="' + ctx + '"]'); }
       catch (e) { return null; }
     },
-    // 渲染一层堆叠（wrap 含卡片 + 计数/展开行）；渲染时把 photos 登记进内存表
+    // 扇形槽位 -1/0/+1 对应的 transform（与 css/01 的 .wx-fan-left/center/right 一致）
+    fanSlotTransform: function (slot) {
+      if (slot === 0) return 'translateX(0px) translateZ(24px) rotateY(0deg) rotateZ(0deg) scale(1)';
+      if (slot < 0) return 'translateX(-64px) translateZ(-36px) rotateY(-28deg) rotateZ(-4deg) scale(0.94)';
+      return 'translateX(64px) translateZ(-36px) rotateY(28deg) rotateZ(4deg) scale(0.94)';
+    },
+    // 每张照片相对当前中卡的槽位：0 中 / ±1 左右 / 其余隐藏（off）
+    fanSlotOf: function (photoIdx, idx, n) {
+      var off = ((photoIdx - idx) % n + n) % n;
+      if (off > n / 2) off -= n;
+      return off;
+    },
+    // 渲染一手扇形牌（wrap 含扇形 + 计数/展开行）；渲染时把 photos 登记进内存表
     stackHTML: function (mid, photos, ctx) {
       var n = photos.length, idx = this.curIdx(mid, ctx) % n;
       this._idx[this._key(mid, ctx)] = idx;
       this._registry[this._key(mid, ctx)] = photos.slice();
-      var layers = Math.min(3, n), html = '';
-      for (var d = 0; d < layers; d++) {
-        var src = photos[(idx + d) % n];
-        html += '<img class="wx-ps-layer" data-ps-depth="' + d + '" src="' + src + '" draggable="false"'
-          + ' style="transform:' + this.layerTransform(d, 0, 1) + ';z-index:' + (30 - d) + ';"'
-          + ' onclick="WeChatAppEngine.PhotoStack.openCurrent(this)">';
+      this._ensureFanTimer();
+      var cards = '';
+      for (var i = 0; i < n; i++) {
+        var slot = this.fanSlotOf(i, idx, n);
+        var cls = slot === 0 ? 'wx-fan-center' : (slot === -1 ? 'wx-fan-left' : (slot === 1 ? 'wx-fan-right' : 'wx-fan-off'));
+        cards += '<img class="wx-fan-card ' + cls + '" data-fan-i="' + i + '" src="' + photos[i] + '" draggable="false">';
       }
       return '<div class="wx-ps-wrap" data-ps-wrap="' + mid + ':' + ctx + '">'
-        + '<div class="wx-ps-stack" data-ps-mid="' + mid + '" data-ps-ctx="' + ctx + '" data-ps-idx="' + idx + '" data-ps-count="' + n + '"'
-        + ' onpointerdown="WeChatAppEngine.PhotoStack.onDown(event,this)">'
+        + '<div class="wx-fan" data-ps-mid="' + mid + '" data-ps-ctx="' + ctx + '" data-ps-idx="' + idx + '" data-ps-count="' + n + '"'
+        + ' onpointerdown="WeChatAppEngine.PhotoStack.fanDown(event,this)">'
         + '<span class="wx-ps-badge">共 ' + n + ' 张</span>'
-        + html + '</div>'
+        + '<div class="wx-fan-stage">' + cards + '</div></div>'
         + '<div class="wx-ps-foot"><span class="wx-ps-count">' + (idx + 1) + ' / ' + n + '</span>'
         + '<button class="wx-ps-expand" onclick="WeChatAppEngine.PhotoStack.expand(\'' + mid + '\',\'' + ctx + '\')">展开</button></div>'
         + '</div>';
+    },
+    // 按下标重排各卡槽位（不触发整聊天的 renderUpdates，不丢滚动位置）
+    fanApply: function (fanEl, nextIdx) {
+      var mid = fanEl.getAttribute('data-ps-mid'), ctx = fanEl.getAttribute('data-ps-ctx');
+      var photos = this._registry[this._key(mid, ctx)] || [];
+      if (!photos.length) return;
+      var n = photos.length;
+      var idx = ((nextIdx % n) + n) % n;
+      this._idx[this._key(mid, ctx)] = idx;
+      fanEl.setAttribute('data-ps-idx', String(idx));
+      var cards = fanEl.querySelectorAll('.wx-fan-card');
+      for (var i = 0; i < cards.length; i++) {
+        var pi = parseInt(cards[i].getAttribute('data-fan-i') || '0', 10);
+        var slot = this.fanSlotOf(pi, idx, n);
+        cards[i].className = 'wx-fan-card ' + (slot === 0 ? 'wx-fan-center' : (slot === -1 ? 'wx-fan-left' : (slot === 1 ? 'wx-fan-right' : 'wx-fan-off')));
+      }
+      var foot = fanEl.parentElement ? fanEl.parentElement.querySelector('.wx-ps-count') : null;
+      if (foot) foot.textContent = (idx + 1) + ' / ' + n;
+    },
+    // 扇形轮转一步：dir=1 下一张进中位，dir=-1 上一张进中位
+    fanRotate: function (fanEl, dir) {
+      if (!fanEl) return;
+      var idx = parseInt(fanEl.getAttribute('data-ps-idx') || '0', 10);
+      var n = parseInt(fanEl.getAttribute('data-ps-count') || '1', 10);
+      if (n < 2) return;
+      this.fanApply(fanEl, idx + dir);
+    },
+    // 自动轮转：一个全局定时器，每步推进所有在视口内的扇形；看图/拖动/切后台时停
+    _ensureFanTimer: function () {
+      if (this._fanTimer) return;
+      var self = this;
+      this._fanTimer = setInterval(function () {
+        if (document.hidden) return;
+        if (document.getElementById('wx-img-zoom-overlay')) return;
+        var now = Date.now();
+        var fans = document.querySelectorAll('.wx-fan');
+        for (var i = 0; i < fans.length; i++) {
+          var f = fans[i];
+          if (self._fanDrag && self._fanDrag.el === f) continue;
+          if (f._fanPausedUntil && now < f._fanPausedUntil) continue;
+          var r = f.getBoundingClientRect();
+          if (r.bottom < 0 || r.top > window.innerHeight) continue;
+          self.fanRotate(f, 1);
+        }
+      }, this.FAN_ROT_MS);
+    },
+    // ── 扇形手势：左右滑换位、点卡片进全屏查看器 ──
+    fanDown: function (ev, fanEl) {
+      if (!fanEl || this._fanDrag) return;
+      var x = (ev.clientX !== undefined) ? ev.clientX : (ev.touches && ev.touches[0] ? ev.touches[0].clientX : 0);
+      this._fanDrag = { el: fanEl, x0: x, dx: 0, t0: Date.now(), moved: false };
+      var self = this;
+      if (!fanEl._fanDocBound) {
+        fanEl._fanDocBound = true;
+        document.addEventListener('pointermove', function (e) { self.fanMove(e); }, { passive: true });
+        document.addEventListener('pointerup', function (e) { self.fanUp(e); }, { passive: true });
+        document.addEventListener('pointercancel', function (e) { self.fanUp(e); }, { passive: true });
+      }
+      try { if (ev.preventDefault) ev.preventDefault(); } catch (e) {}
+    },
+    fanMove: function (ev) {
+      var d = this._fanDrag; if (!d) return;
+      var x = (ev.clientX !== undefined) ? ev.clientX : (ev.touches && ev.touches[0] ? ev.touches[0].clientX : 0);
+      d.dx = x - d.x0;
+      if (Math.abs(d.dx) >= this.FAN_MIN_DRAG) d.moved = true;
+      if (!d.moved) return;
+      var stage = d.el.querySelector('.wx-fan-stage');
+      if (stage) {
+        var cl = Math.max(-48, Math.min(48, d.dx));
+        stage.classList.add('wx-fan-dragging');
+        stage.style.transform = 'translateX(' + cl.toFixed(1) + 'px) rotateY(' + (cl * 0.12).toFixed(2) + 'deg)';
+      }
+    },
+    fanUp: function (ev) {
+      var d = this._fanDrag; if (!d) return;
+      this._fanDrag = null;
+      var fanEl = d.el;
+      var stage = fanEl.querySelector('.wx-fan-stage');
+      if (stage) { stage.classList.remove('wx-fan-dragging'); stage.style.transform = ''; }
+      fanEl._fanPausedUntil = Date.now() + 8000;
+      var dt = Math.max(1, Date.now() - d.t0);
+      var v = Math.abs(d.dx) / dt;
+      var n = parseInt(fanEl.getAttribute('data-ps-count') || '1', 10);
+      var idx = parseInt(fanEl.getAttribute('data-ps-idx') || '0', 10);
+      if (d.moved && Math.abs(d.dx) >= this.FAN_MIN_DRAG && (v > this.FAN_FLING_V || Math.abs(d.dx) >= this.FAN_SWIPE_PX)) {
+        this.fanApply(fanEl, idx + (d.dx < 0 ? 1 : -1));
+        return;
+      }
+      if (!d.moved || Math.abs(d.dx) < this.FAN_MIN_DRAG) {
+        // 点卡片：进全屏查看器（点空白处不进）
+        var t = ev.target && ev.target.closest ? ev.target.closest('.wx-fan-card') : null;
+        if (t && !t.classList.contains('wx-fan-off')) {
+          var pi = parseInt(t.getAttribute('data-fan-i') || '0', 10);
+          var photos = this._registry[this._key(fanEl.getAttribute('data-ps-mid'), fanEl.getAttribute('data-ps-ctx'))] || [];
+          if (photos.length && pi >= 0 && pi < photos.length) {
+            WeChatAppEngine.zoomImage(photos[pi], photos, pi, fanEl.getAttribute('data-ps-mid'));
+          }
+        }
+      }
     },
     // 展开后：微信式网格（2–4 张两列、5+ 张三列，超 9 张右下角 +N），点任意一张进查看器（带序号）
     expandedHTML: function (mid, photos, ctx, flyFrom) {
@@ -13634,11 +13731,13 @@ handleImgUpload: (input) => {
       html += '</div>';
       return html;
     },
-    // 按层参数算展开起飞位：前三张从堆叠位飞出，其余从下方淡入
+    // 按槽位算展开起飞位：前三张从扇形位飞出，其余从下方淡入
     _flyFrom: function (el, n) {
-      var out = [], d;
-      for (var i = 0; i < n; i++) {
-        if (i < 3) { var p = this.restParams(i); out.push('translate(0px, ' + p.peek.toFixed(1) + 'px) rotate(' + p.rot.toFixed(2) + 'deg) scale(' + p.scale.toFixed(3) + ')'); }
+      var out = [], i;
+      var idx = 0;
+      try { idx = parseInt(el.getAttribute('data-ps-idx') || '0', 10) || 0; } catch (e) {}
+      for (i = 0; i < n; i++) {
+        if (i < 3) { var slot = this.fanSlotOf(i, idx, n); out.push(slot === 0 || slot === -1 || slot === 1 ? this.fanSlotTransform(slot) : 'translate(0px, 24px) rotate(0deg) scale(0.96)'); }
         else out.push('translate(0px, 24px) rotate(0deg) scale(0.96)');
       }
       return out;
@@ -13667,7 +13766,7 @@ handleImgUpload: (input) => {
       var wrap = this._findWrap(mid, ctx); if (!wrap) return;
       var photos = this._registry[this._key(mid, ctx)] || [];
       if (photos.length < 2) return;
-      var stack = wrap.querySelector('.wx-ps-stack');
+      var stack = wrap.querySelector('.wx-fan');
       var sc = this._scrollParent(wrap);
       var topBefore = wrap.getBoundingClientRect().top;
       var flyFrom = this._flyFrom(stack, photos.length);
@@ -13697,119 +13796,6 @@ handleImgUpload: (input) => {
       this._anchorScroll(sc, wrap, topBefore);
       var self = this;
       setTimeout(function () { var w2 = self._findWrap(mid, ctx); if (w2) self._anchorScroll(sc, w2, topBefore); }, 300);
-    },
-    // 点堆叠本身：展开成网格（不再直接进查看器）；拖动后 350ms 内不响应点开（防误触守卫复用）
-    openCurrent: function (imgEl) {
-      // 刚拖动过（pointerup 后 click 仍会触发）→ 350ms 内不响应点开
-      if (Date.now() < (this._clickGuardUntil || 0)) return;
-      var stack = imgEl ? imgEl.closest('.wx-ps-stack') : null;
-      if (!stack) return;
-      var mid = stack.getAttribute('data-ps-mid'), ctx = stack.getAttribute('data-ps-ctx');
-      if (mid) this.expand(mid, ctx);
-    },
-    // ── 擦洗拖动 ──
-    onDown: function (ev, stackEl) {
-      if (!stackEl || this._drag) return;
-      var x = (ev.clientX !== undefined) ? ev.clientX : (ev.touches && ev.touches[0] ? ev.touches[0].clientX : 0);
-      this._drag = { el: stackEl, x0: x, lastX: x, t0: Date.now(), lastT: Date.now(), dx: 0, moved: false, dir: 1 };
-      var self = this;
-      if (!this._docBound) {
-        this._docBound = true;
-        document.addEventListener('pointermove', function (e) { self.onMove(e); }, { passive: true });
-        document.addEventListener('pointerup', function (e) { self.onUp(e); }, { passive: true });
-        document.addEventListener('pointercancel', function (e) { self.onUp(e); }, { passive: true });
-      }
-      try { if (ev.preventDefault) ev.preventDefault(); } catch (e) {}
-    },
-    onMove: function (ev) {
-      var d = this._drag; if (!d) return;
-      var x = (ev.clientX !== undefined) ? ev.clientX : (ev.touches && ev.touches[0] ? ev.touches[0].clientX : 0);
-      var now = Date.now();
-      d.dx = x - d.x0; d.lastX = x; d.lastT = now;
-      if (Math.abs(d.dx) >= 10) d.moved = true;
-      if (!d.moved) return;
-      d.dir = d.dx < 0 ? 1 : -1;
-      var n = parseInt(d.el.getAttribute('data-ps-count') || '1', 10);
-      var idx = parseInt(d.el.getAttribute('data-ps-idx') || '0', 10);
-      var atEdge = (d.dir === 1 && idx >= n - 1) || (d.dir === -1 && idx <= 0);
-      var effDx = d.dx, p;
-      if (atEdge) {
-        // 首末张弹性区间：约 24px 橡皮筋，拖得越远阻力越大，永远翻不过去
-        var sgn = d.dx < 0 ? -1 : 1;
-        effDx = sgn * 24 * (1 - Math.exp(-Math.abs(d.dx) / 24));
-        p = Math.abs(effDx) / 120;
-        d.edgeDx = effDx;
-      } else { p = Math.min(1, Math.abs(d.dx) / 120); d.edgeDx = null; }
-      this._applyScrub(d.el, p, d.dir, effDx);
-    },
-    _applyScrub: function (stackEl, p, dir, effDx) {
-      var layers = this._layers(stackEl);
-      for (var i = 0; i < layers.length; i++) {
-        var depth = parseInt(layers[i].getAttribute('data-ps-depth') || '0', 10);
-        layers[i].classList.add('wx-ps-noanim');
-        var t = this.layerTransform(depth, p, dir);
-        if (depth === 0 && effDx !== undefined && effDx !== null) {
-          // 顶卡跟手：弹性区间内用橡皮筋位移，否则用真实位移
-          var tx = (this._drag && this._drag.edgeDx !== null && this._drag.edgeDx !== undefined) ? this._drag.edgeDx : effDx;
-          t = 'translate(' + tx.toFixed(1) + 'px, 0px) rotate(' + (dir * p * 6).toFixed(2) + 'deg) scale(1)';
-        }
-        layers[i].style.transform = t;
-        layers[i].style.opacity = depth === 0 ? String(1 - p * 0.4) : '1';
-      }
-    },
-    onUp: function (ev) {
-      var d = this._drag; if (!d) return;
-      this._drag = null;
-      if (d.moved) this._clickGuardUntil = Date.now() + 350;
-      var stackEl = d.el;
-      var dt = Math.max(1, Date.now() - d.t0);
-      var v = Math.abs(d.dx) / dt; // px/ms
-      var p = Math.min(1, Math.abs(d.dx) / 120);
-      var n = parseInt(stackEl.getAttribute('data-ps-count') || '1', 10);
-      var idx = parseInt(stackEl.getAttribute('data-ps-idx') || '0', 10);
-      var atEdge = (d.dir === 1 && idx >= n - 1) || (d.dir === -1 && idx <= 0);
-      var shouldAdvance = !atEdge && Math.abs(d.dx) >= 10 && (v > 0.4 || p >= 0.5);
-      if (!d.moved || Math.abs(d.dx) < 10) { this._renderLayers(stackEl); return; }
-      if (shouldAdvance) {
-        // 快甩/过半：顶卡飞出（220px），落定后下标进一位、层位复位
-        var layers = this._layers(stackEl);
-        if (layers[0]) {
-          layers[0].classList.remove('wx-ps-noanim');
-          layers[0].style.transform = 'translate(' + (d.dir * 220) + 'px, 0px) rotate(' + (d.dir * 12) + 'deg) scale(1)';
-          layers[0].style.opacity = '0';
-        }
-        var self = this, mid = stackEl.getAttribute('data-ps-mid'), ctx = stackEl.getAttribute('data-ps-ctx');
-        var next = (idx + d.dir + n) % n;
-        setTimeout(function () {
-          self._idx[self._key(mid, ctx)] = next;
-          var st2 = self._findStack(mid, ctx);
-          if (st2) self._renderLayers(st2, next);
-        }, 190);
-      } else {
-        // 回落：顶卡滑回原位
-        this._renderLayers(stackEl);
-      }
-    },
-    // 按下标重排各层图片与层位（不触发整聊天的 renderUpdates，不丢滚动位置）
-    _renderLayers: function (stackEl, nextIdx) {
-      var mid = stackEl.getAttribute('data-ps-mid'), ctx = stackEl.getAttribute('data-ps-ctx');
-      var photos = this._registry[this._key(mid, ctx)] || [];
-      if (!photos.length) return;
-      var n = photos.length;
-      var idx = (nextIdx !== undefined && nextIdx !== null) ? nextIdx : this.curIdx(mid, ctx);
-      idx = ((idx % n) + n) % n;
-      this._idx[this._key(mid, ctx)] = idx;
-      stackEl.setAttribute('data-ps-idx', String(idx));
-      var layers = this._layers(stackEl);
-      for (var i = 0; i < layers.length; i++) {
-        var depth = parseInt(layers[i].getAttribute('data-ps-depth') || '0', 10);
-        layers[i].classList.remove('wx-ps-noanim');
-        layers[i].setAttribute('src', photos[(idx + depth) % n]);
-        layers[i].style.transform = this.layerTransform(depth, 0, 1);
-        layers[i].style.opacity = '1';
-      }
-      var foot = stackEl.parentElement ? stackEl.parentElement.querySelector('.wx-ps-count') : null;
-      if (foot) foot.textContent = (idx + 1) + ' / ' + n;
     },
     // 根因修：堆叠卡片只在 photos>=2 的消息上渲染，但用户平时一张一张发图，
     // 每张都是单 url 消息，堆叠永远没机会出现。单张发图时，若 5 分钟内刚发过
