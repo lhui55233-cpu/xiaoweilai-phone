@@ -39,6 +39,7 @@
   var LS_IMG_ADDR = 'wxdr_phone_proactive_img_addr_v1';
   var LS_VOICE_ADDR = 'wxdr_phone_proactive_voice_addr_v1';
   var LS_SCRAPE_ADDR = 'wxdr_phone_scrape_addr_v1';
+  var LS_INNER = 'wxdr_phone_inner_on_v1';
   var MODEL_OPTIONS = ['Gemini 2.5 Flash', 'Gemini 2.5 Pro', 'GPT-4o mini', 'GPT-4o'];
   var tbMcpForm = false;
   var tbModelOpen = false;
@@ -142,6 +143,27 @@
     try { if (window.CharInnerLife && CharInnerLife.currentState) return innerStateLabel(CharInnerLife.currentState(new Date())); } catch (e) {}
     return '';
   }
+  /* 心声开关：默认开，只有明确写 '0' 才关。 */
+  function innerOn() {
+    try { return localStorage.getItem(LS_INNER) !== '0'; } catch (e) { return true; }
+  }
+  function setInnerOn(on) {
+    try { localStorage.setItem(LS_INNER, on ? '1' : '0'); } catch (e) {}
+  }
+  /* 内心日志的 appraise 有时会写进内部判断（节流门/开关名/变量名），不能直接上屏。
+   * 根因：CharInnerLife（js/08）把诊断写进 appraise；抽屉只读不改它，所以在这里洗掉：
+   * 含内部标记的整句丢弃，改用人话心情。 */
+  var INNER_JUNK = /检查节流门|节流门|动手开关|proactive_off|proactive_on|ENGAGED|IDLE|DORMANT|DREAM|[a-z][a-z0-9_]*:[a-z0-9_]+/;
+  function cleanThought(s) {
+    var t = String(s == null ? '' : s).trim();
+    if (!t) return '';
+    if (INNER_JUNK.test(t)) return '';
+    return t;
+  }
+  function moodForState(state) {
+    var map = { ENGAGED: '在想你', IDLE: '在等你', DORMANT: '有点困', DREAM: '正在做梦' };
+    return map[state] || '';
+  }
   function memories() {
     var list = readJSON('guichao.memories.v1', []);
     if (!Array.isArray(list)) return [];
@@ -184,10 +206,12 @@
   function buildTimeline() {
     var items = [];
     var log = innerLog();
-    for (var i = 0; i < log.length; i++) {
-      var e = log[i];
-      if (!e || !e.ts) continue;
-      items.push({ ts: e.ts, kind: 'inner', title: innerStateLabel(e.state) || '内心', desc: e.act || e.appraise || '', ref: 'inner' });
+    if (innerOn()) {
+      for (var i = 0; i < log.length; i++) {
+        var e = log[i];
+        if (!e || !e.ts) continue;
+        items.push({ ts: e.ts, kind: 'inner', title: innerStateLabel(e.state) || '内心', desc: cleanThought(e.act) || cleanThought(e.appraise) || innerStateLabel(e.state) || '', ref: 'inner' });
+      }
     }
     var entries = diaryEntries();
     for (var j = 0; j < entries.length; j++) {
@@ -257,9 +281,9 @@
       + '</div>'
       + '<div class="wxdr-tabs">'
       + tabBtn('home', 'list', '活动历程')
+      + tabBtn('inner', 'clock', '心声')
       + tabBtn('toolbox', 'shield', '工具箱')
       + tabBtn('phone', 'monitor', '查手机')
-      + tabBtn('clock', 'clock', '时钟')
       + tabBtn('fingerprint', 'fingerprint', '人设与记忆')
       + '</div>'
       + '<div class="wxdr-body">'
@@ -311,7 +335,7 @@
   /* ── 视图渲染 ── */
   function setActiveTab(view) {
     if (!els) return;
-    var map = { home: 'home', fingerprint: 'fingerprint', memory: 'fingerprint', diary: 'home', inner: 'home', toolbox: 'toolbox' };
+    var map = { home: 'home', fingerprint: 'fingerprint', memory: 'fingerprint', diary: 'home', inner: 'inner', toolbox: 'toolbox' };
     var active = map[view] || 'home';
     Object.keys(els.tabs).forEach(function (k) { els.tabs[k].classList.toggle('wxdr-on', k === active); });
   }
@@ -345,8 +369,13 @@
     var v = els.views.home; if (!v) return;
     var st = currentStateLabel();
     var log = innerLog();
+    var latest = null;
+    for (var i = log.length - 1; i >= 0; i--) { if (log[i] && log[i].ts) { latest = log[i]; break; } }
     var mood = '';
-    for (var i = log.length - 1; i >= 0; i--) { if (log[i] && log[i].appraise) { mood = log[i].appraise; break; } }
+    if (latest) {
+      mood = innerOn() ? (cleanThought(latest.appraise) || moodForState(latest.state)) : moodForState(latest.state);
+    }
+    if (!mood) mood = st || '';
     var items = buildTimeline();
     var today = items.filter(function (it) { return isToday(it.ts); });
     var yesterday = items.filter(function (it) { return isYesterday(it.ts); });
@@ -354,7 +383,7 @@
       + '<div class="wxdr-status-row"><span class="wxdr-status-k">正在</span><span class="wxdr-status-v">' + esc(st || '在线') + '</span></div>'
       + '<div class="wxdr-status-row"><span class="wxdr-status-k">心情</span><span class="wxdr-status-v">' + esc(mood || st || '') + '</span></div>'
       + '</div>'
-      + entryRow('diary') + entryRow('inner')
+      + entryRow('diary')
       + groupHTML('今天', today) + groupHTML('昨天', yesterday);
     if (!today.length && !yesterday.length) html += '<div class="wxdr-empty">最近没有活动</div>';
     v.innerHTML = html;
@@ -395,22 +424,32 @@
       if (window.__wxFolioDiary && __wxFolioDiary.mount) __wxFolioDiary.mount(host, diaryAdapter());
     } catch (e) {}
   }
+  /* 心声：便签/小纸条。每一条是一张贴在板子上的小纸条，微微错开角度；
+   * 内容是角色没说出口的真实想法（和表面言行有反差），带心情、时间、情绪标签；
+   * 点一张展开看感知/想法/决定/行动/回想。关了就不显示、不更新。 */
   function renderInner() {
     var v = els.views.inner; if (!v) return;
+    var on = innerOn();
+    var html = '<button type="button" class="wxdr-set-row" data-wxdr-inner-toggle>'
+      + '<span class="wxdr-set-t">心声</span>' + switchHTML(on) + '</button>';
+    if (!on) { v.innerHTML = html; return; }
     var log = innerLog().slice().reverse().slice(0, MAX_INNER_ROWS);
-    var html = '<div class="wxdr-sec">心声</div>';
-    if (!log.length) { html += '<div class="wxdr-empty">还没有内心记录</div>'; }
-    html += log.map(function (e) {
-      var seg = function (k, label) { return e[k] ? '<div><b>' + label + '</b> ' + esc(e[k]) + '</div>' : ''; };
-      return '<div class="wxdr-in-row" data-wxdr-inner role="button" tabindex="0">'
-        + '<span class="wxdr-in-top"><span class="wxdr-in-time">' + esc(fmtDay(e.ts)) + '</span>'
-        + '<span class="wxdr-in-state">' + esc(innerStateLabel(e.state)) + '</span></span>'
-        + '<span class="wxdr-in-text">' + esc(e.appraise || e.act || '') + '</span>'
-        + '<span class="wxdr-in-detail">'
+    if (!log.length) { v.innerHTML = html + '<div class="wxdr-empty">还没有内心记录</div>'; return; }
+    html += '<div class="wxdr-notes">' + log.map(function (e, i) {
+      var thought = cleanThought(e.appraise) || cleanThought(e.act) || moodForState(e.state) || innerStateLabel(e.state) || '…';
+      var tag = innerStateLabel(e.state) || '';
+      var mood = moodForState(e.state) || tag || '';
+      var seg = function (k, label) { var c = cleanThought(e[k]); return c ? '<div><b>' + label + '</b> ' + esc(c) + '</div>' : ''; };
+      return '<div class="wxdr-note wxdr-note-t' + (i % 3) + ' wxdr-note-r' + (i % 3) + '" data-wxdr-inner role="button" tabindex="0">'
+        + '<span class="wxdr-note-top"><span class="wxdr-note-mood">' + esc(mood) + '</span>'
+        + '<span class="wxdr-note-time">' + esc(fmtDay(e.ts)) + '</span></span>'
+        + '<span class="wxdr-note-text">' + esc(thought) + '</span>'
+        + (tag ? '<span class="wxdr-note-tag">#' + esc(tag) + '</span>' : '')
+        + '<span class="wxdr-note-detail">'
         + seg('sense', '感知') + seg('appraise', '想法') + seg('decide', '决定') + seg('act', '行动') + seg('reflect', '回想')
         + '<span><button type="button" class="wxdr-in-back" data-wxdr-inner-back>回聊天</button></span>'
         + '</span></div>';
-    }).join('');
+    }).join('') + '</div>';
     v.innerHTML = html;
   }
   /* ── 工具箱：小手机的设置（MCP 接入 / 模型 / 主动生图 / 主动发语音） ── */
@@ -623,10 +662,11 @@
 
   /* ── 事件分发（事件委托，不改 js/00 的已有绑定） ── */
   function onDrawerClick(ev) {
-    var t = ev.target && ev.target.closest ? ev.target.closest('[data-wxdr-tab],[data-wxdr-goto],[data-wxdr-act],[data-wxdr-card],[data-wxdr-edit],[data-wxdr-mem],[data-wxdr-inner],[data-wxdr-inner-back],[data-wxdr-close],[data-wxdr-avatar],[data-wxdr-share],[data-wxdr-mcp-add],[data-wxdr-mcp-ok],[data-wxdr-mcp-cancel],[data-wxdr-mcp-toggle],[data-wxdr-mcp-del],[data-wxdr-model-toggle],[data-wxdr-model-pick],[data-wxdr-model-custom-ok],[data-wxdr-addr-save],[data-wxdr-toggle]') : null;
+    var t = ev.target && ev.target.closest ? ev.target.closest('[data-wxdr-tab],[data-wxdr-goto],[data-wxdr-act],[data-wxdr-card],[data-wxdr-edit],[data-wxdr-mem],[data-wxdr-inner],[data-wxdr-inner-back],[data-wxdr-inner-toggle],[data-wxdr-close],[data-wxdr-avatar],[data-wxdr-share],[data-wxdr-mcp-add],[data-wxdr-mcp-ok],[data-wxdr-mcp-cancel],[data-wxdr-mcp-toggle],[data-wxdr-mcp-del],[data-wxdr-model-toggle],[data-wxdr-model-pick],[data-wxdr-model-custom-ok],[data-wxdr-addr-save],[data-wxdr-toggle]') : null;
     if (!t) return;
     if (t.hasAttribute('data-wxdr-close')) { close(); return; }
     if (t.hasAttribute('data-wxdr-share')) { shareProfile(); return; }
+    if (t.hasAttribute('data-wxdr-inner-toggle')) { setInnerOn(!innerOn()); renderInner(); return; }
     if (t.hasAttribute('data-wxdr-avatar')) {
       var file = $('[data-wxdr-file]', els.root);
       if (file) file.click();
@@ -637,7 +677,6 @@
     if (t.hasAttribute('data-wxdr-tab')) {
       var tab = t.getAttribute('data-wxdr-tab');
       if (tab === 'phone') { toast('查手机第二批再做'); return; }
-      if (tab === 'clock') { toast('时钟功能未定'); return; }
       showView(tab);
       return;
     }

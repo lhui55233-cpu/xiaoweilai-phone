@@ -50,15 +50,24 @@
 .wxdr-mem-t{display:block;font-size:15px;font-weight:700;line-height:1.4;}
 .wxdr-mem-m{display:block;font-size:12px;color:#8a8b91;margin-top:3px;}
 .wxdr-mem-chev{color:#c7c7cc;font-size:18px;flex-shrink:0;}
-.wxdr-in-row{width:100%;text-align:left;background:none;border:0;padding:12px 0;cursor:pointer;font:inherit;color:inherit;}
-.wxdr-in-top{display:flex;gap:8px;align-items:baseline;}
-.wxdr-in-time{font-size:12px;color:#aeaeb2;flex-shrink:0;}
-.wxdr-in-state{font-size:12px;color:#8a8b91;flex-shrink:0;}
-.wxdr-in-text{display:block;font-size:14px;line-height:1.55;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.wxdr-in-row.wxdr-open .wxdr-in-text{white-space:normal;}
-.wxdr-in-detail{display:none;margin-top:8px;font-size:13px;line-height:1.7;color:#3a3a3e;}
-.wxdr-in-row.wxdr-open .wxdr-in-detail{display:block;}
-.wxdr-in-detail b{color:#171717;}
+/* ── 心声：便签/小纸条。纸感、微微错开角度、像贴在板子上；顶上有胶带条。 ── */
+.wxdr-notes{padding:14px 2px 8px;display:flex;flex-direction:column;gap:18px;}
+.wxdr-note{position:relative;border:0;border-radius:4px;padding:26px 16px 14px;text-align:left;cursor:pointer;font:inherit;color:#3a3226;box-shadow:0 4px 14px rgba(60,50,20,.18);width:100%;}
+.wxdr-note::before{content:'';position:absolute;top:-9px;left:50%;width:84px;height:20px;margin-left:-42px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.04);transform:rotate(-2deg);border-radius:2px;}
+.wxdr-note-t0{background:linear-gradient(180deg,#fffbe8,#fff6c9);}
+.wxdr-note-t1{background:linear-gradient(180deg,#ffedf0,#ffe3e8);}
+.wxdr-note-t2{background:linear-gradient(180deg,#e9f4ff,#dcefff);}
+.wxdr-note-r0{transform:rotate(-1.6deg);}
+.wxdr-note-r1{transform:rotate(1.1deg);}
+.wxdr-note-r2{transform:rotate(-.7deg);}
+.wxdr-note-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+.wxdr-note-mood{font-size:15px;font-weight:800;color:#3a3226;}
+.wxdr-note-time{font-size:12px;color:#8a7f63;flex-shrink:0;}
+.wxdr-note-text{display:block;font-size:15px;line-height:1.65;margin-top:8px;}
+.wxdr-note-tag{display:inline-block;margin-top:10px;font-size:12px;color:#7a6a45;background:rgba(255,255,255,.6);border-radius:999px;padding:3px 10px;}
+.wxdr-note-detail{display:none;margin-top:10px;font-size:13px;line-height:1.7;color:#5c5340;border-top:1px dashed rgba(90,75,40,.3);padding-top:8px;}
+.wxdr-note.wxdr-open .wxdr-note-detail{display:block;}
+.wxdr-note-detail b{color:#3a3226;}
 .wxdr-in-back{margin-top:10px;border:1px solid #e8e8ed;background:#ffffff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;}
 .wxdr-diary-host{min-height:420px;}
 /* ── 工具箱：小手机的设置 ── */
