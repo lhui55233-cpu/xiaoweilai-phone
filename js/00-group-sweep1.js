@@ -7926,8 +7926,8 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
           #wx-view-chat-detail .wx-msg-row:not(.wx-self) .wx-bubble { background-color: #f0f0f0; color: #262626; border-radius: 22px; }
           #wx-view-chat-detail .wx-msg-row.wx-self .wx-bubble { background-color: #0095f6; color: #ffffff; border-radius: 22px; }
           #wx-view-chat-detail .wx-bubble::before { display: none; }
-          #wx-view-chat-detail .wx-ig-quote { font-size: 12.5px; line-height: 1.35; color: #8e8e93; padding: 0 4px; margin-bottom: 3px; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-          #wx-view-chat-detail .wx-ig-quote-text { font-size: 12.5px; line-height: 1.4; color: #262626; background: #f0f0f0; border-radius: 14px; padding: 7px 12px; margin-bottom: 4px; width: max-content; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          #wx-view-chat-detail .wx-ig-quote { font-size: 12.5px; line-height: 1.35; color: #8e8e93; padding: 0 4px; margin-bottom: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          #wx-view-chat-detail .wx-ig-quote-text { font-size: 12.5px; line-height: 1.4; color: #262626; background: #f0f0f0; border-radius: 14px; padding: 7px 12px; margin-bottom: 0; width: max-content; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           #wx-view-chat-detail .wx-reply-bar { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 8px 12px; background: #f0f0f0; border: 0; border-radius: 16px; font-size: 13px; color: #636366; flex-shrink: 0; }
           #wx-view-chat-detail .wx-reply-bar[hidden] { display: none; }
           #wx-view-chat-detail .wx-reply-textcol { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
