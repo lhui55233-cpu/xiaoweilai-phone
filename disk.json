@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "measured_at": "2026-12-04T03:11:12+08:00",
-  "measured_at_text": "2026-12-04 03:11",
-  "stale_after": "2026-12-14T03:11:12+08:00",
+  "measured_at": "2026-12-07T09:13:26+08:00",
+  "measured_at_text": "2026-12-07 09:13",
+  "stale_after": "2026-12-17T09:13:26+08:00",
   "stale_days": 10,
   "filesystem": {
     "target": "/home/hatch",
@@ -10,11 +10,11 @@
     "fstype": "btrfs",
     "total_bytes": 161042399232,
     "total_gb": 149.98,
-    "used_bytes": 28026929152,
-    "used_gb": 26.1,
-    "avail_bytes": 132400054272,
-    "avail_gb": 123.31,
-    "use_pct": 18.0
+    "used_bytes": 29198311424,
+    "used_gb": 27.19,
+    "avail_bytes": 131266240512,
+    "avail_gb": 122.25,
+    "use_pct": 19.0
   },
   "status": "normal",
   "status_text": "正常",
@@ -28,14 +28,14 @@
     "bar_danger_pct": 85.0
   },
   "prediction": {
-    "weeks_to_full": null,
-    "text": "预测中",
-    "based_on": null
+    "weeks_to_full": 52.3,
+    "text": "约 52.3 周后满",
+    "based_on": "2026-12-04 至 2026-12-07"
   },
   "categories": [
     {
       "path": "workspace",
-      "bytes": 24089268224,
+      "bytes": 24255598592,
       "basis": "du",
       "children": [
         {
@@ -52,9 +52,9 @@
         },
         {
           "path": "workspace/user",
-          "bytes": 1293709312,
+          "bytes": 1389404160,
           "basis": "du",
-          "gb": 1.2
+          "gb": 1.29
         },
         {
           "path": "workspace/tmp",
@@ -64,17 +64,17 @@
         },
         {
           "path": "workspace/your_files",
-          "bytes": 928059392,
+          "bytes": 990593024,
           "basis": "du",
-          "gb": 0.86
+          "gb": 0.92
         }
       ],
-      "gb": 22.43,
-      "share_of_used": 0.86
+      "gb": 22.59,
+      "share_of_used": 0.831
     },
     {
       "path": ".cache",
-      "bytes": 7719428096,
+      "bytes": 7720992768,
       "basis": "du",
       "children": [
         {
@@ -97,9 +97,9 @@
         },
         {
           "path": ".cache/hatch-thumbnails",
-          "bytes": 15716352,
+          "bytes": 17281024,
           "basis": "du",
-          "gb": 0.01
+          "gb": 0.02
         },
         {
           "path": ".cache/opencode",
@@ -109,7 +109,7 @@
         }
       ],
       "gb": 7.19,
-      "share_of_used": 0.275
+      "share_of_used": 0.264
     },
     {
       "path": ".local",
@@ -148,33 +148,18 @@
         }
       ],
       "gb": 1.91,
-      "share_of_used": 0.073
-    },
-    {
-      "path": ".rembg",
-      "bytes": 1028907008,
-      "basis": "du",
-      "children": [
-        {
-          "path": ".rembg/models",
-          "bytes": 1028907008,
-          "basis": "du",
-          "gb": 0.96
-        }
-      ],
-      "gb": 0.96,
-      "share_of_used": 0.037
+      "share_of_used": 0.07
     },
     {
       "path": "agents",
-      "bytes": 946954240,
+      "bytes": 1433149440,
       "basis": "du",
       "children": [
         {
           "path": "agents/agent-80d92c9d-7448-455c-aef5-d98371040bb1",
-          "bytes": 87928832,
+          "bytes": 114814976,
           "basis": "du",
-          "gb": 0.08
+          "gb": 0.11
         },
         {
           "path": "agents/agent-ae4fa9ef-87d7-43e3-9814-af64dcbd83ca",
@@ -184,7 +169,7 @@
         },
         {
           "path": "agents/agent-6668aaac-6f83-4db8-9d3e-b94294e6481b",
-          "bytes": 5074944,
+          "bytes": 5263360,
           "basis": "du",
           "gb": 0.0
         },
@@ -201,12 +186,27 @@
           "gb": 0.0
         }
       ],
-      "gb": 0.88,
-      "share_of_used": 0.034
+      "gb": 1.33,
+      "share_of_used": 0.049
+    },
+    {
+      "path": ".rembg",
+      "bytes": 1028907008,
+      "basis": "du",
+      "children": [
+        {
+          "path": ".rembg/models",
+          "bytes": 1028907008,
+          "basis": "du",
+          "gb": 0.96
+        }
+      ],
+      "gb": 0.96,
+      "share_of_used": 0.035
     },
     {
       "path": ".npm",
-      "bytes": 703848448,
+      "bytes": 703852544,
       "basis": "du",
       "children": [
         {
@@ -223,17 +223,17 @@
         },
         {
           "path": ".npm/_logs",
-          "bytes": 98304,
+          "bytes": 102400,
           "basis": "du",
           "gb": 0.0
         }
       ],
       "gb": 0.66,
-      "share_of_used": 0.025
+      "share_of_used": 0.024
     },
     {
       "path": "assets",
-      "bytes": 50040832,
+      "bytes": 52228096,
       "basis": "du",
       "children": [],
       "gb": 0.05,
@@ -241,7 +241,7 @@
     },
     {
       "path": "memory",
-      "bytes": 5873664,
+      "bytes": 7364608,
       "basis": "du",
       "children": [],
       "gb": 0.01,
@@ -272,16 +272,16 @@
       "share_of_used": 0.0
     },
     {
-      "path": "config",
-      "bytes": 69632,
+      "path": "dreams",
+      "bytes": 77824,
       "basis": "du",
       "children": [],
       "gb": 0.0,
       "share_of_used": 0.0
     },
     {
-      "path": "dreams",
-      "bytes": 65536,
+      "path": "config",
+      "bytes": 69632,
       "basis": "du",
       "children": [],
       "gb": 0.0,
@@ -357,11 +357,39 @@
     "bytes": 0,
     "gb": 0.0
   },
-  "du_over_count_bytes": 8574943232,
-  "du_over_count_gb": 7.99,
-  "du_note": "类别为 du 口径（-x 单文件系统、按实际占用块计）。du 合计比 df 多 7.99 GB（共享数据块重复计算），条形按比例显示，数字不造假。",
-  "top_growth": [],
-  "growth_baseline": null,
+  "du_over_count_bytes": 8061345792,
+  "du_over_count_gb": 7.51,
+  "du_note": "类别为 du 口径（-x 单文件系统、按实际占用块计）。du 合计比 df 多 7.51 GB（共享数据块重复计算），条形按比例显示，数字不造假。",
+  "top_growth": [
+    {
+      "path": "agents",
+      "bytes": 1433149440,
+      "gb": 1.33,
+      "prev_bytes": 946954240,
+      "prev_gb": 0.88,
+      "growth_bytes": 486195200,
+      "growth_gb": 0.45
+    },
+    {
+      "path": "workspace",
+      "bytes": 24255598592,
+      "gb": 22.59,
+      "prev_bytes": 24089268224,
+      "prev_gb": 22.43,
+      "growth_bytes": 166330368,
+      "growth_gb": 0.15
+    },
+    {
+      "path": "assets",
+      "bytes": 52228096,
+      "gb": 0.05,
+      "prev_bytes": 50040832,
+      "prev_gb": 0.05,
+      "growth_bytes": 2187264,
+      "growth_gb": 0.0
+    }
+  ],
+  "growth_baseline": "2026-12-04",
   "history": [
     {
       "date": "2026-12-04",
@@ -369,6 +397,13 @@
       "total_gb": 149.98,
       "pct": 17.4,
       "avail_gb": 123.88
+    },
+    {
+      "date": "2026-12-07",
+      "used_gb": 27.19,
+      "total_gb": 149.98,
+      "pct": 18.1,
+      "avail_gb": 122.79
     }
   ]
 }
