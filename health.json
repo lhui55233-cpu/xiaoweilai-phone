@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "measured_at": "2026-12-09T19:51:31+08:00",
-  "measured_at_text": "2026-12-09 19:51",
+  "measured_at": "2026-12-10T19:51:27+08:00",
+  "measured_at_text": "2026-12-10 19:51",
   "memory": {
-    "total_bytes": 7754175,
-    "total_mb": 7.75,
-    "file_count": 105,
-    "memory_md_bytes": 20512,
+    "total_bytes": 7881949,
+    "total_mb": 7.88,
+    "file_count": 110,
+    "memory_md_bytes": 19988,
     "largest": [
       {
         "path": "memory/bank/reflections.md",
-        "bytes": 4063968,
-        "mb": 4.06,
-        "share": 0.524
+        "bytes": 4118022,
+        "mb": 4.12,
+        "share": 0.522
       },
       {
         "path": "memory/2026-11-29.md",
@@ -24,25 +24,25 @@
         "path": "memory/scenes/archive.md",
         "bytes": 318148,
         "mb": 0.32,
-        "share": 0.041
+        "share": 0.04
       },
       {
         "path": "memory/2026-11-30.md",
         "bytes": 309024,
         "mb": 0.31,
-        "share": 0.04
+        "share": 0.039
       },
       {
         "path": "memory/2026-12-03.md",
         "bytes": 291160,
         "mb": 0.29,
-        "share": 0.038
+        "share": 0.037
       },
       {
         "path": "memory/2026-11-28.md",
         "bytes": 291065,
         "mb": 0.29,
-        "share": 0.038
+        "share": 0.037
       },
       {
         "path": "memory/2026-12-02.md",
@@ -60,16 +60,12 @@
   },
   "skills": {
     "builtin": 57,
-    "custom": 102,
-    "total": 159
+    "custom": 103,
+    "total": 160
   },
   "crons": {
-    "count": 10,
+    "count": 9,
     "jobs": [
-      {
-        "id": "chatgpt-checkout-retry-reminder",
-        "title": "ChatGPT 结账重试提醒"
-      },
       {
         "id": "google-drive-storage-watch",
         "title": "Google Drive 存储快满提醒"
@@ -112,7 +108,7 @@
     "url": "https://app.lhui55233.ggff.net",
     "reachable": false,
     "http_status": 530,
-    "latency_ms": 824,
+    "latency_ms": 626,
     "status_text": "未连接（530）"
   },
   "gmail": {
