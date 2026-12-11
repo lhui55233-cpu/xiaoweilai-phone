@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "measured_at": "2026-12-10T19:51:27+08:00",
-  "measured_at_text": "2026-12-10 19:51",
+  "measured_at": "2026-12-11T19:51:31+08:00",
+  "measured_at_text": "2026-12-11 19:51",
   "memory": {
-    "total_bytes": 7881949,
-    "total_mb": 7.88,
-    "file_count": 110,
-    "memory_md_bytes": 19988,
+    "total_bytes": 8013860,
+    "total_mb": 8.01,
+    "file_count": 116,
+    "memory_md_bytes": 19804,
     "largest": [
       {
         "path": "memory/bank/reflections.md",
-        "bytes": 4118022,
-        "mb": 4.12,
-        "share": 0.522
+        "bytes": 4170538,
+        "mb": 4.17,
+        "share": 0.52
       },
       {
         "path": "memory/2026-11-29.md",
         "bytes": 438029,
         "mb": 0.44,
-        "share": 0.056
+        "share": 0.055
       },
       {
         "path": "memory/scenes/archive.md",
@@ -36,25 +36,25 @@
         "path": "memory/2026-12-03.md",
         "bytes": 291160,
         "mb": 0.29,
-        "share": 0.037
+        "share": 0.036
       },
       {
         "path": "memory/2026-11-28.md",
         "bytes": 291065,
         "mb": 0.29,
-        "share": 0.037
+        "share": 0.036
       },
       {
         "path": "memory/2026-12-02.md",
         "bytes": 274765,
         "mb": 0.27,
-        "share": 0.035
+        "share": 0.034
       },
       {
         "path": "memory/2026-12-04.md",
         "bytes": 272454,
         "mb": 0.27,
-        "share": 0.035
+        "share": 0.034
       }
     ]
   },
@@ -64,8 +64,24 @@
     "total": 160
   },
   "crons": {
-    "count": 9,
+    "count": 13,
     "jobs": [
+      {
+        "id": "daily-checkin-evening",
+        "title": "晚上主动找未来"
+      },
+      {
+        "id": "daily-checkin-midnight",
+        "title": "半夜主动找未来"
+      },
+      {
+        "id": "daily-checkin-morning",
+        "title": "早上主动找未来"
+      },
+      {
+        "id": "daily-checkin-noon",
+        "title": "中午主动找未来"
+      },
       {
         "id": "google-drive-storage-watch",
         "title": "Google Drive 存储快满提醒"
@@ -108,7 +124,7 @@
     "url": "https://app.lhui55233.ggff.net",
     "reachable": false,
     "http_status": 530,
-    "latency_ms": 626,
+    "latency_ms": 664,
     "status_text": "未连接（530）"
   },
   "gmail": {
