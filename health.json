@@ -1,36 +1,36 @@
 {
   "version": 1,
-  "measured_at": "2026-12-11T19:51:31+08:00",
-  "measured_at_text": "2026-12-11 19:51",
+  "measured_at": "2026-12-12T19:51:30+08:00",
+  "measured_at_text": "2026-12-12 19:51",
   "memory": {
-    "total_bytes": 8013860,
-    "total_mb": 8.01,
-    "file_count": 116,
-    "memory_md_bytes": 19804,
+    "total_bytes": 8089235,
+    "total_mb": 8.09,
+    "file_count": 118,
+    "memory_md_bytes": 19674,
     "largest": [
       {
         "path": "memory/bank/reflections.md",
-        "bytes": 4170538,
-        "mb": 4.17,
-        "share": 0.52
+        "bytes": 4201617,
+        "mb": 4.2,
+        "share": 0.519
       },
       {
         "path": "memory/2026-11-29.md",
         "bytes": 438029,
         "mb": 0.44,
-        "share": 0.055
+        "share": 0.054
       },
       {
         "path": "memory/scenes/archive.md",
         "bytes": 318148,
         "mb": 0.32,
-        "share": 0.04
+        "share": 0.039
       },
       {
         "path": "memory/2026-11-30.md",
         "bytes": 309024,
         "mb": 0.31,
-        "share": 0.039
+        "share": 0.038
       },
       {
         "path": "memory/2026-12-03.md",
@@ -60,11 +60,11 @@
   },
   "skills": {
     "builtin": 57,
-    "custom": 103,
-    "total": 160
+    "custom": 104,
+    "total": 161
   },
   "crons": {
-    "count": 13,
+    "count": 14,
     "jobs": [
       {
         "id": "daily-checkin-evening",
@@ -99,6 +99,10 @@
         "title": "健康面板刷新触发轮询（每2分钟）"
       },
       {
+        "id": "train-departure-2026-12-13",
+        "title": "明天退房赶车提醒"
+      },
+      {
         "id": "vyce-free-slot-watch",
         "title": "Vyce 免费名额抢位"
       },
@@ -124,7 +128,7 @@
     "url": "https://app.lhui55233.ggff.net",
     "reachable": false,
     "http_status": 530,
-    "latency_ms": 664,
+    "latency_ms": 608,
     "status_text": "未连接（530）"
   },
   "gmail": {
