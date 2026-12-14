@@ -3,11 +3,11 @@
   "status": "normal",
   "status_text": "正常",
   "status_color": "green",
-  "weeks_to_full": 52.3,
-  "prediction_text": "约 52.3 周后满",
-  "avail_gb": 122.25,
-  "measured_at": "2026-12-07T09:13:26+08:00",
-  "measured_at_text": "2026-12-07 09:13",
-  "stale_after": "2026-12-17T09:13:26+08:00",
+  "weeks_to_full": 171.1,
+  "prediction_text": "约 171.1 周后满",
+  "avail_gb": 121.57,
+  "measured_at": "2026-12-14T09:13:26+08:00",
+  "measured_at_text": "2026-12-14 09:13",
+  "stale_after": "2026-12-24T09:13:26+08:00",
   "stale_days": 10
 }
