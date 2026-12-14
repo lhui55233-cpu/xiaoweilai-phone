@@ -1,70 +1,70 @@
 {
   "version": 1,
-  "measured_at": "2026-12-13T19:51:28+08:00",
-  "measured_at_text": "2026-12-13 19:51",
+  "measured_at": "2026-12-14T19:51:39+08:00",
+  "measured_at_text": "2026-12-14 19:51",
   "memory": {
-    "total_bytes": 3704958,
-    "total_mb": 3.7,
-    "file_count": 115,
-    "memory_md_bytes": 21314,
+    "total_bytes": 3807714,
+    "total_mb": 3.81,
+    "file_count": 119,
+    "memory_md_bytes": 30453,
     "largest": [
       {
         "path": "memory/2026-11-29.md",
         "bytes": 438029,
         "mb": 0.44,
-        "share": 0.118
+        "share": 0.115
       },
       {
         "path": "memory/scenes/archive.md",
         "bytes": 318148,
         "mb": 0.32,
-        "share": 0.086
+        "share": 0.084
       },
       {
         "path": "memory/2026-11-30.md",
         "bytes": 309024,
         "mb": 0.31,
-        "share": 0.083
+        "share": 0.081
       },
       {
         "path": "memory/2026-12-03.md",
         "bytes": 291160,
         "mb": 0.29,
-        "share": 0.079
+        "share": 0.076
       },
       {
         "path": "memory/2026-11-28.md",
         "bytes": 291065,
         "mb": 0.29,
-        "share": 0.079
+        "share": 0.076
       },
       {
         "path": "memory/2026-12-02.md",
         "bytes": 274765,
         "mb": 0.27,
-        "share": 0.074
+        "share": 0.072
       },
       {
         "path": "memory/2026-12-04.md",
         "bytes": 272454,
         "mb": 0.27,
-        "share": 0.074
+        "share": 0.072
       },
       {
         "path": "memory/2026-12-06.md",
         "bytes": 204022,
         "mb": 0.2,
-        "share": 0.055
+        "share": 0.054
       }
     ]
   },
   "skills": {
     "builtin": 57,
-    "custom": 104,
-    "total": 161
+    "custom": 102,
+    "total": 159
   },
   "crons": {
-    "count": 14,
+    "count": 15,
     "jobs": [
       {
         "id": "awu-diary-daily",
@@ -103,6 +103,10 @@
         "title": "健康面板刷新触发轮询（每2分钟）"
       },
       {
+        "id": "thesis-space-dispatch",
+        "title": "毕业论文空间派活接单"
+      },
+      {
         "id": "vyce-free-slot-watch",
         "title": "Vyce 免费名额抢位"
       },
@@ -128,7 +132,7 @@
     "url": "https://app.lhui55233.ggff.net",
     "reachable": false,
     "http_status": 530,
-    "latency_ms": 840,
+    "latency_ms": 724,
     "status_text": "未连接（530）"
   },
   "gmail": {
