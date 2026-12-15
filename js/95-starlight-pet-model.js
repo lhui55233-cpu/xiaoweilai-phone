@@ -78,8 +78,11 @@
         oval(ear, dark, s * .13, rabbit ? .29 : -.11, 0, .185, rabbit ? .50 : .40, .147);
         oval(ear, '#eaa399', s * .13, rabbit ? .31 : -.13, .11, .105, rabbit ? .33 : .23, .045);
       } else {
-        const shape = new T.Shape().moveTo(-.24, -.12).quadraticCurveTo(-.19, .44, -.06, .43)
-          .quadraticCurveTo(.035, .43, .24, -.11).closePath();
+        const shape = new T.Shape();
+        shape.moveTo(-.24, -.12);
+        shape.quadraticCurveTo(-.19, .44, -.06, .43);
+        shape.quadraticCurveTo(.035, .43, .24, -.11);
+        shape.closePath();
         stage.mesh(ear, 'cat-ear', () => new T.ExtrudeGeometry(shape, { depth: .14, bevelThickness: .08, bevelSize: .08, bevelSegments: 3, steps: 1 }), dark, 0, 0, -.08, 1, 1, 1);
         stage.mesh(ear, 'cat-ear', () => null, '#eba79c', 0, .014, .071, .64, .65, .33);
       }

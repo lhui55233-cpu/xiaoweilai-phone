@@ -346,6 +346,7 @@
   }
 
   function mailbox() {
+    if (document.querySelector('.xwl-dialog[aria-label="生活信箱"]')) return;
     const events = life.load().events;
     modal('生活信箱', events.length ? '<ul class="xwl-mail-list">' + events.map(event =>
       '<li><time>' + date(event.at) + '</time><b>' + esc(event.title) + '</b><p>' + esc(event.body) + '</p></li>').join('') +
@@ -381,6 +382,6 @@
   document.addEventListener('xwl-life-settled', updateHome);
   document.addEventListener('xwl-life-changed', updateHome);
   AppManager.register('islands', { mount: mountIslands, resume: mountIslands, pause: unmount, destroy: unmount });
-  window.StarlightRooms = { mountPet, unmount, icon };
+  window.StarlightRooms = { mountPet, unmount, openMailbox: mailbox };
   updateHome();
 })();
