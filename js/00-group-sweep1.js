@@ -4001,6 +4001,7 @@ AppManager.register('settings', (() => {
 
             ${GROUP([
                 ROW(ICON('var(--st-ink,#1e2748)', I.api), 'API 设置', {value: (() => { try { if (window.PhoneModel && PhoneModel.isConfigured()) return '已接模型 · ' + PhoneModel.modelName(); return '未配置 · 模板模式'; } catch (e) { return '未配置'; } })(), act:'api'}),
+                ROW(ICON('var(--st-ink,#1e2748)', I.api), 'Mac 同步', {value:'宠物和旅行护照', act:'mac-sync'}),
                 ROW(ICON('var(--st-ink,#1e2748)', I.ball), 'API 悬浮球', {sw:'apiFloatBall'}),
                 ROW(ICON('var(--st-ink,#1e2748)', I.full), '全屏 / 安装到桌面', {value:'点击开启', act:'fullscreen'}),
                 ROW(ICON('var(--st-danger,#7c2d2d)', I.lock), '锁屏密码', {act:'passcode'}),
@@ -4930,6 +4931,7 @@ ROW(ICON('#5856D6', I.summary), '安全中心', {act:'safeCenter'}),
     // ── 美化子页直接嵌在设置内打开（不再 AppManager.launch('beautify')，
     //    否则设置窗口会被隐藏、先闪回桌面一次才出现子页）──
     function handleAction(act, win) {
+        if (act === 'mac-sync') { window.StarlightSync.open(win, stSubBar('Mac 同步')); return; }
         // ── 外观与美化：直接在设置内打开对应子页 ──
         const beautySubMap = {
             b_wallpaper: 'wallpaper',
@@ -8287,7 +8289,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('contacts', '联系人', this)">
                 <span class="wx-tab-icon wx-tab-icon-o"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span><span class="wx-tab-icon wx-tab-icon-f"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" stroke="none"><path d="M16.8 14.2c-2.6 0-4.6 1.2-4.6 3v2.8h9.2v-2.8c0-1.8-2-3-4.6-3Z"/><circle cx="16.8" cy="9.4" r="3.1"/><path d="M8.2 14.6c-3 0-5.2 1.4-5.2 3.2V20h10.4v-2.2c0-1.8-2.2-3.2-5.2-3.2Z"/><circle cx="8.2" cy="9" r="3.6"/></svg></span>
             </div>
-            <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('otome', '模拟器', this)">
+            <div class="wx-tab-item" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="WeChatAppEngine.switchTab('otome', '模拟器', this, true)">
                 <span class="wx-tab-icon wx-tab-icon-o"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path d="M8 11v4m-2-2h4m7-.5h.1m2 2h.1"/></svg></span><span class="wx-tab-icon wx-tab-icon-f"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" stroke="none"><path d="M7 8h10a4 4 0 0 1 3.8 5.3l-1.4 4.2a2.5 2.5 0 0 1-4.2 1l-2-2h-2l-2 2a2.5 2.5 0 0 1-4.2-1l-1.4-4.2A4 4 0 0 1 7 8Z"/><path style="fill:var(--wx-bg-page,#ffffff)" d="M7.3 10.5h1.5v1.5h1.5v1.5H8.8v1.5H7.3v-1.5H5.8V12h1.5v-1.5Z"/><circle style="fill:var(--wx-bg-page,#ffffff)" cx="15.2" cy="11.6" r="1.1"/><circle style="fill:var(--wx-bg-page,#ffffff)" cx="17.8" cy="13.8" r="1.1"/></svg></span>
             </div>
             <div class="wx-tab-item" onclick="WeChatAppEngine.switchTab('moments', '朋友圈', this)">
@@ -8475,6 +8477,7 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
 </div>
 <!-- F组：乙游模式（竖屏全屏，占满微信窗口）—— 3D立体书之家为主场景/枢纽 -->
               <div class="wx-view-box" id="wx-view-otome">
+              <div id="xwl-story-root" hidden></div>
               <div class="wx-subpage-box ot-overlay" id="wx-otome-home">
                   <div class="ot-home-top">
                       <span class="ot-back" onclick="WeChatAppEngine.closeOtomeHome()" aria-label="返回聊天">‹</span>
@@ -10036,9 +10039,9 @@ const sBox = document.getElementById('wx-sessions-container');
       if (targetPage) targetPage.classList.remove('wx-active');
   },
   
-  switchTab: (viewId, title, tabNode) => {
+  switchTab: (viewId, title, tabNode, storyLibrary = false) => {
       // 乙女游戏 tab 没有当前角色时不切 tab，改开联系人选择器；选定后再由选择器切过来。
-      if (viewId === 'otome' && !WeChatAppEngine._otomeCurSess()) { WeChatAppEngine.openContactPicker('otome'); return; }
+      if (viewId === 'otome' && !storyLibrary && !WeChatAppEngine._otomeCurSess()) { WeChatAppEngine.openContactPicker('otome'); return; }
       const root = document.getElementById('wx-app-root');
       const scope = root || document;
       scope.querySelectorAll('.wx-tab-item').forEach(t => t.classList.remove('wx-active'));
@@ -10069,7 +10072,12 @@ const sBox = document.getElementById('wx-sessions-container');
           if (pubBtn) pubBtn.style.display = viewId === 'moments' ? 'flex' : 'none';
       }
       if (viewId === 'moments') WeChatAppEngine.openMomentsPage('全部');
-      if (viewId === 'otome') WeChatAppEngine.openOtomeHome();
+      const library = document.getElementById('xwl-story-root');
+      if (library) library.hidden = viewId !== 'otome' || !storyLibrary;
+      if (viewId === 'otome') {
+          if (storyLibrary && window.StarlightStory) StarlightStory.open(library);
+          else WeChatAppEngine.openOtomeHome();
+      }
       WeChatAppEngine.renderUpdates();
   },
   
@@ -14599,7 +14607,10 @@ handleImgUpload: (input) => {
     if (id === 'wx-otome-home') { WeChatAppEngine._otomeStopLoops(); const st = WeChatAppEngine._otome; if (st) st.story = null; }
   },
   closeOtomeHome: () => {
-    if (AppRegistry['wechat']?.wxStore?.currentView === 'otome') { WeChatAppEngine.switchTab('sessions'); return; }
+    if (AppRegistry['wechat']?.wxStore?.currentView === 'otome') {
+      const library = document.getElementById('xwl-story-root');
+      if (!library || library.hidden) { WeChatAppEngine.switchTab('sessions'); return; }
+    }
     WeChatAppEngine.closeOtomeOverlay('wx-otome-home');
     const pnl = document.getElementById('ot-panel'); if (pnl) pnl.classList.remove('ot-show');
     const dlg = document.getElementById('ot-dialog'); if (dlg) dlg.classList.remove('ot-show');
@@ -15040,7 +15051,7 @@ handleImgUpload: (input) => {
     if (!pnl) return;
     const home = OtomeF.loadHome();
     const pet = home.pet ? OtomeF.petTick(home.pet, Date.now()) : null;
-    if (pet) { const h = OtomeF.loadHome(); h.pet = pet; OtomeF.saveHome(h); }
+    if (pet) { const h = OtomeF.loadHome(); h.pet = pet; OtomeF.saveHome(h, { passive: true }); }
     const esc = OtomeF.esc;
     if (!pet) {
       pnl.innerHTML = '<button class="ot-close" onclick="WeChatAppEngine.otomeClosePanel()"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><h3>领养一只小动物</h3><div class="ot-muted">领养后它会住在家里，可以喂食、摸摸。它会饿，记得回来喂食哦。</div><div class="ot-pet-opt">'
@@ -17094,45 +17105,34 @@ const catLoad = () => {
   try { if (window.OtomeF && window.OtomeF.loadHome) { const h = window.OtomeF.loadHome(); return h.pet ? catDefaults(h.pet) : null; } } catch (e) {}
   try { const h = _read(HOME_KEY, null); return (h && h.pet) ? catDefaults(h.pet) : null; } catch (e) { return null; }
 };
-const catSave = (pet) => {
+const catSave = (pet, options) => {
   if (!pet) return false;
   const clean = Object.assign({}, pet);
   delete clean._leveled;
   try {
     if (window.OtomeF && window.OtomeF.loadHome && window.OtomeF.saveHome) {
-      const h = window.OtomeF.loadHome(); h.pet = clean; window.OtomeF.saveHome(h); return true;
+      const h = window.OtomeF.loadHome(); h.pet = clean; return window.OtomeF.saveHome(h, options);
     }
   } catch (e) {}
   try { const h = _read(HOME_KEY, null) || {}; h.pet = clean; return _write(HOME_KEY, h); } catch (e) { return false; }
 };
-// 衰减：锚点共用 F 组的 lastTick（速率与 F 组一致：饱食 -3/h、心情 -1/h），
-//   亲密度 -1/h（睡觉时 -0.5/h）；离线最多算 8 小时（GROUP-DESKPET 加 bond）。
-// 离线最多算 8 小时；饥饿（饱食<25）或疲惫（精力<20）时心情衰减加倍；
-// 精力 < 20 睡觉（睡觉时精力 +5/h），精力满 100 自动醒来。
-const catTick = (pet, nowMs) => {
+// 同一锚点服务桌宠、家和拓麻歌子。保留小数，频繁刷新也会累计进度。
+const catTick = (pet, now = Date.now()) => {
   if (!pet) return null;
   const p = catDefaults(pet);
-  const now = nowMs || Date.now();
   const last = p.lastTick || p.adoptedAt || now;
-  let hours = Math.max(0, (now - last) / 3600000);
-  if (hours > 8) hours = 8;
-  if (hours <= 0) return p;
-  const sat = (p.satiety === undefined ? 70 : p.satiety);
-  const mood = (p.mood === undefined ? 60 : p.mood);
-  if (p.sleeping) {
-    p.energy = Math.min(100, Math.round(p.energy + 5 * hours));
-    p.satiety = Math.max(0, Math.round(sat - 1 * hours));
-    p.mood = Math.max(0, Math.round(mood - 0.5 * hours));
-    p.bond = Math.max(0, Math.round((p.bond || 0) - 0.5 * hours));
-    if (p.energy >= 100) p.sleeping = false;
-  } else {
-    p.satiety = Math.max(0, Math.round(sat - 3 * hours));
-    p.energy = Math.max(0, Math.round(p.energy - 2 * hours));
-    const dbl = (p.satiety < 25 || p.energy < 20);
-    p.mood = Math.max(0, Math.round(mood - (dbl ? 2 : 1) * hours));
-    p.bond = Math.max(0, Math.round((p.bond || 0) - 1 * hours));
-    if (p.energy < 20) p.sleeping = true;
-  }
+  const hours = Math.max(0, Math.min(8, (now - last) / 3600000));
+  if (!hours) return p;
+  const rest = p.sleeping ? Math.min(hours, Math.max(0, 100 - p.energy) / 5) : 0;
+  const active = hours - rest;
+  p.satiety = Math.max(0, (p.satiety ?? 70) - rest - active * 3);
+  p.energy = Math.max(0, p.energy + rest * 5 - active * 2);
+  const stressed = p.satiety < 25 || p.energy < 20;
+  p.mood = Math.max(0, (p.mood ?? 60) - rest * 0.5 - active * (stressed ? 2 : 1));
+  p.bond = Math.max(0, p.bond - rest * 0.5 - active);
+  p.cleanliness = Math.max(0, (p.cleanliness ?? 86) - rest - active * 2);
+  p.hydration = Math.max(0, (p.hydration ?? 82) - rest - active * 3);
+  p.sleeping = p.energy < 20 || (p.sleeping && rest === hours && p.energy < 100);
   p.lastTick = now;
   p.lastCatTick = now;
   return p;
@@ -19330,7 +19330,7 @@ const openPomodoro = (tab) => {
   const ov = document.getElementById('gw-pomo-overlay');
   if (!ov) return false;
   const cat = catLoad();
-  if (cat) { const ticked = catTick(cat, Date.now()); if (ticked) catSave(ticked); }
+  if (cat) { const ticked = catTick(cat, Date.now()); if (ticked) catSave(ticked, { passive: true }); }
   _pomoTab = deepTab || 'timer';
   renderPomo();
   ov.style.display = '';
@@ -19384,7 +19384,7 @@ const tickSecond = () => {
   } catch (e) {}
   try {
     const cat = catLoad();
-    if (cat) { const ticked = catTick(cat, Date.now()); if (ticked && ticked.lastTick !== cat.lastTick) catSave(ticked); }
+    if (cat) { const ticked = catTick(cat, Date.now()); if (ticked && ticked.lastTick !== cat.lastTick) catSave(ticked, { passive: true }); }
   } catch (e) {}
   try { if (_petTickCount % 60 === 0) updatePetMonitor(); } catch (e) {}
 };
@@ -20030,20 +20030,24 @@ saveAff(name, rec); return rec;
 // —— 家/宠物存取（otome_home_v1） ——
 const _blankHome = () => ({ pet: null, visitedRooms: [], furnFirst: {}, lastRoom: 'living'});
 const loadHome = () => { const d = _read(HOME_KEY); return (d && typeof d === 'object')? Object.assign(_blankHome(), d): _blankHome();};
-const saveHome = (h) => _write(HOME_KEY, h);
+const saveHome = (h, options) => {
+  if (h.pet && window.StarlightLife && !options?.passive && !options?.remote) {
+    const previous = loadHome().pet;
+    if (JSON.stringify(h.pet) !== JSON.stringify(previous)) {
+      h.pet.xwlEdited = StarlightLife.editStamp(previous?.xwlEdited);
+    }
+  }
+  const saved = _write(HOME_KEY, h);
+  if (saved && h.pet && !options?.passive && !options?.remote) window.StarlightLife?.changed();
+  return saved;
+};
 const PET_KINDS = { cat: { ico: '<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10 4 4l5 2.5a9 9 0 0 1 6 0L20 4l-.5 6a8 8 0 1 1-15 0Z"/><path d="M8.5 12h.1m6.8 0h.1M10 15.5c1.4 1.1 2.6 1.1 4 0m-4-2.4-4-1m8 0 4-1"/></svg>', name: '猫'}, dog: { ico: '<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9 3.8 5.5c-.3-1 1-1.7 1.8-1l3.2 2.3a10 10 0 0 1 6.4 0l3.2-2.3c.8-.7 2.1 0 1.8 1L19 9a7.5 7.5 0 0 1 1 3.8c0 4.6-3.3 7.4-8 7.4s-8-2.8-8-7.4A7.5 7.5 0 0 1 5 9Z"/><path d="M8.5 12h.1m6.8 0h.1M10 15.5c1.3 1 2.7 1 4 0"/></svg>', name: '狗'}, rabbit: { ico: '<svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8.5" cy="7.5" rx="2.2" ry="5"/><ellipse cx="15.5" cy="7.5" rx="2.2" ry="5"/><circle cx="12" cy="15.5" r="5.5"/><path d="M10 15.5h.1m3.8 0h.1"/></svg>', name: '兔子'}};
 const adoptPet = (kind, name) => {
 const h = loadHome();
 h.pet = { kind, name: (name || PET_KINDS[kind].name), satiety: 70, mood: 60, pats: 0, feeds: 0, adoptedAt: Date.now(), lastTick: Date.now()};
 saveHome(h); return h.pet;
 };
-const petTick = (pet, nowMs) => {
-if (!pet) return null;
-const p = {...pet};
-const hours = Math.max(0, ((nowMs || Date.now()) - (p.lastTick || p.adoptedAt || Date.now())) / 3600000);
-if (hours >= 1) { p.satiety = Math.max(0, Math.round(p.satiety - 3 * hours)); p.mood = Math.max(0, Math.round(p.mood - 1 * hours)); p.lastTick = nowMs || Date.now();}
-return p;
-};
+const petTick = (pet, nowMs) => window.GroupW.catTick(pet, nowMs);
 const feedPet = (nowMs) => {
 const h = loadHome(); if (!h.pet) return null;
 h.pet = petTick(h.pet, nowMs) || h.pet;

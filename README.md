@@ -32,8 +32,8 @@ split-new/
 本地预览：
 
 ```bash
-python3 -m http.server 8000
-# 打开 http://127.0.0.1:8000/index.html
+python3 -m http.server 3000
+# 打开 http://127.0.0.1:3000/index.html
 ```
 
 （`file://` 直接打开也能加载 `<script src>` / `<link>`，但 Pages 是正式支持的形态。）
@@ -86,3 +86,10 @@ VRM 只备元数据，blob 需重导；归档快照只含 localStorage）。
    因为这些资源仍内联在加载的 js/css 文件里。
 3. **supabase-js CDN 标签保留原样**（原方案 §八第 3 点待确认）：不擅自删，
    文件本身已有 `onerror="window._supabaseLoadFailed=true"` 的离线降级。
+
+## 星海版
+
+主屏可进入「拓麻歌子」「世界小岛」「生活信箱」。微信底栏「模拟器」可直接选故事，旧家园在「我们的家」。开屏可以跳过，也可在「设置 → Mac 同步」关闭。初次完成在线加载后，支持离线重开及本机游玩。
+
+- [现有功能盘点与 GitHub 调研](docs/research-starlight-phone.md)
+- [Mac 同步启动与 API 契约](docs/mac-sync.md)

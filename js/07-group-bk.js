@@ -2624,14 +2624,14 @@ GD._gdApp = gdApp;
         }
         try { app._refresh(); } catch (e) {}
     };
-    var _catosView = 'main'; /* item 8：一页一个功能——main 拓麻歌子主视图 / mypet 设置子页；外部入口 GD.catosOpenTab 改它。领养子页已退役（TamCart 卡架接管），'adopt' 入口改开卡架。领养/设置两段式页签已删（内容全叠在一页上滚动是本项要改的毛病）。 */
+    var _catosView = 'room'; /* item 8：一页一个功能——main 拓麻歌子主视图 / mypet 设置子页；外部入口 GD.catosOpenTab 改它。领养子页已退役（TamCart 卡架接管），'adopt' 入口改开卡架。领养/设置两段式页签已删（内容全叠在一页上滚动是本项要改的毛病）。 */
     /* 共享猫读/写：优先走 GroupW（与 3D 家/番茄钟同一份 otome_home_v1.pet） */
     var sharedLoad = function () {
         try { if (window.GroupW && GroupW.catLoad) return GroupW.catLoad(); } catch (e) {}
         return null;
     };
-    var sharedSave = function (cat) {
-        try { if (window.GroupW && GroupW.catSave) return GroupW.catSave(cat); } catch (e) {}
+    var sharedSave = function (cat, options) {
+        try { if (window.GroupW && GroupW.catSave) return GroupW.catSave(cat, options); } catch (e) {}
         return false;
     };
     /* 旧猫窝数据一次性并入共享猫：共享猫已存在时只取亲密度最大值（其余数值以
@@ -2665,7 +2665,7 @@ GD._gdApp = gdApp;
         migrateOnce();
         var c = sharedLoad();
         if (c) {
-            try { var t = GroupW.catTick(c, Date.now()); if (t) { c = t; sharedSave(c); } } catch (e) {}
+            try { var t = GroupW.catTick(c, Date.now()); if (t) { c = t; sharedSave(c, { passive: true }); } } catch (e) {}
             return { name: (c.name || '阿橘'), satiety: (c.satiety == null ? 70 : c.satiety), mood: (c.mood == null ? 70 : c.mood), affection: (c.bond || 0), energy: (c.energy == null ? 60 : c.energy), sleeping: !!c.sleeping };
         }
         var d = store.get(KEY, null);
@@ -2911,6 +2911,8 @@ GD._gdApp = gdApp;
             + '<div style="font-size:11px;color:#a08a90;margin-top:4px;">◀ ▶ 选 · 中间钮确认</div></div>';
     };
     var renderBody = function () {
+        if (_catosView === 'room' && window.StarlightRooms) return '<div data-starlight-pet></div>';
+
         /* 屏里名字只在刚进主视图时闪一下：子页回来算进；应用重开（旧机身 DOM 已不在）也算进；
            主视图内刷新（喂食/玩耍/开关菜单）不算，名字不再出现。 */
         var _tamIsMain = (_catosView !== 'mypet' && _catosView !== 'shop'); /* 'adopt' 子页已退役，不再判它。 */
@@ -3428,6 +3430,23 @@ GD._gdApp = gdApp;
         try { if (window.TamGolden103) window.TamGolden103._tickCatos = tick; } catch (e) {}
     };
     var bindBody = function (win) {
+        if (window.StarlightRooms) {
+            var room = win.querySelector('[data-starlight-pet]');
+            StarlightRooms.unmount(win);
+            if (room) {
+                TamRoom.unmount();
+                StarlightRooms.mountPet(win, room, function () { _catosView = 'main'; app._refresh(); });
+                return;
+            }
+            var body = win.querySelector('#gd-body-catos');
+            if (_catosView === 'main' && body) {
+                var jump = document.createElement('button');
+                jump.type = 'button'; jump.className = 'xwl-legacy-return'; jump.textContent = '回到 3D 宠物房';
+                jump.onclick = function () { _catosView = 'room'; app._refresh(); };
+                body.prepend(jump);
+            }
+        }
+
         if (!_petImgPreloaded) {
             _petImgPreloaded = true;
             try {
@@ -3539,6 +3558,9 @@ GD._gdApp = gdApp;
         }
     };
     app = gdApp('catos', '', '', '', renderBody, bindBody);
+    app.pause = function (win) { if (window.StarlightRooms) StarlightRooms.unmount(win); TamRoom.unmount(); _catosView = 'room'; };
+    delete app.show;
+
     GD.catosApp = app;
     /* GROUP-PET-MERGE：程序化入口——打开 catos 并切到指定视图。
        R3-STEP6：设置首页“桌宠设置”行与主题美化“桌宠”行已删，站内暂无调用方；保留供外部调用。

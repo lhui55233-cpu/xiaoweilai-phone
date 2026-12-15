@@ -98,7 +98,7 @@ function toast(msg) { try { if (typeof WeChatAppEngine!== 'undefined' && WeChatA
    统一走 isExcludedKey，不要在各处另写排除条件。
    清单口径 = 设置页安全路径 js/00 doExport（:5520-5521）+ 本次新增 3 键：
    模型 key 3 键、锁屏 10 键、备份 token / 私语 / 已删功能残留各 1 键。 */
-var EXPORT_EXCLUDE_KEYS = ['phone_model_key_v1', 'phone_model_per_feature_v1', 'phone_model_fallback_keys_v1', 'phone_lock_pw_hash_v1', 'phone_lock_salt_v1', 'phone_lock_pw_kind_v1', 'phone_lock_pw_v1', 'phone_lock_passcode', 'phone_lock_disabled', 'phone_lock_fail_v1', 'phone_lock_cool_v1', 'phone_lock_attempts_v1', 'phone_lock_last_verified_v1', 'phone_membackup_token_v1', 'wb_whisper_v1', 'phone_iftheatre_v1'];
+var EXPORT_EXCLUDE_KEYS = ['phone_starlight_mac_v1', 'phone_starlight_device_v1', 'phone_model_key_v1', 'phone_model_per_feature_v1', 'phone_model_fallback_keys_v1', 'phone_lock_pw_hash_v1', 'phone_lock_salt_v1', 'phone_lock_pw_kind_v1', 'phone_lock_pw_v1', 'phone_lock_passcode', 'phone_lock_disabled', 'phone_lock_fail_v1', 'phone_lock_cool_v1', 'phone_lock_attempts_v1', 'phone_lock_last_verified_v1', 'phone_membackup_token_v1', 'wb_whisper_v1', 'phone_iftheatre_v1'];
 function isExcludedKey(k) { if (EXPORT_EXCLUDE_KEYS.indexOf(k) >= 0) return true; try { var c = window.MemBackup && window.MemBackup.EXCLUDE_KEYS; if (Array.isArray(c) && c.indexOf(k) >= 0) return true; } catch (e) {} return false; }
 function allKeys() { var out = []; try { for (var i = 0; i < localStorage.length; i++) { var _k = localStorage.key(i); if (isExcludedKey(_k)) continue; out.push(_k); } } catch (e) {} return out; }
 function scopeKeys(scope) { if (scope === 'phone') return allKeys(); var ks = SCOPES[scope]; if (ks) return ks.slice(); return [scope];}
