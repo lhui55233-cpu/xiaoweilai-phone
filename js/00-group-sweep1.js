@@ -7050,7 +7050,7 @@ AppManager.register('wechat', (() => {
                   avatarImg: s.avatarImg, frameImg: s.frameImg,
                   isGroup: s.isGroup, isPinned: s.isPinned, unread: s.unread,
                   preview: s.preview, lastTime: s.lastTime,
-                  messages: (s.messages || []).slice(-100),
+                  messages: (s.messages || []).filter((message, i, rows) => i >= rows.length - 100 || message?.physicalCard),
                   memory: (s.memory || []).slice(-30),
                   persona: s.persona, members: s.members,
                   groupMembers: s.groupMembers, groupNotice: s.groupNotice
@@ -7069,7 +7069,8 @@ AppManager.register('wechat', (() => {
               stickers: wxStore.stickers || []
           };
           localStorage.setItem(WX_PERSIST_KEY, JSON.stringify(data));
-      } catch(e) { console.warn('微信数据保存失败', e); }
+          return true;
+      } catch(e) { console.warn('微信数据保存失败', e); return false; }
   };
   // F1a：清洗旧版本持久化的假种子（WX-01/WX-08/WX-09）。
   // 只按精确值匹配：余额 88888.88、tx_1–tx_6、card_1/card_2、fav_1/fav_2、
@@ -8203,7 +8204,8 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
   </div>
 
   <div class="wx-cell-group" style="background: #ffffff; border-top: 1px solid #e5e5e5; border-bottom: 1px solid #e5e5e5;">
-      <div class="wx-cell" onclick="WeChatAppEngine.openFavorites()" style="border-bottom: 1px solid #e5e5e5;">
+      <div class="wx-cell" role="button" tabindex="0" data-wx-prescriptions onclick="WeChatAppEngine.openFavorites(this)"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" style="border-bottom: 1px solid #e5e5e5;">
           <div class="wx-cell-left" style="color: #333333;">
               <div class="wx-cell-icon" style="color:#ff9f00;"><svg class="xwl-ui-vector" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z" fill="currentColor" stroke="none"/></svg></div>
               <span>收藏</span>
@@ -8375,6 +8377,10 @@ html[data-theme="dark"] .sys-app-window[data-app-sandbox="wechat"] .wx-file-name
                   <div class="wx-ext-panel" id="wx-panel-tool">
                   <div class="wx-tool-viewport" id="wx-tool-viewport" ontouchstart="WeChatAppEngine.toolSwipe(event,'start')" ontouchend="WeChatAppEngine.toolSwipe(event,'end')"><div class="wx-tool-pages" id="wx-tool-pages">
                   <div class="wx-tool-page" data-page="0">
+    <button type="button" class="wx-physical-tool" onclick="StarlightPhysicalCards.openComposer()">
+        <span class="wx-tool-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="27" height="27" stroke="currentColor" stroke-width="1.5" fill="none"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7M8 10l-5 7m13-7 5 7"/></svg></span>
+        <span class="wx-tool-lab">实物卡</span>
+    </button>
     <div onclick="WeChatAppEngine.hideExtPanels(event);WeChatAppEngine.sendRichCard('image')" style="display: flex; flex-direction: column; align-items: center; cursor: pointer;">
         <div class="wx-tool-ico" style="width: 64px; height: 64px; background: #ffffff; border-radius: 16px; display: flex; justify-content: center; align-items: center; margin-bottom: 7px; color: #4b4b4b;">
             <svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="1.8" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
@@ -9485,6 +9491,9 @@ const sBox = document.getElementById('wx-sessions-container');
               const pinnedClass = s.isPinned ? 'wx-pinned' : '';
               const avatarContent = (s.isGroup && window.GroupBR) ? window.GroupBR.groupAvatarHTML(s) : (s.avatarImg ? `<img src="${s.avatarImg}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : WeChatAppEngine._letterAvatar(s.name));
               const frameContent = s.frameImg ? `<div class="wx-avatar-frame" style="background-image:url('${s.frameImg}'); transform:translate(${s.frameOffsetX}px, ${s.frameOffsetY}px);"></div>` : '';
+              const cards = window.StarlightPhysicalCards;
+              const preview = cards && (cards.dataFor(s.messages?.at(-1)) || String(s.preview).includes('[[card:'))
+                  ? cards.escape(s.preview) : s.preview;
               const badgeContent = s.unread > 0 ? (s.isMuted ? `<div class="wx-mute-dot"></div>` : `<div class="wx-badge">${s.unread > 99 ? '99+' : s.unread}</div>`) : '';
               
               return `
@@ -9499,7 +9508,7 @@ const sBox = document.getElementById('wx-sessions-container');
                               <span class="wx-session-name">${s.name}</span>
                               <span style="font-size:12px;color:#b2b2b2;">${s.lastTime}</span>
                           </div>
-                          <div class="wx-session-preview">${s.preview}</div>
+                          <div class="wx-session-preview">${preview}</div>
                       </div>
                   </div>
               `;
@@ -9571,6 +9580,8 @@ const sBox = document.getElementById('wx-sessions-container');
               ? `<div id="wx-load-older" onclick="WeChatAppEngine.loadOlderMessages()" style="text-align:center;padding:10px;font-size:12px;color:#34363b;cursor:pointer;">查看更早消息（${curSess.messages.length - renderLimit}条）</div>`
               : '';
           const _wxTranslateQueue = []; // 本轮渲染出的外语消息，DOM 落位后统一触发翻译
+          const cards = window.StarlightPhysicalCards;
+          cards?.finishDrag();
           streamBox.innerHTML = olderHint + renderMsgs.map((m, _mi) => {
               const isSelf = m.sender === '我';
               if (m.type === 'time_gap' || m.type === 'recall') {
@@ -9582,11 +9593,15 @@ const sBox = document.getElementById('wx-sessions-container');
                   return (typeof WeChatAppEngine !== 'undefined' && WeChatAppEngine.bsActCardHTML) ? WeChatAppEngine.bsActCardHTML(m) : `<div class="wx-sys-bar" data-mid="${m.id}">${m.title || '动作'}</div>`;
               }
               
-              let innerHTML = m.content;
+              const physical = cards?.dataFor(m);
+              const literalCard = m.type === 'text' && typeof m.content === 'string' && m.content.includes('[[card:');
+              let innerHTML = literalCard ? '<span class="physical-literal">' + (cards?.escape(m.content) || '') + '</span>' : m.content;
               let receiptHTML = ''; // GROUP-WECHAT · 第 22 项 §4：第二张回执真 DOM 卡（转账已收/已退时追加）
-              const isRichType = ['transfer', 'red_packet', 'poll', 'location', 'music', 'image', 'file', 'voice', 'receipt', 'gift'].includes(m.type); // GROUP-BO · BO-4 文件消息走富文本气泡（带长按菜单）；GROUP-WECHAT · 第 22 项：voice/receipt/gift 也走卡片
+              const isRichType = physical || ['transfer', 'red_packet', 'poll', 'location', 'music', 'image', 'file', 'voice', 'receipt'].includes(m.type); // GROUP-BO · BO-4 文件消息走富文本气泡（带长按菜单）；GROUP-WECHAT · 第 22 项：voice/receipt/gift 也走卡片
               
-              if (m.type === 'voice') {
+              if (physical) {
+                  innerHTML = cards.render(m, physical);
+              } else if (m.type === 'voice') {
                   // GROUP-WECHAT · 第 22 项 §7：语音条（扇形声波 + 秒数 14.5px/500 + 转文字白块；真录音保留播放中的波形条）。
                   const _vDur = (m.duration || 0) + '"';
                   const _vIcon = '<span class="wx-voice-icon"></span>';
@@ -9653,13 +9668,6 @@ const sBox = document.getElementById('wx-sessions-container');
                           <div class="receipt-total-section"><span class="receipt-total-price">额度 ¥${_rcAmt}，${_rcStateTxt}</span></div>
                           ${_rcBtns}
                       </div>
-                  `;
-              } else if (m.type === 'gift') {
-                  // GROUP-WECHAT · 第 22 项 §6：礼物卡（星空深蓝 + 金丝带“送你一份心意”；下方白底心意文字）。
-                  const _gDesc = (m.text || m.description || '').trim();
-                  innerHTML = `
-                      <div class="gift-card"><div class="gift-card-text">送你一份心意</div></div>
-                      ${_gDesc ? `<div class="gift-card-description">${_gDesc}</div>` : ''}
                   `;
               } else if (m.type === 'red_packet') {
                   innerHTML = `
@@ -9738,7 +9746,7 @@ const sBox = document.getElementById('wx-sessions-container');
               const _refLabel = isSelf ? ('你回复了' + _refAuthor) : ((m.sender || curSess.name) + '回复了你');
               const refBlock = m.ref ? `<div class="wx-ig-quote">↩ ${_escRef(_refLabel)}</div><div class="wx-ig-quote-text">${_escRef(String(m.ref).slice(0, 40))}</div>` : '';
               
-              const _bareWrap = ['transfer', 'location', 'voice', 'receipt', 'gift'].includes(m.type) ? ' wx-bare-wrap' : '';
+              const _bareWrap = physical || ['transfer', 'location', 'voice', 'receipt'].includes(m.type) ? ' wx-bare-wrap' : '';
               const bubbleWrapperContent = isRichType ? `
                   <div class="wx-rich-bubble-wrap${_bareWrap}" oncontextmenu="WeChatAppEngine.showContextMenu(event,'${curSess.id}','${m.id}')" data-af-lp="msg:${curSess.id}:${m.id}">
                       ${innerHTML}
@@ -9748,9 +9756,9 @@ const sBox = document.getElementById('wx-sessions-container');
                       ${innerHTML}
                   </div>
               `;
-              const _trHTML = WeChatAppEngine._translationRowHTML(m, _wxTranslateQueue);
+              const _trHTML = physical || literalCard ? '' : WeChatAppEngine._translationRowHTML(m, _wxTranslateQueue);
               const selfClass = isSelf ? 'wx-self' : '';
-              const rowExtra = (m.type === 'transfer' ? ' wx-has-transfer' : '') + (_trHTML ? ' wx-has-translation' : '');
+              const rowExtra = (physical ? ' wx-has-physical' : '') + (m.type === 'transfer' ? ' wx-has-transfer' : '') + (_trHTML ? ' wx-has-translation' : '');
               const senderAvatar = isSelf ? WeChatAppEngine.resolveAvatar('我') : (curSess.isGroup ? WeChatAppEngine.resolveAvatar(m.sender || curSess.name) : (curSess.avatarImg ? `<img src="${curSess.avatarImg}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : WeChatAppEngine._letterAvatar(m.sender || curSess.name)));
               const nickBlock = (!isSelf && curSess.isGroup) ? `<div class="wx-sender-nick">${m.sender}</div>` : '';
               return `
@@ -11714,6 +11722,7 @@ sysPrompt += `\n
           } catch (e) {}
           if (!_socialContext) _socialContext = '【社交平台链接读取结果】用户分享了小红书/抖音链接，但当前读取器不可用。不要猜测或编造帖子内容；若用户问帖子内容，请说明暂时无法读取，并请用户粘贴文字。';
       }
+      if (window.StarlightPhysicalCards) sysPrompt += '\n\n' + StarlightPhysicalCards.prompt;
       const messages = [{ role: 'system', content: sysPrompt }];
       const mem = (curSess.memory || []).slice(-12);
       mem.forEach(m => {
@@ -11756,8 +11765,12 @@ sysPrompt += `\n
       banned.forEach(w => {
           if (w) reply = reply.split(w).join('');
       });
-      // 去除动作/神态描写：中英文括号内的内容（微信聊天不该有小说式描写）
-      reply = reply.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '')
+      const physicalReply = window.StarlightPhysicalCards?.parseReply(reply);
+      const physicalCards = physicalReply?.cards || [];
+      if (physicalReply) reply = physicalReply.text;
+      const malformedPhysicalText = reply.includes('[[card:');
+      // 去除动作/神态描写：保留未通过校验的实物卡原文作为普通文本。
+      if (!malformedPhysicalText) reply = reply.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '')
                    .replace(/\*[^*]*\*/g, '').replace(/\n{2,}/g, '\n').trim();
 
       // 解析转账标记 [转账:金额:留言]
@@ -11794,7 +11807,7 @@ sysPrompt += `\n
  var _btModel = null; try { if (window.GroupBT) _btModel = window.GroupBT.onModelReply(reply, curSess);} catch (e) {}
  if (_btModel && _btModel.reply!== undefined) reply = _btModel.reply;
       // 拆分多条消息（||| 分隔），过滤空段和与上一条重复的段
-      let segments = reply.split(/\|\|\||\n/).map(s => s.trim()).filter(s => s.length > 0);
+      let segments = (malformedPhysicalText ? reply.split('\n') : reply.split(/\|\|\||\n/)).map(s => s.trim()).filter(s => s.length > 0);
       // 段内去重（连续相同的合并）
       segments = segments.filter((s, i) => i === 0 || s !== segments[i-1]);
       // 与最后一条已有消息重复也丢弃
@@ -11802,9 +11815,9 @@ sysPrompt += `\n
       if (lastMsg && lastMsg.type === 'text' && segments[0] === lastMsg.content) {
           segments.shift();
       }
- if (!segments.length &&!transferData &&!redPacketData &&!receiptData &&!giftData &&!(window.GroupBT && (window.GroupBT.turnHasSeen(curSess) || window.GroupBT.turnSilent(curSess)))) segments = ['……'];
+ if (!segments.length && !physicalCards.length &&!transferData &&!redPacketData &&!receiptData &&!giftData &&!(window.GroupBT && (window.GroupBT.turnHasSeen(curSess) || window.GroupBT.turnSilent(curSess)))) segments = ['……'];
         // [K组] 真人化：连发 2–3 条、深夜变软变短、小脾气开场；开关关时走原来逻辑
-        if (typeof window.CharK !== 'undefined' && window.CharK && window.CharK.humanizeEnabled() && !transferData && !redPacketData && !receiptData && !giftData) {
+        if (typeof window.CharK !== 'undefined' && window.CharK && window.CharK.humanizeEnabled() && !malformedPhysicalText && !physicalCards.length && !transferData && !redPacketData && !receiptData && !giftData) {
             if (curSess._kSulky) { segments[0] = curSess._kSulky + segments[0]; curSess._kSulky = ''; }
             const _kHour = new Date().getHours();
             const _kJoined = segments.join(' ');
@@ -11860,13 +11873,19 @@ sysPrompt += `\n
           curSess.preview = segments.length? segments[segments.length-1]: ((window.GroupBT && window.GroupBT.turnHasSeen(curSess))? '已读': ((window.GroupBT && window.GroupBT.turnSilent(curSess))? curSess.preview: '……'));
       }
       curSess.lastTime = '刚刚';
+      for (const card of physicalCards) {
+          const added = StarlightPhysicalCards.append(curSess, charName, card, { wbTitles: (_bkWb.titles || []).slice() });
+          if (added) curSess.preview = added.content;
+      }
+      const cardMemory = physicalCards.length ? curSess.messages.slice(-physicalCards.length).map(m => m.content).join(' ') : '';
+      if (physicalCards.length) store._persist?.();
       if (!curSess.memory) curSess.memory = [];
-      if (segments.length || transferData || redPacketData || receiptData || giftData) curSess.memory.push({ role: charName, text: segments.join(' ') + (transferData ? ` [给对方转账${transferData.amount}元]` : '') + (redPacketData ? ` [给对方发红包${redPacketData.amount}元]` : '') + (receiptData ? ` [给对方发亲属卡${receiptData.amount}元]` : '') + (giftData ? ` [给对方送礼物]` : ''), time: Date.now() });
+      if (physicalCards.length || segments.length || transferData || redPacketData || receiptData || giftData) curSess.memory.push({ role: charName, text: segments.join(' ') + (transferData ? ` [给对方转账${transferData.amount}元]` : '') + (redPacketData ? ` [给对方发红包${redPacketData.amount}元]` : '') + (receiptData ? ` [给对方发亲属卡${receiptData.amount}元]` : '') + (giftData ? ` [给对方送礼物]` : '') + (cardMemory ? ' ' + cardMemory : ''), time: Date.now() });
       if (curSess.memory.length > 24) curSess.memory.shift();
       // ★ 写入该角色的独立主脑记忆（与其他角色隔离）
       try {
           if (typeof RoleBrain !== 'undefined' && curSess.id) {
-              RoleBrain.addMemory(curSess.id, '我说：' + segments.join(' '));
+              RoleBrain.addMemory(curSess.id, '我说：' + [segments.join(' '), cardMemory].filter(Boolean).join(' '));
               // 每积累若干条，自动生成摘要，避免 token 爆炸
               if (curSess.memory.length >= 20) {
                   RoleBrain.digestConversation(curSess.id, curSess.memory);
@@ -11877,7 +11896,7 @@ sysPrompt += `\n
       // ★★★ 云端持久化：AI 回复写入 chats + 自动提取长期记忆 + 更新关系 ★★★
       try {
           if (window.CloudDB) {
-              const fullReply = segments.join(' ');
+              const fullReply = [segments.join(' '), cardMemory].filter(Boolean).join(' ');
               // (1) AI 回复入库
               window.CloudDB.saveChat(charName, 'assistant', fullReply,
                   transferData ? { type:'transfer', amount: transferData.amount, remark: transferData.remark } : null);
@@ -12820,10 +12839,26 @@ sysPrompt += `\n
           // [GROUP-BS] 长按贴回应：打开 emoji 选择器
           if (typeof WeChatAppEngine.openReactionPicker === 'function') WeChatAppEngine.openReactionPicker(target.sid, target.mid);
       } else if (action === 'favorite') {
-          const _fav = { id: 'fav_' + Date.now(), type: targetMsg.type === 'image' ? 'image' : 'text', content: targetMsg.url || targetMsg.content, from: targetMsg.sender, time: '存' };
-          if (window.GroupCollection && GroupCollection.addChatFav) GroupCollection.addChatFav(_fav);
-          else { store.favorites.push(_fav); if (typeof store._persist === 'function') store._persist(); }
-          WeChatAppEngine.triggerToast('已收纳');
+          if (window.StarlightPhysicalCards?.dataFor(targetMsg)) {
+              WeChatAppEngine.triggerToast('请使用卡片上的操作收下并收藏。');
+              return;
+          }
+          const sound = targetMsg.type === 'voice' || targetMsg.type === 'music';
+          const _fav = {
+              id: sound ? 'sound:' + target.sid + ':' + target.mid : 'fav_' + Date.now(),
+              type: sound ? 'audio' : targetMsg.type === 'image' ? 'image' : 'text',
+              content: sound ? (targetMsg.textPreview || targetMsg.artist || targetMsg.title || '微信语音') : (targetMsg.url || targetMsg.photos?.[0] || targetMsg.content),
+              title: sound ? (targetMsg.title || '微信语音') : '', duration: targetMsg.duration,
+              sessionId: sound ? target.sid : '', messageId: sound ? target.mid : '',
+              from: targetMsg.sender, at: Date.now(), time: '存'
+          };
+          if (window.GroupCollection && GroupCollection.addChatFav) {
+              WeChatAppEngine.triggerToast(GroupCollection.addChatFav(_fav) ? '已收纳' : '已收藏或暂时无法保存');
+          } else {
+              store.favorites.push(_fav);
+              if (typeof store._persist === 'function') store._persist();
+              WeChatAppEngine.triggerToast('已收纳');
+          }
       } else if (action === 'translate') {
           // 长按“翻译”：手动触发/隐藏译文，不受自动翻译开关影响
           if (targetMsg.type !== 'text' || !WeChatAppEngine.isForeignText(targetMsg.content)) return;
@@ -12909,17 +12944,7 @@ sysPrompt += `\n
       if (typeof store._persist === 'function') store._persist();
       WeChatAppEngine.renderUpdates();
   },
-  sendGiftCard: () => {
-      const store = AppRegistry['wechat']?.wxStore;
-      const curSess = store?.sessions.find(s => s.id === store.currentChatId);
-      if (!curSess) return;
-      const txt = prompt('写一句心意（显示在礼物卡下方，可留空）：', '');
-      if (txt === null) return;
-      curSess.messages.push({ id: 'gf_' + Date.now(), sender: '我', type: 'gift', title: '礼物', text: String(txt).trim(), time: '刚刚' });
-      curSess.preview = '[礼物] ' + (String(txt).trim() || '送你一份心意'); curSess.lastTime = '刚刚';
-      if (typeof store._persist === 'function') store._persist();
-      WeChatAppEngine.renderUpdates();
-  },
+  sendGiftCard: () => window.StarlightPhysicalCards?.openComposer('gift'),
   acceptReceipt: (mid) => {
       const store = AppRegistry['wechat']?.wxStore;
       const curSess = store?.sessions.find(s => s.id === store.currentChatId);
@@ -14087,8 +14112,9 @@ handleImgUpload: (input) => {
   },
   closeLocationMap: () => { document.getElementById('wx-loc-map-overlay')?.remove(); },
 
-  // ── 我的收藏：邮票册（js/86 GroupCollection）──
-  openFavorites: () => {
+  // ── 我的收藏：药剂铺与原有收藏夹 ──
+  openFavorites: (opener) => {
+      if (window.StarlightEditions) { StarlightEditions.openFavorites(opener); return; }
       if (window.GroupCollection && GroupCollection.open) { GroupCollection.open(); return; }
       // 收藏模块没加载：可见报错，不静默回落到已删的旧列表。
       const old = document.getElementById('wx-fav-overlay');
@@ -16789,6 +16815,15 @@ var forwardStickerMessage = function (mid, targetSid) {
   var target = null;
   for (var j = 0; j < store.sessions.length; j++) if (store.sessions[j].id === targetSid) target = store.sessions[j];
   if (!target) return false;
+  var physical = window.StarlightPhysicalCards?.dataFor(src);
+  if (physical) {
+    var card = StarlightPhysicalCards.append(target, '我', { type: src.type, data: physical });
+    if (!card) return false;
+    target.preview = card.content;
+    target.lastTime = card.time;
+    _persistAndRender(store);
+    return true;
+  }
   var copy = { id: 'au_fwd_' + Date.now(), sender: '我', type: src.type || 'image', url: src.url, content: src.content, stickerPack: src.stickerPack, stickerName: src.stickerName, stickerId: src.stickerId, time: '刚刚' };
   target.messages.push(copy);
   target.preview = src.stickerName ? ('[表情] ' + src.stickerName) : '[图片]';

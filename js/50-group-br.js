@@ -166,6 +166,7 @@ function modelReply(talker, sess, userText) {
   if (meta && meta.characterCore) sys += '你的说话风格：' + (meta.characterCore.speechStyle || '自然') + '；情绪基调：' + (meta.characterCore.emotionCore || '平和') + '。';
   /* 只有已经具备真实模型调用能力时才读取；读取器失败时由其公开 API
      返回“无法读取、不要编造”的上下文，不能用链接本身推测帖子内容。 */
+  if (window.StarlightPhysicalCards) sys += '\n\n' + StarlightPhysicalCards.prompt;
   var linkContext = '';
   try {
     if (window.SocialLinkReader && typeof window.SocialLinkReader.readContext === 'function') {
@@ -177,15 +178,20 @@ function modelReply(talker, sess, userText) {
     if (socialContext) userContent += '\n\n' + socialContext;
     return E.callRealAI(cfg, [{ role: 'system', content: sys }, { role: 'user', content: userContent }], (cfg.maxTokens || 300));
   })
-    .then(function (t) { return (typeof t === 'string' && t.trim()) ? t.trim().slice(0, 300) : null; })
+    .then(function (t) { return (typeof t === 'string' && t.trim()) ? t.trim() : null; })
     .catch(function () { return null; });
 }
 
 /* ── 群回复主入口：轮流回 / @ 指定人回 ── */
 function pushReply(sess, talker, content, mode) {
   if (!sess.messages) sess.messages = [];
-  sess.messages.push({ id: 'gm_br_' + Date.now() + '_' + Math.floor(Math.random() * 1000), sender: talker, type: 'text', content: content, time: '刚刚', mode: mode });
-  sess.preview = talker + '：' + content;
+  var parsed = mode === 'model' && window.StarlightPhysicalCards?.parseReply(content);
+  var text = parsed ? parsed.text : content;
+  if (mode === 'model' && !text.includes('[[card:')) text = text.slice(0, 300);
+  if (text) sess.messages.push({ id: 'gm_br_' + Date.now() + '_' + Math.floor(Math.random() * 1000), sender: talker, type: 'text', content: text, time: '刚刚', mode: mode });
+  var added = (parsed?.cards || []).map(function (card) { return StarlightPhysicalCards.append(sess, talker, card, { mode: mode }); }).filter(Boolean);
+  content = [text].concat(added.map(function (card) { return card.content; })).filter(Boolean).join(' ');
+  sess.preview = talker + '：' + (added.length ? added[added.length - 1].content : text);
   sess.lastTime = '刚刚';
   if (!sess.memory) sess.memory = [];
   sess.memory.push({ role: talker, text: content, time: Date.now() });

@@ -1,6 +1,6 @@
 /* Bump when the static phone shell changes. Installation keeps the previous cache until all core URLs are ready. */
 const PREFIX = 'xwl-static:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'starlight-1';
+const CACHE = PREFIX + 'starlight-3';
 const base = new URL(self.registration.scope);
 const index = new URL('index.html', base);
 const lazy = [

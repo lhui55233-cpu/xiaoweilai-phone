@@ -1144,104 +1144,67 @@ GD._gdApp = gdApp;
     var FAV_KEY = 'phone_album_favs_v1';
     var loadLocal = function () { var a = store.get(LOCAL_KEY, []); return Array.isArray(a) ? a : []; };
     var loadFavs = function () { var a = store.get(FAV_KEY, []); return Array.isArray(a) ? a : []; };
-    var lightbox = -1;
     function collectPhotos() {
         var out = [];
-        var push = function (src, label, title) { if (src && typeof src === 'string' && (src.indexOf('http') === 0 || src.indexOf('data:') === 0)) out.push({ src: src, label: label, title: title }); };
+        var push = function (src, label, title, meta) {
+            if (typeof src === 'string' && /^(https?:|data:image\/|blob:)/i.test(src)) {
+                out.push(Object.assign({ src: src, label: label, title: title }, meta));
+            }
+        };
         try { if (typeof SystemStore !== 'undefined') push(SystemStore.get('wallpaper'), '壁纸', '当前壁纸'); } catch (e) {}
         var wx = wxStore();
-        try {
-            (wx && Array.isArray(wx.sessions) ? wx.sessions : []).forEach(function (s) {
-                if (s && s.avatarImg) push(s.avatarImg, '微信头像', s.remark || s.name || '头像');
-                (s.messages || []).forEach(function (m) { if (m && m.type === 'image' && m.url) push(m.url, '聊天图片', (s.remark || s.name || '') + ' 的聊天图片'); if (m && m.type === 'image' && Array.isArray(m.photos)) m.photos.forEach(function (u) { push(u, '聊天图片', (s.remark || s.name || '') + ' 的聊天图片'); }); });
+        (Array.isArray(wx?.sessions) ? wx.sessions : []).forEach(function (s) {
+            if (!s) return;
+            var name = s.remark || s.name || '';
+            push(s.avatarImg, '微信头像', name || '头像', { person: name });
+            (s.messages || []).forEach(function (m) {
+                if (m?.type !== 'image') return;
+                var meta = { person: m.sender || name, at: m.timestamp || m.ts || m.at || m.time, place: m.address || m.location };
+                [m.url].concat(m.photos || []).forEach(function (url) { push(url, '聊天图片', name ? name + ' 的聊天图片' : '聊天图片', meta); });
             });
-            (wx && Array.isArray(wx.moments) ? wx.moments : []).forEach(function (m) {
-                if (!m) return;
-                if (m.img) push(m.img, '朋友圈', String(m.content || m.text || '朋友圈').slice(0, 14));
-                (m.images || []).forEach(function (im) { push(im, '朋友圈', String(m.content || m.text || '朋友圈').slice(0, 14)); });
-            });
-        } catch (e) {}
-        loadLocal().forEach(function (p) { out.push({ src: p.src, label: '我的照片', title: p.title || '本地照片', localId: p.id }); });
-        var seen = {}; return out.filter(function (p) { if (seen[p.src]) return false; seen[p.src] = 1; return true; });
-    }
-    GD.collectPhotos = collectPhotos;
-    var renderBody = function () {
-        var photos = collectPhotos();
-        var favs = loadFavs();
-        var html = '<div style="display:flex;gap:8px;align-items:center;"><span style="font-size:13px;color:#6d6862;">共 ' + photos.length + ' 张 · 均来自本机已有内容</span>'
-            + '<button class="gd-btn-ghost" data-act="add" style="margin-left:auto;">＋ 添加照片</button>'
-            + '<button class="gd-btn-ghost" data-act="add-photo">拍照</button></div>'
-            + '<input type="file" id="gd-album-file" accept="image/*" style="display:none;">';
-        if (!photos.length) {
-            html += '<div class="gd-empty">相册还是空的<br><span style="font-size:12px;">这里会汇总：当前壁纸、微信头像、朋友圈图片、聊天图片。<br>现在微信里还没有图片，也可以点「添加照片」从本机选一张。</span></div>';
-            return html;
-        }
-        html += '<div class="gd-grid" style="margin-top:12px;">' + photos.map(function (p, i) {
-            var fav = favs.indexOf(p.src) !== -1;
-            return '<div class="gd-tile" data-act="open" data-i="' + i + '"><img src="' + esc(p.src) + '" loading="lazy"><div class="gd-tile-cap">' + (fav ? icSvg('heart',12) + ' ' : '') + esc(p.label) + ' · ' + esc(p.title) + '</div></div>';
-        }).join('') + '</div>';
-        if (lightbox >= 0 && photos[lightbox]) {
-            var p = photos[lightbox]; var fav2 = favs.indexOf(p.src) !== -1;
-            html += '<div style="position:fixed;inset:0;z-index:60;background:rgba(20,18,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;" id="gd-lightbox">'
-                + '<img src="' + esc(p.src) + '" style="max-width:100%;max-height:68%;object-fit:contain;border-radius:14px;">'
-                + '<div style="color:#fff;font-size:14px;margin-top:14px;text-align:center;">' + esc(p.title) + ' · ' + esc(p.label) + '（' + (lightbox + 1) + ' / ' + photos.length + '）</div>'
-                + '<div style="display:flex;gap:10px;margin-top:16px;">'
-                + '<button class="gd-btn-ghost" data-act="prev" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent;">‹ 上一张</button>'
-                + '<button class="gd-btn-ghost" data-act="fav" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent;">' + (fav2 ? icSvg('heart',12) + ' 已收藏' : icSvg('heartO',12) + ' 收藏') + '</button>'
-                + '<button class="gd-btn-ghost" data-act="next" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent;">下一张 ›</button>'
-                + '<button class="gd-btn-ghost" data-act="close" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent;">关闭</button>'
-                + '</div><div style="color:rgba(255,255,255,.55);font-size:11px;margin-top:10px;">左右滑动也可切换</div></div>';
-        }
-        return html;
-    };
-    var app;
-    var bindBody = function (win) {
-        var photos = collectPhotos();
-        var nav = function (d) { lightbox = (lightbox + d + photos.length) % photos.length; app._refresh(); };
-        win.querySelectorAll('[data-act]').forEach(function (btn) {
-            btn.onclick = function (e) {
-                if (e) e.stopPropagation();
-                var act = btn.getAttribute('data-act');
-                if (act === 'open') { lightbox = Number(btn.getAttribute('data-i')); app._refresh(); }
-                else if (act === 'close') { lightbox = -1; app._refresh(); }
-                else if (act === 'prev') { nav(-1); }
-                else if (act === 'next') { nav(1); }
-                else if (act === 'fav') {
-                    var favs = loadFavs(); var src = photos[lightbox].src;
-                    var ix = favs.indexOf(src); if (ix === -1) favs.push(src); else favs.splice(ix, 1);
-                    store.set(FAV_KEY, favs); app._refresh();
-                }
-                else if (act === 'add-photo') { if (window.GroupBG) window.GroupBG.fillInputFromCamera('gd-album-file'); }
-                else if (act === 'add') { var f = win.querySelector('#gd-album-file'); if (f) f.click(); }
-            };
         });
-        var fileInp = win.querySelector('#gd-album-file');
-        if (fileInp) fileInp.onchange = function () {
-            var f = fileInp.files && fileInp.files[0]; if (!f) return;
-            if (f.size > 2 * 1024 * 1024) { alert('图片超过 2MB，请选小一点的'); fileInp.value = ''; return; }
-            var r = new FileReader();
-            r.onload = function (ev) {
-                var arr = loadLocal();
-                if (arr.length >= 20) { alert('本地照片已满 20 张，先删旧的再加'); return; }
-                arr.unshift({ id: uid(), src: ev.target.result, title: f.name.slice(0, 16), addedAt: Date.now() });
-                store.set(LOCAL_KEY, arr); fileInp.value = ''; app._refresh();
-            };
-            r.readAsDataURL(f);
-        };
-        var lb = win.querySelector('#gd-lightbox');
-        if (lb) {
-            var sx = 0;
-            lb.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
-            lb.addEventListener('touchend', function (e) {
-                var dx = e.changedTouches[0].clientX - sx;
-                if (dx < -40) nav(1); else if (dx > 40) nav(-1);
-            }, { passive: true });
-            lb.addEventListener('click', function (e) { if (e.target === lb) { lightbox = -1; app._refresh(); } });
+        (Array.isArray(wx?.moments) ? wx.moments : []).forEach(function (m) {
+            if (!m) return;
+            var title = String(m.content || m.text || '朋友圈').slice(0, 36);
+            var meta = { at: m.timestamp || m.ts || m.createdAt || m.date || m.time, person: m.author || m.name, place: m.address || m.location };
+            [m.img].concat(m.images || []).forEach(function (url) { push(url, '朋友圈', title, meta); });
+        });
+        loadLocal().slice().reverse().forEach(function (p) {
+            if (p) push(p.src, '我的照片', p.title || '本地照片', { localId: p.id, at: p.addedAt });
+        });
+        var seen = new Set();
+        return out.reverse().filter(function (p) {
+            if (seen.has(p.src)) return false;
+            seen.add(p.src);
+            return true;
+        });
+    }
+
+    GD.collectPhotos = collectPhotos;
+    GD.album = {
+        favorites: loadFavs,
+        setFavorite: function (src, active) {
+            var favs = loadFavs().filter(function (saved) { return saved !== src; });
+            if (active) favs.push(src);
+            try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); return true; } catch (e) { return false; }
+        },
+        importFile: async function (file) {
+            if (!/^image\//.test(file.type)) throw new Error('请选择图片文件。');
+            if (file.size > 2 * 1024 * 1024) throw new Error('请选择 2 MB 以内的图片。');
+            var src = await new Promise(function (resolve, reject) {
+                var reader = new FileReader();
+                reader.onload = function () { resolve(reader.result); };
+                reader.onerror = function () { reject(new Error('无法读取这张照片。')); };
+                reader.readAsDataURL(file);
+            });
+            var photos = loadLocal();
+            if (photos.length >= 20) throw new Error('本地相册最多存放 20 张照片。');
+            photos.unshift({ id: uid(), src: src, title: file.name.slice(0, 48), addedAt: Date.now() });
+            try { localStorage.setItem(LOCAL_KEY, JSON.stringify(photos)); }
+            catch (e) { throw new Error('本机存储空间不足，照片未保存。'); }
+            return src;
         }
     };
-    app = gdApp('album', '相册', '本机已有图片汇总', '', renderBody, bindBody);
-    GD.albumApp = app;
-    try { if (typeof AppManager !== 'undefined') AppManager.register('album', app); } catch (e) {}
 })();
 
 /* ══════════ 6. 天气（AF 组：Open-Meteo 实时 + 本地回退；新增键 weather_city_v1 / af_weather_cache_v1） ══════════ */
@@ -2386,19 +2349,14 @@ GD._gdApp = gdApp;
         var piano = window.GroupFIX11;
         var st = piano.getState();
         var tracks = piano.getTracks();
-        var nowCls = (window.GroupPiano && GroupPiano.isNowOpen && GroupPiano.isNowOpen()) ? ' piano-show-now' : '';
+        var nowCls = GroupPiano.isNowOpen() ? ' piano-show-now' : '';
         var html = '<section class="piano-shell' + nowCls + '" aria-label="钢琴八音盒">';
         /* ── 正在播放页：3D 舞台 + 曲名 + 进度 + 弹奏 / 巡航 / 播放 / 暂停 ── */
         html += '<div class="piano-now" aria-label="正在播放">';
         html += '<div class="piano-now-head"><button type="button" class="piano-back" data-piano-act="close" aria-label="回歌单">‹ 歌单</button><span class="piano-now-cap">正在播放</span><span class="piano-now-cap-sub">HOURS OF FUN</span></div>';
-        html += '<div class="piano-stage"><div class="piano-stage-hint">钢琴正在搬进来…</div></div>';
+        html += StarlightEditions.vinyl();
         html += '<div class="piano-now-meta"><p class="piano-now-title">' + esc(st.title || '曲目 01') + '</p><p class="piano-now-artist">' + esc(st.artist || '钢琴八音盒') + '</p></div>';
         html += '<div class="piano-prog-row"><time class="piano-time-cur">00:00</time><div class="piano-prog"><i class="piano-prog-fill"></i></div><time class="piano-time-dur">--:--</time></div>';
-        html += '<div class="piano-controls piano-modes">';
-        html += '<button type="button" class="piano-btn piano-btn-mode" data-piano-act="mode-play" aria-pressed="false" title="弹奏：点琴键就能弹">弹奏</button>';
-        html += '<button type="button" class="piano-btn piano-btn-cruise" data-piano-act="cruise" aria-pressed="false" title="自动巡航：相机绕琴转">自动巡航</button>';
-        html += '<button type="button" class="piano-btn piano-btn-duet" data-piano-act="duet" aria-pressed="false" title="共奏：桌宠坐上琴凳一起弹">共奏</button>';
-        html += '</div>';
         html += '<div class="piano-controls">';
         html += '<button type="button" class="piano-btn piano-btn-prev" data-piano-act="prev" aria-label="上一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h2v16H6zm12 1.5v13L9 12Z"/></svg></button>';
         html += '<button type="button" class="piano-btn piano-btn-play" data-piano-act="play" aria-label="播放或暂停">' + PLAY_SVG + PAUSE_SVG + '</button>';
@@ -2407,11 +2365,18 @@ GD._gdApp = gdApp;
         html += '</div>';
         html += '<div class="piano-vol"><span>音量</span><input class="piano-vol-range" type="range" min="0" max="100" step="1" value="' + Math.round(st.volume * 100) + '" aria-label="音量"><span class="piano-vol-val">' + Math.round(st.volume * 100) + '%</span></div>';
         html += '<p class="piano-status" role="status" aria-live="polite" hidden></p>';
-        html += '<p class="piano-hint">弹奏模式下点琴键就能弹；打开共奏，桌宠会坐上琴凳一起弹；巡航是相机绕着琴转。</p>';
+        html += '<button type="button" class="edition-music-save" data-vinyl-save>收藏合成片段</button><p class="edition-music-feedback" role="status"></p>';
+        html += '<details class="edition-piano-stage"><summary>打开 3D 钢琴八音盒</summary><div class="piano-stage"><div class="piano-stage-hint">钢琴正在搬进来…</div></div>';
+        html += '<div class="piano-controls piano-modes">';
+        html += '<button type="button" class="piano-btn piano-btn-mode" data-piano-act="mode-play" aria-pressed="false" title="弹奏：点琴键就能弹">弹奏</button>';
+        html += '<button type="button" class="piano-btn piano-btn-cruise" data-piano-act="cruise" aria-pressed="false" title="自动巡航：相机绕琴转">自动巡航</button>';
+        html += '<button type="button" class="piano-btn piano-btn-duet" data-piano-act="duet" aria-pressed="false" title="共奏：桌宠坐上琴凳一起弹">共奏</button>';
+        html += '</div>';
+        html += '<p class="piano-hint">弹奏模式下点琴键就能弹；打开共奏，桌宠会坐上琴凳一起弹；巡航是相机绕着琴转。</p></details>';
         html += '</div>';
         /* ── 歌单列表 ── */
         html += '<div class="piano-list">';
-        html += '<div class="piano-list-head"><div><p class="piano-list-title">钢琴八音盒</p><p class="piano-list-sub">HOURS OF FUN · 会弹的钢琴，听得见的律动</p></div></div>';
+        html += '<div class="piano-list-head"><h1 class="edition-title" lang="en">Vinyl</h1><p class="piano-list-sub">黑胶唱片 · 本机合成钢琴音</p><button type="button" class="edition-music-save" data-vinyl-open>打开唱盘</button></div>';
         for (var ti = 0; ti < 3; ti++) {
             html += '<button type="button" class="piano-track" data-piano-track="' + ti + '" aria-pressed="' + String(ti === st.index) + '"><span class="piano-track-no">0' + (ti + 1) + '</span><span class="piano-track-meta"><span class="piano-track-name">' + esc(tracks[ti] ? tracks[ti].name : '') + '</span><span class="piano-track-sub">合成 · 八音盒</span></span><span class="piano-track-go">›</span></button>';
         }
@@ -2446,16 +2411,16 @@ GD._gdApp = gdApp;
     var app;
     var bindBody = function (win) {
         var root = win.querySelector('.piano-shell');
-        if (root && window.GroupFIX11) { try { window.GroupFIX11.bind(root, win); } catch (e) {} }
-        win.querySelectorAll('.piano-track').forEach(function (row) {
-            row.onclick = function () {
-                var piano = window.GroupFIX11;
-                if (!piano) return;
-                var ti = parseInt(row.getAttribute('data-piano-track') || '0', 10) || 0;
-                piano.openNow();
-                piano.select(ti, true);
+        if (root && window.GroupFIX11) {
+            GroupFIX11.bind(root, win);
+            StarlightEditions.bindVinyl(root);
+            var back = win.querySelector('[data-gd-back]');
+            back.tabIndex = 0;
+            back.setAttribute('role', 'button');
+            back.onkeydown = function (event) {
+                if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); back.click(); }
             };
-        });
+        }
         win.querySelectorAll('[data-piano-act2]').forEach(function (btn) {
             btn.onclick = function () {
                 var act = btn.getAttribute('data-piano-act2');

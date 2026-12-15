@@ -141,7 +141,7 @@ async function streamAttempt(cfg, messages, maxTokens, sess, charName) {
             if (!f) return;
             if (f.type === 'delta') {
                 acc += f.text; hadPartial = true; _streamLog.push(f);
-                ph.content = acc;
+                ph.content = window.StarlightPhysicalCards?.streamText(acc) ?? acc;
                 var now = Date.now();
                 if (now - lastRender > 120) { lastRender = now; renderWx(); }
             } else if (f.type === 'done') {
