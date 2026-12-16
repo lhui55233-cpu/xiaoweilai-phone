@@ -62,7 +62,7 @@
       const back = page.querySelector('.edition-back');
       back.onclick = () => {
         NavigationManager.back();
-        if (!AppManager.getActiveId()) document.querySelector('.edition-launcher [data-launch="' + id + '"]')?.focus({ preventScroll: true });
+        if (!AppManager.getActiveId()) document.querySelector('[data-app-id="' + id + '"]')?.focus({ preventScroll: true });
       };
       win.editionCleanup = mountPage(page, page.querySelector('main'));
       back.focus({ preventScroll: true });
@@ -921,12 +921,5 @@
     ['oracle', '水晶球 · 摇一摇', '水晶球', '✧', oracle]
   ];
   for (const [id, label, , , render] of pages) if (render) register(id, label, render);
-  const home = document.getElementById('xwl-home-feature');
-  const shelf = document.createElement('nav');
-  shelf.className = 'edition-launcher';
-  shelf.setAttribute('aria-label', '小手机应用');
-  shelf.innerHTML = pages.map(([id, , label, mark]) => button('<span aria-hidden="true">' + mark + '</span>' + label, 'data-launch="' + id + '"')).join('');
-  home.append(shelf);
-
   window.StarlightEditions = { openFavorites, vinyl, updateVinyl, bindVinyl };
 })();

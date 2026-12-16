@@ -126,7 +126,7 @@
       '<div class="xwl-actions">' + Object.entries(life.ACTIONS).map(([key, action]) =>
         '<button type="button" data-pet-action="' + key + '">' + icon(action.icon) + '<span>' + action.label + '</span></button>').join('') + '</div>' +
       '<div class="xwl-stats">' + statRows() + '</div>' +
-      '<div class="xwl-page-footer"><button type="button" class="xwl-quiet" data-rename>给宠物改名</button><button type="button" class="xwl-quiet" data-trip>一起去旅行 ' + icon('compass') + '</button></div></section>';
+      '<div class="xwl-page-footer"><button type="button" class="xwl-quiet" data-mailbox>生活信箱</button><button type="button" class="xwl-quiet" data-rename>给宠物改名</button><button type="button" class="xwl-quiet" data-trip>一起去旅行 ' + icon('compass') + '</button></div></section>';
     const sceneHost = host.querySelector('.xwl-stage');
     const feedback = host.querySelector('.xwl-feedback');
     let model;
@@ -175,6 +175,7 @@
       if (!button) return;
       if (button.hasAttribute('data-legacy')) { win.classList.remove('xwl-catos'); legacy(); }
       if (button.hasAttribute('data-trip')) AppManager.launch('islands');
+      if (button.hasAttribute('data-mailbox')) mailbox();
       if (button.dataset.petAction) act(button.dataset.petAction);
       if (button.dataset.orbit) view.scene?.controls(button.dataset.orbit);
       if (button.hasAttribute('data-rename')) {
@@ -354,34 +355,6 @@
     life.markRead();
   }
 
-  const home = document.getElementById('xwl-home-feature');
-  home.innerHTML = '<section class="xwl-home-panel"><div class="xwl-home-copy"><span class="xwl-kicker">STARLIGHT PHONE</span>' +
-    '<h2>小未来的手机</h2><p data-home-status>去看看小屋，或挑个地方出发。</p></div>' +
-    '<div class="xwl-shortcuts"><button type="button" data-launch="catos">' + icon('paw') + '<span>拓麻歌子</span></button>' +
-    '<button type="button" data-launch="islands">' + icon('compass') + '<span>世界小岛</span></button>' +
-    '<button type="button" data-mailbox>' + icon('mail') + '<span>生活信箱</span><b hidden></b></button></div></section>';
-  home.addEventListener('click', event => {
-    const button = event.target.closest('button');
-    if (!button || document.getElementById('sys-shell').classList.contains('is-edit-mode')) return;
-    if (button.dataset.launch) AppManager.launch(button.dataset.launch);
-    if (button.hasAttribute('data-mailbox')) mailbox();
-  });
-
-  function updateHome() {
-    const { events, readAt = 0 } = life.load();
-    const unread = events.filter(event => event.at > readAt).length;
-    const badge = home.querySelector('[data-mailbox] b');
-    badge.textContent = String(unread);
-    badge.hidden = !unread;
-    const now = AWGroup.currentActivity(Date.now());
-    const current = life.pet();
-    home.querySelector('[data-home-status]').textContent = current?.xwlWalkUntil > Date.now() ? current.name + '正在外面散步' :
-      unread ? '有 ' + unread + ' 封生活来信等你读' : now.isDefault ? '去看看小屋，或挑个地方出发。' : '角色日程 · ' + now.activity;
-  }
-
-  document.addEventListener('xwl-life-settled', updateHome);
-  document.addEventListener('xwl-life-changed', updateHome);
   AppManager.register('islands', { mount: mountIslands, resume: mountIslands, pause: unmount, destroy: unmount });
   window.StarlightRooms = { mountPet, unmount, openMailbox: mailbox };
-  updateHome();
 })();

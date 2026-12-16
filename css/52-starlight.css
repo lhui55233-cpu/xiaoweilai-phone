@@ -1,4 +1,4 @@
-/* Visual tokens shared by the launcher, companion room, atlas and sync sheet. */
+/* New-feature pages only (pet room / islands / story / sync). No launcher, wallpaper, icon or dock overrides: the original home stays untouched. */
 :root {
   --xwl-ink: #22253b;
   --xwl-muted: #595c75;
@@ -12,37 +12,6 @@
   --xwl-title: 'Noto Serif SC', 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
   --xwl-ui: Manrope, system-ui, sans-serif;
 }
-#xwl-home-feature { position: relative; z-index: 3; margin: 0 auto 24px; width: min(100%, 660px); }
-.xwl-home-panel {
-  overflow: hidden; position: relative; isolation: isolate; color: #fff7eb;
-  border-radius: 24px; padding: clamp(16px, 4vw, 32px); min-height: 180px;
-  background: linear-gradient(90deg,#101c39eb,#111b3682 57%,#17284731),
-    linear-gradient(0deg,#12203dd9,transparent 65%), #222e4d url('../assets/wallpapers/starlight-coast.webp') 50% 42% / cover;
-  border: 1px solid #d7d4e1; box-shadow: 0 12px 32px #34416e26, inset 0 0 0 1px #fff3;
-}
-.xwl-home-copy h2 { margin: 8px 0 5px; font: 700 clamp(24px, 4vw, 39px)/1.24 var(--xwl-title); letter-spacing: .075em; }
-.xwl-home-copy p { font: 500 13px/1.5 var(--xwl-ui); color: #fff1d8; margin: 0; }
-.xwl-kicker { display: block; color: #6b587e; font: 800 10px/1.35 var(--xwl-ui); letter-spacing: .19em; }
-.xwl-home-panel .xwl-kicker { color: var(--xwl-gold); }
-.xwl-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 20px; }
-.xwl-shortcuts button {
-  display: flex; align-items: center; justify-content: center; gap: 5px; position: relative; color: #fff7e6;
-  min-height: 43px; padding: 5px 3px; border: 1px solid #f6ddb857; border-radius: 11px; background: #142441b0;
-  font: 700 clamp(10px, 3.1vw, 13px)/1.3 var(--xwl-ui); cursor: pointer; transition: background .18s, transform .18s;
-}
-.xwl-shortcuts svg { width: 16px; height: 16px; flex: none; color: #f7d7a6; }
-.xwl-shortcuts button:hover { background: #395175; }
-.xwl-shortcuts button:active { transform: scale(.96); }
-.xwl-shortcuts button b { position: absolute; right: 3px; top: -7px; padding: 3px 5px; min-width: 16px; border-radius: 99px; background: #ffe1a5; color: #3b2846; font-size: 10px; }
-#sys-shell #sys-desktop-layer .sys-app-grid { max-width: 660px; margin-inline: auto; }
-#sys-shell #sys-desktop-layer .sys-app-icon:not(.sys-custom-shape) {
-  outline: 1px solid #fff9; background: linear-gradient(145deg,#fffdfbde,#e4e7f2b3);
-  box-shadow: inset 0 1px 2px #fff, 0 5px 17px #2d385923;
-}
-#sys-shell #sys-desktop-layer .sys-dock-bg { border-color: #ece7f0b3; background: #eff1f58a; box-shadow: 0 10px 28px #292f4824, inset 0 1px #fff; }
-#sys-status-time { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
-#sys-modal-container .sys-crash-dialog { background: #1c2843; border-color: #f4dcab60; color: #fff3da; box-shadow: 0 22px 75px #151a34a8; }
-#sys-modal-container .sys-crash-btn { background: #695989; }
 #sys-shell .sys-app-window[data-app-sandbox="islands"], #sys-shell .sys-app-window.xwl-catos {
   color: var(--xwl-ink); background: linear-gradient(156deg,#f4f0f8 5%,#f9f5ef 59%,#edf1f7);
 }
@@ -66,8 +35,7 @@
 .xwl-primary { background: linear-gradient(125deg,#53436d,#343d66); color: #fff4df; border-color: #594d74; box-shadow: 0 4px 12px #594c7533; }
 .xwl-quiet svg, .xwl-primary svg { width: 17px; height: 17px; }
 .xwl-page button:active, .xwl-dialog button:active { transform: scale(.98); }
-.xwl-page button:focus-visible, .xwl-dialog button:focus-visible, .xwl-shortcuts button:focus-visible,
-.xwl-sync button:focus-visible, .xwl-dialog :is(input,textarea):focus-visible { outline: 2px solid #9272c4; outline-offset: 2px; }
+.xwl-page button:focus-visible, .xwl-dialog button:focus-visible, .xwl-sync button:focus-visible, .xwl-dialog :is(input,textarea):focus-visible { outline: 2px solid #9272c4; outline-offset: 2px; }
 .xwl-gallery {
   position: relative; overflow: hidden; isolation: isolate; border: 1px solid #e9dfeb; border-radius: var(--xwl-radius);
   box-shadow: 0 6px 23px #4c3c6c24, inset 0 0 0 1px #ffffff80; background: #afadc9;
@@ -179,8 +147,6 @@
 @keyframes xwl-pat { 50% { transform: translate(-50%,-55%) scale(1.08,.97); } }
 @keyframes xwl-dialog-in { from { opacity: 0; transform: translateY(7px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (min-width: 760px) {
-  .xwl-home-panel { min-height: 215px; }
-  .xwl-shortcuts { max-width: 490px; }
   #sys-shell .sys-app-window[data-app-sandbox="islands"] .xwl-page, #sys-shell .xwl-catos .xwl-page { padding-inline: 24px; }
 }
 @media (max-width: 350px) {
@@ -189,7 +155,7 @@
   .xwl-page { padding-inline: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .xwl-page *, .xwl-dialog, .xwl-shortcuts * { animation: none !important; transition: none !important; }
+  .xwl-page *, .xwl-dialog { animation: none !important; transition: none !important; }
 }
 .xwl-page-head { position: relative; }
 #sys-shell .xwl-page .xwl-back.sys-app-backbtn {
@@ -238,12 +204,3 @@
 .sys-app-window .xwl-story-book button.xwl-primary { color: #33253b; }
 .sys-app-window :is(.xwl-orbit,.xwl-gallery) button.xwl-hotspot, .sys-app-window .xwl-orbit button { color: #fff3d7; }
 .sys-app-window :is(.xwl-quiet,.xwl-actions button) { color: #514568; }
-#sys-shell #as-banner {
-  width: min(calc(100% - 20px), 470px); margin: 0 auto; top: max(26px, env(safe-area-inset-top));
-  border: 1px solid #e2d9eb; border-radius: 16px; background: #fffcf7f5;
-  box-shadow: 0 10px 28px #252d4b32;
-}
-#sys-shell #as-banner:not(.show) { transform: translateY(-160%); }
-@media (min-width: 760px) {
-  #sys-shell .sys-dock-container { width: min(calc(100% - 28px), 480px); margin-inline: auto; }
-}

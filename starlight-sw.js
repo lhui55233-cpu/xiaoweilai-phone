@@ -5,7 +5,7 @@ const base = new URL(self.registration.scope);
 const index = new URL('index.html', base);
 const lazy = [
   'js/94-starlight-stage.js?v=1', 'js/95-starlight-pet-model.js?v=1', 'js/96-starlight-island-model.js?v=1',
-  'js/99-starlight-story-data.js?v=1', 'assets/wallpapers/starlight-coast.webp', 'assets/wallpapers/starlight-observatory.webp',
+  'js/99-starlight-story-data.js?v=1', 'assets/wallpapers/starlight-observatory.webp',
   'assets/wallpapers/fish-static.png', 'assets/pets/jinzi.png', 'assets/pets/wumi.png',
   'assets/pets/jiejieli-pixel.png', 'assets/pets/wumi-pixel.png', 'assets/fonts/cormorant-garamond-400.woff2',
   'assets/fonts/cormorant-garamond-600-italic.woff2', 'assets/fonts/noto-serif-sc-300.woff2', 'assets/fonts/pinyon-script-400.woff2'

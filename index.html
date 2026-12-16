@@ -4,9 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>小未来的手机</title>
-<meta name="theme-color" content="#11182e">
-<link rel="icon" href="data:,">
-<style>html,body{background:#11182e}</style>
+<!-- 首屏底色与原开屏首帧一致 #f3f3ee -->
+<style>html,body{background:#f3f3ee}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- GROUP-FIX13 · maison-des-mots 字体：CDN + 系统字体兜底（见 :root --mdm-* 字体栈）。
@@ -22,7 +21,7 @@
 <link rel="stylesheet" href="css/00-group-aa.css?v=20261204-ui-fixes">
 
 <link rel="stylesheet" href="css/01-group-l-photostack.css?v=20261204-fan-nobg" id="wx-photostack-groupL">
-<link rel="stylesheet" href="css/02-group-intro.css?v=starlight-1" id="intro-style">
+<link rel="stylesheet" href="css/02-group-intro.css" id="intro-style">
 <link rel="stylesheet" href="css/03-group-fix3.css" id="fix3-group-style">
 </head>
 <body>
@@ -139,7 +138,6 @@
                      <!-- 由 DesktopWidgets 动态填充 -->
                  </div>
                  <div id="ac-widget-zone"></div>
-                 <div id="xwl-home-feature"></div>
                  <div class="sys-app-grid" id="sys-grid-base"></div>
              </div>
              <div class="sys-desktop-page"><div class="sys-app-grid" id="sys-grid-ext"></div></div>
@@ -199,12 +197,11 @@
     
     <div id="sys-modal-container" class="sys-layer"></div>
 <!-- GROUP-INTRO · 开场动画节点（接入包 ②）：放手机屏幕容器内部最末尾，不要放 body 下 -->
-<section id="xwIntro" aria-label="开屏动画" hidden>
-  <div class="xwl-opening-view"></div><div class="xwl-opening-light"></div><div class="xwl-opening-stars"></div>
-  <div class="xwl-opening-title"><span>Starlight Phone</span><h1>小未来的手机</h1></div>
-  <button type="button">跳过开屏 ›</button>
-</section>
-<script src="js/48-group-intro.js?v=starlight-1" id="intro-script" onerror="document.getElementById('xwIntro').style.display='none'"></script>
+<div class="intro" id="xwIntro" role="img" aria-label="love。因为爱，所以相遇。FUTURE。">
+  <div class="scene" id="xwScene"></div>
+</div>
+</div>
+<script src="js/48-group-intro.js" id="intro-script" onerror="document.getElementById('xwIntro').style.display='none'"></script>
 
 <link rel="stylesheet" href="css/05-group-aq-icons.css?v=20261204-avatar-tabbar" id="guichao-ui-overlay">
 <link rel="stylesheet" href="css/06-group-ba.css?v=20261203-folio-diary" id="wx-real-override">
@@ -381,7 +378,7 @@
 <link rel="stylesheet" href="css/35-ocean-desktop.css?v=20261130-fish-pale-p6">
 <link rel="stylesheet" href="css/36-minimal-desktop.css?v=20261202-clean">
 <link rel="stylesheet" href="css/37-wechat-authentic.css?v=20261204-plus-panel">
-<script src="js/61-siamese-icons.js?v=20261130-weibo-desktop"></script>
+<script src="js/61-siamese-icons.js?v=20261216-newapps"></script>
 <link rel="stylesheet" href="css/38-vn-character-assets.css?v=20261126-empty">
 <link rel="stylesheet" href="css/39-rain-wallpaper.css?v=20261130-fish-color-size">
 <link rel="stylesheet" href="css/40-ui-vector-icons.css">
@@ -400,10 +397,10 @@
 <script src="js/71-group-membackup.js"></script>
 <script src="js/72-group-membackup-push.js"></script>
 <script src="js/73-group-membackup-schedule.js"></script>
-<link rel="stylesheet" href="css/52-starlight.css?v=1">
+<link rel="stylesheet" href="css/52-starlight.css?v=2">
 <script src="js/92-starlight-life.js?v=1"></script>
 <script src="js/93-starlight-destinations.js?v=1"></script>
-<script src="js/97-starlight-rooms.js?v=1"></script>
+<script src="js/97-starlight-rooms.js?v=2"></script>
 <script src="js/98-starlight-sync.js?v=1"></script>
 <script src="js/starlight-story.js?v=1"></script>
 <link rel="stylesheet" href="css/53-starlight-editions.css?v=1">
