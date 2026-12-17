@@ -198,7 +198,7 @@ class World {
         // 390px 屏上约 103px。之前把“占屏高 26%”误读成 206px，先 ×0.75
         // 再 ×1.0 一路放大，才显大显密。恢复 ×0.5；5 条大鱼不变，靠小
         // 尺寸自然散开，不再硬缩。
-        const baseLength = clamp(minSide * 0.44, 170, 430) * 1.2 * (minSide < 600 ? 0.5 : 1);
+        const baseLength = clamp(minSide * 0.44, 170, 430) * 1.2 * (minSide < 600 ? 0.46 : 1);
         const sharkCount = this.sharkSpecs.length;
         this.sharks = [];
         for (let i = 0; i < sharkCount; i++) {
@@ -1773,9 +1773,16 @@ class AsciiRenderer {
             // Tinted per species; the classic tint is a cool blue-grey, like a back seen through deep water.
             // Light: the pre-filter colour through presentLight() (the
             // original's light filter chain), not a plain 255 - level.
-            ctx.fillStyle = this.pal.light
-                ? presentLight(Math.min(255, Math.round(level * tr)), Math.min(255, Math.round(level * tg)), Math.min(255, Math.round(level * tb + 4)))
-                : `rgb(${Math.round(level * tr * 0.78)},${Math.min(255, Math.round(level * tg * 0.99 + 8))},${Math.min(255, Math.round(level * tb * 1.08 + 15))})`;
+            if (this.pal.light) {
+                // [FISH-CLEAR] 白底鱼身直出深蓝灰（#465A6E→#2E3E4E），不走 presentLight
+                // 反色链——那条链最深只能到灰紫、主体被洗白。level 越高鱼身越深，
+                // 混 15% 白保留水感，主体不透明度约 85%。
+                const t = clamp((level - 30) / 190, 0, 1);
+                const mix = (a, b) => Math.round((a + (b - a) * t) * 0.85 + 255 * 0.15);
+                ctx.fillStyle = `rgb(${mix(70, 46)},${mix(90, 62)},${mix(110, 78)})`;
+            } else {
+                ctx.fillStyle = `rgb(${Math.round(level * tr * 0.78)},${Math.min(255, Math.round(level * tg * 0.99 + 8))},${Math.min(255, Math.round(level * tb * 1.08 + 15))})`;
+            }
             ctx.fillRect(x + 1, y + 1, cw - 1, ch - 1);
             let color;
             if (flag === FLAG_EYE)
@@ -1796,7 +1803,7 @@ class AsciiRenderer {
                 // read as texture now because they are ~4px, not because
                 // they are dimmed.
                 color = this.pal.light
-                    ? (shade > 0.55 ? presentLight(27, 29, 36) : presentLight(14, 15, 19))
+                    ? (shade > 0.55 ? "#7e94a9" : "#93a9bc")
                     : (shade > 0.55 ? "#0e202b" : "#a2bac6");
             ctx.fillStyle = color;
             ctx.fillText(glyph, x + cw / 2, y + ch / 2 + 1);
@@ -2229,7 +2236,6 @@ var FISH_MODES = [
    have no shapes in this file, so they are not included. */
 var FISH_ROSTER = [
     { kind: "whaleshark", size: 1 }, { kind: "manta", size: 0.83 },
-    { kind: "hammerhead", size: 0.86 }, { kind: "sunfish", size: 0.64 },
     { kind: "classic", size: 0.78 }
 ];
 var FISH_BG_PRESETS = [
@@ -2410,7 +2416,7 @@ var FISH_WATER_FS =
     "    + texture2D(uTex, ruv + vec2(0.0, ftx.y)).rgb * 0.15\n" +
     "    + texture2D(uTex, ruv - vec2(0.0, ftx.y)).rgb * 0.15;\n" +
     "  float flum = dot(col, vec3(0.299, 0.587, 0.114));\n" +
-    "  float flift = uPale * 0.62 * (1.0 - smoothstep(0.05, 0.9, flum));\n" +
+    "  float flift = uPale * 0.05 * (1.0 - smoothstep(0.05, 0.9, flum));\n" +
     "  col = mix(col, vec3(1.0), flift);\n" +
     "  float depth = uDepth * (0.6 + 0.8 * suv.y);\n" +
     "  col *= exp(-vec3(0.0, 0.0, 0.0) * depth);\n" +

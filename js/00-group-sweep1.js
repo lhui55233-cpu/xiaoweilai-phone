@@ -32031,16 +32031,6 @@ const IconSystem = (() => {
             glyph:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><circle cx="12" cy="5.6" r="1.7"/><circle cx="17.6" cy="14.8" r="1.7"/><circle cx="6.4" cy="14.8" r="1.7"/>' },
         cinema:     { name:'影院',     tint:['#E9E4F5','#CFC2EC'],
             glyph:'<rect x="3" y="4.5" width="18" height="15" rx="3.5"/><path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none"/><path d="M7 4.5v15M17 4.5v15" stroke-dasharray="2 2.4"/>' },
-        apothecary: { name:'药剂铺', tint:['#EAF3E4','#CFE3C2'],
-            glyph:'<path d="M10 3h4M11 3v5l-4.5 8A2.4 2.4 0 0 0 8.6 19.5h6.8a2.4 2.4 0 0 0 2.1-3.5L13 8V3"/><path d="M8 14h8"/>' },
-        snowtown:   { name:'雪地小镇', tint:['#EAF2FB','#C9DFF5'],
-            glyph:'<path d="M4 20h16M6 20v-6l6-4 6 4v6"/><path d="M12 3v3M10.5 4.5h3"/><circle cx="12" cy="15.5" r="1.6"/>' },
-        bonbon:     { name:'糖果罐', tint:['#FDEBF3','#F9CFE2'],
-            glyph:'<path d="M7 8h10l-1 11a2 2 0 0 1-2 1.8h-4A2 2 0 0 1 8 19z"/><path d="M6.5 8a5.5 5.5 0 0 1 11 0"/><circle cx="10.5" cy="14" r="1.4"/><circle cx="14" cy="16.5" r="1.4"/>' },
-        oracle:     { name:'水晶球', tint:['#F1EAFB','#DACCF4'],
-            glyph:'<circle cx="12" cy="10" r="6.5"/><path d="M7 20.5h10M8.5 17.5h7"/><path d="M12 7l.8 1.9 2 .3-1.5 1.4.4 2-1.7-1-1.7 1 .4-2L9.2 9.2l2-.3z"/>' },
-        islands:    { name:'世界小岛', tint:['#E4F4F1','#BFE6DC'],
-            glyph:'<path d="M12 4l5 7H7z"/><path d="M4 16.5c2.5-1.6 5-1.6 8 0s5.5 1.6 8 0M4 20c2.5-1.6 5-1.6 8 0s5.5 1.6 8 0"/>' },
         pomodoro:   { name:'番茄专注', tint:['#FCE7E1','#F6B9AA'],
             glyph:'<path d="M12 5.8c-5-2.3-8.7 1.3-8.7 6.8 0 5.8 3.5 9.3 8.7 9.3s8.7-3.5 8.7-9.3c0-5.5-3.7-9.1-8.7-6.8Z"/><path d="M12 6c-.5-2.4-2.2-3.8-4.5-3.7.7 2.4 2.2 3.7 4.5 3.7Zm0 0c1.1-2.3 3.1-3.3 5.2-3-.8 2.2-2.5 3.3-5.2 3Z"/><path d="M12 6v2.1"/>' },
     };
@@ -32049,7 +32039,7 @@ const IconSystem = (() => {
     // layout = { grid1:[], grid2:[], dock:[] } 每项 = appId
     const DEFAULT_LAYOUT = {
         grid1: ['wechat','worldbook','novel','cike','guichao'],
-        grid2: ['nobeidanci','x','forum','TarotDivine','weather','memo','script','cinema','apothecary','snowtown','bonbon','oracle','islands'],
+        grid2: ['nobeidanci','x','forum','TarotDivine','weather','memo','script','cinema'],
         dock:  ['phone','sms','album','settings']
     };
 
@@ -32119,7 +32109,7 @@ const IconSystem = (() => {
             }
             // 兜底：无论何时都清掉残留的 beautify；GROUP-FIX7：日程 app 已删，旧存档里的 schedule 同样清掉
             ['dock','grid1','grid2'].forEach(z => {
-                if (layout[z]) layout[z] = layout[z].filter(id => id !== 'beautify' && id !== 'schedule');
+                if (layout[z]) layout[z] = layout[z].filter(id => ['beautify','schedule','apothecary','snowtown','bonbon','oracle','islands'].indexOf(id) === -1);
             });
             // [GROUP-FIX5] FIX5-D11：清掉已删 app 在已存布局（iconsystem_v1）里的残留图标——
             // privatedate/anecdote（故事类）、iftheatre（IF剧场）、wenyou（文游桌面图标）、
@@ -32148,7 +32138,7 @@ const IconSystem = (() => {
             try { const r = JSON.parse(localStorage.getItem('phone_desktop_removed_v1') || 'null'); if (r && Array.isArray(r.removed)) akRemoved = r.removed; } catch(e){}
             Object.keys(ASSETS).forEach(id => {
                 if (!placed.includes(id) && akRemoved.indexOf(id) < 0) {
-                    const zone = ['apothecary','snowtown','bonbon','oracle','islands'].includes(id) ? 'grid2' : 'grid1';
+                    const zone = 'grid1';
                     if (!layout[zone]) layout[zone] = [];
                     layout[zone].push(id);
                 }

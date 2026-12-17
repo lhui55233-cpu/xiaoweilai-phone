@@ -174,7 +174,22 @@
       const button = event.target.closest('button');
       if (!button) return;
       if (button.hasAttribute('data-legacy')) { win.classList.remove('xwl-catos'); legacy(); }
-      if (button.hasAttribute('data-trip')) AppManager.launch('islands');
+      if (button.hasAttribute('data-trip')) {
+        const picker = modal('一起去旅行', '<p>选一个目的地</p><div class="xwl-actions xwl-trip-picker">' +
+          '<button type="button" data-destination="islands"><span>世界小岛</span></button>' +
+          '<button type="button" data-destination="snowtown"><span>雪地小镇</span></button></div>');
+        picker.addEventListener('click', e => {
+          const dest = e.target.closest('[data-destination]')?.dataset.destination;
+          if (!dest) return;
+          picker.close();
+          AppManager.launch(dest);
+          NavigationManager.push({ id: dest + '-from-pet-room', onBack: () => {
+            if (AppManager.getActiveId() !== dest) return false;
+            AppManager.launch('catos');
+            return true;
+          }});
+        });
+      }
       if (button.hasAttribute('data-mailbox')) mailbox();
       if (button.dataset.petAction) act(button.dataset.petAction);
       if (button.dataset.orbit) view.scene?.controls(button.dataset.orbit);

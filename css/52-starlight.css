@@ -204,3 +204,6 @@
 .sys-app-window .xwl-story-book button.xwl-primary { color: #33253b; }
 .sys-app-window :is(.xwl-orbit,.xwl-gallery) button.xwl-hotspot, .sys-app-window .xwl-orbit button { color: #fff3d7; }
 .sys-app-window :is(.xwl-quiet,.xwl-actions button) { color: #514568; }
+
+.xwl-trip-picker { grid-template-columns: 1fr 1fr; gap: 10px; }
+.xwl-trip-picker button { min-height: 56px; font-size: 15px; }

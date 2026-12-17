@@ -53,6 +53,17 @@
       }
     });
   }
+  function openEdition(id) {
+    AppManager.launch(id);
+    NavigationManager.push({
+      id: id + '-from-apothecary',
+      onBack: () => {
+        if (AppManager.getActiveId() !== id) return false;
+        AppManager.launch('apothecary');
+        return true;
+      }
+    });
+  }
   function register(id, label, mountPage) {
     function mount(win) {
       win.innerHTML = '<div class="edition-page" data-edition="' + id + '"><div class="edition-layout">' +
@@ -384,7 +395,9 @@
       '<div class="edition-search"><input type="search" placeholder="搜索药名、内容或来源" aria-label="搜索收藏"><select aria-label="按类型筛选">' +
       '<option value="">全部</option>' + Object.entries(types).map(([value, label]) => '<option value="' + value + '">' + label + '</option>').join('') +
       '<option value="archive">已取消</option></select></div><div data-prescriptions></div><section data-sound-cabinet></section>' +
-      '<div class="edition-row edition-depot-link">' + button('打开微信收藏夹', 'data-depot') + '</div>' + live;
+      '<div class="edition-row edition-depot-link">' + button('打开微信收藏夹', 'data-depot') +
+      button('糖果罐', 'data-edition-open="bonbon"') +
+      button('水晶球', 'data-edition-open="oracle"') + '</div>' + live;
     const search = main.querySelector('input');
     const filter = main.querySelector('select');
     const prescriptions = main.querySelector('[data-prescriptions]');
@@ -566,6 +579,7 @@
       if (target.hasAttribute('data-rx')) show(rows[Number(target.dataset.rx)]);
       if (target.hasAttribute('data-sound')) play(rows[Number(target.dataset.sound)]?.item || demo);
       if (target.hasAttribute('data-save-demo') && GroupCollection.addChatFav({ ...demo, at: Date.now(), from: '声音药柜' })) { draw(); status(page, '风铃试听已收藏。'); }
+      if (target.dataset.editionOpen) openEdition(target.dataset.editionOpen);
       if (target.hasAttribute('data-depot')) {
         if (NavigationManager.current()?.id === 'apothecary-from-wechat') NavigationManager.back();
         else AppManager.launch('wechat');
