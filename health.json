@@ -1,42 +1,42 @@
 {
   "version": 1,
-  "measured_at": "2026-12-16T19:51:31+08:00",
-  "measured_at_text": "2026-12-16 19:51",
+  "measured_at": "2026-12-17T19:51:34+08:00",
+  "measured_at_text": "2026-12-17 19:51",
   "memory": {
-    "total_bytes": 4012540,
-    "total_mb": 4.01,
-    "file_count": 143,
-    "memory_md_bytes": 47359,
+    "total_bytes": 4056906,
+    "total_mb": 4.06,
+    "file_count": 147,
+    "memory_md_bytes": 52493,
     "largest": [
       {
         "path": "memory/2026-11-29.md",
         "bytes": 438029,
         "mb": 0.44,
-        "share": 0.109
+        "share": 0.108
       },
       {
         "path": "memory/scenes/archive.md",
         "bytes": 317593,
         "mb": 0.32,
-        "share": 0.079
+        "share": 0.078
       },
       {
         "path": "memory/2026-11-30.md",
         "bytes": 309024,
         "mb": 0.31,
-        "share": 0.077
+        "share": 0.076
       },
       {
         "path": "memory/2026-12-03.md",
         "bytes": 291160,
         "mb": 0.29,
-        "share": 0.073
+        "share": 0.072
       },
       {
         "path": "memory/2026-11-28.md",
         "bytes": 289744,
         "mb": 0.29,
-        "share": 0.072
+        "share": 0.071
       },
       {
         "path": "memory/2026-12-02.md",
@@ -48,23 +48,23 @@
         "path": "memory/2026-12-04.md",
         "bytes": 272454,
         "mb": 0.27,
-        "share": 0.068
+        "share": 0.067
       },
       {
         "path": "memory/2026-12-06.md",
         "bytes": 204004,
         "mb": 0.2,
-        "share": 0.051
+        "share": 0.05
       }
     ]
   },
   "skills": {
-    "builtin": 57,
+    "builtin": 58,
     "custom": 105,
-    "total": 162
+    "total": 163
   },
   "crons": {
-    "count": 19,
+    "count": 18,
     "jobs": [
       {
         "id": "awu-diary-daily",
@@ -101,10 +101,6 @@
       {
         "id": "health-panel-refresh-watcher",
         "title": "健康面板刷新触发轮询（每2分钟）"
-      },
-      {
-        "id": "jarvis-checkin-2026-12-17",
-        "title": "Jarvis第2天签到320"
       },
       {
         "id": "self-guide-weekly-review",
@@ -148,7 +144,7 @@
     "url": "https://app.lhui55233.ggff.net",
     "reachable": false,
     "http_status": 530,
-    "latency_ms": 721,
+    "latency_ms": 739,
     "status_text": "未连接（530）"
   },
   "gmail": {
