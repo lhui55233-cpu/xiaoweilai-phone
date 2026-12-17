@@ -57,14 +57,17 @@
 
   /* ── 数据：phone_wx_collections_v1 ── */
   function readRaw() { try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); return (v && typeof v === 'object') ? v : null; } catch (e) { return null; } }
-  function write(data) { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
+  function write(data) { try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch (e) { return false; } }
   function normFav(f) {
     if (!f || typeof f !== 'object') return null;
     var content = (typeof f.content === 'string') ? f.content : '';
     if (!content) return null;
     return {
-      id: String(f.id || ('fav_' + Date.now())), type: f.type === 'image' ? 'image' : 'text',
+      id: String(f.id || ('fav_' + Date.now())), type: ['image', 'audio', 'oracle', 'movie_invite', 'postcard', 'gift'].includes(f.type) ? f.type : 'text',
       content: content, from: String(f.from || ''), time: String(f.time || ''),
+      title: String(f.title || ''), at: f.at || '', sessionId: String(f.sessionId || ''),
+      messageId: String(f.messageId || ''), duration: Number(f.duration) || 0,
+      pianoIndex: Number.isInteger(f.pianoIndex) ? f.pianoIndex : null,
       stickerPack: f.stickerPack || '', stickerName: f.stickerName || '', stickerId: f.stickerId || ''
     };
   }
@@ -80,6 +83,7 @@
       var ch = { id: 'chats', name: '聊天记录', kind: 'chats', color: null, items: [] };
       if (ci >= 0) data.folders.splice(ci + 1, 0, ch); else data.folders.push(ch);
     }
+    if (!Array.isArray(data.archived)) data.archived = [];
     data.v = 1;
     return data;
   }
@@ -115,10 +119,11 @@
     } catch (e) {}
     return [];
   }
-  function folderItems(f) {
+  function folderItems(f, includeArchived) {
     if (!f) return [];
     if (f.kind === 'tickets') {
-      return ticketStubs().slice().reverse().map(function (t) {
+      var excluded = new Set(includeArchived ? [] : (readRaw()?.archived || []).filter(function (row) { return row.folderId === f.id; }).map(function (row) { return row.item.id; }));
+      return ticketStubs().slice().reverse().filter(function (t) { return !excluded.has('stub:' + t.tripId); }).map(function (t) {
         return { id: 'stub:' + t.tripId, type: 'stub', tripId: t.tripId, name: t.name, kind: t.kind, stubHTML: t.stubHTML, tornAt: t.tornAt || '' };
       });
     }
@@ -427,8 +432,21 @@
     d.folders.forEach(function (f) { if (f.kind === 'chats') chats = f; });
     if (!chats) return false;
     if (chats.items.some(function (x) { return x.id === nf.id; })) return false;
-    chats.items.unshift(nf); write(d);
-    return true;
+    if (d.archived.some(function (row) { return row.item.id === nf.id; })) return setArchived(nf.id, false);
+    chats.items.unshift(nf);
+    return write(d);
+  }
+  // A handled in-chat card is one unique prescription, including when moved or archived.
+  function addPhysicalCard(fav) {
+    var item = normFav(fav);
+    if (!item || !['movie_invite', 'postcard', 'gift'].includes(item.type)) return false;
+    var data = ensure();
+    if (data.folders.some(function (folder) { return folder.items.some(function (entry) { return entry.id === item.id; }); }) ||
+        data.archived.some(function (row) { return row.item.id === item.id; })) return true;
+    var chats = data.folders.find(function (folder) { return folder.kind === 'chats'; });
+    if (!chats) return false;
+    chats.items.unshift(item);
+    return write(data);
   }
   function removeChatFav(fid) {
     var d = ensure(); var found = false;
@@ -440,6 +458,42 @@
     });
     if (found) { write(d); if (document.getElementById('wx-fav-overlay')) render(); }
     return found;
+  }
+
+  function prescriptions() {
+    var data = ensure();
+    var archived = new Set(data.archived.map(function (row) { return row.item.id; }));
+    var active = data.folders.flatMap(function (folder) {
+      return folderItems(folder, true).filter(function (item) { return !archived.has(item.id); }).map(function (item) {
+        return { item: item, source: folder.name, archived: false };
+      });
+    });
+    return active.concat(data.archived.map(function (row) {
+      return { item: row.item, source: folderById(data, row.folderId)?.name || row.source, archived: true };
+    }));
+  }
+
+  function setArchived(id, archived) {
+    var data = ensure();
+    if (archived) {
+      if (data.archived.some(function (row) { return row.item.id === id; })) return true;
+      var folder = data.folders.find(function (f) { return folderItems(f, true).some(function (item) { return item.id === id; }); });
+      if (!folder) return false;
+      var item = folderItems(folder, true).find(function (entry) { return entry.id === id; });
+      if (folder.kind !== 'tickets') folder.items = folder.items.filter(function (entry) { return entry.id !== id; });
+      // Ticket stubs remain linked to the original scrapbook. Keep only display metadata here.
+      if (item.type === 'stub') item = { id: item.id, type: item.type, name: item.name, tornAt: item.tornAt };
+      data.archived.unshift({ item: item, folderId: folder.id, source: folder.name });
+    } else {
+      var index = data.archived.findIndex(function (row) { return row.item.id === id; });
+      if (index < 0) return false;
+      var removed = data.archived.splice(index, 1)[0];
+      if (removed.item.type !== 'stub') {
+        var destination = folderById(data, removed.folderId) || data.folders.find(function (f) { return f.kind === 'chats'; });
+        if (!destination.items.some(function (item) { return item.id === id; })) destination.items.unshift(removed.item);
+      }
+    }
+    return write(data);
   }
 
   /* ── 事件（委托在 overlay 根上，用属性赋值，不会重复绑定）── */
@@ -486,6 +540,9 @@
     open: open,
     close: close,
     addChatFav: addChatFav,
+    addPhysicalCard: addPhysicalCard,
+    prescriptions: prescriptions,
+    setArchived: setArchived,
     removeChatFav: removeChatFav,
     newFolder: newFolder,
     openFolderSheet: openFolderSheet,

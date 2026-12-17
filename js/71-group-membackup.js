@@ -85,6 +85,8 @@ var AFF_KEY = 'otome_affection_v1';
  *   归档/撤销栈：phone_backups_v1 / phone_undo_v1（内含旧快照，可能含旧 key）。
  * 明确不排除（经核查不含凭证内容）：见 NOT_EXCLUDED_KEYS。 */
 var EXCLUDE_KEYS = [
+    'phone_starlight_mac_v1', // Mac 地址和连接令牌
+    'phone_starlight_device_v1', // 每个浏览器的同步设备标识
     'phone_model_key_v1',
     'phone_model_per_feature_v1',
     'phone_model_fallback_keys_v1',

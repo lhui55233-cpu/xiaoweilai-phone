@@ -229,11 +229,11 @@ function silenceVoices() {
 }
 
 /* ── 音序器：30ms 轮询 + 0.15s 前瞻排程；暂停记位置，续播从位置起 ── */
-var seqTimer = 0, seqEvents = null, seqNext = 0, seqStartCtx = 0, seqStartPos = 0;
+var seqTimer = 0, seqEvents = null, seqNext = 0, seqStartCtx = 0, seqStartPos = 0, seqDuration = 0, lastProgressPaint = 0;
 function seqPlaying() { return !!seqTimer; }
 function seqPosition() {
   if (!AC || !seqTimer) return playPos;
-  return Math.min(seqStartPos + (AC.currentTime - seqStartCtx), curDuration());
+  return Math.min(seqStartPos + (AC.currentTime - seqStartCtx), seqDuration);
 }
 function seqStopTimer() { if (seqTimer) { clearInterval(seqTimer); seqTimer = 0; } }
 function seqSchedule() {
@@ -251,7 +251,11 @@ function seqSchedule() {
     seqNext++;
   }
   var pos = seqPosition();
-  if (pos >= curDuration()) {
+  if (Date.now() - lastProgressPaint >= 150) {
+    updateProgress(pos, seqDuration);
+    lastProgressPaint = Date.now();
+  }
+  if (pos >= seqDuration) {
     if (state.loop) { seqStartPos = 0; seqStartCtx = AC.currentTime + 0.05; seqNext = 0; }
     else { stopSeqOnly(); playPos = 0; stateUI(); }
   }
@@ -262,6 +266,7 @@ function startSeq(fromPos) {
   attachBeat();
   var parsed = parseMel(curPiece().mel, curPiece().beat);
   seqEvents = parsed.events;
+  seqDuration = parsed.duration;
   seqStartPos = (fromPos == null) ? 0 : fromPos;
   seqStartCtx = AC.currentTime + 0.06;
   seqNext = 0;
@@ -626,6 +631,12 @@ function startLoop() {
     var now = Date.now();
     var dt = Math.min(0.1, (now - _lastTick) / 1000);
     _lastTick = now;
+    var active = root?.closest('.sys-app-window')?.classList.contains('sys-active') && nowOpen;
+    var fold = stage?.mount.closest('details');
+    if (!active || fold?.open === false) {
+      loopRunning = false;
+      return;
+    }
     var alive = !!(stage && stage.renderer.domElement.isConnected);
     if (alive) {
       lastSeenConnected = now;
@@ -646,14 +657,6 @@ function startLoop() {
           var py = petSprite.position.y;
           petSprite.position.y = py + (targetY + petPulse * 0.05 - py) * Math.min(1, dt * 10);
           petSprite.material.opacity = petRest ? 0.92 : 1;
-        }
-        var prog = q('.piano-prog-fill');
-        if (prog && root) {
-          var pos = seqPosition(), dur = curDuration();
-          prog.style.width = (dur > 0 ? Math.min(100, pos / dur * 100) : 0) + '%';
-          var tc = q('.piano-time-cur'), td = q('.piano-time-dur');
-          if (tc) tc.textContent = fmtTime(pos);
-          if (td) td.textContent = fmtTime(dur);
         }
         stage.renderer.render(stage.scene, stage.camera);
       } catch (e) {}
@@ -689,15 +692,25 @@ function notice(message) {
     if (message) noticeTimer = setTimeout(function () { try { el.hidden = true; } catch (e) {} }, 4500);
   } catch (e) {}
 }
+function updateProgress(pos, dur) {
+  var prog = q('.piano-prog-fill');
+  if (!prog) return;
+  prog.style.width = (dur > 0 ? Math.max(0, Math.min(100, pos / dur * 100)) : 0) + '%';
+  q('.piano-time-cur').textContent = fmtTime(Math.max(0, pos));
+  q('.piano-time-dur').textContent = fmtTime(dur);
+}
 function stateUI() {
   try {
     if (!root) return;
     var playing = isPlaying();
+    updateProgress(seqPosition(), curDuration());
     root.classList.toggle('is-playing', playing);
+    qa('[data-piano-act="play"], [data-piano-mini-toggle]').forEach(function (button) { button.setAttribute('aria-label', playing ? '暂停' : '播放'); });
     root.classList.toggle('piano-mode-play', modePlay);
     root.classList.toggle('piano-cruise', cruise);
     var title = q('.piano-now-title');
     if (title) title.textContent = curTitle();
+    window.StarlightEditions?.updateVinyl(root, curTitle(), curArtist(), state.index);
     var artist = q('.piano-now-artist');
     if (artist) artist.textContent = curArtist();
     var mini = q('.piano-mini-title');
@@ -785,6 +798,12 @@ function playCustom(t) {
   stateUI();
   return start();
 }
+function excerpt(index) {
+  var piece = PIECES[index];
+  if (!piece) return null;
+  var score = parseMel(piece.mel, piece.beat);
+  return { notes: score.events.filter(function (note) { return note.t < 7; }), duration: Math.min(8, score.duration) };
+}
 function getTracks() { return state.tracks.map(function (t) { return { name: t.name, url: '' }; }); }
 function setTracks(list) {
   if (!Array.isArray(list)) return false;
@@ -810,12 +829,12 @@ function resetTracks() {
 function getState() {
   return {
     title: curTitle(), artist: curArtist(), trackId: curTrackId(),
-    index: state.index, loop: !!state.loop, volume: state.volume,
+    duration: curDuration(), index: state.index, loop: !!state.loop, volume: state.volume,
     playing: isPlaying(),
     state: isPlaying() ? 'playing' : (everPlayed ? 'paused' : 'idle')
   };
 }
-function openNow() { nowOpen = true; try { if (root) root.classList.add('piano-show-now'); } catch (e) {} var m = q('.piano-stage'); if (m) ensureStage(m); }
+function openNow() { nowOpen = true; try { if (root) root.classList.add('piano-show-now'); } catch (e) {} var m = q('.piano-stage'); if (m && m.closest('details')?.open !== false) ensureStage(m); }
 function closeNow() { nowOpen = false; try { if (root) root.classList.remove('piano-show-now'); } catch (e) {} }
 function isNowOpen() { return !!nowOpen; }
 
@@ -828,7 +847,9 @@ function bind(r, w) {
   if (mount) {
     var hint = mount.querySelector('.piano-stage-hint');
     if (hint && stage && stage.loaded) hint.style.display = 'none';
-    if (r.classList.contains('piano-show-now')) ensureStage(mount);
+    var fold = mount.closest('details');
+    if (fold) fold.addEventListener('toggle', function () { if (fold.open && nowOpen) ensureStage(mount); });
+    else if (r.classList.contains('piano-show-now')) ensureStage(mount);
   }
   var act = function (sel, fn) {
     var els = r.querySelectorAll(sel);
@@ -905,7 +926,7 @@ try {
 
 window.GroupPiano = {
   MARKER: MARKER, version: 1, KEY: KEY,
-  getState: getState, getTracks: getTracks, setTracks: setTracks, resetTracks: resetTracks,
+  excerpt: excerpt, getState: getState, getTracks: getTracks, setTracks: setTracks, resetTracks: resetTracks,
   bind: bind, toggle: toggle, stop: stop, play: start, pause: pause,
   next: function () { move(1); }, prev: function () { move(-1); },
   select: select, playCustom: playCustom,

@@ -728,6 +728,7 @@ function overlayHTML(page, arg) {
   var back = '<button class="aw-ov-back" type="button" data-aw-act="back" aria-label="返回">‹</button>';
   if (page === 'travel') {
     return back + '<div class="aw-ov-title">旅行</div>'
+      + '<div class="aw-card"><button type="button" class="aw-btn" data-aw-act="world-islands">打开世界小岛</button></div>'
       + '<div class="aw-card"><label>搜索行程</label><input id="aw-tr-q" type="text" placeholder="搜目的地 / 行动 / 事件…">'
       + '<div id="aw-tr-list">' + travelListHTML('') + '</div></div>'
       + '<div class="aw-card"><label>新建目的地场景（不预填示例旅行）</label>'
@@ -816,6 +817,7 @@ function overlayHTML(page, arg) {
 function handleOverlayAct(act, id, btn, ov) {
   if (act === 'back') { closeOverlay(); return; }
   /* 乌有乡 Nowhere（js/78）：模拟人生只剩只读手记；操作面板已搬进微信，不再从这里接 nw- 动作。 */
+  if (act === 'world-islands') { closeOverlay(); AppManager.launch('islands'); return; }
   if (act === 'nw-feelings') { openOverlay('nowhere-feelings'); return; }
   /* 2026-11-27：'goto' 分支已删——它的按钮只存在于已删的“模拟人生”浮层里。 */
   if (act === 'tr-create') {

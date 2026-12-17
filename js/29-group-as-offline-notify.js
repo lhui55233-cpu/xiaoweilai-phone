@@ -361,6 +361,10 @@ function openTarget(item) {
   if (item.targetApp === null) return false; /* GROUP-FIX7：显式不跳转（日程提醒） */
   var t = item.targetApp || item.app || 'settings';
   try {
+    if (t === 'catos' && item.appName === '生活信箱' && window.StarlightRooms) {
+      StarlightRooms.openMailbox();
+      return true;
+    }
     if (t === 'focus') {
       if (window.GroupW && window.GroupW.openPomodoro) { window.GroupW.openPomodoro(); return true; }
       if (window.GroupAM && window.GroupAM.openFocusPanel) { window.GroupAM.openFocusPanel(); return true; }
