@@ -1,60 +1,60 @@
 {
   "version": 1,
-  "measured_at": "2026-12-18T19:51:30+08:00",
-  "measured_at_text": "2026-12-18 19:51",
+  "measured_at": "2026-12-19T19:51:28+08:00",
+  "measured_at_text": "2026-12-19 19:51",
   "memory": {
-    "total_bytes": 4114622,
-    "total_mb": 4.11,
-    "file_count": 149,
-    "memory_md_bytes": 62292,
+    "total_bytes": 4170008,
+    "total_mb": 4.17,
+    "file_count": 152,
+    "memory_md_bytes": 67624,
     "largest": [
       {
         "path": "memory/2026-11-29.md",
         "bytes": 438029,
         "mb": 0.44,
-        "share": 0.106
+        "share": 0.105
       },
       {
         "path": "memory/scenes/archive.md",
         "bytes": 317593,
         "mb": 0.32,
-        "share": 0.077
+        "share": 0.076
       },
       {
         "path": "memory/2026-11-30.md",
         "bytes": 309024,
         "mb": 0.31,
-        "share": 0.075
+        "share": 0.074
       },
       {
         "path": "memory/2026-12-03.md",
         "bytes": 291160,
         "mb": 0.29,
-        "share": 0.071
+        "share": 0.07
       },
       {
         "path": "memory/2026-11-28.md",
         "bytes": 289744,
         "mb": 0.29,
-        "share": 0.07
+        "share": 0.069
       },
       {
         "path": "memory/2026-12-02.md",
         "bytes": 274291,
         "mb": 0.27,
-        "share": 0.067
+        "share": 0.066
       },
       {
         "path": "memory/2026-12-04.md",
         "bytes": 272454,
         "mb": 0.27,
-        "share": 0.066
+        "share": 0.065
       },
       {
         "path": "memory/2026-12-06.md",
         "bytes": 204004,
         "mb": 0.2,
-        "share": 0.05
+        "share": 0.049
       }
     ]
   },
@@ -64,7 +64,7 @@
     "total": 164
   },
   "crons": {
-    "count": 20,
+    "count": 19,
     "jobs": [
       {
         "id": "awu-diary-daily",
@@ -139,10 +139,6 @@
         "title": "小红书评论回复检查"
       },
       {
-        "id": "xiaohuanxiong-active-2026-12-19",
-        "title": "小浣熊活跃第2天"
-      },
-      {
         "id": "xiaohuanxiong-active-2026-12-20",
         "title": "小浣熊活跃第3天"
       }
@@ -152,7 +148,7 @@
     "url": "https://app.lhui55233.ggff.net",
     "reachable": false,
     "http_status": 530,
-    "latency_ms": 915,
+    "latency_ms": 734,
     "status_text": "未连接（530）"
   },
   "gmail": {
